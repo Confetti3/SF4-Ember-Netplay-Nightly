@@ -182,6 +182,35 @@ in review counts for no one until an organizer decides it. Nothing new is
 needed from the bridge or the connector; the connector's report at the set's
 end stays the result.
 
+## Overlays for OBS
+
+`GET /overlay/{id}/{kind}` is a page to add to OBS as a Browser Source
+(1920x1080), public like the bracket page. Kinds: `scoreboard` (names, seeds
+and score in the band above USF4's K.O. sign, the round, first-to, the last
+game's characters and "In review" under the gauges), `queue` (up next),
+`bracket` (elimination or the top cut; columns of more than 8 sets, 4 in
+double elimination, stay on the site), `standings` (Swiss and round robin),
+`podium`, `ticker` (a lower third cycling the feed and the casters) and
+`dock` (for a caster's Custom Browser Dock, from 300px wide). Every page
+reads `GET /tournaments/{id}/overlay` every 2.5 s with `If-None-Match` and
+keeps showing what it had while the site cannot be reached. It loads
+nothing but the site's own font.
+
+| Query | |
+|---|---|
+| `set` | `stream` (default: the organizer's stream set, else the first live one) or a set ID |
+| `theme` | `ember` (default) or `clean` (black and white) |
+| `lang` | one of the overlay labels' locale codes (`src/overlay-text.ts`); otherwise English |
+| `scale` | 0.5 to 2, the plates' size |
+| `motion=reduce` | no animation; the viewer's `prefers-reduced-motion` is honoured too |
+| `chroma=1` | a green background instead of a transparent one |
+| `scenes=1`, `live_scene`, `break_scene` | OBS switches to `live_scene` when the set goes live and to `break_scene` when it ends. Needs the source's page permissions at "Advanced access" |
+| `clip=1` | OBS saves its replay buffer on an upset in the feed. Needs "Basic access" |
+
+OBS is asked only on a change after the page has loaded, so reloading a
+source switches nothing; give `scenes=1` or `clip=1` to one source only. A
+page without the permission does nothing.
+
 ## Series, seasons and teams
 
 docs/design/LEAGUES_SEASONS_TEAMS.md. Once a minute the site's series clock

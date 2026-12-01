@@ -191,6 +191,9 @@ test("the ticker cycles the feed newest first, then the casters", () => {
 test("the dock shows the stream set, its scores and review, the queue and the casters", () => {
   const html = draw("dock", singleFixture());
   for (const shown of ["On stream", "LIVE", "Daigo Fan", "In review", "Up next", "Momochi Jr", "Casters", "Mika Commentary"]) assert.ok(html.includes(shown), shown);
+  // At 300px wide names keep their size and are cut, never shrunk; the characters get their own line.
+  assert.doesNotMatch(html, /class="[^"]*\bfit\b/);
+  assert.ok(html.includes('Ken<span class="vs">vs</span>Abel'));
   const empty = draw("dock", { ...teamFixture(), set: null, queue: [] });
   assert.ok(empty.includes(">TBD<"));
   assert.doesNotMatch(empty, /Up next|Casters/);
