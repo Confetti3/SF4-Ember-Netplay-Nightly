@@ -837,6 +837,9 @@ msgstr "Powtórki"
 msgid "home.replays_detail"
 msgstr "Twoje zapisane mecze. Oglądaj je, dodawaj do gry lub czytaj ich wejścia."
 
+msgid "home.music"
+msgstr "Muzyka"
+
 msgid "replays.title"
 msgstr "Powtórki"
 
@@ -1013,6 +1016,12 @@ msgstr "Odtwarza teraz pierwszą grę. Gdy się skończy, Następna gra setu na 
 
 msgid "replays.pick_game"
 msgstr "Wybierz grę"
+
+msgid "replays.watch_from"
+msgstr "Oglądaj od tej gry"
+
+msgid "replays.watch_from_detail"
+msgstr "Odtwarza teraz tę grę. Gdy się skończy, Następna gra setu na górze Powtórek odtworzy kolejną."
 
 msgid "replays.pick_game_detail"
 msgstr "Pokazuje gry setu w kolejności, w jakiej zostały rozegrane."
@@ -2127,11 +2136,197 @@ msgstr "Testuj zapowiedź"
 msgid "settings.ready_sound_test_detail"
 msgstr "Odtwarza zapowiedź raz z tą głośnością."
 
-msgid "settings.lobby_music"
+msgid "music.title"
+msgstr "Muzyka"
+
+msgid "music.close"
+msgstr "Zamknij odtwarzacz muzyki"
+
+msgid "music.settings"
+msgstr "Ustawienia muzyki"
+
+msgid "music.settings.detail"
+msgstr "Muzyka menu i meczu, Biblioteka, Mój miks i folder z muzyką."
+
+msgid "music.now_playing"
+msgstr "Teraz gra"
+
+msgid "music.game_track"
+msgstr "Własna muzyka gry"
+
+msgid "music.fighter_theme"
+msgstr "Motyw: {0}"
+
+msgid "music.now_playing.menu"
+msgstr "W menu i w pokojach, tylko na tym PC."
+
+msgid "music.now_playing.battle"
+msgstr "W tej walce, tylko na tym PC."
+
+msgid "music.now_playing.elsewhere"
+msgstr "Utwór menu: gra, gdy menu główne znów uruchomi swoją muzykę."
+
+msgid "music.previous"
+msgstr "Poprzedni utwór"
+
+msgid "music.next"
+msgstr "Następny utwór"
+
+msgid "music.previous_short"
+msgstr "Poprzedni"
+
+msgid "music.next_short"
+msgstr "Następny"
+
+msgid "music.step.menu"
+msgstr "Zmienia muzykę menu od razu. Po następnym meczu opcja Muzyka menu wybiera ponownie."
+
+msgid "music.step.battle"
+msgstr "Wybiera utwór następnej walki. Muzyka tej walki zostaje."
+
+msgid "music.step.live"
+msgstr "Zmienia muzykę tej walki od razu."
+
+msgid "music.pause"
+msgstr "Pauza"
+
+msgid "music.resume"
+msgstr "Wznów"
+
+msgid "music.pause.detail"
+msgstr "Zatrzymuje muzykę w miejscu. Nowa runda lub nowy ekran może ją znów uruchomić."
+
+msgid "music.up_next"
+msgstr "Następny"
+
+msgid "music.up_next.detail"
+msgstr "Następna walka najpierw zagra ten utwór."
+
+msgid "music.volume"
+msgstr "Głośność muzyki"
+
+msgid "music.volume.detail"
+msgstr "Głośność muzyki samej gry, to samo ustawienie co w jej Opcjach > Dźwięk. Zmieniasz ją w lewo i w prawo."
+
+msgid "music.match"
+msgstr "Muzyka meczu"
+
+msgid "music.match.detail"
+msgstr "Gra w każdej walce na tym PC: offline, online i gdy oglądasz. Drugi gracz słyszy własny wybór, a sam mecz nigdy się nie zmienia."
+
+msgid "music.match.stage"
+msgstr "Motyw areny"
+
+msgid "music.match.yours"
+msgstr "Motyw twojego wojownika"
+
+msgid "music.match.opponents"
+msgstr "Motyw przeciwnika"
+
+msgid "music.match.random"
+msgstr "Losowo"
+
+msgid "music.mix"
+msgstr "Mój miks"
+
+msgid "music.rematch"
+msgstr "Rewanż"
+
+msgid "music.rematch.detail"
+msgstr "Następna walka tych samych wojowników na tej samej arenie, na tym PC."
+
+msgid "music.rematch.new"
+msgstr "Nowy utwór"
+
+msgid "music.rematch.same"
+msgstr "Ten sam utwór"
+
+msgid "music.mods"
+msgstr "Muzyka modów aren"
+
+msgid "music.mods.detail"
+msgstr "Mod areny z własną muzyką, na tym PC."
+
+msgid "music.mods.mod"
+msgstr "Muzyka moda"
+
+msgid "music.mods.game"
+msgstr "Utwór gry"
+
+msgid "music.menu"
+msgstr "Muzyka menu"
+
+msgid "music.menu.detail"
+msgstr "W menu głównym i w pokojach, na tym PC. Zmiana zaczyna się w menu głównym."
+
+msgid "music.menu.game"
+msgstr "Utwór menu gry"
+
+msgid "music.menu.endless"
 msgstr "Niekończąca się muzyka lobby"
 
-msgid "settings.lobby_music_detail"
-msgstr "Menu główne odtwarza losowy motyw areny lub postaci zamiast własnej muzyki, po każdej walce nowy. Zmiana obowiązuje po następnej walce."
+msgid "music.mix.count"
+msgstr "Utwory: {0}"
+
+msgid "music.mix.detail"
+msgstr "Twoja własna lista utworów, z gry i z twojego folderu, do muzyki meczu i muzyki menu. Otwórz ją, aby zagrać utwór jako następny lub go usunąć; utwory dodaje Biblioteka."
+
+msgid "music.library"
+msgstr "Biblioteka"
+
+msgid "music.library.open"
+msgstr "Wszystkie utwory na tym PC, z gry i z twojego folderu. Wybierz jeden, by zagrać go jako następny lub dodać do Mojego miksu."
+
+msgid "music.from_folder"
+msgstr "Z twojego folderu z muzyką. Ember odtwarza go sam, więc muzyka Ultra z gry go nie zastępuje."
+
+msgid "music.missing"
+msgstr "Brak"
+
+msgid "music.missing.detail"
+msgstr "Tego pliku z Mój miks nie ma już w twoim folderze z muzyką, więc jest pomijany. Wybierz go, aby go usunąć."
+
+msgid "music.folder"
+msgstr "Folder z muzyką"
+
+msgid "music.folder.detail"
+msgstr "Znalezione MP3: {0}. Wybierz go, aby wskazać folder, z którego Ember odtwarza twoje własne MP3, razem z podfolderami."
+
+msgid "music.folder.open"
+msgstr "Otwórz folder"
+
+msgid "music.folder.open.detail"
+msgstr "Otwiera twój folder z muzyką w Eksploratorze, aby dodać lub usunąć MP3."
+
+msgid "music.folder.rescan"
+msgstr "Szukaj ponownie"
+
+msgid "music.folder.rescan.detail"
+msgstr "Ponownie odczytuje twój folder z muzyką, by uwzględnić pliki dodane lub usunięte od tego czasu."
+
+msgid "music.folder_title"
+msgstr "Twój folder z muzyką"
+
+msgid "music.library.detail"
+msgstr "Wybierz, aby dodać ten utwór do Mojego miksu lub go usunąć albo zagrać go jako następny."
+
+msgid "music.in_mix"
+msgstr "W Moim miksie"
+
+msgid "music.not_in_mix"
+msgstr "Poza Moim miksem"
+
+msgid "music.add"
+msgstr "Dodaj do Mojego miksu"
+
+msgid "music.remove"
+msgstr "Usuń z Mojego miksu"
+
+msgid "music.play_next"
+msgstr "Zagraj jako następny"
+
+msgid "music.unavailable"
+msgstr "Ta wersja gry nie pozwala tego zmienić."
 
 msgid "settings.shortcut_hint"
 msgstr "Podpowiedź skrótu menu"
@@ -2212,7 +2407,7 @@ msgid "about.ember"
 msgstr "O Ember"
 
 msgid "about.ember_detail"
-msgstr "Nieoficjalna modyfikacja Ultra Street Fighter IV oparta na sf4e autorstwa Anthony'ego Danducciego. Iroh / QUIC, GGPO, Dear ImGui i krój Inter. Wersja: {0}"
+msgstr "Nieoficjalna modyfikacja Ultra Street Fighter IV oparta na sf4e autorstwa Anthony'ego Danducciego.\nIroh / QUIC, GGPO, Dear ImGui i krój Inter.\nWersja: {0}"
 
 msgid "about.font_license"
 msgstr "Licencja czcionki"
@@ -4554,6 +4749,8 @@ msgstr "Ten pokój jest dla graczy na kablu. Twój PC jest na Wi-Fi."
 
 msgid "room.reject.ping_over"
 msgstr "Twój ping do gracza na tym miejscu przekracza maksymalny ping tego pokoju."
+msgid "room.reject.silenced"
+msgstr "Nie możesz czatować w pokojach publicznych: moderator ograniczył twoje konto."
 
 msgid "room.reject.other"
 msgstr "Pokój odrzucił to działanie."
@@ -5702,7 +5899,7 @@ msgid "public.ranked_needs_discord"
 msgstr "Połącz Discord, aby grać w gry rankingowe"
 
 msgid "public.ranked_needs_discord_detail"
-msgstr "Gry liczą się do Twojej klasy i punktów tylko po połączeniu konta Discord. Nadal możesz grać bez niego."
+msgstr "Pokoje publiczne wymagają połączonego konta Discord, a gry liczą się do Twojej klasy i punktów tylko po połączeniu."
 
 msgid "public.loading"
 msgstr "Wczytywanie pokojów..."
@@ -6273,6 +6470,12 @@ msgstr "Olej zawsze pełny"
 
 msgid "training.data.oil_full.detail"
 msgstr "Hakan ma zawsze najwięcej oleju, jakby właśnie użył Oil Shower. Tylko w Treningu."
+
+msgid "training.data.ultra_music"
+msgstr "Muzyka Ultra"
+
+msgid "training.data.ultra_music.detail"
+msgstr "Muzyka zmienia się na utwór Ultra, gdy oba Ultra są gotowe. Wyłączone zostawia muzykę etapu. Trening i mecze w pokojach treningowych."
 
 msgid "training.color_key"
 msgstr "Legenda kolorów"
@@ -9089,6 +9292,15 @@ msgstr "Wszyscy"
 msgid "settings.fight_chat_detail"
 msgstr "Czat pokoju pojawia się na kilka sekund nad meczem, który grasz lub oglądasz: od graczy przy Twoim stole, od całego pokoju albo wcale."
 
+msgid "settings.fight_chat_key"
+msgstr "Klawisz wiadomości"
+
+msgid "settings.fight_chat_key_detail"
+msgstr "Klawisz, który w meczu otwiera pole wiadomości. Wybierz inny, jeśli Enter jest jednym z Twoich przycisków gry. Przy ustawieniu „Wył.” czat zostaje na ekranie, bez pola do pisania."
+
+msgid "key.enter"
+msgstr "Enter"
+
 msgid "settings.quick_lines"
 msgstr "Szybkie wiadomości"
 
@@ -9109,6 +9321,15 @@ msgstr "Powrót + Lewo (F4)"
 
 msgid "settings.quick_slot_detail"
 msgstr "Wiadomość wysyłana tym skrótem. Lewo i Prawo wybierają inną."
+
+msgid "fightchat.prompt"
+msgstr "Naciśnij {0}, aby pisać"
+
+msgid "fightchat.note"
+msgstr "Enter wysyła, Esc zamyka. Twój wojownik stoi w miejscu, dopóki piszesz."
+
+msgid "fightchat.note_watching"
+msgstr "Enter wysyła, Esc zamyka."
 
 msgid "room.v2.unread"
 msgstr "Nieprzeczytane: {0}"
@@ -9553,6 +9774,9 @@ msgstr "{0} KB"
 
 msgid "archive.game_n"
 msgstr "Gra {0}"
+
+msgid "archive.set_gone"
+msgstr "Tego setu nie ma już na liście."
 
 msgid "keyboard.recent"
 msgstr "Ostatnie:"
@@ -10210,3 +10434,213 @@ msgstr "FT{0}"
 
 msgid "desk.field.check_in"
 msgstr "Check-in"
+
+msgid "card.supporter"
+msgstr "Wspierający Ember"
+
+msgid "card.about_supporter"
+msgstr "{0} · Wspierający Ember"
+
+msgid "conduct.title"
+msgstr "Kodeks postępowania"
+
+msgid "conduct.intro"
+msgstr "Przed grą w pokojach publicznych"
+
+msgid "conduct.intro_detail"
+msgstr "Pokoje publiczne są otwarte dla wszystkich. Aby w nich grać, zaakceptuj kodeks postępowania Ember. Dotyczy wszystkiego, co piszesz i pokazujesz: czat, twoja nazwa i nazwy pokoi."
+
+msgid "conduct.respect"
+msgstr "Szanuj innych graczy"
+
+msgid "conduct.respect_detail"
+msgstr "Brak mowy nienawiści, obelg, nękania, gróźb ani treści seksualnej. Nie atakuj nikogo z powodu tego, kim jest."
+
+msgid "conduct.fair"
+msgstr "Graj uczciwie"
+
+msgid "conduct.fair_detail"
+msgstr "Brak oszustw, ingerencji w Ember lub grę oraz wykorzystywania błędów, by zniszczyć gry innych graczy."
+
+msgid "conduct.spam"
+msgstr "Utrzymaj porządek"
+
+msgid "conduct.spam_detail"
+msgstr "Brak spamu lub reklam oraz nie udzieczaj się osoby innego gracza lub moderatora."
+
+msgid "conduct.consequences"
+msgstr "Jeśli go złamiesz"
+
+msgid "conduct.consequences_detail"
+msgstr "Moderatorzy Ember działają w oparciu o to, co widzą, i to, co gracze zgłaszają. W zależności od tego, co się stało:\n\nOstrzeżenie: musisz je przeczytać i potwierdzić przed następnym pokojem publicznym.\nWyciszenie: możesz nadal grać, ale nie możesz czatować ani tworzyć pokoi.\nOkres ciszy: bez pokoi publicznych przez jakiś czas.\nZablokowanie: brak pokoi publicznych.\n\nSprawy dotyczą kont, które połączyłeś, a nie tylko Twojego Ember ID."
+
+msgid "conduct.accept"
+msgstr "Akceptuj"
+
+msgid "conduct.accept_detail"
+msgstr "Zaakceptuj kodeks postępowania i kontynuuj. Pytają Cię ponownie tylko, gdy się on zmieni."
+
+msgid "conduct.later"
+msgstr "Nie teraz"
+
+msgid "conduct.later_detail"
+msgstr "Pokoje publiczne pozostają zamknięte, dopóki nie zaakceptujesz. Pokoje prywatne nie są dotknięte."
+
+msgid "moderation.title"
+msgstr "Moderacja"
+
+msgid "moderation.warning_title"
+msgstr "Ostrzeżenie od moderatora"
+
+msgid "moderation.mute_title"
+msgstr "Jesteś wyciszony"
+
+msgid "moderation.timeout_title"
+msgstr "Jesteś w okresie ciszy"
+
+msgid "moderation.ban_title"
+msgstr "Jesteś zablokowany w pokojach publicznych"
+
+msgid "moderation.reason"
+msgstr "Powód moderatora"
+
+msgid "moderation.warning_detail"
+msgstr "Przeczytaj powód, a następnie potwierdź go, aby znów grać w pokojach publicznych. Ponowne złamanie kodeksu postępowania może prowadzić do wyciszenia, okresu ciszy lub zablokowania."
+
+msgid "moderation.mute_detail"
+msgstr "Możesz dołączyć do pokoi publicznych i grać, ale nie możesz czatować ani tworzyć pokoi."
+
+msgid "moderation.timeout_detail"
+msgstr "Nie możesz dołączyć ani utworzyć pokoi publicznych, dopóki okres ciszy się nie zakończy. Pokoje prywatne nie są dotknięte."
+
+msgid "moderation.ban_detail"
+msgstr "Nie możesz dołączyć ani utworzyć pokoi publicznych. Pokoje prywatne nie są dotknięte."
+
+msgid "moderation.ends"
+msgstr "Kończy się"
+
+msgid "moderation.ends_detail"
+msgstr "W czasie Twojego PC."
+
+msgid "moderation.never_ends"
+msgstr "Bez ustalonego końca"
+
+msgid "moderation.appeal"
+msgstr "Myślisz, że to nie jest w porządku?"
+
+msgid "moderation.appeal_detail"
+msgstr "Poproś moderatora na serwerze Discord Ember o ponowne rozpatrzenie sprawy."
+
+msgid "moderation.acknowledge"
+msgstr "Rozumiem"
+
+msgid "moderation.acknowledge_detail"
+msgstr "Potwierdź ostrzeżenie i kontynuuj do pokoju."
+
+msgid "moderation.later_detail"
+msgstr "Odejdź bez potwierdzenia. Pokoje publiczne pozostają zamknięte, dopóki tego nie zrobisz."
+
+msgid "moderation.back_detail"
+msgstr "Wróć do pokoi publicznych."
+
+msgid "moderation.reading"
+msgstr "Sprawdzanie Twojego statusu..."
+
+msgid "moderation.saving"
+msgstr "Zapisywanie..."
+
+msgid "public.failure.conduct_required"
+msgstr "Najpierw zaakceptuj kodeks postępowania w pokojach publicznych."
+
+msgid "public.failure.warning_pending"
+msgstr "Ostrzeżenie od moderatora czeka na Ciebie. Otwórz Pokoje publiczne, aby je przeczytać."
+
+msgid "public.failure.sanctioned"
+msgstr "Sprawa od moderatora trzyma Cię poza pokojami publicznymi. Otwórz Pokoje publiczne, aby dowiedzieć się dlaczego."
+
+msgid "public.failure.discord_required"
+msgstr "Pokoje publiczne wymagają połączonego konta Discord. Najpierw Połącz Discord w sekcji Ustawienia > Online > Discord."
+
+msgid "public.failure.discord_too_new"
+msgstr "Twoje konto Discord jest zbyt młode dla pokoi publicznych. Spróbuj ponownie za kilka dni."
+
+msgid "public.failure.steam_required"
+msgstr "Pokoje publiczne wymagają Twojego konta Steam. Uruchom grę przez Steam."
+
+msgid "public.failure.account_required"
+msgstr "Pokoje publiczne wymagają Twojego konta Steam lub połączonego konta Discord. Uruchom grę przez Steam albo połącz Discord w sekcji Ustawienia > Online > Discord."
+
+msgid "public.failure.name_refused"
+msgstr "Ta nazwa pokoju nie jest dozwolona. Wybierz inną."
+
+msgid "public.failure.moderation_unavailable"
+msgstr "Ta usługa pokoi nie obsługuje jeszcze moderacji."
+
+msgid "report.action"
+msgstr "Zgłoś"
+
+msgid "report.action_detail"
+msgstr "Powiadom moderatorów Ember o tym graczu. Zgłoszenie nie pokazuje Twojej nazwy."
+
+msgid "report.title"
+msgstr "Zgłoś gracza {0}"
+
+msgid "report.reason.hate"
+msgstr "Mowa nienawiści"
+
+msgid "report.reason.harassment"
+msgstr "Nękanie"
+
+msgid "report.reason.name"
+msgstr "Obraźliwa nazwa"
+
+msgid "report.reason.spam"
+msgstr "Spam"
+
+msgid "report.reason.cheating"
+msgstr "Oszukiwanie"
+
+msgid "report.reason.other"
+msgstr "Coś innego"
+
+msgid "report.reason_detail"
+msgstr "Przed wysłaniem zapytamy jeszcze raz."
+
+msgid "report.confirm.hate"
+msgstr "Zgłosić gracza {0} za mowę nienawiści?"
+
+msgid "report.confirm.harassment"
+msgstr "Zgłosić gracza {0} za nękanie?"
+
+msgid "report.confirm.name"
+msgstr "Zgłosić gracza {0} za obraźliwą nazwę?"
+
+msgid "report.confirm.spam"
+msgstr "Zgłosić gracza {0} za spam?"
+
+msgid "report.confirm.cheating"
+msgstr "Zgłosić gracza {0} za oszukiwanie?"
+
+msgid "report.confirm.other"
+msgstr "Zgłosić gracza {0} z innego powodu?"
+
+msgid "report.back_detail"
+msgstr "Wróć na stronę gracza bez zgłaszania."
+
+msgid "report.sending"
+msgstr "Wysyłanie zgłoszenia..."
+
+msgid "report.sent"
+msgstr "Zgłoszono. Moderatorzy Ember się tym zajmą."
+
+msgid "report.already"
+msgstr "Już zgłoszono."
+
+msgid "report.not_together"
+msgstr "Możesz zgłosić gracza, który w ciągu ostatnich dwóch godzin był z Tobą w pokoju publicznym."
+
+msgid "report.limited"
+msgstr "Dziś wysłano już maksymalną dozwoloną liczbę zgłoszeń."
+
+msgid "report.failed"
+msgstr "Nie udało się wysłać zgłoszenia. Spróbuj ponownie później."

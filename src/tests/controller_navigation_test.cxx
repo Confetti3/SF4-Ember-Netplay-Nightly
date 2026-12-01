@@ -6,6 +6,7 @@
 #include "../ui/MenuPresentation.hxx"
 #include "../Dimps/Dimps__Pad.hxx"
 #include "../common/MenuInputCapture.hxx"
+#include "../common/InputOwners.hxx"
 #include "../common/TrainingPad.hxx"
 #include "../common/TrainingCallInput.hxx"
 #include "../training/TrainingSession.hxx"
@@ -172,6 +173,10 @@ void NavigationModel() {
  Check(nav.Focus()=="0","A direction held at the gate moved focus");
  Check(nav.Update({MenuInput::Down|MenuInput::Select,time+5.1},rows).kind==MenuAction::Activate,"Select beside a held direction was swallowed");
  nav.Focus("0",rows);nav.Update({0,time+6},rows);nav.Update({MenuInput::Down,time+6.1},rows);Check(nav.Focus()!="0","A released direction did not count again");
+ // A row the pointer focused stops counting once the focus leaves it, even if
+ // a move that is not the pointer's brings the focus back (typed letter).
+ nav.Point("1",rows);Check(nav.Pointed(),"The pointer's row was not pointed");
+ nav.Focus("2",rows);nav.Update({0,time+7},rows);nav.Focus("1",rows);Check(!nav.Pointed(),"A row the pointer left stayed pointed when the focus came back");
  // A choice returns the option the player saw, by id. One whose options
  // change meaning closes rather than send something never picked, and Back
  // cancels without choosing either side.
@@ -658,7 +663,7 @@ void TrainingPadOwnership(){
   TrainingControls hud;
   const auto token=hud.Sample();
   hud.LoseFocus();hud.GainFocus();
-  Check(!hud.Open(token)&&!hud.Toggle(token)&&!hud.Open()&&!CapturesInput(false,hud),"A frame from before the focus went opened the controls after it came back");
+  Check(!hud.Open(token)&&!hud.Toggle(token)&&!hud.Open()&&!CapturesInput(false,hud,FightCompose()),"A frame from before the focus went opened the controls after it came back");
   Check(hud.Open(hud.Sample())&&hud.Open(),"A frame in the new focus period did not open the controls");
   Check(hud.Toggle(token)&&!hud.Open(),"F6 under an old token did not close the controls");
   hud.LoseFocus();
@@ -680,7 +685,7 @@ void TrainingPadOwnership(){
  chord.Update(back,race,at+=.02,TrainingCall::None,live,place);chord.Update(both,race,at+=.02,TrainingCall::None,live,place);
  const bool shellShown=frameSawOpen&&false;
  MenuInputCapture gate;
- Check(!frameSawOpen&&CapturesInput(shellShown,race)&&gate.Update(CapturesInput(shellShown,race),0).capturing,"A frame's late publication released the input the chord took");
+ Check(!frameSawOpen&&CapturesInput(shellShown,race,FightCompose())&&gate.Update(CapturesInput(shellShown,race,FightCompose()),0).capturing,"A frame's late publication released the input the chord took");
 }
 // The controls' open state has one owner. Two chords before a frame open and
 // then close them, from either state; F6 and the controls' own Back act on
@@ -1002,7 +1007,7 @@ void TakenPress(){
  Check(nav.Update({0,time+=.016},rows).kind==MenuAction::None&&nav.Update({MenuInput::Back,time+=.016},rows).kind==MenuAction::Close,"The next press did not go back");
 }
 void ScreenNames(){
- for(const char* screen:{"home","online","create","join","profile","main-character","selection","player","controllers","button-layout","button-layout-button","sent-reports","developer","discord-invitation","public-rooms","rankings","rankings-board","identity","identity-backup","linked-accounts","tournament-matches","tournament-desk","desk-event","desk-set","desk-draft","discord-connect","assignment","about","room","room-table","room-members","room-member","room-chat","room-admin","stage","options","frame-data","hud","dummy","reply","tools","recording","history","recovery","updates","replays","report","awards","card","card-edit","card-pins","card-looking","fighters","friends","sets","player-card","player-fighters","player-sets","player-awards","player-pick","player-sets-filter","player-sets-fighter","welcome"})
+ for(const char* screen:{"home","online","create","join","profile","main-character","selection","player","controllers","button-layout","button-layout-button","sent-reports","developer","discord-invitation","public-rooms","rankings","rankings-board","identity","identity-backup","linked-accounts","tournament-matches","tournament-desk","desk-event","desk-set","desk-draft","discord-connect","assignment","about","room","room-table","room-members","room-member","room-report","room-chat","room-admin","stage","options","frame-data","hud","dummy","reply","tools","recording","history","recovery","updates","replays","report","awards","card","card-edit","card-pins","card-looking","fighters","friends","sets","player-card","player-fighters","player-sets","player-awards","player-pick","player-sets-filter","player-sets-fighter","welcome"})
   if(!MenuScreenName(screen))throw std::runtime_error(std::string("Screen without a display name: ")+screen);
 }
 }

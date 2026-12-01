@@ -8,7 +8,7 @@
 #include "sf4e__InputLag.hxx"
 #include "sf4e__Game__Battle__System.hxx"
 #include "sf4e__Overlay.hxx"
-#include "sf4e__QuickLines.hxx"
+#include "sf4e__FightChat.hxx"
 #include "sf4e__ReplayStore.hxx"
 #include "sf4e__ReplayTakeover.hxx"
 #include "sf4e__SelfTest.hxx"
@@ -219,10 +219,13 @@ void fSystem::UpdateInputs() {
     // quick line, and while Back is held the chord's buttons are its own.
     const bool fighting=sf4e::Game::Battle::System::ggpo&&sf4e::Game::Battle::System::LocalFighter();
     static sf4e::input::QuickChatChord chatChord;
-    const bool quickLive=fighting&&snapshot.preferences.fightChat.quickLines;
-    sf4e::overlay::SetQuickLinesLive(quickLive);
-    const auto chat=chatChord.Update(quickLive&&!sf4e::Overlay::CapturesMenuInput(),physical);
-    for(int slot=0;slot<sf4e::quickchat::Slots;++slot)if(chat.slots&(1u<<slot))sf4e::overlay::PostQuickLine(slot);
+    const bool quickLive=fighting&&snapshot.preferences.fightChat.QuickLinesOn();
+    auto& fightChat=sf4e::overlay::FightChat();
+    fightChat.SetQuickLinesLive(quickLive);
+    // Whether Ember holds the game's input, read once for the chord and the gate: a message box opening meanwhile is the next update's.
+    const bool captured=sf4e::Overlay::CapturesMenuInput();
+    const auto chat=chatChord.Update(quickLive&&!captured,physical);
+    for(int slot=0;slot<sf4e::quickchat::Slots;++slot)if(chat.slots&(1u<<slot))fightChat.PostQuickLine(slot);
     const unsigned held=sf4e::input::NativeMenuHeld(this);
     static sf4e::input::MenuInputCapture capture;
     // Native Start is untouched while Ember is closed; an open overlay,
@@ -231,7 +234,7 @@ void fSystem::UpdateInputs() {
     // the buttons still held from then wait for their release; a new press
     // goes to the game, to a fight's GGPO input and to the dummy in Training
     // at once (MenuInputCapture, GatePad).
-    const auto gate=sf4e::input::GatePad(capture.Update(sf4e::Overlay::CapturesMenuInput()||hidden,held),
+    const auto gate=sf4e::input::GatePad(capture.Update(captured||hidden,held),
         ((ownedByGesture&sf4e::input::PhysicalStart)?sf4e::input::NativeStart:0u)|chat.native,clearedBehind,fighting);
     inputBlocked=gate.blocked;
     sf4e::input::WithholdNativeInputs(this,gate.withheld);
@@ -245,28 +248,19 @@ void fSystem::UpdateInputs() {
 }
 
 unsigned int fSystem::ReadButtons(int pindex, bool raw) {
+    const auto overridden = OverrideFor(pindex);
+    if (!overridden) return NativeButtons(pindex, raw);
+    return raw ? overridden->raw : overridden->mapped;
+}
+
+std::optional<fPad::SideRead> fSystem::OverrideFor(int pindex) {
     if (playbackFrame > -1 && pindex >= 0 && pindex < 2) {
         const Inputs& played = playbackData[playbackFrame][pindex];
-        return raw ? played.rawOn : played.mappedOn;
+        return fPad::SideRead{played.mappedOn, played.rawOn};
     }
     sf4e::training::Input trainingInput;
-    if (sf4e::training::ReadOverride(pindex, trainingInput)) return raw ? trainingInput.raw : trainingInput.mapped;
-    // A replay taken over (sf4e__ReplayTakeover.hxx): the fighter taken reads
-    // the player's own controller, player 1's, where Ember keeps the selected
-    // device outside a match (input::AssignToSide), the device whose Back the
-    // replay's pad controls read; read as a match reads it, so the self-test
-    // may play it (MatchInput). The other fighter reads the takeover's word.
-    unsigned other = 0;
-    switch (sf4e::replaytakeover::SourceOf(pindex, other)) {
-    case sf4e::replaytakeover::Source::Other: return other;
-    case sf4e::replaytakeover::Source::Player: {
-        unsigned mapped = NativeButtons(0, false), rawOn = NativeButtons(0, true);
-        sf4e::selftest::MatchInput(pindex, mapped, rawOn);
-        return raw ? rawOn : mapped;
-    }
-    case sf4e::replaytakeover::Source::Native: break;
-    }
-    return NativeButtons(pindex, raw);
+    if (sf4e::training::ReadOverride(pindex, trainingInput)) return fPad::SideRead{trainingInput.mapped, trainingInput.raw};
+    return sf4e::replaytakeover::ReadFor(pindex, *this);
 }
 
 unsigned int fSystem::NativeButtons(int pindex, bool raw) {
