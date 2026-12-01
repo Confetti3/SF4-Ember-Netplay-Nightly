@@ -23,6 +23,7 @@ import { dashRoutes } from "./dash-routes.ts";
 import { overlayRoutes } from "./overlay-routes.ts";
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
+import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
 import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
 import type { Nav } from "./style.ts";
@@ -695,6 +696,15 @@ export function bracketSite(options: Options): Server {
       });
       if (shown && request.method === "GET") {
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
+        return;
+      }
+      // An OBS browser source: public, as the bracket page is (overlay-page.ts).
+      const overlay = /^\/overlay\/([^/]+)\/([a-z]+)$/.exec(url.pathname);
+      if (overlay && request.method === "GET") {
+        const kind = overlay[2]!;
+        if (!isOverlayKind(kind)) fail(404, "no such overlay");
+        const tournament = found(decodeURIComponent(overlay[1]!));
+        response.writeHead(200, OVERLAY_HEADERS).end(overlayPage(tournament.id, overlayOptions(kind, url.searchParams)));
         return;
       }
       const reported = /^\/t\/([^/]+)\/report$/.exec(url.pathname);

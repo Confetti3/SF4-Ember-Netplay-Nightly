@@ -1,0 +1,154 @@
+// The OBS overlay pages (GET /overlay/{id}/{kind}): public, no sign-in, each a
+// transparent 1920x1080 browser source (the dock a fluid page for an OBS custom
+// browser dock). The page polls the overlay JSON every 2.5 s with If-None-Match
+// and keeps the last data it had when the site cannot be reached. Everything is
+// inline but the site's own font, so OBS loads nothing from elsewhere.
+import { FIGHTERS } from "./fighters.ts";
+import { SLUG } from "./http.ts";
+import { OVERLAY_TEXT, textFor } from "./overlay-text.ts";
+import { OVERLAY_STYLE } from "./overlay-style.ts";
+import { RENDER } from "./overlay-render.ts";
+
+export const OVERLAY_KINDS = ["scoreboard", "queue", "bracket", "standings", "podium", "ticker", "dock"] as const;
+export type OverlayKind = (typeof OVERLAY_KINDS)[number];
+export const isOverlayKind = (value: string): value is OverlayKind => (OVERLAY_KINDS as readonly string[]).includes(value);
+
+/** Sent with every overlay page: the page may reach the site alone, and is fetched fresh. */
+export const OVERLAY_HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "cache-control": "no-cache",
+  "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'",
+  "x-robots-tag": "noindex",
+};
+
+export interface OverlayOptions {
+  kind: OverlayKind;
+  /** "stream" (the organizer's stream set, else the first live one) or a set ID. */
+  set: string;
+  theme: "ember" | "clean";
+  lang: string;
+  /** How big the plates are, 0.5 to 2. */
+  scale: number;
+  /** No animation (motion=reduce); the viewer's prefers-reduced-motion is honoured as well. */
+  still: boolean;
+  /** A solid green background, for a capture without alpha. */
+  chroma: boolean;
+  /** OBS: switch to live_scene when the set goes live and to break_scene when it ends. */
+  scenes: boolean;
+  live_scene: string | null;
+  break_scene: string | null;
+  /** OBS: save the replay buffer on an upset. */
+  clip: boolean;
+}
+
+/** An OBS scene name: up to 64 characters on one line. */
+const SCENE = /^[^\p{Cc}]{1,64}$/u;
+
+export function overlayOptions(kind: OverlayKind, query: URLSearchParams): OverlayOptions {
+  const set = query.get("set") ?? "stream";
+  const scale = Number(query.get("scale") ?? "1");
+  const scene = (name: string) => {
+    const value = query.get(name);
+    return value !== null && SCENE.test(value) ? value : null;
+  };
+  const lang = query.get("lang") ?? "en";
+  return {
+    kind,
+    set: set === "stream" || SLUG.test(set) ? set : "stream",
+    theme: query.get("theme") === "clean" ? "clean" : "ember",
+    // The labels say which languages there are; any other code is English.
+    lang: Object.hasOwn(OVERLAY_TEXT, lang) ? lang : "en",
+    scale: Number.isFinite(scale) ? Math.min(2, Math.max(0.5, scale)) : 1,
+    still: query.get("motion") === "reduce",
+    chroma: query.get("chroma") === "1",
+    scenes: query.get("scenes") === "1",
+    live_scene: scene("live_scene"),
+    break_scene: scene("break_scene"),
+    clip: query.get("clip") === "1",
+  };
+}
+
+/** Data put into an inline script: no "</script>" can end it early. */
+const inline = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+
+/** The page's own loop: fetch, draw, fit names, cycle the ticker, and the OBS cues. */
+const LOOP = `const stage = document.getElementById("stage");
+let etag = null, data = null, memo = null, failing = false, drawn = false, last = null;
+function obs(name, arg) {
+  try {
+    const studio = window.obsstudio;
+    if (studio && typeof studio[name] === "function") studio[name](arg);
+  } catch (e) { /* a source without the permission: nothing happens */ }
+}
+function fitText() {
+  for (const el of stage.querySelectorAll(".fit")) {
+    el.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const least = size * 0.6;
+    while (el.scrollWidth > el.clientWidth + 1 && size > least) { size -= 1; el.style.fontSize = size + "px"; }
+  }
+}
+function size() {
+  if (O.kind === "dock") return;
+  stage.style.transform = "scale(" + Math.min(innerWidth / 1920, innerHeight / 1080) + ")";
+}
+function status() {
+  const el = document.getElementById("state");
+  if (!el) return;
+  el.className = "state" + (failing ? " stale" : "");
+  el.textContent = (failing ? "\\u26a0 " : "") + (last ? last.toLocaleTimeString() : "");
+}
+function draw() {
+  stage.innerHTML = render(O.kind, data, T) + (O.kind === "dock" ? '<p id="state" class="state"></p>' : "");
+  if (!drawn && !O.still && stage.firstElementChild) stage.firstElementChild.classList.add("fade");
+  drawn = true;
+  fitText();
+}
+async function poll() {
+  try {
+    const r = await fetch("/tournaments/" + encodeURIComponent(O.id) + "/overlay?set=" + encodeURIComponent(O.set), { headers: etag ? { "if-none-match": etag } : {}, cache: "no-store" });
+    if (r.status === 200) {
+      const next = await r.json();
+      etag = r.headers.get("etag");
+      const cue = cues(memo, next, O);
+      memo = cue.memo;
+      if (cue.scene) obs("setCurrentScene", cue.scene);
+      if (cue.clip) obs("saveReplayBuffer");
+      data = next;
+      draw();
+    } else if (r.status !== 304) throw new Error("overlay " + r.status);
+    failing = false;
+    last = new Date();
+  } catch (e) {
+    failing = true;
+  }
+  status();
+  setTimeout(poll, 2500);
+}
+setInterval(() => {
+  const items = stage.querySelectorAll(".ticker .item");
+  if (items.length < 2) return;
+  const at = [...items].findIndex((item) => item.classList.contains("on"));
+  items[at].classList.remove("on");
+  items[(at + 1) % items.length].classList.add("on");
+}, 7000);
+addEventListener("resize", size);
+size();
+poll();`;
+
+/** The page for one tournament and kind. `id` is a tournament the site has. */
+export function overlayPage(id: string, options: OverlayOptions): string {
+  const classes = [options.theme === "clean" ? "clean" : "", options.still ? "still" : "", options.chroma ? "chroma" : "", options.kind === "dock" ? "dock" : ""].filter(Boolean).join(" ");
+  const settings = { ...options, id };
+  return `<!doctype html>
+<html lang="${options.lang}" class="${classes}" style="--scale: ${options.scale}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Ember ${options.kind}</title>
+<style>${OVERLAY_STYLE}</style></head>
+<body><div id="stage"></div>
+<script>const O = ${inline(settings)};
+const T = ${inline(textFor(options.lang))};
+const FIGHTERS = ${inline(FIGHTERS)};
+${RENDER}
+${LOOP}</script>
+</body></html>`;
+}
