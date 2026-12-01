@@ -43,7 +43,7 @@ test("rosters: members once, at most 15 (10 players and 5 substitutes), the capt
   assert.throws(() => addMember(a, { discord: "a16", name: "A16", role: "sub" }), /at most 15/);
 });
 
-test("team sign-up: the roster is copied in, players once, singles refused, withdraw before live", () => {
+test("team sign-up: the roster is copied in, players once, a player on their own stays, withdraw before live", () => {
   const t = event("crew", 3);
   const a = team("a", 3, 1);
   enterTeam(t, a, false);
@@ -52,9 +52,10 @@ test("team sign-up: the roster is copied in, players once, singles refused, with
   assert.throws(() => enterTeam(t, a, false), /already entered/);
   assert.throws(() => enterTeam(t, { ...team("b", 3), members: [...team("b", 2).members, { discord: "a2", name: "A2", role: "starter" }] }, false), /A2 is already entered/);
   assert.throws(() => enterTeam(t, team("c", 2), false), /at least 3/);
-  assert.throws(() => enter(t, { discord: "x", name: "X", ember_id: "ex", checked_in: false }, false), /captain enters/);
+  // Players also sign up on their own and form teams in the event (event-teams.test.ts).
+  enter(t, { discord: "x", name: "X", ember_id: "ex", checked_in: false }, false);
   withdrawTeam(t, "a");
-  assert.deepEqual([t.teams, t.entrants], [[], []]);
+  assert.deepEqual([t.teams, t.entrants.map((each) => each.discord)], [[], ["x"]], "a standing team's entry leaves with its players");
 });
 
 test("the start drops a team without enough linked players and brackets the rest", () => {

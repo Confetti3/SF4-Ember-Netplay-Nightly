@@ -18,6 +18,7 @@ import { seasonState, standings } from "./league.ts";
 import { seasonPage, seriesPage, teamPage } from "./league-page.ts";
 import { formatOf, groupRuleOf, leagueRoutes, teamRule } from "./league-routes.ts";
 import { teamRoutes } from "./team-routes.ts";
+import { eventTeamRoutes } from "./event-team-routes.ts";
 import { dashRoutes } from "./dash-routes.ts";
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
@@ -186,6 +187,7 @@ export function bracketSite(options: Options): Server {
     ...dashRoutes(leagues),
     ...teamManageRoutes(leagues),
     ...teamRoutes({ ...leagues, change }),
+    ...eventTeamRoutes({ ...leagues, change }),
     ...(options.ember?.routes(signedIn, operator) ?? []),
     ...(options.admin?.routes(signedIn) ?? []),
     ...playRoutes(play),

@@ -190,9 +190,11 @@ test("a crew battle: captains enter teams, orders stay blind, the connector play
   assert.equal((await player("POST", "/tournaments/crew/teams", { team: "beta" })).status, 403, "only its captain enters it");
   assert.equal((await bot(3, "POST", "/tournaments/crew/teams", { team: "beta" })).status, 201);
   assert.equal((await organizer("POST", "/tournaments/crew/teams", { team: "alpha" })).status, 201);
-  assert.equal((await bot(5, "POST", "/tournaments/crew/entrants", {})).status, 409, "no singles in a team event");
+  // A player signs up on their own; in no team at the start, they are left out and the feed says so.
+  assert.equal((await bot(5, "POST", "/tournaments/crew/entrants", {})).status, 201);
   const live = await organizer("PUT", "/tournaments/crew/state", { action: "start" });
-  assert.deepEqual([live.status, live.body.sets[0].entries], [200, ["beta", "alpha"]]);
+  assert.deepEqual([live.status, live.body.sets[0].entries, live.body.entrants.length], [200, ["beta", "alpha"], 4]);
+  assert.deepEqual((await call("GET", "/tournaments/crew/feed")).body.items.map((item: { text: string }) => item.text).filter((text: string) => text.includes("in no team")), [`Not in the bracket, in no team: ${discordId(5)}.`]);
 
   assert.equal((await bot(3, "PUT", "/tournaments/crew/ties/r1-1/order", { order: [discordId(4), discordId(3)] })).status, 200);
   const blind = (await call("GET", "/tournaments/crew")).body.ties[0];

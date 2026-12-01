@@ -7,7 +7,8 @@ import type { Clip } from "./replays.ts";
 import type { Vote } from "./vote.ts";
 import { buildReport, type Report } from "./report.ts";
 import { groupOver, isDouble, isGroup, startGroup, step, type Group, type GroupRule } from "./group.ts";
-import { seedTeams, tidyLegs, type TeamEntry, type TeamRule, type Tie } from "./team.ts";
+import { callOrders, startNotes, type JoinRequest } from "./event-teams.ts";
+import { ready, seedTeams, tidyLegs, type TeamEntry, type TeamRule, type Tie } from "./team.ts";
 
 export type State = "draft" | "planned" | "sign_ups" | "check_in" | "live" | "finished" | "archived" | "cancelled";
 
@@ -68,6 +69,8 @@ export interface Tournament {
   team?: TeamRule;
   teams?: TeamEntry[];
   ties?: Tie[];
+  /** A team event before its start: captains' open requests to players to join their team (`event-teams.ts`). */
+  requests?: JoinRequest[];
   /** The Discord user IDs who may manage it. */
   organizers: string[];
   state: State;
@@ -153,6 +156,7 @@ export function move(tournament: Tournament, action: Action, by: string, at: str
   if (action === "start" && tournament.team) {
     const { playing, dropped } = seedTeams(tournament);
     if (playing.length < 2) throw new Conflict("a bracket needs at least two teams with enough players who can play");
+    startNotes(tournament, dropped, (team) => ready(tournament, team).length, at);
     Object.assign(tournament, generate(playing.map((team) => team.id), tournament.format === "double"));
     tournament.teams = playing;
     tournament.entrants = tournament.entrants.filter((entrant) => playing.some((team) => team.id === entrant.team));
@@ -211,6 +215,7 @@ export function tidy(tournament: Tournament, at: string): void {
   // A team event's players play legs; its bracket holds teams.
   if (tournament.team) {
     while (tidyLegs(tournament, at));
+    callOrders(tournament, at);
     settle(tournament, at);
     return;
   }
@@ -261,9 +266,9 @@ export function settle(tournament: Tournament, at: string): void {
 export function enter(tournament: Tournament, entrant: Entrant, organizer: boolean): void {
   const open = organizer ? beforeLive(tournament) : tournament.state === "sign_ups";
   if (!open) throw new Conflict(`sign-ups are not open while ${tournament.state}`);
-  if (tournament.team) throw new Conflict("a team event: a captain enters their team");
   if (tournament.entrants.some((each) => each.discord === entrant.discord)) throw new Conflict("already entered");
-  if (tournament.cap !== null && tournament.entrants.length >= tournament.cap) throw new Conflict("the tournament is full");
+  // A team event's cap counts teams: players sign up on their own, then form them.
+  if (!tournament.team && tournament.cap !== null && tournament.entrants.length >= tournament.cap) throw new Conflict("the tournament is full");
   tournament.entrants.push(entrant);
 }
 

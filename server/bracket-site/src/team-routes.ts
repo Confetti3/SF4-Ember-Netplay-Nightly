@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { Conflict, Invalid } from "./bracket.ts";
 import { DISCORD_ID, fail, readJson, SLUG, text, whole, type Route } from "./http.ts";
 import type { Context } from "./league-routes.ts";
+import { startFromBody } from "./event-team-routes.ts";
 import { addMember, MAX_SIZE, begin, enterTeam, removeMember, shownTie, submitOrder, withdrawTeam, type Member, type Team } from "./team.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -138,6 +139,14 @@ export function teamRoutes(context: TeamContext): Route[] {
       /^\/tournaments\/([^/]+)\/teams$/,
       async (request, [id]) => {
         const body = await readJson(request);
+        // With a name and no team: a signed-up player starts a team in this event (an organizer may name its captain).
+        if (body.team === undefined && body.name !== undefined) {
+          const who = context.signedIn(request);
+          const lead = context.manages(who, tournamentOf(id!));
+          let made = "";
+          const tournament = context.change(id!, null, (tournament) => void (made = startFromBody(tournament, body, who.discord, lead).id));
+          return [201, tournament.teams!.find((each) => each.id === made)!];
+        }
         const team = teamOf(text(body.team, SLUG, "team is a team's ID"));
         const who = context.signedIn(request);
         const organizer = context.manages(who, tournamentOf(id!));

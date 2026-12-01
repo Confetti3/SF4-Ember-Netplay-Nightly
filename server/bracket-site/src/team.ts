@@ -44,8 +44,12 @@ export interface TeamEntry {
   name: string;
   tag?: string;
   captain: string;
-  /** Discord user IDs, in the order the defaults take them. */
+  /** Discord user IDs, in the order the defaults take them (the captain's default order). */
   players: string[];
+  /** Members who sit out unless the captain swaps them in for a tie. */
+  subs?: string[];
+  /** Formed in this event by its players (`event-teams.ts`), not entered from a standing team. */
+  formed?: true;
 }
 
 /** A set of the team bracket, played as legs. */
@@ -92,12 +96,20 @@ export function enterTeam(tournament: Tournament, team: Team, organizer: boolean
   // Only members who joined play: an invited player has not said yes.
   const members = joined(team);
   if (members.length < rule.size) throw new Conflict(`a team needs at least ${rule.size} members who joined`);
-  const taken = members.find((member) => tournament.entrants.some((entrant) => entrant.discord === member.discord));
+  // A member who signed up on their own and is in no team yet comes along; one in another team cannot.
+  const taken = members.find((member) => tournament.entrants.some((entrant) => entrant.discord === member.discord && entrant.team));
   if (taken) throw new Conflict(`${taken.name} is already entered with another team`);
   const ordered = [...members].sort((a, b) => (a.role === b.role ? 0 : a.role === "starter" ? -1 : 1));
-  teams.push({ id: team.id, name: team.name, ...(team.tag ? { tag: team.tag } : {}), captain: team.captain, players: ordered.map((member) => member.discord) });
-  const added = ordered.map((member): Entrant => ({ discord: member.discord, name: member.name, ember_id: null, checked_in: false, team: team.id }));
+  const subs = ordered.filter((member) => member.role === "sub").map((member) => member.discord);
+  teams.push({ id: team.id, name: team.name, ...(team.tag ? { tag: team.tag } : {}), captain: team.captain, players: ordered.map((member) => member.discord), ...(subs.length ? { subs } : {}) });
+  const added: Entrant[] = [];
+  for (const member of ordered) {
+    const signed = tournament.entrants.find((entrant) => entrant.discord === member.discord);
+    if (signed) signed.team = team.id;
+    else added.push({ discord: member.discord, name: member.name, ember_id: null, checked_in: false, team: team.id });
+  }
   tournament.entrants.push(...added);
+  tournament.requests = tournament.requests?.filter((request) => !ordered.some((member) => member.discord === request.discord));
   return added;
 }
 
@@ -105,9 +117,15 @@ export function withdrawTeam(tournament: Tournament, id: string): void {
   if (!["draft", "planned", "sign_ups", "check_in"].includes(tournament.state)) throw new Conflict(`the bracket is ${tournament.state}`);
   const at = (tournament.teams ?? []).findIndex((each) => each.id === id);
   if (at < 0) throw new Invalid(`team ${id} is not entered`);
-  tournament.teams!.splice(at, 1);
-  tournament.entrants = tournament.entrants.filter((entrant) => entrant.team !== id);
+  const [team] = tournament.teams!.splice(at, 1);
+  tournament.requests = tournament.requests?.filter((request) => request.team !== id);
+  // A team formed here breaks up and its players stay signed up; a standing team's entry leaves with its players.
+  if (!team!.formed) tournament.entrants = tournament.entrants.filter((entrant) => entrant.team !== id);
+  else for (const entrant of tournament.entrants) if (entrant.team === id) delete entrant.team;
 }
+
+/** A team's players in its default order, those who play before the substitutes. */
+export const defaultOrder = (team: TeamEntry) => [...team.players].sort((a, b) => Number(!!team.subs?.includes(a)) - Number(!!team.subs?.includes(b)));
 
 /** A team's players who can play: linked to an Ember ID, checked in when check-in is on, and not out. */
 export function ready(tournament: Tournament, team: TeamEntry): string[] {
@@ -175,8 +193,11 @@ export function begin(tournament: Tournament, setId: string, at = new Date().toI
     push(tournament, { at, kind: "set_done", set: set.id, text: `${teamName(tournament, set.winner)} goes on: ${teamName(tournament, set.entries.find((entry) => entry !== set.winner) ?? null)} cannot field ${size} players.` });
     return tie;
   }
+  // A team without an order for this tie plays its default order: the first who can play, substitutes last.
   set.entries.forEach((teamId, slot) => {
-    tie.orders[slot] ??= ready(tournament, tournament.teams!.find((each) => each.id === teamId)!).slice(0, size);
+    const team = tournament.teams!.find((each) => each.id === teamId)!;
+    const can = ready(tournament, team);
+    tie.orders[slot] ??= defaultOrder(team).filter((discord) => can.includes(discord)).slice(0, size);
   });
   if (tournament.team!.mode === "points") for (let k = 0; k < size; k++) leg(tournament, tie, tie.orders[0]![k]!, tie.orders[1]![k]!);
   else leg(tournament, tie, tie.orders[0]![0]!, tie.orders[1]![0]!);

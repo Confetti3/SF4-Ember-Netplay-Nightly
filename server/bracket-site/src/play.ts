@@ -7,6 +7,7 @@ import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import { setLabel, status, walkover, type BracketSet } from "./bracket.ts";
 import { isDouble } from "./group.ts";
 import { fail, readJson, text, type Json, type Route } from "./http.ts";
+import { withoutTeam } from "./event-teams.ts";
 import { setForfeited } from "./live.ts";
 import { beforeLive, checkIn, reorder, tidy, withdraw, type Entrant, type Tournament } from "./tournament.ts";
 
@@ -61,7 +62,9 @@ export function playRoutes(ctx: PlayContext): Route[] {
         const held = open.filter((set) => set.held).map((set) => item(set, "held", set.open_since ?? null));
         const unlinked = beforeLive(tournament) ? tournament.entrants.filter((each) => !each.ember_id).map((each) => each.name) : [];
         const absent = tournament.state === "check_in" ? tournament.entrants.filter((each) => !each.checked_in).map((each) => each.name) : [];
-        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held], unlinked, not_checked_in: absent, waiting_minutes: WAITING_MINUTES }];
+        // A team event: signed-up players in no team are left out at the start.
+        const alone = beforeLive(tournament) ? withoutTeam(tournament).map((each) => each.name) : [];
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held], unlinked, not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES }];
       },
     ],
     [
