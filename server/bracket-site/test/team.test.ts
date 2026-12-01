@@ -34,13 +34,13 @@ function win(t: Tournament, setId: string, discord: string): void {
   reportLeg(t, leg.id, { winner: `e${discord}`, scores: { [`e${discord}`]: 2, [other]: 0 }, key: null }, AT);
 }
 
-test("rosters: members once, at most 8, the captain stays", () => {
+test("rosters: members once, at most 15 (10 players and 5 substitutes), the captain stays", () => {
   const a = team("a", 2);
   assert.throws(() => addMember(a, { discord: "a2", name: "A2", role: "sub" }), /already/);
   assert.throws(() => removeMember(a, "a1"), /captain stays/);
   removeMember(a, "a2");
-  for (let n = 2; n <= 8; n++) addMember(a, { discord: `a${n}`, name: `A${n}`, role: "sub" });
-  assert.throws(() => addMember(a, { discord: "a9", name: "A9", role: "sub" }), /at most 8/);
+  for (let n = 2; n <= 15; n++) addMember(a, { discord: `a${n}`, name: `A${n}`, role: n <= 10 ? "starter" : "sub" });
+  assert.throws(() => addMember(a, { discord: "a16", name: "A16", role: "sub" }), /at most 15/);
 });
 
 test("team sign-up: the roster is copied in, players once, singles refused, withdraw before live", () => {
@@ -143,4 +143,16 @@ test("a team that can no longer field enough players loses the tie unplayed", ()
   withdraw(t, "a2", { why: "withdrew", at: AT, by: "a2" });
   begin(t, "r1-1", AT);
   assert.deepEqual([t.sets[0]!.winner, t.sets[0]!.scores, t.sets[0]!.forfeit, t.ties![0]!.legs], ["b", null, "withdrew", []]);
+});
+
+test("a 10v10 crew battle with substitutes: the roster holds them, and the tie lasts up to 19 legs", () => {
+  const t = started("crew", 10, [team("a", 10, 5), team("b", 10, 5)]);
+  assert.equal(t.teams![0]!.players.length, 15);
+  begin(t, "r1-1");
+  // Each side wins in turn: everyone goes out but A's last player.
+  for (let leg = 0; !t.sets[0]!.winner; leg++) {
+    const open = t.ties![0]!.legs.at(-1)!;
+    win(t, "r1-1", open.entries[leg % 2]!.slice(1));
+  }
+  assert.deepEqual([t.ties![0]!.legs.length, t.sets[0]!.winner, t.sets[0]!.scores], [19, "a", [1, 0]]);
 });

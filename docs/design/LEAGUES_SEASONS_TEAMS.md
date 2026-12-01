@@ -160,7 +160,8 @@ next tie unplayed.
 
 ## 6. Teams
 
-**Roster.** A team has a captain and 2 to 8 members, each a starter or a
+**Roster.** A team has a captain and up to 15 members (10 players and 5
+substitutes), each a starter or a
 substitute. The captain (or an organizer) adds and removes members; any
 member may leave. A player may be on several teams but enters a tournament
 with one team only.

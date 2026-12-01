@@ -9,6 +9,7 @@ import { DEFAULT_POINTS, seasonState, standings, TIEBREAKERS, type Adjustment, t
 import { push } from "./live.ts";
 import { advance, dueStarts, spawn, seasonFor, type Series, type Template } from "./series.ts";
 import type { Store } from "./store.ts";
+import { MAX_SIZE } from "./team.ts";
 import { beforeLive, enter, type Tournament } from "./tournament.ts";
 
 
@@ -412,9 +413,9 @@ function templateOf(value: unknown, was: Template): Template {
   return template;
 }
 
-/** A team event's rule: `{ size: 2 to 5, mode: "crew" | "points" }`. */
+/** A team event's rule: `{ size: 2 to 10, mode: "crew" | "points" }`; substitutes come on top. */
 export function teamRule(value: unknown): NonNullable<Template["team"]> {
   const rule = value as Json;
-  if (typeof rule !== "object" || rule === null || (rule.mode !== "crew" && rule.mode !== "points")) fail(400, 'team is { size: 2 to 5, mode: "crew" or "points" }');
-  return { size: whole(rule.size, 2, 5, "team.size is 2 to 5"), mode: rule.mode };
+  if (typeof rule !== "object" || rule === null || (rule.mode !== "crew" && rule.mode !== "points")) fail(400, 'team is { size: 2 to 10, mode: "crew" or "points" }');
+  return { size: whole(rule.size, 2, MAX_SIZE, `team.size is 2 to ${MAX_SIZE}`), mode: rule.mode };
 }

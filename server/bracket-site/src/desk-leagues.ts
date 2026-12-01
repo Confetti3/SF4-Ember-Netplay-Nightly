@@ -49,7 +49,7 @@ async function leagues() {
 
 /** The team parts of one tournament on the desk: the setting, entering a team, and beginning ties. */
 export const TEAM_DESK = `
-const TEAM_MODES = [["", "Singles"], ["2:points", "2v2, every pair plays"], ["3:points", "3v3, every pair plays"], ["2:crew", "2v2 crew battle"], ["3:crew", "3v3 crew battle"], ["5:crew", "5v5 crew battle"]];
+const TEAM_MODES = [["", "Singles"], ...[2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((n) => [[n + ":points", n + "v" + n + ", every pair plays"], [n + ":crew", n + "v" + n + " crew battle"]])];
 const teamValue = (t) => (t.team ? t.team.size + ":" + t.team.mode : "");
 const teamSetting = (t) => t.entrants.length ? "" : '<label>Teams <select name="team">' + TEAM_MODES.map(([v, l]) => '<option value="' + v + '"' + (teamValue(t) === v ? " selected" : "") + '>' + l + '</option>').join("") + '</select></label>';
 const teamOf = (form) => (form.team ? (form.team.value ? { team: { size: Number(form.team.value.split(":")[0]), mode: form.team.value.split(":")[1] } } : { team: null }) : {});

@@ -166,6 +166,8 @@ test("a crew battle: captains enter teams, orders stay blind, the connector play
   assert.equal((await player("POST", "/teams/beta/members", { discord: discordId(2), name: "Two" })).status, 403, "only its captain");
   assert.equal((await bot(3, "POST", "/teams/beta/members", { discord: discordId(4), name: "Four" })).status, 201);
 
+  assert.equal((await organizer("POST", "/tournaments", { id: "big", title: "Big", team: { size: 11, mode: "crew" } })).status, 400, "at most 10 a side");
+  assert.equal((await organizer("POST", "/tournaments", { id: "big", title: "Big", team: { size: 10, mode: "crew" } })).status, 201);
   assert.equal((await organizer("POST", "/tournaments", { id: "crew", title: "Crew Night", team: { size: 2, mode: "crew" } })).status, 201);
   for (const action of ["plan", "open_sign_ups"]) await organizer("PUT", "/tournaments/crew/state", { action });
   assert.equal((await player("POST", "/tournaments/crew/teams", { team: "beta" })).status, 403, "only its captain enters it");

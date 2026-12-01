@@ -24,7 +24,9 @@ export interface Team {
   created_at: string;
 }
 
-export const MAX_MEMBERS = 8;
+/** The most players a team fields in a tie, and the most on its roster: that many plus 5 substitutes. */
+export const MAX_SIZE = 10;
+export const MAX_MEMBERS = MAX_SIZE + 5;
 
 export interface TeamRule {
   /** Players a team fields in each tie. */
