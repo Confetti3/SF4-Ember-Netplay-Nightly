@@ -4,7 +4,8 @@
 // portraits in the top corners to x 219 and from x 1701, the K.O. sign from y 60,
 // names and life bars from y 111, gauges down to y 1008. So the scoreboard's
 // names sit in the top band (y 0 to 58) between the portraits, its round line
-// in the bottom band under the gauges, and everything else is for break scenes.
+// in the bottom band under the gauges, the queue under the left life bar, and
+// the bracket, standings and podium (which cover the timer) are for break scenes.
 
 /** The two themes: the site's Ember palette (style.ts), and a plain black and white one. */
 const THEMES = `:root { --plate: rgba(15, 14, 13, .92); --plate-2: rgba(38, 34, 32, .96); --edge: #ff8738; --text: #f3ebdd; --muted: #d2c6b8; --accent: #ff8738; --accent-ink: #1b120b; --live: #ff5a48; --line: rgba(255, 135, 56, .35); }
@@ -54,8 +55,8 @@ const SCOREBOARD = `.sb { top: 3px; left: 50%; width: 1260px; margin-left: -630p
 .sb-line .chars b { color: var(--text); }
 .sb-line .c2 { text-align: right; }`;
 
-/** Up next: the stream set and the sets after it, a column for a break scene. */
-const QUEUE = `.queue { left: 80px; top: 160px; width: 820px; padding: 22px 26px 26px; display: flex; flex-direction: column; gap: 14px; transform-origin: 0 0; }
+/** Up next: the stream set and the sets after it, a column from under the life bars (y 201) down to the ticker's band (y 856). */
+const QUEUE = `.queue { left: 80px; top: 230px; width: 820px; padding: 22px 26px 26px; display: flex; flex-direction: column; gap: 14px; transform-origin: 0 0; }
 .queue .row { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--plate-2); border-left: 6px solid var(--line); border-radius: 6px; }
 .queue .row.on { border-left-color: var(--accent); }
 .queue .what { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 20px; color: var(--muted); font-weight: 400; }

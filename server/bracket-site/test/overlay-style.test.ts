@@ -42,3 +42,10 @@ test("small labels on bracket cards and standings stay readable at every size", 
     for (const scale of [0.5, 0.75, 1, 1.5, 2]) assert.ok(drawn(size, scale) >= least, `${selector} at scale ${scale}: ${drawn(size, scale)}px`);
   }
 });
+
+test("the queue stays below USF4's life bars and timer, so it can sit beside a match", () => {
+  // Life bars and the timer end at y 201 on a 1080p frame; the portraits at x 219.
+  const queue = rule(".queue");
+  assert.ok(Number.parseInt(queue.top!, 10) >= 210, `queue top ${queue.top}`);
+  assert.equal(queue["transform-origin"], "0 0", "a smaller queue keeps its top left corner");
+});

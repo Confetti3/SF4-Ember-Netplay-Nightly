@@ -191,7 +191,10 @@ game's characters and "In review" under the gauges), `queue` (up next),
 `bracket` (elimination or the top cut; columns of more than 8 sets, 4 in
 double elimination, stay on the site), `standings` (Swiss and round robin, a table per pool),
 `podium`, `ticker` (a lower third cycling the feed and the casters) and
-`dock` (for a caster's Custom Browser Dock, from 300px wide). Every page
+`dock` (for a caster's Custom Browser Dock, from 300px wide). The scoreboard,
+the queue (a column under the left life bar, up to six sets) and the ticker
+keep clear of USF4's life bars, timer and gauges; the bracket, standings and
+podium cover them and belong in a break scene. Every page
 reads `GET /tournaments/{id}/overlay` every 2.5 s with `If-None-Match` and
 keeps showing what it had while the site cannot be reached. It loads
 nothing but the site's own font.

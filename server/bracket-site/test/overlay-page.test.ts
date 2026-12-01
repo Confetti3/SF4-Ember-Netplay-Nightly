@@ -125,6 +125,10 @@ test("the queue lists the stream set first, then the sets after it", () => {
   assert.match(html, /class="row on".*On stream/);
   assert.ok(html.includes(">TBD<"));
   assert.equal(draw("queue", { ...singleFixture(), set: null, queue: [] }), "");
+  // Six rows end above the ticker's band (y 856) from the queue's top at y 230.
+  const full = singleFixture();
+  full.queue = Array.from({ length: 6 }, (_, i) => ({ ...full.queue[0]!, id: `q${i}` }));
+  assert.equal([...draw("queue", full).matchAll(/<div class="row/g)].length, 6);
 });
 
 test("the bracket puts winners above losers and the grand final and its reset beside them, the stream set marked", () => {

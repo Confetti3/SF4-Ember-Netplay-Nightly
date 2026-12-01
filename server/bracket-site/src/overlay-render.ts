@@ -66,7 +66,8 @@ function versus(s, T, cls) {
 }
 
 function queue(d, T) {
-  const rows = (d.set ? [d.set] : []).concat(d.queue || []).slice(0, 7);
+  // Six rows fit between the life bars and the ticker.
+  const rows = (d.set ? [d.set] : []).concat(d.queue || []).slice(0, 6);
   if (!rows.length) return "";
   const row = (s) => '<div class="row' + (d.set && s.id === d.set.id ? " on" : "") + '"><div class="what"><span class="fit">' + esc(word(s.round_label, T)) + "</span><span>" + chips(s, d, T) + "</span></div>" + versus(s, T, "who") + "</div>";
   return '<div class="panel queue"><span class="eyebrow">' + esc(T["overlay.up_next"]) + "</span>" + rows.map(row).join("") + "</div>";
