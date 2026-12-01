@@ -280,9 +280,16 @@ left, one walkover each as its round comes.
 
 **Standings** (`GET /tournaments/{id}/standings`, and a table per pool on
 the page): match wins (a Swiss bye counts), then Buchholz in Swiss (the
-sum of the opponents' match wins) or head-to-head in round robin (sets
+sum of the opponents' match wins in sets played) or head-to-head in round robin (sets
 won against players level on wins), then set difference, game difference
 and seed. A walkover is a set won and lost with no games.
+
+**Byes and Buchholz.** A bye is a full match win in its player's own
+record, at most one per player, but it is left out of Buchholz, as at
+Magic and Pokémon: the player who had it has no opponent that round, and
+everyone who met that player counts only the wins from sets played, not
+the bye. FIDE's "virtual opponent" is not used: it needs a made-up score
+for a player who never existed.
 
 **Top cut.** With `cut`, once every round is played the best `cut`
 players still in play a single elimination bracket. Pool winners are

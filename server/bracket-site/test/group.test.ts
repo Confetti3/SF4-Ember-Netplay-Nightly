@@ -149,3 +149,17 @@ test("correcting a group set changes the standings only: no later set is touched
   assert.equal(JSON.stringify(t.sets.filter((set) => set.round === 2)), round2);
   assert.deepEqual(table(t, 0).find((row) => row.ember === "e3")!.wins, 1);
 });
+
+test("a Swiss bye is no opponent in Buchholz: not for the player who had it, and its win does not raise their opponents'", () => {
+  const t = started(5, "swiss", { rounds: 3, pools: 1, cut: null });
+  for (let round = 0; round < 3; round++) playRound(t);
+  assert.equal(t.group!.byes.length, 3);
+  const played = t.sets.filter((set) => set.pool !== undefined && set.winner);
+  const setWins = (ember: string) => played.filter((set) => set.winner === ember).length;
+  for (const row of table(t, 0)) {
+    // Buchholz is the opponents' wins in sets played: a bye adds no opponent and no win to it.
+    const opponents = played.filter((set) => set.entries.includes(row.ember)).map((set) => set.entries.find((entry) => entry !== row.ember)!);
+    assert.equal(row.buchholz, opponents.reduce((sum, other) => sum + setWins(other), 0), row.name);
+    assert.equal(row.wins, setWins(row.ember) + row.byes, "the bye is still a full win in the player's own record");
+  }
+});

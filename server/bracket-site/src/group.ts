@@ -199,7 +199,7 @@ export interface Row {
   wins: number;
   losses: number;
   byes: number;
-  /** Swiss: the sum of opponents' match wins. Round robin: sets won against those level on wins. */
+  /** Swiss: the sum of opponents' match wins in sets played, byes left out. Round robin: sets won against those level on wins. */
   buchholz: number;
   head_to_head: number;
   set_diff: number;
@@ -236,7 +236,8 @@ export function table(tournament: Tournament, pool: number): Row[] {
   for (const row of rows.values()) row.set_diff = row.wins - row.losses;
   const opponents = (ember: string) => sets.filter((set) => set.entries.includes(ember)).map((set) => set.entries.find((entry) => entry !== ember)!);
   for (const row of rows.values()) {
-    row.buchholz = opponents(row.ember).reduce((sum, other) => sum + rows.get(other)!.wins, 0);
+    // A bye is left out of Buchholz, as at Magic and Pokémon: it is no opponent, and its win does not count for those who met its player.
+    row.buchholz = opponents(row.ember).reduce((sum, other) => sum + rows.get(other)!.wins - (group.kind === "swiss" ? rows.get(other)!.byes : 0), 0);
     row.head_to_head = sets.filter((set) => set.winner === row.ember && rows.get(set.entries.find((entry) => entry !== row.ember)!)!.wins === row.wins).length;
   }
   const seed = (row: Row) => group.pools[pool]!.indexOf(row.ember);
