@@ -15,6 +15,8 @@ export interface Template {
   tier?: string;
   team?: TeamRule;
   discord_webhook?: string | null;
+  /** The rules text each event shows. */
+  description?: string | null;
 }
 
 export interface Series {
@@ -47,6 +49,8 @@ export interface Series {
   paused: boolean;
   /** Its tournaments' IDs, oldest first. */
   made: string[];
+  /** Weeks skipped: the event is cancelled and stays so (the clock never makes its week again) until brought back to `was`. */
+  skipped?: { id: string; reason: string; was: Tournament["state"] }[];
 }
 
 const DAY = 86_400_000;
@@ -130,6 +134,20 @@ export function spawn(series: Series, start: Date, season: string | null, at: st
   series.next_n += 1;
   series.made.push(tournament.id);
   return tournament;
+}
+
+/** The template's rules an event made from it takes again when the template changes; a team rule only while nobody has entered. */
+export function applyTemplate(series: Series, tournament: Tournament): void {
+  const { tier, team, discord_webhook, description, ...rules } = series.template;
+  Object.assign(tournament, rules);
+  tournament.description = description ?? null;
+  if (tier) tournament.tier = tier;
+  else delete tournament.tier;
+  if (discord_webhook) tournament.discord_webhook = discord_webhook;
+  if (!tournament.entrants.length) {
+    if (team) tournament.team = team;
+    else delete tournament.team;
+  }
 }
 
 /** Opens a series event's sign-ups, then its check-in, once their time before the start has come. Whether it moved. */

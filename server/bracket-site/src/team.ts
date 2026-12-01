@@ -11,6 +11,8 @@ export interface Member {
   discord: string;
   name: string;
   role: "starter" | "sub";
+  /** Added by the captain and not joined yet: on the roster, but entered in no event until they join. */
+  invited?: boolean;
 }
 
 export interface Team {
@@ -22,6 +24,10 @@ export interface Team {
   captain: string;
   members: Member[];
   created_at: string;
+  /** Players a side it plays as, 2 to 10; its roster holds that many plus 5 substitutes. */
+  size?: number;
+  /** Its invite link, `/team/join/{token}`, while `on`. */
+  invite?: { token: string; on: boolean };
 }
 
 /** The most players a team fields in a tie, and the most on its roster: that many plus 5 substitutes. */
@@ -53,10 +59,16 @@ export interface Tie {
   legs: BracketSet[];
 }
 
+/** The most members a roster holds: its size and 5 substitutes, or `MAX_MEMBERS`. */
+export const rosterMax = (team: Pick<Team, "size">) => (team.size ? team.size + 5 : MAX_MEMBERS);
+
+/** Members who have joined: the ones who play. */
+export const joined = (team: Team) => team.members.filter((member) => !member.invited);
+
 /** Adds a member, or says why not. */
 export function addMember(team: Team, member: Member): void {
   if (team.members.some((each) => each.discord === member.discord)) throw new Conflict("already on the team");
-  if (team.members.length >= MAX_MEMBERS) throw new Conflict(`a team has at most ${MAX_MEMBERS} members`);
+  if (team.members.length >= rosterMax(team)) throw new Conflict(`a team has at most ${rosterMax(team)} members`);
   team.members.push(member);
 }
 
@@ -79,10 +91,12 @@ export function enterTeam(tournament: Tournament, team: Team, organizer: boolean
   const teams = (tournament.teams ??= []);
   if (teams.some((each) => each.id === team.id)) throw new Conflict("already entered");
   if (tournament.cap !== null && teams.length >= tournament.cap) throw new Conflict("the tournament is full");
-  if (team.members.length < rule.size) throw new Conflict(`a team needs at least ${rule.size} members`);
-  const taken = team.members.find((member) => tournament.entrants.some((entrant) => entrant.discord === member.discord));
+  // Only members who joined play: an invited player has not said yes.
+  const members = joined(team);
+  if (members.length < rule.size) throw new Conflict(`a team needs at least ${rule.size} members who joined`);
+  const taken = members.find((member) => tournament.entrants.some((entrant) => entrant.discord === member.discord));
   if (taken) throw new Conflict(`${taken.name} is already entered with another team`);
-  const ordered = [...team.members].sort((a, b) => (a.role === b.role ? 0 : a.role === "starter" ? -1 : 1));
+  const ordered = [...members].sort((a, b) => (a.role === b.role ? 0 : a.role === "starter" ? -1 : 1));
   teams.push({ id: team.id, name: team.name, ...(team.tag ? { tag: team.tag } : {}), captain: team.captain, players: ordered.map((member) => member.discord) });
   const added = ordered.map((member): Entrant => ({ discord: member.discord, name: member.name, ember_id: null, checked_in: false, team: team.id }));
   tournament.entrants.push(...added);

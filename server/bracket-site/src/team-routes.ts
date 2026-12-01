@@ -5,9 +5,9 @@ import type { IncomingMessage } from "node:http";
 import { randomBytes } from "node:crypto";
 
 import { Conflict, Invalid } from "./bracket.ts";
-import { DISCORD_ID, fail, readJson, SLUG, text, type Route } from "./http.ts";
+import { DISCORD_ID, fail, readJson, SLUG, text, whole, type Route } from "./http.ts";
 import type { Context } from "./league-routes.ts";
-import { addMember, begin, enterTeam, removeMember, shownTie, submitOrder, withdrawTeam, type Member, type Team } from "./team.ts";
+import { addMember, MAX_SIZE, begin, enterTeam, removeMember, shownTie, submitOrder, withdrawTeam, type Member, type Team } from "./team.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface TeamContext extends Context {
@@ -32,7 +32,8 @@ export function teamRoutes(context: TeamContext): Route[] {
     if (typeof body !== "object" || body === null) fail(400, "a member is { discord, name, role }");
     const role = body.role ?? "starter";
     if (role !== "starter" && role !== "sub") fail(400, 'role is "starter" or "sub"');
-    return { discord: text(body.discord, DISCORD_ID, "discord is a Discord user ID"), name: text(body.name, NAME, "name is 1 to 64 characters"), role };
+    // A player the captain adds is invited: they join on their own, from the team's page or its link.
+    return { discord: text(body.discord, DISCORD_ID, "discord is a Discord user ID"), name: text(body.name, NAME, "name is 1 to 64 characters"), role, invited: true };
   };
   const refused = (work: () => void) => {
     try {
@@ -60,6 +61,7 @@ export function teamRoutes(context: TeamContext): Route[] {
           captain,
           members: [{ discord: captain, name: who.discord === captain ? (who.name ?? captain) : text(body.captain_name ?? captain, NAME, "captain_name is 1 to 64 characters"), role: "starter" }],
           created_at: now(),
+          ...(body.size === undefined || body.size === null ? {} : { size: whole(body.size, 2, MAX_SIZE, `size is 2 to ${MAX_SIZE}`) }),
         };
         if (body.members !== undefined) {
           if (!Array.isArray(body.members)) fail(400, "members is a list");
@@ -93,6 +95,10 @@ export function teamRoutes(context: TeamContext): Route[] {
         if (body.tag !== undefined) {
           if (body.tag === null) delete team.tag;
           else team.tag = text(body.tag, /^[A-Za-z0-9]{1,5}$/, "tag is 1 to 5 letters or digits");
+        }
+        if (body.size !== undefined) {
+          if (body.size === null) delete team.size;
+          else team.size = whole(body.size, 2, MAX_SIZE, `size is 2 to ${MAX_SIZE}`);
         }
         if (body.captain !== undefined) {
           const captain = text(body.captain, DISCORD_ID, "captain is a Discord user ID");

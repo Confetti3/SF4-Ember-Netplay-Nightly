@@ -14,9 +14,10 @@ import { DISCORD_ID, fail, Failure, readJson, send, SLUG, text, WEBHOOK, whole, 
 import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
 import { seasonState, standings } from "./league.ts";
-import { seasonPage, seriesPage, teamPage } from "./league-page.ts";
+import { joinPage, seasonPage, seriesPage, teamPage } from "./league-page.ts";
 import { formatOf, groupRuleOf, leagueRoutes, teamRule } from "./league-routes.ts";
 import { teamRoutes } from "./team-routes.ts";
+import { dashRoutes } from "./dash-routes.ts";
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { home, page, reportPage } from "./page.ts";
@@ -27,6 +28,7 @@ import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, sh
 import type { Store } from "./store.ts";
 import { DEFAULT_RULE, isDouble, isGroup, table } from "./group.ts";
 import { shownTie } from "./team.ts";
+import { teamManageRoutes } from "./team-manage-routes.ts";
 import { ACTIONS, actions, beforeLive, enter, move, settle, tidy, type Action, type Entrant, type Tournament } from "./tournament.ts";
 
 export { DISCORD_ID, WEBHOOK };
@@ -180,6 +182,8 @@ export function bracketSite(options: Options): Server {
   const leagues = { store, now, signedIn, manages, lookup };
   const routes: Route[] = [
     ...leagueRoutes(leagues),
+    ...dashRoutes(leagues),
+    ...teamManageRoutes(leagues),
     ...teamRoutes({ ...leagues, change }),
     ...(options.ember?.routes(signedIn, operator) ?? []),
     ...(options.admin?.routes(signedIn) ?? []),
@@ -607,8 +611,12 @@ export function bracketSite(options: Options): Server {
   }
 
   /** A series' page (`/s/{id}`), a season's (`/l/{league}/{season}`) or a team's (`/team/{id}`); undefined for any other path. */
-  function leaguePage(path: string, nav: Nav): string | undefined {
+  function leaguePage(path: string, nav: Nav, viewer: () => string | null): string | undefined {
     const [, kind, one, two] = /^\/(s|l|team)\/([^/]+)(?:\/([^/]+))?$/.exec(path) ?? [];
+    if (kind === "team" && one === "join" && two) {
+      const team = store.teams().find((each) => each.invite?.token === two) ?? fail(404, "no such invite link");
+      return joinPage(team, two, viewer(), nav);
+    }
     if (!kind || (kind === "l") !== (two !== undefined)) return undefined;
     const id = decodeURIComponent(one!);
     if (kind === "s") {
@@ -627,7 +635,7 @@ export function bracketSite(options: Options): Server {
       return seasonPage(league, season, seasonState(season, now()), standings(season, store.all()), awards, nav);
     }
     const team = store.team(id) ?? fail(404, `no team ${id}`);
-    return teamPage(team, store.all().filter((each) => each.teams?.some((entered) => entered.id === team.id)), nav);
+    return teamPage(team, store.all().filter((each) => each.teams?.some((entered) => entered.id === team.id)), nav, viewer());
   }
 
   function enterOrFail(tournament: Tournament, entrant: Entrant, organizer: boolean): void {
@@ -672,7 +680,14 @@ export function bracketSite(options: Options): Server {
         response.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }).end(emblem(kind));
         return;
       }
-      const shown = leaguePage(url.pathname, nav(request, url.pathname));
+      const shown = leaguePage(url.pathname, nav(request, url.pathname), () => {
+        // Only a team's pages ask who is looking, and only a GET: any other request answers for itself.
+        try {
+          return request.method === "GET" ? (actor(request)?.discord ?? null) : null;
+        } catch {
+          return null;
+        }
+      });
       if (shown && request.method === "GET") {
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;

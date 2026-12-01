@@ -7,7 +7,7 @@ import { Conflict } from "./bracket.ts";
 import { DISCORD_ID, fail, readJson, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
 import { DEFAULT_MIN_ENTRANTS, DEFAULT_POINTS, seasonState, standings, TIEBREAKERS, type Adjustment, type League, type Season, type Tiebreaker } from "./league.ts";
 import { push } from "./live.ts";
-import { advance, dueStarts, spawn, seasonFor, type Series, type Template } from "./series.ts";
+import { advance, applyTemplate, dueStarts, spawn, seasonFor, type Series, type Template } from "./series.ts";
 import type { Store } from "./store.ts";
 import { DEFAULT_RULE, type GroupRule } from "./group.ts";
 import { MAX_SIZE } from "./team.ts";
@@ -232,9 +232,23 @@ export function leagueRoutes(context: Context): Route[] {
           if (!who.operator && !who.admin && !list.includes(who.discord)) fail(400, "organizers must still name you");
           series.organizers = [...new Set(list as string[])];
         }
+        if (body.apply_open !== undefined && typeof body.apply_open !== "boolean") fail(400, "apply_open is true or false");
         seriesSettings(series, body, store);
-        store.putSeries(series, false);
-        return [200, series];
+        // A new template reaches the events made and not open yet; with apply_open, those open for sign-ups or check-in too.
+        const applied: string[] = [];
+        store.transaction(() => {
+          store.putSeries(series, false);
+          if (body.template === undefined) return;
+          const reach = body.apply_open ? ["draft", "planned", "sign_ups", "check_in"] : ["draft", "planned"];
+          for (const id of series.made) {
+            const tournament = store.get(id);
+            if (!tournament || !reach.includes(tournament.state)) continue;
+            applyTemplate(series, tournament);
+            store.save(tournament);
+            applied.push(id);
+          }
+        });
+        return [200, { ...series, applied }];
       },
     ],
     [
@@ -419,6 +433,10 @@ function templateOf(value: unknown, was: Template): Template {
   if (body.discord_webhook !== undefined) {
     if (body.discord_webhook !== null && (typeof body.discord_webhook !== "string" || !WEBHOOK.test(body.discord_webhook))) fail(400, "discord_webhook is a Discord channel webhook, or null");
     template.discord_webhook = body.discord_webhook as string | null;
+  }
+  if (body.description !== undefined) {
+    if (body.description !== null && (typeof body.description !== "string" || [...body.description].length > 4000)) fail(400, "description is up to 4000 characters, or null");
+    template.description = (body.description as string | null)?.trim() || null;
   }
   return template;
 }

@@ -177,6 +177,11 @@ test("a crew battle: captains enter teams, orders stay blind, the connector play
   assert.equal((await bot(3, "POST", "/teams", { id: "beta", name: "Beta" })).status, 201);
   assert.equal((await player("POST", "/teams/beta/members", { discord: discordId(2), name: "Two" })).status, 403, "only its captain");
   assert.equal((await bot(3, "POST", "/teams/beta/members", { discord: discordId(4), name: "Four" })).status, 201);
+  // Added by a captain, a player is invited until they join themself.
+  assert.equal((await bot(3, "POST", "/teams/beta/join")).status, 200, "the captain is on it already");
+  assert.equal((await bot(5, "POST", "/teams/beta/join")).status, 403, "not invited");
+  assert.equal((await bot(4, "POST", "/teams/beta/join")).status, 200);
+  assert.equal((await player("POST", "/teams/alpha/join")).status, 200);
 
   assert.equal((await organizer("POST", "/tournaments", { id: "big", title: "Big", team: { size: 11, mode: "crew" } })).status, 400, "at most 10 a side");
   assert.equal((await organizer("POST", "/tournaments", { id: "big", title: "Big", team: { size: 10, mode: "crew" } })).status, 201);

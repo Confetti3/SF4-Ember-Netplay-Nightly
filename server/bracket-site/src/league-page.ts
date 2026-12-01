@@ -6,7 +6,7 @@ import { TIEBREAKERS, type League, type Season, type SeasonState, type Standing 
 import { escape, PUBLIC, tag, when } from "./page.ts";
 import { aheadWeeks, type Series } from "./series.ts";
 import { foot, head, type Nav } from "./style.ts";
-import type { Team } from "./team.ts";
+import { rosterMax, type Team } from "./team.ts";
 import type { Tournament } from "./tournament.ts";
 
 const EVERY: Record<Series["every"], string> = { weekly: "Every week", biweekly: "Every two weeks", monthly: "Every month" };
@@ -94,19 +94,56 @@ ${foot}`;
 }
 
 /** A team: its roster and the events it entered. */
-export function teamPage(team: Team, events: Tournament[], nav: Nav): string {
+export function teamPage(team: Team, events: Tournament[], nav: Nav, viewer: string | null = null): string {
   const roster = team.members
-    .map((member) => `<li><span class="avatar small" aria-hidden="true">${escape([...member.name][0]?.toUpperCase() ?? "?")}</span><span class="who"><b>${escape(member.name)}</b><span>${member.discord === team.captain ? "Captain" : member.role === "sub" ? "Substitute" : "Starter"}</span></span></li>`)
+    .map((member) => {
+      const role = member.discord === team.captain ? "Captain" : member.role === "sub" ? "Substitute" : "Starter";
+      return `<li><span class="avatar small" aria-hidden="true">${escape([...member.name][0]?.toUpperCase() ?? "?")}</span><span class="who"><b>${escape(member.name)}</b><span>${role}${member.invited ? " · invited, not joined yet" : ""}</span></span></li>`;
+    })
     .join("");
   const card = (t: Tournament) => {
     const won = champion(t.sets, t.rounds) === team.id;
     return `<a class="tcard" href="/t/${encodeURIComponent(t.id)}"><span class="top-row">${tag(t)}${t.starts_at ? when(t.starts_at, "date") : ""}</span><strong>${escape(t.title)}</strong><span class="meta">${t.team!.size}v${t.team!.size} ${t.team!.mode === "crew" ? "crew battle" : "points"}</span><span class="end">${won ? '<span class="trophy">🏆 Won</span>' : "<span></span>"}<span class="go">Open →</span></span></a>`;
   };
   const name = team.tag ? `[${team.tag}] ${team.name}` : team.name;
+  // An invited player who is signed in says yes here.
+  const invited = viewer !== null && team.members.some((member) => member.discord === viewer && member.invited);
+  const join = invited ? `<div class="group"><p>You are invited to ${escape(team.name)}.</p><p class="actions"><button class="primary" id="join" data-path="/teams/${encodeURIComponent(team.id)}/join">Join the team</button></p><p class="error" id="error" role="alert"></p></div>${JOIN_SCRIPT}` : "";
   return `${head(name, PUBLIC, nav)}
 ${crumbs([name, null])}
-<div class="titlebar"><div><span class="eyebrow">Team</span><h1>${escape(name)}</h1></div></div>
+<div class="titlebar"><div><span class="eyebrow">Team${team.size ? ` · plays ${team.size}v${team.size}` : ""}</span><h1>${escape(name)}</h1></div></div>
+${join}
 <div class="group"><header><h2>Roster</h2><span class="faint">${team.members.length}</span></header><ul class="players">${roster}</ul></div>
 <div class="group"><header><h2>Events</h2><span class="faint">${events.length}</span></header>${events.length ? `<div class="cards">${events.map(card).join("")}</div>` : '<p class="empty">No events yet.</p>'}</div>
 ${foot}`;
 }
+
+/** The invite link's page (`/team/join/{token}`): sign in with Discord, then Join. */
+export function joinPage(team: Team, token: string, viewer: string | null, nav: Nav): string {
+  const name = team.tag ? `[${team.tag}] ${team.name}` : team.name;
+  const member = team.members.find((each) => each.discord === viewer);
+  const full = team.members.length >= rosterMax(team);
+  const body =
+    member && !member.invited
+      ? `<p>You are on this team.</p><p class="actions"><a class="button" href="/team/${encodeURIComponent(team.id)}">Team page</a></p>`
+      : !member && (!team.invite?.on || full)
+        ? `<p class="note">${team.invite?.on ? "The team is full." : "This invite link is turned off. Ask the captain for a new one."}</p>`
+        : viewer === null
+          ? `<p>Sign in with the Discord account you use in Ember, then press Join.</p><p class="actions"><a class="button primary big" href="/signin?back=${encodeURIComponent(`/team/join/${token}`)}">Sign in with Discord</a></p>`
+          : `<p class="actions"><button class="primary big" id="join" data-path="/teams/join/${encodeURIComponent(token)}" data-then="/team/${encodeURIComponent(team.id)}">Join ${escape(team.name)}</button></p><p class="error" id="error" role="alert"></p>${JOIN_SCRIPT}`;
+  return `${head(`Join ${name}`, PUBLIC, nav)}
+<section class="hero"><span class="eyebrow">Team invite${team.size ? ` · plays ${team.size}v${team.size}` : ""}</span><h1>Join ${escape(name)}</h1>
+<p class="note">${team.members.length} on the roster. Everyone who plays needs Ember linked to Discord (in Ember: Settings, Online, Discord).</p>
+${body}</section>
+${foot}`;
+}
+
+const JOIN_SCRIPT = `<script>
+const join = document.getElementById("join");
+join.onclick = async () => {
+  join.disabled = true;
+  const r = await fetch(join.dataset.path, { method: "POST" });
+  if (r.ok) location.href = join.dataset.then || location.pathname;
+  else { document.getElementById("error").textContent = (await r.json().catch(() => ({}))).error || "Could not join"; join.disabled = false; }
+};
+</script>`;
