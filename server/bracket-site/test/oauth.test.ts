@@ -159,22 +159,22 @@ test("a browser signs in on the site's page and signs up from it, only from the 
 
 test("the home page lists what is on, and signs a browser in and out", async () => {
   const signedOut = await (await get(`${site}/`)).text();
-  assert.match(signedOut, /<a class="button" href="\/signin\?back=\/">Sign in with Discord<\/a>/);
-  assert.match(signedOut, /<a href="\/t\/weekly">Weekly<\/a> <span class="note">Sign-ups are open.<\/span>/);
+  assert.match(signedOut, /<a class="button primary" href="\/signin\?back=%2F">Sign in<span class="wide"> with Discord<\/span><\/a>/);
+  assert.match(signedOut, /<a class="card" href="\/t\/weekly"><strong>Weekly<\/strong><span class="note">Sign-ups are open.<\/span><\/a>/);
   assert.match(signedOut, /No results yet/);
   // Without `back`, a sign-in comes home.
   const signedIn = await throughDiscord(`${site}/signin`, "code-player");
   assert.equal(signedIn.headers.get("location"), "/");
   const cookie = signedIn.headers.get("set-cookie")!.split(";")[0]!;
   const page = await (await get(`${site}/`, { cookie })).text();
-  assert.match(page, /Signed in as user12\. <button>Sign out<\/button>/);
-  assert.doesNotMatch(page, /Sign in with Discord/);
+  assert.match(page, /<span class="name">user12<\/span><form method="post" action="\/signout"><button class="ghost">Sign out<\/button>/);
+  assert.doesNotMatch(page, /Sign in<span class="wide">/);
 
   const out = await fetch(`${site}/signout`, { method: "POST", redirect: "manual", headers: { cookie } });
   assert.deepEqual([out.status, out.headers.get("location")], [302, "/"]);
   assert.match(out.headers.get("set-cookie")!, /Max-Age=0/);
   // The session is gone, not only its cookie.
-  assert.match(await (await get(`${site}/`, { cookie })).text(), /Sign in with Discord/);
+  assert.match(await (await get(`${site}/`, { cookie })).text(), /Sign in<span class="wide"> with Discord/);
 });
 
 test("the desk: signed out it signs in, a player redeems an invite, then runs their tournaments with the session", async () => {
@@ -186,7 +186,7 @@ test("the desk: signed out it signs in, a player redeems an invite, then runs th
   const invite = (await (await fetch(`${site}/organizer-invites`, { method: "POST", headers: { authorization: "Bearer operator" } })).json()) as { code: string };
   assert.equal((await write("POST", "/organizer-invites/redeem", { code: invite.code })).status, 200);
   const desk = await (await get(`${site}/desk`, { cookie })).text();
-  assert.match(desk, /<main id="desk">/);
+  assert.match(desk, /<div id="desk">/);
   for (const [, script] of desk.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script!);
 
   const made = await write("POST", "/tournaments", { title: "From the desk" });

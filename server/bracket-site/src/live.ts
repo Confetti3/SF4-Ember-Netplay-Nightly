@@ -79,7 +79,7 @@ export function setDone(tournament: Tournament, set: BracketSet, at: string): vo
 }
 
 function label(tournament: Tournament, set: BracketSet): string {
-  return roundLabel(set.round, tournament.rounds);
+  return roundLabel(set.round, tournament.rounds, tournament.format === "double");
 }
 
 export interface PlayerStats {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { Conflict, Invalid, decided, generate, report, roundLabel, seedOrder, status, type BracketSet } from "../src/bracket.ts";
+import { Conflict, Invalid, champion, decided, generate, lastSet, outPlace, report, roundLabel, seedOrder, status, type BracketSet } from "../src/bracket.ts";
 
 const ids = (count: number) => Array.from({ length: count }, (_, i) => `p${i + 1}`);
 
@@ -96,4 +96,49 @@ test("a result names one of the set's players, who won more games", () => {
   }
   assert.equal(status(t.sets[0]!), "open");
   assert.throws(() => generate(["p1"]), /at least two/);
+});
+
+/** Plays a double elimination bracket out, `wins` picking each set's winner. */
+function playDouble(t: { rounds: number; sets: BracketSet[] }, wins: (set: BracketSet) => string): void {
+  for (let open = t.sets.filter((set) => status(set) === "open"); open.length; open = t.sets.filter((set) => status(set) === "open")) {
+    for (const set of open) {
+      const winner = wins(set);
+      report(t.sets, set.id, { winner, scores: { [winner]: 2, [set.entries.find((entry) => entry !== winner)!]: 0 }, key: null }, t.rounds, true);
+    }
+  }
+}
+
+const seedOf = (entry: string | null) => Number(entry!.slice(1));
+
+test("double elimination: everyone but the champion loses twice, in 2 to 17 players", () => {
+  for (let count = 2; count <= 17; count++) {
+    const t = generate(ids(count), true);
+    assert.ok(new Set(t.sets.map((set) => set.id)).size === t.sets.length, `${count}`);
+    playDouble(t, (set) => (seedOf(set.entries[0]) < seedOf(set.entries[1]) ? set.entries[0]! : set.entries[1]!));
+    assert.equal(champion(t.sets, t.rounds), "p1", `${count}`);
+    assert.equal(t.sets.length, 2 * (count - 1), `${count}: no reset when the winners side wins`);
+    const losses = new Map<string, number>();
+    for (const set of t.sets) {
+      const loser = set.entries.find((entry) => entry !== set.winner)!;
+      losses.set(loser, (losses.get(loser) ?? 0) + 1);
+    }
+    assert.deepEqual([...losses.keys()].sort(), ids(count).slice(1).sort(), `${count}`);
+    assert.ok([...losses.values()].every((lost) => lost === 2), `${count}`);
+    const grand = lastSet(t.sets, t.rounds)!;
+    assert.deepEqual(grand.entries, ["p1", "p2"], `${count}`);
+    assert.equal(outPlace(grand, t.rounds, true), 2);
+  }
+});
+
+test("double elimination: the losers side winning the grand final forces a reset", () => {
+  const t = generate(ids(4), true);
+  assert.equal(roundLabel(-2, t.rounds, true), "Losers final");
+  assert.equal(roundLabel(3, t.rounds, true), "Grand final");
+  // The higher seed wins, except p2 beats p1 in the grand final and its reset.
+  playDouble(t, (set) => (set.round > t.rounds && set.entries.includes("p2") ? "p2" : seedOf(set.entries[0]) < seedOf(set.entries[1]) ? set.entries[0]! : set.entries[1]!));
+  const reset = t.sets.find((set) => set.round === t.rounds + 2)!;
+  assert.equal(roundLabel(reset.round, t.rounds, true), "Grand final reset");
+  assert.equal(champion(t.sets, t.rounds), "p2");
+  const places = new Map(t.sets.map((set) => [set.entries.find((entry) => entry !== set.winner), outPlace(set, t.rounds, true)]).filter(([, place]) => place !== null));
+  assert.deepEqual(Object.fromEntries(places), { p4: 4, p3: 3, p1: 2 });
 });

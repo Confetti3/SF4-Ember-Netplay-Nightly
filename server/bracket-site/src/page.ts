@@ -1,8 +1,9 @@
 // A read-only bracket page: one column a round, each set with its players
 // and score.
-import { roundLabel, status } from "./bracket.ts";
+import { champion, roundLabel, status } from "./bracket.ts";
 import { stats } from "./live.ts";
 import type { Report } from "./report.ts";
+import { foot, head } from "./style.ts";
 import { beforeLive, type Tournament } from "./tournament.ts";
 
 export const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -34,62 +35,53 @@ export function home(tournaments: Tournament[], viewer: string | null, signIn: b
     .filter((each) => each.report)
     .sort((a, b) => b.report!.finished_at.localeCompare(a.report!.finished_at))
     .slice(0, 10);
-  const link = (each: Tournament, path: string, note: string) => `<li><a href="/t/${encodeURIComponent(each.id)}${path}">${escape(each.title)}</a> <span class="note">${note}</span></li>`;
-  const who = !signIn
-    ? ""
-    : viewer
-      ? `<form method="post" action="/signout"><p>Signed in as ${escape(viewer)}. <button>Sign out</button></p></form>`
-      : `<p><a class="button" href="/signin?back=/">Sign in with Discord</a></p>`;
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ember brackets</title>
-<style>
-body { font: 16px system-ui, sans-serif; margin: 16px; background: #fff; color: #111; }
-li { margin: 6px 0; } .note { color: #666; }
-.button, button { display: inline-block; padding: 8px 12px; border: 1px solid #999; border-radius: 4px; background: none; color: inherit; font: inherit; text-decoration: none; }
-@media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } .note { color: #aaa; } }
-</style></head><body>
+  const link = (each: Tournament, path: string, note: string) => `<a class="card" href="/t/${encodeURIComponent(each.id)}${path}"><strong>${escape(each.title)}</strong><span class="note">${note}</span></a>`;
+  return `${head("Ember brackets", "Brackets", "", { name: viewer, signIn, here: "/" })}
 <h1>Ember brackets</h1>
-${who}
 <h2>Now</h2>
-${open.length ? `<ul>${open.map((each) => link(each, "", STATES[each.state])).join("")}</ul>` : "<p>No tournament is open or live right now.</p>"}
+${open.length ? `<div class="cards">${open.map((each) => link(each, "", STATES[each.state])).join("")}</div>` : "<p>No tournament is open or live right now.</p>"}
 <h2>Results</h2>
-${finished.length ? `<ul>${finished.map((each) => link(each, "/report", each.report!.podium[0] ? `won by ${escape(each.report!.podium[0].name)}` : "")).join("")}</ul>` : "<p>No results yet.</p>"}
-</body></html>
-`;
+${finished.length ? `<div class="cards">${finished.map((each) => link(each, "/report", each.report!.podium[0] ? `won by ${escape(each.report!.podium[0].name)}` : "")).join("")}</div>` : "<p>No results yet.</p>"}
+${foot}`;
 }
 
-export function page(tournament: Tournament, viewer: string | null, signIn: boolean): string {
+/** `viewerName`: the signed-in Discord name, for the top bar. */
+export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null): string {
   const name = (id: string | null) => (id ? escape(tournament.entrants.find((each) => each.ember_id === id)?.name ?? id) : "<i>to be decided</i>");
-  const rounds = Array.from({ length: tournament.rounds }, (_, i) => i + 1).map((round) => {
-    const sets = tournament.sets.filter((set) => set.round === round).map((set) => {
+  // Every position of every round gets a slot, a bye's empty, so each set sits
+  // level with the sets it is fed by and CSS draws the lines between them.
+  const { rounds } = tournament;
+  const double = tournament.format === "double";
+  const column = (round: number, count: number, straight: boolean) => {
+    const slots = Array.from({ length: count }, (_, position) => {
+      const set = tournament.sets.find((each) => each.round === round && each.position === position);
+      if (!set) return '<div class="slot bye"></div>';
       const rows = set.entries.map((entry, i) => {
         const score = set.scores ? String(set.scores[i]) : "";
         const won = set.winner && set.winner === entry ? ' class="won"' : "";
         return `<tr${won}><td>${name(entry)}</td><td>${score}</td></tr>`;
       });
-      return `<table aria-label="Set ${set.id}, ${status(set)}">${rows.join("")}</table>`;
+      return `<div class="slot"><table class="${set.underway ? "live" : status(set)}" aria-label="Set ${set.id}, ${status(set)}">${rows.join("")}</table></div>`;
     });
-    return `<section><h2>${roundLabel(round, tournament.rounds)}</h2>${sets.join("")}</section>`;
-  });
+    return `<section class="round${straight ? " straight" : ""}"><h2>${roundLabel(round, rounds, double)}</h2><div class="slots">${slots.join("")}</div></section>`;
+  };
+  const top = Array.from({ length: rounds }, (_, i) => column(i + 1, 2 ** (rounds - i - 1), false));
+  for (const set of tournament.sets.filter((each) => each.round > rounds)) top.push(column(set.round, 1, false));
+  const won = champion(tournament.sets, rounds);
+  if (won) top.push(`<section class="round champion"><h2>Champion</h2><div class="slots"><div class="slot"><p>${name(won)}</p></div></div></section>`);
+  // A losers round's sets meet the next round's one to one after each odd round.
+  // A first losers round made only of byes is left out.
+  const bottom = Array.from({ length: double ? 2 * (rounds - 1) : 0 }, (_, i) => -(i + 1))
+    .filter((round) => round !== -1 || tournament.sets.some((set) => set.round === -1))
+    .map((round) => column(round, 2 ** rounds >> (((1 - round) >> 1) + 1), round % 2 !== 0));
+  const bracket = `<div class="rounds">${top.join("")}</div>${bottom.length ? `<h2>Losers bracket</h2><div class="rounds">${bottom.join("")}</div>` : ""}`;
   const entrants = tournament.entrants.map((entrant) => `<li>${escape(entrant.name)}${entrant.ember_id ? "" : " (waiting for Discord to be connected in Ember)"}</li>`).join("");
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(tournament.title)}</title>${tournament.state === "live" ? '\n<meta http-equiv="refresh" content="30">' : ""}
-<style>
-body { font: 16px system-ui, sans-serif; margin: 16px; background: #fff; color: #111; }
-.rounds { display: flex; gap: 24px; overflow-x: auto; }
-table { border-collapse: collapse; margin: 8px 0; min-width: 12em; }
-td { border: 1px solid #999; padding: 4px 8px; }
-td + td { width: 2em; text-align: right; }
-.won { font-weight: bold; }
-@media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } td { border-color: #666; } }
-</style></head><body>
+  return `${head(tournament.title, "Bracket", tournament.state === "live" ? '\n<meta http-equiv="refresh" content="30">' : "", { name: viewerName, signIn, here: `/t/${tournament.id}` })}
 <h1>${escape(tournament.title)}</h1>
-<p>First to ${tournament.games_to_win}. ${STATES[tournament.state]}</p>
+<p>${double ? "Double" : "Single"} elimination, first to ${tournament.games_to_win}. ${STATES[tournament.state]}</p>
 ${signIn ? buttons(tournament, viewer) : ""}
 ${tournament.state === "live" || tournament.state === "finished" ? summary(tournament) : ""}
-${beforeLive(tournament) ? `<h2>Entrants</h2><ol>${entrants}</ol>` : `<div class="rounds">${rounds.join("")}</div>`}
+${beforeLive(tournament) ? `<h2>Entrants</h2><ol>${entrants}</ol>` : bracket}
 <script>
 for (const button of document.querySelectorAll("button[data-path]")) {
   button.addEventListener("click", async () => {
@@ -99,8 +91,7 @@ for (const button of document.querySelectorAll("button[data-path]")) {
   });
 }
 </script>
-</body></html>
-`;
+${foot}`;
 }
 
 /** The after-report as a page to share: the podium first. */
@@ -115,17 +106,9 @@ export function reportPage(report: Report, id: string): string {
     })
     .join("");
   const upsets = report.upsets.map((upset) => `<li>${escape(upset.winner)} over ${escape(upset.loser)} (${upset.gap} seeds)</li>`).join("");
-  return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(report.title)}: results</title>
+  return `${head(`${report.title}: results`, "Results", `
 <meta property="og:title" content="${escape(report.title)}: results">
-<meta property="og:description" content="${escape(report.podium.map((each) => `${medal[each.place] ?? each.place} ${each.name}`).join(" · "))}">
-<style>
-body { font: 16px system-ui, sans-serif; margin: 16px; background: #fff; color: #111; }
-table { border-collapse: collapse; } td, th { border: 1px solid #999; padding: 4px 8px; text-align: left; }
-.wide { overflow-x: auto; }
-@media (prefers-color-scheme: dark) { body { background: #111; color: #eee; } td, th { border-color: #666; } }
-</style></head><body>
+<meta property="og:description" content="${escape(report.podium.map((each) => `${medal[each.place] ?? each.place} ${each.name}`).join(" · "))}">`)}
 <h1>${escape(report.title)}</h1>
 <ol aria-label="Podium">${podium}</ol>
 <p>${report.games} games${report.longest_set ? `, the longest set ${report.longest_set.games} games` : ""}${report.perfects === null ? "" : `, ${report.perfects} perfects, ${report.time_outs} time-outs`}.</p>
@@ -133,8 +116,7 @@ ${upsets ? `<h2>Upsets</h2><ul>${upsets}</ul>` : ""}
 <h2>Players</h2>
 <div class="wide"><table><tr><th>Place</th><th>Player</th><th>Sets</th><th>Games</th><th>Characters</th><th>Path</th></tr>${players}</table></div>
 <p><a href="/t/${encodeURIComponent(id)}">The bracket</a></p>
-</body></html>
-`;
+${foot}`;
 }
 
 /** The live numbers and the latest news, while it runs and once it is over. */

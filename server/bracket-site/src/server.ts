@@ -647,8 +647,8 @@ export function bracketSite(options: Options): Server {
       // The page, also at /t/<id>, the short link the desk shows.
       const html = /^\/(?:t\/([^/]+)|tournaments\/([^/]+)\/bracket)$/.exec(url.pathname);
       if (html && request.method === "GET") {
-        const viewer = options.oauth?.session(request)?.discord ?? null;
-        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer, !!options.oauth);
+        const viewer = options.oauth?.session(request);
+        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null);
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
@@ -683,6 +683,10 @@ function settings(tournament: Tournament, body: Json, self: string | null): void
   if (body.check_in !== undefined) {
     if (typeof body.check_in !== "boolean") fail(400, "check_in is true or false");
     tournament.check_in = body.check_in;
+  }
+  if (body.format !== undefined) {
+    if (body.format !== "single" && body.format !== "double") fail(400, "format is single or double");
+    tournament.format = body.format;
   }
   if (body.cap !== undefined) tournament.cap = body.cap === null ? null : whole(body.cap, 2, 1024, "cap is 2 to 1024, or null");
   if (body.starts_at !== undefined) {
@@ -739,7 +743,7 @@ function view(tournament: Tournament): Json {
     ...shown,
     discord: !!webhook,
     actions: actions(tournament),
-    sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: roundLabel(set.round, tournament.rounds) })),
+    sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: roundLabel(set.round, tournament.rounds, tournament.format === "double") })),
   };
 }
 

@@ -1,6 +1,7 @@
 // Leagues: seasons of tournaments with standings across them
 // (docs/design/BRACKET_SITE.md, "Leagues"). Pure functions; standings are
 // worked out from the season's finished tournaments, never stored.
+import { champion, outPlace } from "./bracket.ts";
 import type { FeedItem } from "./live.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -38,9 +39,9 @@ export interface Standing {
 }
 
 /**
- * Each entrant's placement in a finished single elimination bracket: the
- * winner 1, the final's loser 2, then one place for everyone out in the
- * same round (3, 5, 9, ...), by the round they lost.
+ * Each entrant's placement: the winner 1, the final's loser 2, then one
+ * place for everyone out in the same round (`outPlace`), by the round they
+ * lost.
  */
 export function placements(tournament: Tournament): Map<string, number> {
   const places = new Map<string, number>();
@@ -49,12 +50,12 @@ export function placements(tournament: Tournament): Map<string, number> {
     if (!set.winner) continue;
     const loser = set.entries.find((entry) => entry && entry !== set.winner);
     const who = loser && discord(loser);
-    if (who) places.set(who, 2 ** (tournament.rounds - set.round) + 1);
-    if (set.round === tournament.rounds) {
-      const winner = discord(set.winner);
-      if (winner) places.set(winner, 1);
-    }
+    const place = outPlace(set, tournament.rounds, tournament.format === "double");
+    if (who && place !== null) places.set(who, place);
   }
+  const won = champion(tournament.sets, tournament.rounds);
+  const winner = won && discord(won);
+  if (winner) places.set(winner, 1);
   return places;
 }
 

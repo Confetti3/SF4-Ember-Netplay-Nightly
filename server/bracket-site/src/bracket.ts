@@ -1,9 +1,13 @@
-// A single elimination bracket: seeding with byes, results and who moves on.
-// Pure functions over a bracket's sets, each entry an entrant's Ember ID.
+// A single or double elimination bracket: seeding with byes, results and
+// who moves on. Pure functions over a bracket's sets, each entry an
+// entrant's Ember ID. In double elimination the winners rounds are 1 to
+// `rounds`, the losers rounds -1, -2, ... (as the connector numbers them),
+// the grand final `rounds + 1` and its reset `rounds + 2`, made only when
+// the losers side wins the grand final.
 import type { GameFacts } from "./live.ts";
 
 export interface BracketSet {
-  /** `r<round>-<position>`, from 1. A round 1 set with a bye is never made. */
+  /** `r<round>-<position>` (`l<round>-` in the losers rounds), from 1. A set with a bye is never made. */
   id: string;
   round: number;
   /** Where in its round, from 0: its winner goes to `position / 2` of the next. */
@@ -30,8 +34,46 @@ export function status(set: Pick<BracketSet, "winner" | "entries">): Status {
   return set.entries[0] && set.entries[1] ? "open" : "pending";
 }
 
-export function roundLabel(round: number, rounds: number): string {
-  return ["Final", "Semifinals", "Quarterfinals"][rounds - round] ?? `Round ${round}`;
+export function roundLabel(round: number, rounds: number, double = false): string {
+  const label = ["Final", "Semifinals", "Quarterfinals"][rounds - round] ?? `Round ${round}`;
+  if (!double) return label;
+  if (round > rounds) return round === rounds + 1 ? "Grand final" : "Grand final reset";
+  if (round > 0) return `Winners ${label.toLowerCase()}`;
+  const left = losersRounds(rounds) + round;
+  return left === 0 ? "Losers final" : left === 1 ? "Losers semifinal" : `Losers round ${-round}`;
+}
+
+const losersRounds = (rounds: number) => 2 * (rounds - 1);
+/** Sets in losers round `j` (from 1) of a bracket of `2 ** rounds`: each pair of rounds halves. */
+const losersSets = (rounds: number, j: number) => 2 ** rounds >> (((j + 1) >> 1) + 1);
+
+type Slot = [round: number, position: number, slot: 0 | 1];
+
+/** Where a set's winner goes, or null when it is the last. */
+function winnerTo(rounds: number, double: boolean, round: number, position: number): Slot | null {
+  if (round > 0 && round < rounds) return [round + 1, position >> 1, (position & 1) as 0 | 1];
+  if (!double || round > rounds) return null;
+  if (round === rounds || -round === losersRounds(rounds)) return [rounds + 1, 0, round > 0 ? 0 : 1];
+  // An odd losers round meets the next round's players dropping down, one to one.
+  return -round % 2 ? [round - 1, position, 0] : [round - 1, position >> 1, (position & 1) as 0 | 1];
+}
+
+/** Where a winners set's loser drops to in double elimination. Every other round drops in reverse order, so rematches come late. */
+function loserTo(rounds: number, round: number, position: number): Slot {
+  if (rounds === 1) return [2, 0, 1];
+  if (round === 1) return [-1, position >> 1, (position & 1) as 0 | 1];
+  const j = 2 * (round - 1);
+  return [-j, round % 2 ? position : losersSets(rounds, j) - 1 - position, 1];
+}
+
+/** Puts `who` in a slot. A set that is not made had one player only: they move on through it. */
+function put(sets: BracketSet[], rounds: number, double: boolean, [round, position, slot]: Slot, who: string): void {
+  const set = sets.find((each) => each.round === round && each.position === position);
+  if (set) set.entries[slot] = who;
+  else if (round < 0) {
+    const next = winnerTo(rounds, double, round, position);
+    if (next) put(sets, rounds, double, next, who);
+  }
 }
 
 /** Seed numbers (from 1) in bracket order, so seed 1 and 2 meet last: 4 is 1, 4, 2, 3. */
@@ -42,7 +84,7 @@ export function seedOrder(size: number): number[] {
 }
 
 /** The sets of a bracket for `ids` in seed order. Byes go to the top seeds. */
-export function generate(ids: string[]): { rounds: number; sets: BracketSet[] } {
+export function generate(ids: string[], double = false): { rounds: number; sets: BracketSet[] } {
   if (ids.length < 2) throw new Error("a bracket needs at least two entrants");
   const rounds = Math.ceil(Math.log2(ids.length));
   const sets: BracketSet[] = [];
@@ -53,20 +95,38 @@ export function generate(ids: string[]): { rounds: number; sets: BracketSet[] } 
   for (let position = 0; position < order.length / 2; position++) {
     const pair: [string | null, string | null] = [order[position * 2]!, order[position * 2 + 1]!];
     if (pair[0] && pair[1]) sets.push(blank(1, position, pair));
-    else moveOn(sets, 1, position, pair[0] ?? pair[1]!);
+    else put(sets, rounds, false, [2, position >> 1, (position & 1) as 0 | 1], pair[0] ?? pair[1]!);
   }
+  if (double) losers(sets, rounds);
   sets.sort((a, b) => a.round - b.round || a.position - b.position);
   return { rounds, sets };
 }
 
-function blank(round: number, position: number, entries: [string | null, string | null]): BracketSet {
-  return { id: `r${round}-${position + 1}`, round, position, entries, winner: null, scores: null, underway: false, key: null };
+/**
+ * Adds the losers rounds and the grand final. A losers set gets a player
+ * from each of its two feeds; one fed by first round byes alone is not
+ * made, and one with a single real feed is not made either: its player
+ * moves on through it (`put`).
+ */
+function losers(sets: BracketSet[], rounds: number): void {
+  const firstRound = new Set(sets.filter((set) => set.round === 1).map((set) => set.position));
+  let fed = (position: number) => firstRound.has(position);
+  for (let j = 1; j <= losersRounds(rounds); j++) {
+    const live: boolean[] = [];
+    for (let position = 0; position < losersSets(rounds, j); position++) {
+      // An even round's second player drops from the winners side, who are always there.
+      const feeds = j % 2 ? [fed(2 * position), fed(2 * position + 1)] : [fed(position), true];
+      live.push(feeds.some(Boolean));
+      if (feeds.every(Boolean)) sets.push(blank(-j, position, [null, null]));
+    }
+    fed = (position) => live[position] ?? false;
+  }
+  sets.push(blank(rounds + 1, 0, [null, null]));
 }
 
-/** Puts the winner of `round`'s set at `position` into the next round's set. */
-function moveOn(sets: BracketSet[], round: number, position: number, winner: string): void {
-  const next = sets.find((set) => set.round === round + 1 && set.position === position >> 1);
-  if (next) next.entries[position & 1] = winner;
+function blank(round: number, position: number, entries: [string | null, string | null]): BracketSet {
+  const id = round < 0 ? `l${-round}-${position + 1}` : `r${round}-${position + 1}`;
+  return { id, round, position, entries, winner: null, scores: null, underway: false, key: null };
 }
 
 export class Conflict extends Error {}
@@ -84,7 +144,7 @@ export interface Result {
  * already recorded under the same key is `"repeat"` and changes nothing; any
  * other result for a decided or pending set is a Conflict.
  */
-export function report(sets: BracketSet[], setId: string, result: Result): "recorded" | "repeat" {
+export function report(sets: BracketSet[], setId: string, result: Result, rounds = 0, double = false): "recorded" | "repeat" {
   const set = sets.find((set) => set.id === setId);
   if (!set) throw new Invalid(`no set ${setId}`);
   const scores = set.entries.map((entry) => (entry ? result.scores[entry] : undefined));
@@ -101,11 +161,47 @@ export function report(sets: BracketSet[], setId: string, result: Result): "reco
   set.winner = result.winner;
   set.scores = [scores[0]!, scores[1]!];
   set.key = result.key;
-  moveOn(sets, set.round, set.position, result.winner);
+  const next = winnerTo(rounds || set.round + 1, double, set.round, set.position);
+  if (next) put(sets, rounds, double, next, result.winner);
+  const loser = set.entries.find((entry) => entry !== result.winner)!;
+  if (double && set.round > 0 && set.round <= rounds) put(sets, rounds, double, loserTo(rounds, set.round, set.position), loser);
+  // The losers side won the grand final: both have lost once, so they play again.
+  if (double && set.round === rounds + 1 && result.winner === set.entries[1]) sets.push(blank(rounds + 2, 0, [...set.entries]));
   return "recorded";
 }
 
-/** Whether the final is decided. */
+/** The set that ends the bracket, or will: the final, or the grand final or its reset. */
+export function lastSet(sets: BracketSet[], rounds: number): BracketSet | undefined {
+  return sets.filter((set) => set.round >= rounds).sort((a, b) => b.round - a.round)[0];
+}
+
+/** Who won the whole bracket, or null while it runs. */
+export function champion(sets: BracketSet[], rounds: number): string | null {
+  const last = lastSet(sets, rounds);
+  // A grand final the losers side won has a reset still to play.
+  return last?.winner && (last.round !== rounds + 1 || last.winner === last.entries[0]) ? last.winner : null;
+}
+
 export function decided(sets: BracketSet[], rounds: number): boolean {
-  return sets.some((set) => set.round === rounds && set.winner);
+  return champion(sets, rounds) !== null;
+}
+
+/**
+ * The place of a set's loser when they are out, or null when they are not
+ * (a winners set's loser in double elimination): one place for everyone
+ * out in the same round, counting those who can still be in after it.
+ */
+export function outPlace(set: BracketSet, rounds: number, double: boolean): number | null {
+  if (!double) return 2 ** (rounds - set.round) + 1;
+  if (set.round > rounds) return set.round === rounds + 1 && set.winner === set.entries[1] ? null : 2;
+  if (set.round > 0) return null;
+  const j = -set.round;
+  let still = losersSets(rounds, j) + 1;
+  for (let round = 2; round <= rounds; round++) if (2 * (round - 1) > j) still += 2 ** rounds >> round;
+  return still + 1;
+}
+
+/** Sorts a player's sets in the order they played them: winners rounds, then losers rounds, then the grand final. */
+export function stage(round: number, rounds: number): number {
+  return round < 0 ? rounds - round : round > rounds ? 3 * rounds + round : round;
 }

@@ -108,7 +108,7 @@ A league is a series of events with standings across them.
   30, "9": 15, "*": 5}`, `*` for any other finisher); `best_of` counts only
   a player's best N events in the season (null: all).
 - A tournament has an optional `season`. Its placements, once `finished`
-  (single elimination: 1, 2, 3, 5, 9, ... by the round lost), add to the
+  (single elimination: 1, 2, 3, 5, 9, ... by the round lost; double elimination: 1, 2, 3, 4, 5, 7, ... by the losers round lost), add to the
   season's standings: points, then events won, then head-to-head sets.
 - `GET /leagues/{id}/seasons/{season}/standings` is computed, not stored.
 - Seeding by points: a season's event can be seeded by standings at its

@@ -31,6 +31,8 @@ export interface Tournament {
   id: string;
   title: string;
   games_to_win: number;
+  /** Single elimination when absent. */
+  format?: "single" | "double";
   /** Whether entrants check in before the bracket is made. */
   check_in: boolean;
   /** At most this many entrants, or any number. */
@@ -113,7 +115,7 @@ export function move(tournament: Tournament, action: Action, by: string, at: str
   if (action === "start") {
     const { playing, dropped } = seed(tournament);
     if (playing.length < 2) throw new Conflict("a bracket needs at least two entrants who can play");
-    Object.assign(tournament, generate(playing.map((entrant) => entrant.ember_id!)));
+    Object.assign(tournament, generate(playing.map((entrant) => entrant.ember_id!), tournament.format === "double"));
     tournament.entrants = playing;
     if (dropped.length) note = `dropped ${dropped.map((entrant) => entrant.name).join(", ")}`;
   }

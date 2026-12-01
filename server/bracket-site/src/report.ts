@@ -1,7 +1,7 @@
 // The after-report (docs/design/BRACKET_SITE.md, "After-report"): built
 // once when a tournament is finished and kept with it, so later changes to
 // how it is worked out never rewrite an event's history.
-import { roundLabel, type BracketSet } from "./bracket.ts";
+import { lastSet, roundLabel, stage, type BracketSet } from "./bracket.ts";
 import { stats, type PlayerStats, type Stats } from "./live.ts";
 import type { Tournament } from "./tournament.ts";
 import type { Vote } from "./vote.ts";
@@ -59,7 +59,7 @@ export function buildReport(tournament: Tournament, at: string): Report {
     const slot = set.entries[0] === me ? 0 : 1;
     return {
       set: set.id,
-      round: roundLabel(set.round, tournament.rounds),
+      round: roundLabel(set.round, tournament.rounds, tournament.format === "double"),
       opponent: name(set.entries[1 - slot]!),
       won: set.winner === me,
       score: [set.scores![slot]!, set.scores![1 - slot]!],
@@ -70,7 +70,7 @@ export function buildReport(tournament: Tournament, at: string): Report {
   };
   const players = numbers.players.map((player): ReportPlayer => {
     const me = ember(player.discord);
-    const mine = decided.filter((set) => set.entries.includes(me)).sort((a, b) => a.round - b.round);
+    const mine = decided.filter((set) => set.entries.includes(me)).sort((a, b) => stage(a.round, tournament.rounds) - stage(b.round, tournament.rounds));
     const facts = mine.some((set) => set.facts?.some(Boolean));
     const told = mine.filter((set) => set.games);
     return {
@@ -88,7 +88,7 @@ export function buildReport(tournament: Tournament, at: string): Report {
     const games = set.scores![0] + set.scores![1];
     return !best || games < best.games ? { set: set.id, games } : best;
   }, null);
-  const final = decided.find((set) => set.round === tournament.rounds);
+  const final = lastSet(decided, tournament.rounds);
   const known = allFacts.length > 0;
   return {
     title: tournament.title,

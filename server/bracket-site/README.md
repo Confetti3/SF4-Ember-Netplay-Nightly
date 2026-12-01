@@ -1,7 +1,7 @@
 # ember-bracket-site
 
 A small bracket site of Ember's own, for events that need no Challonge or
-start.gg: single elimination, first to N, players known by their Ember IDs.
+start.gg: single or double elimination (losers rounds numbered -1, -2, ...; grand final and its reset after the winners final), first to N, players known by their Ember IDs.
 The bracket connector (`server/ember/brackets`) plays it like any organizer's
 own service, through its `http` adapter (ADAPTERS.md, "The `http` adapter").
 
@@ -82,7 +82,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 
 | Request | Who | |
 |---|---|---|
-| `POST /tournaments` | organizer | `{ "title", "games_to_win", "check_in", "cap", "starts_at", "season", "id" }`, all but `title` optional |
+| `POST /tournaments` | organizer | `{ "title", "format" ("single" or "double"), "games_to_win", "check_in", "cap", "starts_at", "season", "id" }`, all but `title` optional |
 | `GET /tournaments` | signed in | the tournaments they manage |
 | `GET /tournaments/{id}` | anyone | the tournament, with the `actions` its state allows |
 | `PATCH /tournaments/{id}` | its organizers | settings, and `organizers`, before it is live |

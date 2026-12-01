@@ -100,7 +100,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
 export function record(store: Store, tournament: Tournament, setId: string, result: Result, games: Played = {}): void {
   if (tournament.state !== "live" && tournament.state !== "finished") fail(409, `the tournament is ${tournament.state}`);
   try {
-    if (report(tournament.sets, setId, result) === "repeat") return;
+    if (report(tournament.sets, setId, result, tournament.rounds, tournament.format === "double") === "repeat") return;
   } catch (error) {
     if (error instanceof Conflict) fail(409, error.message);
     if (error instanceof Invalid) fail(422, error.message);
@@ -152,7 +152,7 @@ function contractSet(tournament: Tournament, set: BracketSet): Json {
   return {
     id: set.id,
     round: set.round,
-    round_label: roundLabel(set.round, tournament.rounds),
+    round_label: roundLabel(set.round, tournament.rounds, tournament.format === "double"),
     status: statusFor(set),
     entries: one && two ? [entry(one), entry(two)] : null,
     underway: set.underway,
