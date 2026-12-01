@@ -189,3 +189,12 @@ test("the desk's script holds the new screens and parses", async () => {
   for (const name of ["leagueDash", "seriesDash", "teamPage", "newTeam"]) assert.match(desk, new RegExp(`async function ${name}\\(`));
   assert.doesNotThrow(() => new Function(desk));
 });
+
+test("a series' rules text: up to 4000 characters or null, and each event it makes copies it", async () => {
+  const series = { id: "rules", title: "Rules Night", every: "weekly", weekday: 4, time: "19:00" };
+  assert.equal((await org("POST", "/series", { ...series, template: { description: "x".repeat(4001) } })).status, 400);
+  assert.equal((await org("POST", "/series", { ...series, template: { description: null } })).status, 201);
+  assert.equal((await org("PATCH", "/series/rules", { template: { description: "Random stage. No Akuma." } })).status, 200);
+  seriesClock(store, clock);
+  assert.equal(store.get("rules-1")!.description, "Random stage. No Akuma.");
+});
