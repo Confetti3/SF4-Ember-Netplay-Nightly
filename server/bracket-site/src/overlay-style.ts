@@ -57,6 +57,7 @@ const QUEUE = `.queue { left: 80px; top: 160px; width: 820px; padding: 22px 26px
 .queue .row { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--plate-2); border-left: 6px solid var(--line); border-radius: 6px; }
 .queue .row.on { border-left-color: var(--accent); }
 .queue .what { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 20px; color: var(--muted); font-weight: 400; }
+.queue .what > span:last-child, .card .tag, .dock h2 > span:last-child { display: flex; gap: 8px; }
 .queue .who { display: flex; align-items: baseline; gap: 14px; font-size: 32px; }
 .queue .who .fit { flex: 1 1 0; }
 .queue .who .vs { flex: none; color: var(--muted); font-size: 22px; text-transform: uppercase; }
@@ -116,7 +117,7 @@ const PODIUM = `.podium { left: 50%; top: 140px; width: 1500px; margin-left: -75
 .podium .step.p3 { min-height: 180px; justify-content: flex-end; }`;
 
 /** The ticker: a lower third for a break scene, one feed item at a time. */
-const TICKER = `.ticker { left: 120px; right: 120px; bottom: 110px; height: 84px; display: flex; align-items: center; gap: 22px; padding: 0 26px; transform-origin: 50% 100%; overflow: hidden; }
+const TICKER = `.ticker { left: 120px; right: 120px; bottom: 140px; height: 84px; display: flex; align-items: center; gap: 22px; padding: 0 26px; transform-origin: 50% 100%; overflow: hidden; }
 .ticker .label { flex: none; max-width: 420px; }
 .ticker .items { position: relative; flex: 1; height: 100%; min-width: 0; }
 .ticker .item { position: absolute; inset: 0; display: flex; align-items: center; font-size: 32px; opacity: 0; transition: opacity .4s; }
@@ -132,7 +133,9 @@ const DOCK = `:root.dock, :root.dock body { background: #141312; overflow: auto;
 .dock h2 { margin: 0 0 6px; font-size: .8em; color: var(--accent); text-transform: uppercase; letter-spacing: .1em; display: flex; justify-content: space-between; gap: 8px; }
 .dock .chip { font-size: .7em; padding: 0 8px; border-width: 1px; }
 .dock .p { display: flex; align-items: center; gap: 8px; font-size: 1.15em; padding: 3px 0; }
-.dock .p .fit { flex: 1; }
+.dock .p .cut { flex: 1; }
+.dock .cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dock .vs { color: var(--muted); font-weight: 400; margin: 0 6px; }
 .dock .p .s { flex: none; min-width: 1.8em; text-align: center; padding: 1px 6px; background: rgba(0, 0, 0, .35); border-radius: 4px; }
 .dock .p.won .s { background: var(--accent); color: var(--accent-ink); }
 .dock .sub { color: var(--muted); font-weight: 400; font-size: .85em; }

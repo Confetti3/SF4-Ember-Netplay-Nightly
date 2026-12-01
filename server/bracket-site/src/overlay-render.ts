@@ -148,17 +148,25 @@ function ticker(d, T) {
 
 function dock(d, T) {
   const s = d.set;
+  // A narrow panel: names keep their size and end in an ellipsis instead of shrinking.
   const p = (i) => {
     const x = player(s, i, T);
-    return '<div class="p' + (x.winner ? " won" : "") + '"><span class="fit' + (x.winner ? " won-mark" : "") + '">' + (x.seed == null ? "" : '<span class="sub">' + esc(x.seed) + "</span> ") + esc(x.name) +
-      '</span><span class="sub fit">' + esc(latest(x)) + '</span><span class="s">' + esc(x.score || 0) + "</span></div>";
+    return '<div class="p' + (x.winner ? " won" : "") + '"><span class="cut' + (x.winner ? " won-mark" : "") + '">' + (x.seed == null ? "" : '<span class="sub">' + esc(x.seed) + "</span> ") + esc(x.name) + '</span><span class="s">' + esc(x.score || 0) + "</span></div>";
   };
+  const chars = s ? [latest(player(s, 0, T)), latest(player(s, 1, T))] : [];
   const now = s
-    ? '<div class="sub">' + esc(word(s.round_label, T)) + DOT + esc(firstTo(s, d, T)) + "</div>" + p(0) + p(1) + (inReview(s) ? '<span class="chip review">' + esc(T["overlay.in_review"]) + "</span>" : "")
+    ? '<div class="sub">' + esc(word(s.round_label, T)) + DOT + esc(firstTo(s, d, T)) + "</div>" + p(0) + p(1) +
+      (chars[0] || chars[1] ? '<div class="sub">' + esc(chars[0] || "?") + '<span class="vs">' + esc(T["overlay.vs"]) + "</span>" + esc(chars[1] || "?") + "</div>" : "") +
+      (inReview(s) ? '<span class="chip review">' + esc(T["overlay.in_review"]) + "</span>" : "")
     : '<div class="sub">' + esc(T["overlay.tbd"]) + "</div>";
   const live = s && (s.state === "live" || s.state === "review") ? '<span class="chip live">' + esc(T["overlay.live"]) + "</span>" : "";
-  const next = (d.queue || []).map((q) => '<li><div class="sub">' + esc(word(q.round_label, T)) + " " + chips(q, d, T) + "</div>" + versus(q, T, "p") + "</li>").join("");
-  return '<section><h2><span class="fit">' + esc(d.tournament.title) + "</span></h2></section>" +
+  const line = (q) => {
+    const a = player(q, 0, T), b = player(q, 1, T);
+    const n = (x) => (scored(q) ? " " + esc(x.score || 0) : "");
+    return '<li><div class="sub">' + esc(word(q.round_label, T)) + " " + chips(q, d, T) + "</div><div>" + esc(a.name) + n(a) + '<span class="vs">' + esc(T["overlay.vs"]) + "</span>" + n(b).trim() + (n(b) ? " " : "") + esc(b.name) + "</div></li>";
+  };
+  const next = (d.queue || []).map(line).join("");
+  return '<section><h2><span class="cut">' + esc(d.tournament.title) + "</span></h2></section>" +
     "<section><h2><span>" + esc(T["overlay.on_stream"]) + "</span>" + live + "</h2>" + now + "</section>" +
     (next ? "<section><h2><span>" + esc(T["overlay.up_next"]) + "</span></h2><ol>" + next + "</ol></section>" : "") +
     (d.casters && d.casters.length ? "<section><h2><span>" + esc(T["overlay.casters"]) + "</span></h2>" + d.casters.map(esc).join("<br>") + "</section>" : "");
