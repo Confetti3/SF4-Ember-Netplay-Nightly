@@ -90,6 +90,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 <ul>
 <li><b>Sign in</b> on the staging site with Discord (top right).</li>
 <li><b>Get organiser access:</b> ask for an invite code and enter it on the Desk under "Have an invite?", or press "Ask to organize" there and wait for an admin.</li>
+<li><b>Helpers for the web tests</b> need only a Discord sign-in on the staging site. Without an Ember link they play as test players: tagged "Test player", and you report their sets by hand on the Desk (Matches, Result). Needs you says they join as test players.</li>
 <li><b>Players who will play in the game</b> need the Ember staging test build (sent separately, it does not update itself) and an Ember account linked to Discord: in the game, Settings, Online, Discord.</li>
 <li><b>Discord tests</b> need a channel of your own where you may add a webhook: Server Settings, Integrations, Webhooks, New Webhook, Copy Webhook URL.</li>
 <li>Use a computer for the desk; check one or two screens on a phone too.</li>
