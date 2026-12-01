@@ -11,6 +11,7 @@
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "../common/Localization.hxx"
+#include "../platform/Links.hxx"
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
@@ -126,11 +127,15 @@ public:
     }
     bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         // Who to ask for an invite to organize: Ember's Discord server.
-        if (a.id == "tm-ask") { f.shell.Service(platform::ServiceAction::OpenCommunity, f.view, submit); return true; }
+        if (a.id == "tm-ask") {
+            commands::Service r; r.service = platform::ServiceAction::OpenLink; r.link = platform::FindLink("discord"); r.generation = f.view.session.generation;
+            f.shell.Send(std::move(r), submit);
+            return true;
+        }
         f.shell.identity_.Activate(a, f.view, f.shell.menu_.navigation);
         return true;
     }
-    bool Adjust(const ScreenFrame& f, const MenuAction& a) const override { f.shell.identity_.Accept(a, f.view); return true; }
+    bool Adjust(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { f.shell.identity_.Accept(a, f.view); return true; }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit&) const override { f.shell.identity_.Accept(a, f.view); return true; }
     void Shortcut(const ScreenFrame& f, const MenuAction& a) const override { f.shell.identity_.DeskShortcut(a, f.view, f.shell.menu_.navigation); }
     // An organizer runs a tournament from a room too: X and Y on its sets are the desk's there.
