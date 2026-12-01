@@ -116,10 +116,24 @@ function standings(d, T) {
   const bh = rows.some((r) => r.buchholz != null);
   const head = "<tr><th>" + esc(T["overlay.rank"]) + "</th><th></th><th>" + esc(T["overlay.wins"]) + "</th><th>" + esc(T["overlay.losses"]) + "</th><th>" + esc(T["overlay.points"]) + "</th>" + (bh ? "<th>" + esc(T["overlay.buchholz"]) + "</th>" : "") + "</tr>";
   const line = (r) => "<tr><td>" + esc(r.rank) + '</td><td class="fit">' + esc(r.name) + "</td><td>" + esc(r.wins) + "</td><td>" + esc(r.losses) + "</td><td>" + esc(r.points) + "</td>" + (bh ? "<td>" + esc(r.buchholz == null ? "" : r.buchholz) + "</td>" : "") + "</tr>";
-  const shown = rows.slice(0, 32);
-  const halves = shown.length > 16 ? [shown.slice(0, Math.ceil(shown.length / 2)), shown.slice(Math.ceil(shown.length / 2))] : [shown];
-  return '<div class="panel standings"><header><span class="eyebrow">' + esc(T["overlay.standings"]) + '</span><h1 class="fit">' + esc(d.tournament.title) + '</h1></header><div class="tables">' +
-    halves.map((part) => "<table><thead>" + head + "</thead><tbody>" + part.map(line).join("") + "</tbody></table>").join("") + "</div></div>";
+  // Several pools: a table each, in two columns of 16 rows; one pool's past 16 rows is split in two.
+  const pools = [];
+  rows.forEach((r) => {
+    const last = pools[pools.length - 1];
+    if (last && last.pool === r.pool) last.rows.push(r);
+    else pools.push({ pool: r.pool, rows: [r] });
+  });
+  let tables;
+  if (pools.length > 1) {
+    const each = Math.max(2, Math.floor(16 / Math.ceil(pools.length / 2)));
+    tables = pools.map((p) => ({ caption: p.pool == null ? "" : fill(T["overlay.pool"], p.pool), rows: p.rows.slice(0, each) }));
+  } else {
+    const shown = rows.slice(0, 32);
+    tables = (shown.length > 16 ? [shown.slice(0, Math.ceil(shown.length / 2)), shown.slice(Math.ceil(shown.length / 2))] : [shown]).map((part) => ({ caption: "", rows: part }));
+  }
+  const table = (t) => "<table>" + (t.caption ? "<caption>" + esc(t.caption) + "</caption>" : "") + "<thead>" + head + "</thead><tbody>" + t.rows.map(line).join("") + "</tbody></table>";
+  return '<div class="panel standings"><header><span class="eyebrow">' + esc(T["overlay.standings"]) + '</span><h1 class="fit">' + esc(d.tournament.title) + '</h1></header><div class="tables' + (pools.length > 1 ? " pools" : "") + '">' +
+    tables.map(table).join("") + "</div></div>";
 }
 
 function podium(d, T) {

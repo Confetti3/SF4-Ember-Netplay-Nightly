@@ -34,7 +34,8 @@ export interface Overlay {
   casters: string[];
   set: SetView | null;
   queue: SetView[];
-  standings: { rank: number; name: string; wins: number; losses: number; points: number; buchholz: number | null }[] | null;
+  /** Ranked within the pool; `pool` is its letter when there are several, as the public page names them. */
+  standings: { rank: number; pool: string | null; name: string; wins: number; losses: number; points: number; buchholz: number | null }[] | null;
   bracket: { rounds: { label: string; sets: SetView[] }[] } | null;
   podium: { place: number; name: string }[] | null;
   feed: { n: number; kind: string; text: string; at: string }[];
@@ -73,22 +74,29 @@ export function overlay(tournament: Tournament, set: BracketSet | null): Overlay
     casters: streamOf(tournament).casters,
     set: set ? view(set) : null,
     queue: queue(tournament, set).map(view),
-    standings: tournament.group
-      ? overall(tournament).map((row, index) => ({
-          rank: index + 1,
-          name: row.name,
-          wins: row.wins,
-          losses: row.losses,
-          // Match points: one a match won, a Swiss bye counting as one.
-          points: row.wins,
-          buchholz: tournament.group!.kind === "swiss" ? row.buchholz : null,
-        }))
-      : null,
+    standings: tournament.group ? standings(tournament) : null,
     bracket: bracket(tournament),
     podium: podium(tournament),
     feed: (tournament.feed ?? []).slice(-FEED_SHOWN).map(({ n, kind, text, at }) => ({ n, kind, text, at })),
   };
   return { version: createHash("sha256").update(JSON.stringify(body)).digest("base64url").slice(0, 16), ...body };
+}
+
+/** Swiss or round robin standings, pool by pool, each ranked from 1 as the public page shows them. */
+function standings(tournament: Tournament): Overlay["standings"] {
+  const group = tournament.group!;
+  return overall(tournament)
+    .sort((a, b) => a.pool - b.pool || a.rank - b.rank)
+    .map((row) => ({
+      rank: row.rank + 1,
+      pool: group.pools.length > 1 ? String.fromCharCode(65 + row.pool) : null,
+      name: row.name,
+      wins: row.wins,
+      losses: row.losses,
+      // Match points: one a match won, a Swiss bye counting as one.
+      points: row.wins,
+      buchholz: group.kind === "swiss" ? row.buchholz : null,
+    }));
 }
 
 /** The organizers' queue after `set`, then other sets about to start: both players known, not yet played. */

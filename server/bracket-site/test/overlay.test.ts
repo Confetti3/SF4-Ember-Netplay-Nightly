@@ -205,7 +205,7 @@ test("Swiss standings, a double cut's labels and a reset that clears the stream"
   const id = await event("Swiss", [2, 3, 4, 5], { format: "swiss", group_rule: { rounds: 2, pools: 1, cut: 4, cut_format: "double" } });
   let [, body] = await overlay(id);
   assert.equal(body.bracket, null, "no cut yet");
-  assert.deepEqual(Object.keys(body.standings[0]).sort(), ["buchholz", "losses", "name", "points", "rank", "wins"]);
+  assert.deepEqual(Object.keys(body.standings[0]).sort(), ["buchholz", "losses", "name", "points", "pool", "rank", "wins"]);
   assert.deepEqual(body.standings.map((row: { rank: number }) => row.rank), [1, 2, 3, 4]);
   assert.equal(body.queue[0].round_label, "Swiss round 1");
   for (const round of [1, 2]) for (const set of (await sets(id)).filter((each) => each.id.startsWith(`s${round}-`))) await win(id, set.id, `k-${set.id}`);
@@ -276,4 +276,17 @@ test("a tie on stream scores from its legs: players left standing in a crew batt
   const [, body] = await overlay(id, "?set=r1-1");
   assert.equal(body.set.state, "done");
   assert.deepEqual(body.set.players.map((one: { score: number; winner: boolean }) => [one.score, one.winner]), [[0, false], [2, true]]);
+});
+
+test("a round robin's pools keep their own ranks, each row named by its pool", async () => {
+  const id = await event("Pools", [2, 3, 4, 5, 6, 7, 8, 9], { format: "round_robin", group_rule: { pools: 2 } });
+  const [, table] = await call(null, "GET", `/tournaments/${id}/standings`);
+  const [, body] = await overlay(id);
+  const rows = body.standings as { rank: number; name: string; pool: string | null }[];
+  assert.deepEqual(rows.map((row) => [row.pool, row.rank, row.name]), [
+    ...table.pools[0].map((row: { name: string }, i: number) => ["A", i + 1, row.name]),
+    ...table.pools[1].map((row: { name: string }, i: number) => ["B", i + 1, row.name]),
+  ]);
+  const one = await event("One pool", [2, 3, 4, 5], { format: "round_robin" });
+  assert.deepEqual((await overlay(one))[1].standings.map((row: { rank: number; pool: string | null }) => [row.rank, row.pool]), [[1, null], [2, null], [3, null], [4, null]]);
 });

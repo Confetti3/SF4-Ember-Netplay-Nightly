@@ -169,6 +169,19 @@ test("Swiss standings carry Buchholz, a round robin's leave it out, and the cut 
   assert.equal([...wide.matchAll(/<tr><td>/g)].length, 32);
 });
 
+test("a round robin's pools get a table each, ranked from 1 under the pool's name", () => {
+  const data = swissFixture();
+  data.standings = data.standings.map((row, i) => ({ ...row, rank: (i % 6) + 1, pool: i < 6 ? "A" : "B", buchholz: null }) as never);
+  const html = draw("standings", data);
+  assert.equal([...html.matchAll(/<table>/g)].length, 2);
+  assert.deepEqual([...html.matchAll(/<caption>([^<]+)<\/caption>/g)].map((each) => each[1]), ["Pool A", "Pool B"]);
+  const firsts = [...html.matchAll(/<tbody><tr><td>(\d+)<\/td><td class="fit">([^<]+)</g)].map((each) => [each[1], each[2]]);
+  assert.deepEqual(firsts, [["1", "Daigo Fan"], ["1", "Bonchan"]]);
+  assert.ok(runtime.render("standings", data, textFor("de")).includes("<caption>Gruppe B</caption>"));
+  // One pool, or Swiss: one table and no caption.
+  assert.doesNotMatch(draw("standings", swissFixture()), /<caption>/);
+});
+
 test("the podium stands second, champion, then the thirds, each named in words", () => {
   const html = draw("podium", finishedFixture());
   const order = [...html.matchAll(/<span class="place">([^<]+)<\/span><span class="who fit">([^<]+)</g)].map((each) => `${each[1]} ${each[2]}`);

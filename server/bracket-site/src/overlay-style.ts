@@ -91,12 +91,14 @@ const BRACKET = `.bracket { left: 60px; top: 50px; width: 1800px; height: 980px;
 .card .seed { color: var(--muted); font-size: 15px; margin-right: 6px; }
 .bracket .more { font-size: 18px; color: var(--muted); font-weight: 400; }`;
 
-/** Swiss and round robin standings: one table, two columns past 16 players. */
+/** Swiss and round robin standings: one table, two columns past 16 players; a table per pool. */
 const STANDINGS = `.standings { left: 50%; top: 70px; width: 1240px; margin-left: -620px; padding: 22px 28px 26px; transform-origin: 50% 0; }
 .standings header { display: flex; align-items: baseline; gap: 18px; margin-bottom: 12px; }
 .standings header h1 { margin: 0; font-size: 34px; }
 .standings .tables { display: flex; gap: 24px; }
 .standings table { flex: 1; border-collapse: collapse; }
+.standings .tables.pools { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; }
+.standings caption { text-align: left; padding: 0 10px 4px; font-size: 22px; color: var(--accent); letter-spacing: .1em; text-transform: uppercase; }
 .standings th { font-size: 18px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; text-align: right; padding: 4px 10px; }
 .standings th:nth-child(2) { text-align: left; }
 .standings td { font-size: 28px; padding: 7px 10px; text-align: right; border-top: 1px solid var(--line); }
