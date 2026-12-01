@@ -25,9 +25,9 @@ export function fail(status: number, message: string): never {
   throw new Failure(status, message);
 }
 
-export function send(response: ServerResponse, status: number, body?: object): void {
-  if (body === undefined) response.writeHead(status).end();
-  else response.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(body));
+export function send(response: ServerResponse, status: number, body?: object, headers: Record<string, string> = {}): void {
+  if (body === undefined) response.writeHead(status, headers).end();
+  else response.writeHead(status, { "content-type": "application/json", ...headers }).end(JSON.stringify(body));
 }
 
 export function text(value: unknown, pattern: RegExp, message: string): string {
@@ -64,5 +64,7 @@ export async function readJson(request: IncomingMessage): Promise<Json> {
   return fail(400, "the body is not a JSON object");
 }
 
-export type Handler = (request: IncomingMessage, params: string[], url: URL) => Promise<[number, object?]> | [number, object?];
+/** Its answer: the status, the body and any headers of its own (an overlay's ETag). */
+export type Answer = [number, object?, Record<string, string>?];
+export type Handler = (request: IncomingMessage, params: string[], url: URL) => Promise<Answer> | Answer;
 export type Route = [method: string, path: RegExp, handler: Handler];

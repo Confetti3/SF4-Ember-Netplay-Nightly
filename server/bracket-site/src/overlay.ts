@@ -1,0 +1,222 @@
+// What a stream's overlays read (`GET /tournaments/{id}/overlay`): one
+// compact, public view of a tournament for OBS browser sources. It holds
+// names and what the public page shows, never a Discord ID, Ember ID,
+// Ember match or webhook.
+import { createHash } from "node:crypto";
+
+import { champion, outPlace, roundLabel, setLabel, stage, status, type BracketSet, type LiveGame } from "./bracket.ts";
+import { isDouble, overall } from "./group.ts";
+import { placements } from "./league.ts";
+import { streamable, streamOf } from "./stream.ts";
+import type { Tournament } from "./tournament.ts";
+
+export interface PlayerView {
+  name: string;
+  seed: number | null;
+  score: number;
+  /** The fighter codes of the games played, latest last. */
+  characters: string[];
+  winner: boolean;
+}
+
+export interface SetView {
+  id: string;
+  round_label: string;
+  state: "waiting" | "live" | "review" | "done";
+  games_to_win: number;
+  players: [PlayerView, PlayerView];
+  games: LiveGame[];
+}
+
+export interface Overlay {
+  version: string;
+  tournament: { id: string; title: string; format: string; state: string; games_to_win: number; team: { size: number; mode: string } | null };
+  casters: string[];
+  set: SetView | null;
+  queue: SetView[];
+  standings: { rank: number; name: string; wins: number; losses: number; points: number; buchholz: number | null }[] | null;
+  bracket: { rounds: { label: string; sets: SetView[] }[] } | null;
+  podium: { place: number; name: string }[] | null;
+  feed: { n: number; kind: string; text: string; at: string }[];
+}
+
+const QUEUE_SHOWN = 6;
+const FEED_SHOWN = 10;
+/** A fighter's code as the game names it (`RYU`, `BLR`). */
+const FIGHTER = /^[A-Z0-9]{2,4}$/;
+
+/**
+ * The set `which` names: "stream" is the organizers' stream set, or when
+ * none the first set being played; anything else a set's ID. Undefined for
+ * an ID the tournament does not have.
+ */
+export function chosenSet(tournament: Tournament, which: string): BracketSet | null | undefined {
+  const sets = streamable(tournament);
+  if (which !== "stream") return sets.find((set) => set.id === which);
+  const stream = streamOf(tournament).set;
+  if (stream !== null) return sets.find((set) => set.id === stream) ?? null;
+  return sets.filter((set) => set.underway && !set.winner).sort(order(tournament))[0] ?? null;
+}
+
+/** The overlay of `tournament` with `set` as its main set. */
+export function overlay(tournament: Tournament, set: BracketSet | null): Overlay {
+  const view = (each: BracketSet) => setView(tournament, each);
+  const body: Omit<Overlay, "version"> = {
+    tournament: {
+      id: tournament.id,
+      title: tournament.title,
+      format: tournament.format ?? "single",
+      state: tournament.state,
+      games_to_win: tournament.games_to_win,
+      team: tournament.team ? { size: tournament.team.size, mode: tournament.team.mode } : null,
+    },
+    casters: streamOf(tournament).casters,
+    set: set ? view(set) : null,
+    queue: queue(tournament, set).map(view),
+    standings: tournament.group
+      ? overall(tournament).map((row, index) => ({
+          rank: index + 1,
+          name: row.name,
+          wins: row.wins,
+          losses: row.losses,
+          // Match points: one a match won, a Swiss bye counting as one.
+          points: row.wins,
+          buchholz: tournament.group!.kind === "swiss" ? row.buchholz : null,
+        }))
+      : null,
+    bracket: bracket(tournament),
+    podium: podium(tournament),
+    feed: (tournament.feed ?? []).slice(-FEED_SHOWN).map(({ n, kind, text, at }) => ({ n, kind, text, at })),
+  };
+  return { version: createHash("sha256").update(JSON.stringify(body)).digest("base64url").slice(0, 16), ...body };
+}
+
+/** The organizers' queue after `set`, then other sets about to start: both players known, not yet played. */
+function queue(tournament: Tournament, set: BracketSet | null): BracketSet[] {
+  const sets = streamable(tournament);
+  const queued = streamOf(tournament)
+    .queue.map((id) => sets.find((each) => each.id === id))
+    .filter((each): each is BracketSet => !!each && !each.winner && each.id !== set?.id);
+  // In a team event its players play the legs; a tie shows itself only until they begin.
+  const begun = new Set((tournament.ties ?? []).filter((tie) => tie.legs.length).map((tie) => tie.set));
+  const next = sets
+    .filter((each) => status(each) === "open" && !each.underway && !begun.has(each.id) && each.id !== set?.id && !queued.includes(each))
+    .sort((a, b) => (a.open_since ?? "~").localeCompare(b.open_since ?? "~") || order(tournament)(a, b));
+  return [...queued, ...next].slice(0, QUEUE_SHOWN);
+}
+
+/** The order sets are played: winners rounds, losers rounds, then the grand final (`stage`); within a round by position. */
+const order = (tournament: Tournament) => (a: BracketSet, b: BracketSet) =>
+  stage(a.round, tournament.rounds) - stage(b.round, tournament.rounds) || (a.pool ?? -1) - (b.pool ?? -1) || a.position - b.position;
+
+/** The elimination bracket, or a Swiss or round robin event's cut once made. */
+function bracket(tournament: Tournament): Overlay["bracket"] {
+  const sets = tournament.sets.filter((set) => set.pool === undefined);
+  if (!sets.length || tournament.rounds === 0) return null;
+  const rounds = [...new Set(sets.sort(order(tournament)).map((set) => set.round))];
+  return {
+    rounds: rounds.map((round) => ({
+      label: roundLabel(round, tournament.rounds, isDouble(tournament)),
+      sets: sets.filter((set) => set.round === round).map((set) => setView(tournament, set)),
+    })),
+  };
+}
+
+/** The top three once it is over: a team event's teams, otherwise its players. */
+function podium(tournament: Tournament): Overlay["podium"] {
+  if (tournament.state !== "finished" && tournament.state !== "archived") return null;
+  const placed: { place: number; name: string }[] = [];
+  if (tournament.team) {
+    for (const set of tournament.sets) {
+      const loser = set.winner && set.entries.find((entry) => entry && entry !== set.winner);
+      const place = loser ? outPlace(set, tournament.rounds, isDouble(tournament)) : null;
+      if (loser && place !== null) placed.push({ place, name: nameOf(tournament, loser) });
+    }
+    const won = champion(tournament.sets, tournament.rounds);
+    if (won) placed.push({ place: 1, name: nameOf(tournament, won) });
+  } else {
+    for (const [discord, place] of placements(tournament)) placed.push({ place, name: tournament.entrants.find((each) => each.discord === discord)?.name ?? "?" });
+  }
+  return placed.filter((each) => each.place <= 3).sort((a, b) => a.place - b.place || a.name.localeCompare(b.name));
+}
+
+function setView(tournament: Tournament, set: BracketSet): SetView {
+  const games = gamesOf(set);
+  const counted = games.filter((game) => !game.review);
+  const player = (slot: 0 | 1): PlayerView => {
+    const entry = set.entries[slot];
+    return {
+      name: entry ? nameOf(tournament, entry) : "TBD",
+      seed: entry ? seedOf(tournament, entry) : null,
+      score: set.winner ? (set.scores?.[slot] ?? 0) : counted.filter((game) => game.winner === slot).length,
+      characters: games.map((game) => game.characters[slot]).filter((each): each is string => each !== null),
+      winner: !!set.winner && set.winner === entry,
+    };
+  };
+  return {
+    id: set.id,
+    round_label: setLabel(set, tournament.rounds, isDouble(tournament)),
+    state: set.winner ? "done" : games.some((game) => game.review) ? "review" : set.underway ? "live" : "waiting",
+    games_to_win: tournament.games_to_win,
+    players: [player(0), player(1)],
+    games,
+  };
+}
+
+/** A decided set's games as reported, else those the bridge gave while it was played. */
+function gamesOf(set: BracketSet): LiveGame[] {
+  if (set.forfeit) return [];
+  if (set.winner && set.games) {
+    return set.games.map((winner, index) => {
+      const fighters = set.facts?.[index]?.fighters;
+      const slot = set.entries.indexOf(winner);
+      return { winner: slot === 0 || slot === 1 ? slot : null, characters: [fighter(fighters?.[0]?.character), fighter(fighters?.[1]?.character)], review: false };
+    });
+  }
+  return (set.live_games ?? []).filter((game) => !set.winner || !game.review);
+}
+
+const fighter = (code: unknown) => (typeof code === "string" && FIGHTER.test(code) ? code : null);
+
+/** A team's name with its tag, or a player's. */
+function nameOf(tournament: Tournament, entry: string): string {
+  const team = tournament.teams?.find((each) => each.id === entry);
+  if (team) return team.tag ? `[${team.tag}] ${team.name}` : team.name;
+  return tournament.entrants.find((each) => each.ember_id === entry)?.name ?? "?";
+}
+
+/** Seeds follow the order at the start, from 1. */
+function seedOf(tournament: Tournament, entry: string): number | null {
+  const index = tournament.team ? (tournament.teams ?? []).findIndex((each) => each.id === entry) : tournament.entrants.findIndex((each) => each.ember_id === entry);
+  return index < 0 ? null : index + 1;
+}
+
+/**
+ * The games of a set's Ember match as the bridge reads it (`GET
+ * /v1/matches/{id}`), in the set's entry order: an accepted game with its
+ * winner and both fighters where the reports agreed, a game in review with
+ * neither. Games still being played, aborted or voided are left out.
+ */
+export function gamesFromMatch(match: Record<string, unknown>, set: BracketSet): LiveGame[] {
+  const participants = Array.isArray(match.participants) ? (match.participants as { slot?: unknown; ember_id?: unknown }[]) : [];
+  // The bridge's P1 and P2 by Ember ID; its own order when it does not say.
+  const sideOf = (slot: 0 | 1): 0 | 1 => {
+    const index = set.entries.indexOf(String(participants.find((each) => each?.slot === slot)?.ember_id));
+    return index === 0 || index === 1 ? index : slot;
+  };
+  const sides: [0 | 1, 0 | 1] = [sideOf(0), sideOf(1)];
+  if (sides[0] === sides[1]) [sides[0], sides[1]] = [0, 1];
+  const attempts = Array.isArray(match.attempts) ? (match.attempts as Record<string, unknown>[]) : [];
+  return [...attempts]
+    .filter((attempt) => attempt?.state === "accepted" || attempt?.state === "review")
+    .sort((a, b) => Number(a.seq) - Number(b.seq))
+    .map((attempt): LiveGame => {
+      if (attempt.state === "review") return { winner: null, characters: [null, null], review: true };
+      const won = attempt.outcome === "p1_win" ? 0 : attempt.outcome === "p2_win" ? 1 : null;
+      const fighters = (attempt.facts as { fighters?: { character?: unknown }[] } | undefined)?.fighters;
+      const characters: [string | null, string | null] = [null, null];
+      characters[sides[0]] = fighter(fighters?.[0]?.character);
+      characters[sides[1]] = fighter(fighters?.[1]?.character);
+      return { winner: won === null ? null : sides[won], characters, review: false };
+    });
+}

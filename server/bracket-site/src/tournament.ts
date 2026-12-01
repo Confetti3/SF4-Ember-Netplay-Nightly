@@ -9,6 +9,7 @@ import { buildReport, type Report } from "./report.ts";
 import { groupOver, isDouble, isGroup, startGroup, step, type Group, type GroupRule } from "./group.ts";
 import { callOrders, startNotes, type JoinRequest } from "./event-teams.ts";
 import { ready, seedTeams, tidyLegs, type TeamEntry, type TeamRule, type Tie } from "./team.ts";
+import { advanceStream, type Stream } from "./stream.ts";
 
 export type State = "draft" | "planned" | "sign_ups" | "check_in" | "live" | "finished" | "archived" | "cancelled";
 
@@ -93,6 +94,8 @@ export interface Tournament {
   description?: string | null;
   /** Set by an admin (docs/design/TOURNAMENT_CIRCUIT.md): who made it official, when and why. Absent or null: a community event. */
   official?: Official | null;
+  /** Its stream set, queue and casters (`stream.ts`), for the overlays. */
+  stream?: Stream;
 }
 
 export interface Official {
@@ -209,15 +212,16 @@ export function seed(tournament: Tournament): { playing: Entrant[]; dropped: Ent
  * players is stamped with when it opened, a set with a player who is out is
  * a walkover for the other, and the tournament finishes once its final is
  * decided. Repeats until nothing changes, as a walkover opens the next set.
+ * Then the stream moves past decided sets (`stream.ts`), in any state.
  */
 export function tidy(tournament: Tournament, at: string): void {
-  if (tournament.state !== "live") return;
+  if (tournament.state !== "live") return advanceStream(tournament);
   // A team event's players play legs; its bracket holds teams.
   if (tournament.team) {
     while (tidyLegs(tournament, at));
     callOrders(tournament, at);
     settle(tournament, at);
-    return;
+    return advanceStream(tournament);
   }
   const out = (entry: string | null) => (entry ? tournament.entrants.find((each) => each.ember_id === entry)?.out : undefined);
   for (let moved = true; moved; ) {
@@ -237,6 +241,7 @@ export function tidy(tournament: Tournament, at: string): void {
     }
   }
   settle(tournament, at);
+  advanceStream(tournament);
 }
 
 /** Takes a player out of a live tournament: withdrawn on their own, or disqualified by its organizers. */

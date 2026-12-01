@@ -20,6 +20,7 @@ import { formatOf, groupRuleOf, leagueRoutes, teamRule } from "./league-routes.t
 import { teamRoutes } from "./team-routes.ts";
 import { eventTeamRoutes } from "./event-team-routes.ts";
 import { dashRoutes } from "./dash-routes.ts";
+import { overlayRoutes } from "./overlay-routes.ts";
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { home, page, reportPage } from "./page.ts";
@@ -188,6 +189,7 @@ export function bracketSite(options: Options): Server {
     ...teamManageRoutes(leagues),
     ...teamRoutes({ ...leagues, change }),
     ...eventTeamRoutes({ ...leagues, change }),
+    ...overlayRoutes({ store, found, change, bridge: options.bridge, now }),
     ...(options.ember?.routes(signedIn, operator) ?? []),
     ...(options.admin?.routes(signedIn) ?? []),
     ...playRoutes(play),
@@ -714,10 +716,10 @@ export function bracketSite(options: Options): Server {
       for (const [method, pattern, handler] of routes) {
         const match = pattern.exec(url.pathname);
         if (!match || request.method !== method) continue;
-        const [code, body] = await handler(request, match.slice(1).map(decodeURIComponent), url);
+        const [code, body, headers] = await handler(request, match.slice(1).map(decodeURIComponent), url);
         const acted = adminActs.get(request);
         if (acted && code < 300) options.admin?.log(acted.by, "tournament.change", describe(request.method!, url.pathname), acted.tournament, acted.why);
-        send(response, code, body);
+        send(response, code, body, headers);
         return;
       }
       fail(404, "not found");

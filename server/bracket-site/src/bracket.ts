@@ -33,6 +33,16 @@ export interface BracketSet {
   games?: string[];
   facts?: (GameFacts | null)[];
   ember_match?: string;
+  /** While it is played: each game the bridge has so far (`overlay.ts`), so a stream's score moves per game. */
+  live_games?: LiveGame[];
+}
+
+/** One game of a set being played, in `entries` order. A game in review counts for no one yet. */
+export interface LiveGame {
+  winner: 0 | 1 | null;
+  /** Each side's fighter code (`RYU`), where both fighters' reports agreed. */
+  characters: [string | null, string | null];
+  review: boolean;
 }
 
 export type Status = "pending" | "open" | "decided";
