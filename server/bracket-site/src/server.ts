@@ -25,7 +25,7 @@ import type { Nav } from "./style.ts";
 import { manifest, setReplays, type Clip } from "./replays.ts";
 import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, shown as voteView, voidVote, type Category, type Nomination } from "./vote.ts";
 import type { Store } from "./store.ts";
-import { isGroup, table } from "./group.ts";
+import { DEFAULT_RULE, isDouble, isGroup, table } from "./group.ts";
 import { shownTie } from "./team.ts";
 import { ACTIONS, actions, beforeLive, enter, move, settle, tidy, type Action, type Entrant, type Tournament } from "./tournament.ts";
 
@@ -198,7 +198,7 @@ export function bracketSite(options: Options): Server {
           const set = tournament.sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
           if (tournament.state === "finished" && set.winner !== body.winner) throw new Conflict("it is finished: another winner would change its places and awards");
           const before = set.scores ? [...set.scores] : null;
-          correct(tournament.sets, setId!, { winner: body.winner as string, scores, key: null }, tournament.rounds, tournament.format === "double");
+          correct(tournament.sets, setId!, { winner: body.winner as string, scores, key: null }, tournament.rounds, isDouble(tournament));
           const at = now();
           const name = (entry: string | null) => tournament.entrants.find((entrant) => entrant.ember_id === entry)?.name ?? entry ?? "?";
           push(tournament, { at, kind: "set_done", set: set.id, text: `Corrected: ${name(set.winner)} wins ${set.scores!.join("-")}${before ? ` (was ${before.join("-")})` : ""}. ${why}` });
@@ -728,6 +728,8 @@ function settings(tournament: Tournament, body: Json, self: string | null): void
     tournament.check_in = body.check_in;
   }
   if (body.format !== undefined) tournament.format = formatOf(body.format);
+  // A new Swiss or round robin event gets the new event's rule, so its cut is double elimination.
+  if (isGroup(tournament) && !tournament.group_rule) tournament.group_rule = { ...DEFAULT_RULE };
   if (body.group_rule !== undefined) tournament.group_rule = groupRuleOf(body.group_rule, tournament.group_rule);
   if (body.cap !== undefined) tournament.cap = body.cap === null ? null : whole(body.cap, 2, 1024, "cap is 2 to 1024, or null");
   if (body.starts_at !== undefined) {
@@ -789,7 +791,7 @@ function view(tournament: Tournament): Json {
     ...(ties ? { ties: ties.map(shownTie) } : {}),
     discord: !!webhook,
     actions: actions(tournament),
-    sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: setLabel(set, tournament.rounds, tournament.format === "double") })),
+    sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)) })),
   };
 }
 

@@ -3,7 +3,7 @@
 // §4). Pure functions; standings are worked out from the season's finished
 // tournaments, and frozen into the season only when it is closed.
 import { champion, outPlace, type BracketSet } from "./bracket.ts";
-import { groupPlaces } from "./group.ts";
+import { groupPlaces, isDouble } from "./group.ts";
 import type { FeedItem } from "./live.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -119,7 +119,7 @@ export function placements(tournament: Tournament): Map<string, number> {
   for (const set of tournament.sets) {
     if (!set.winner) continue;
     const loser = set.entries.find((entry) => entry && entry !== set.winner);
-    const place = outPlace(set, tournament.rounds, tournament.format === "double");
+    const place = outPlace(set, tournament.rounds, isDouble(tournament));
     if (loser && place !== null) byEntry.set(loser, place);
   }
   const won = champion(tournament.sets, tournament.rounds);

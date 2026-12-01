@@ -393,6 +393,8 @@ function templateOf(value: unknown, was: Template): Template {
   const template: Template = { ...was };
   if (body.games_to_win !== undefined) template.games_to_win = whole(body.games_to_win, 1, 10, "games_to_win is 1 to 10");
   if (body.format !== undefined) template.format = formatOf(body.format);
+  // A new Swiss or round robin template gets the new event's rule, so its cut is double elimination.
+  if ((template.format === "swiss" || template.format === "round_robin") && !template.group_rule) template.group_rule = { ...DEFAULT_RULE };
   if (body.group_rule !== undefined) template.group_rule = groupRuleOf(body.group_rule, template.group_rule);
   if (body.cap !== undefined) template.cap = body.cap === null ? null : whole(body.cap, 2, 1024, "cap is 2 to 1024, or null");
   if (body.check_in !== undefined) {
@@ -429,7 +431,7 @@ export function formatOf(value: unknown): (typeof FORMATS)[number] {
   return value as (typeof FORMATS)[number];
 }
 
-/** Swiss and round robin settings: `{ rounds: 1 to 20 or null, pools: 1 to 16, cut: 2 to 64 or null }`, each optional. */
+/** Swiss and round robin settings: `{ rounds: 1 to 20 or null, pools: 1 to 16, cut: 2 to 64 or null, cut_format: "single" or "double" }`, each optional. */
 export function groupRuleOf(value: unknown, was: GroupRule = DEFAULT_RULE): GroupRule {
   const body = value as Json;
   if (typeof body !== "object" || body === null || Array.isArray(body)) fail(400, "group_rule is { rounds, pools, cut }");
@@ -437,5 +439,9 @@ export function groupRuleOf(value: unknown, was: GroupRule = DEFAULT_RULE): Grou
   if (body.rounds !== undefined) rule.rounds = body.rounds === null ? null : whole(body.rounds, 1, 20, "group_rule.rounds is 1 to 20, or null");
   if (body.pools !== undefined) rule.pools = whole(body.pools, 1, 16, "group_rule.pools is 1 to 16");
   if (body.cut !== undefined) rule.cut = body.cut === null ? null : whole(body.cut, 2, 64, "group_rule.cut is 2 to 64, or null");
+  if (body.cut_format !== undefined) {
+    if (body.cut_format !== "single" && body.cut_format !== "double") fail(400, "group_rule.cut_format is single or double");
+    rule.cut_format = body.cut_format;
+  }
   return rule;
 }

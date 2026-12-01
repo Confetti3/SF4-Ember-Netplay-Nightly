@@ -2,6 +2,7 @@
 // bracket, players and news) and its after-report.
 import { champion, roundLabel, setLabel, status } from "./bracket.ts";
 import { groupSection } from "./group-page.ts";
+import { isDouble } from "./group.ts";
 import { playedSets } from "./league.ts";
 import { stats, type FeedItem } from "./live.ts";
 import type { Report } from "./report.ts";
@@ -137,7 +138,7 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
   // Every position of every round gets a slot, a bye's empty, so each set sits
   // level with the sets it is fed by and CSS draws the lines between them.
   const { rounds } = tournament;
-  const double = tournament.format === "double";
+  const double = isDouble(tournament);
   const column = (round: number, count: number, straight: boolean) => {
     const slots = Array.from({ length: count }, (_, position) => {
       const set = tournament.sets.find((each) => each.pool === undefined && each.round === round && each.position === position);
@@ -297,7 +298,7 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
       const opponent = mine ? mine.entries.find((each) => each !== entrant!.ember_id) : null;
       const name = opponent ? (tournament.entrants.find((each) => each.ember_id === opponent)?.name ?? "") : "";
       body = mine
-        ? `<h2>Your set is up</h2><p class="state">vs ${escape(name)}</p><p>${setLabel(mine, tournament.rounds, tournament.format === "double")}. Open Ember and go to Online, Tournaments.</p>`
+        ? `<h2>Your set is up</h2><p class="state">vs ${escape(name)}</p><p>${setLabel(mine, tournament.rounds, isDouble(tournament))}. Open Ember and go to Online, Tournaments.</p>`
         : `<h2>In progress</h2><p>${entrant ? "You have no set to play right now." : "Follow the bracket below; it updates on its own."}</p>`;
       break;
     }
@@ -346,7 +347,7 @@ function ties(tournament: Tournament): string {
       const legs = tie.legs.length
         ? tie.legs.map((leg) => `<span class="${leg.winner ? "w" : ""}"><b>${leg.winner ? "✓" : "…"}</b>${player(leg.entries[0])} ${leg.scores ? leg.scores.join("-") : leg.forfeit ? "walkover" : "vs"} ${player(leg.entries[1])}</span>`).join("")
         : `<span>Waiting for ${tie.orders[0] || tie.orders[1] ? "one team's" : "both teams'"} order</span>`;
-      return `<tr><td><b>${escape(title)}</b><br><span class="faint">${roundLabel(set.round, tournament.rounds, tournament.format === "double")}</span></td><td><div class="path">${legs}</div></td></tr>`;
+      return `<tr><td><b>${escape(title)}</b><br><span class="faint">${roundLabel(set.round, tournament.rounds, isDouble(tournament))}</span></td><td><div class="path">${legs}</div></td></tr>`;
     })
     .join("");
   return `<div class="group"><header><h2>Ties</h2><span class="faint">${tournament.team!.mode === "crew" ? "Winner stays on" : "Order against order"}</span></header><div class="table"><table><tbody>${rows}</tbody></table></div></div>`;

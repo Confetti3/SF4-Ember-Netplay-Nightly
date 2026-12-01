@@ -3,6 +3,7 @@
 import type { IncomingMessage } from "node:http";
 
 import { Conflict, Invalid, report, setLabel, status, type BracketSet, type Result } from "./bracket.ts";
+import { isDouble } from "./group.ts";
 import { fail, Failure, readJson, type Json, type Route } from "./http.ts";
 import type { Store } from "./store.ts";
 import { tournamentAwards } from "./awards.ts";
@@ -104,7 +105,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
 export function record(store: Store, tournament: Tournament, setId: string, result: Result, games: Played = {}): void {
   if (tournament.state !== "live" && tournament.state !== "finished") fail(409, `the tournament is ${tournament.state}`);
   try {
-    const recorded = tournament.team ? reportLeg(tournament, setId, result, new Date().toISOString()) : report(tournament.sets, setId, result, tournament.rounds, tournament.format === "double");
+    const recorded = tournament.team ? reportLeg(tournament, setId, result, new Date().toISOString()) : report(tournament.sets, setId, result, tournament.rounds, isDouble(tournament));
     if (recorded === "repeat") return;
   } catch (error) {
     if (error instanceof Conflict) fail(409, error.message);
@@ -159,7 +160,7 @@ function contractSet(tournament: Tournament, set: BracketSet): Json {
   return {
     id: set.id,
     round: set.round,
-    round_label: setLabel(set, tournament.rounds, tournament.format === "double"),
+    round_label: setLabel(set, tournament.rounds, isDouble(tournament)),
     status: statusFor(set),
     entries: one && two ? [entry(one), entry(two)] : null,
     underway: set.underway,

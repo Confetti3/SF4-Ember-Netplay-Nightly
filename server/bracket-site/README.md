@@ -84,7 +84,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 
 | Request | Who | |
 |---|---|---|
-| `POST /tournaments` | organizer | `{ "title", "format" ("single", "double", "swiss" or "round_robin"), "group_rule" ({ rounds, pools, cut }), "games_to_win", "check_in", "cap", "starts_at", "season", "id" }`, all but `title` optional |
+| `POST /tournaments` | organizer | `{ "title", "format" ("single", "double", "swiss" or "round_robin"), "group_rule" ({ rounds, pools, cut, cut_format: "double" (default) or "single" }), "games_to_win", "check_in", "cap", "starts_at", "season", "id" }`, all but `title` optional |
 | `GET /tournaments` | signed in | the tournaments they manage |
 | `GET /tournaments/{id}` | anyone | the tournament, with the `actions` its state allows |
 | `PATCH /tournaments/{id}` | its organizers | settings, and `organizers`, before it is live |

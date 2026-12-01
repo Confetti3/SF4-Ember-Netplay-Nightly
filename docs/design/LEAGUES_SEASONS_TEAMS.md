@@ -247,7 +247,7 @@ series, make the next event, close a season, add an adjustment.
 ## 9. Swiss and round robin
 
 A tournament's `format` may be `swiss` or `round_robin` as well as `single`
-and `double`; its `group_rule { rounds, pools, cut }` is set before the
+and `double`; its `group_rule { rounds, pools, cut, cut_format }` is set before the
 start. Singles only: a team event stays single or double elimination.
 
 **Sets.** Group sets are ordinary 1v1 sets in `tournament.sets`, marked
@@ -292,10 +292,13 @@ the bye. FIDE's "virtual opponent" is not used: it needs a made-up score
 for a player who never existed.
 
 **Top cut.** With `cut`, once every round is played the best `cut`
-players still in play a single elimination bracket. Pool winners are
+players still in play an elimination bracket: `cut_format` `double` (the
+default for a new event, the fighting game top 8, with a grand final
+reset) or `single`; a rule from before the field existed plays single. Pool winners are
 seeded first by record, then each lower place in the winners' pool order,
 so no one meets a pool mate in its first round. Places: the cut's places
-first, then everyone else in overall standing; without a cut the
+first (a double cut gives 1, 2, 3, 4, 5-6, 7-8, as the double format
+does), then everyone else in overall standing; without a cut the
 standing is the place. A season counts those places like any event's.
 
 ## Built

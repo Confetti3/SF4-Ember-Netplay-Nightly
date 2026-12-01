@@ -36,6 +36,6 @@ export function groupSection(tournament: Tournament): string {
 <div class="table"><table><thead><tr><th>#</th><th>Player</th><th>W-L</th><th>${swiss ? "Buchholz" : "Head-to-head"}</th><th>Sets</th><th>Games</th></tr></thead><tbody>${rows}</tbody></table></div>
 <div class="table"><table><tbody>${rounds}</tbody></table></div></div>`;
   });
-  const cut = group.cut !== null ? `<p class="faint">The top ${group.cut} go on to a single elimination bracket${group.cut_made ? "" : " once every round is played"}.</p>` : "";
+  const cut = group.cut !== null ? `<p class="faint">The top ${group.cut} go on to a ${group.cut_double || (!group.cut_made && tournament.group_rule?.cut_format === "double") ? "double" : "single"} elimination bracket${group.cut_made ? "" : " once every round is played"}.</p>` : "";
   return pools.join("\n") + cut;
 }

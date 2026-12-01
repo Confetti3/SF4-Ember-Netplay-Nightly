@@ -5,6 +5,7 @@ import type { IncomingMessage } from "node:http";
 
 import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import { setLabel, status, walkover, type BracketSet } from "./bracket.ts";
+import { isDouble } from "./group.ts";
 import { fail, readJson, text, type Json, type Route } from "./http.ts";
 import { setForfeited } from "./live.ts";
 import { beforeLive, checkIn, reorder, tidy, withdraw, type Entrant, type Tournament } from "./tournament.ts";
@@ -39,7 +40,7 @@ export function playRoutes(ctx: PlayContext): Route[] {
         const name = (entry: string | null) => tournament.entrants.find((each) => each.ember_id === entry)?.name ?? "?";
         const item = (set: BracketSet, reason: string, since: string | null) => ({
           set: set.id,
-          round_label: setLabel(set, tournament.rounds, tournament.format === "double"),
+          round_label: setLabel(set, tournament.rounds, isDouble(tournament)),
           players: [name(set.entries[0]), name(set.entries[1])],
           reason,
           since,
@@ -81,7 +82,7 @@ export function playRoutes(ctx: PlayContext): Route[] {
           const at = now();
           if (body.why === "dq") withdraw(tournament, loser.discord, { why: "dq", at, by: by(request), ...(reason ? { note: reason } : {}) });
           else {
-            walkover(tournament.sets, set.id, body.winner as string, "no_show", tournament.rounds, tournament.format === "double");
+            walkover(tournament.sets, set.id, body.winner as string, "no_show", tournament.rounds, isDouble(tournament));
             setForfeited(tournament, set, at);
             tidy(tournament, at);
           }

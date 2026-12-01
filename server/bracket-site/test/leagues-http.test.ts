@@ -235,7 +235,7 @@ test("a Swiss event through the connector: labelled rounds, a withdrawn player's
   assert.equal((await organizer("POST", "/tournaments", { id: "sw", title: "Swiss Night", format: "swiss", team: { size: 2, mode: "crew" } })).status, 400, "no team Swiss");
   assert.equal((await organizer("POST", "/series", { id: "swt", title: "S", every: "weekly", weekday: 2, time: "19:00", template: { format: "round_robin", team: { size: 2, mode: "points" } } })).status, 400);
   const made = await organizer("POST", "/tournaments", { id: "sw", title: "Swiss Night", format: "swiss", group_rule: { rounds: 2, cut: 2 } });
-  assert.deepEqual([made.status, made.body.group_rule], [201, { rounds: 2, pools: 1, cut: 2 }]);
+  assert.deepEqual([made.status, made.body.group_rule], [201, { rounds: 2, pools: 1, cut: 2, cut_format: "double" }], "a new event's cut is double elimination");
   for (const action of ["plan", "open_sign_ups"]) await organizer("PUT", "/tournaments/sw/state", { action });
   for (const n of [3, 4, 5, 6]) assert.equal((await bot(n, "POST", "/tournaments/sw/entrants", {})).status, 201);
   assert.equal((await organizer("PUT", "/tournaments/sw/state", { action: "start" })).status, 200);
@@ -265,10 +265,14 @@ test("a Swiss event through the connector: labelled rounds, a withdrawn player's
     [discordId(5), 1, 1, 2, false],
     [discordId(6), 0, 2, 2, true],
   ]);
-  // The top two play the cut's final.
-  open = await openSets();
-  assert.deepEqual(open.map((set) => [set.id, set.round_label]), [["r1-1", "Final"]]);
-  assert.equal((await win(open[0]!, 1)).status, 200);
+  // The top two play the cut, double elimination: Four takes the winners final, Three the grand final, so a reset follows.
+  const labels = async () => (await openSets()).map((set) => [set.id, set.round_label]);
+  assert.deepEqual(await labels(), [["r1-1", "Winners final"]]);
+  assert.equal((await win((await openSets())[0]!, 1)).status, 200);
+  assert.deepEqual(await labels(), [["r2-1", "Grand final"]]);
+  assert.equal((await win((await openSets())[0]!, 1)).status, 200);
+  assert.deepEqual(await labels(), [["r3-1", "Grand final reset"]]);
+  assert.equal((await win((await openSets())[0]!, 0)).status, 200);
   const done = (await call("GET", "/tournaments/sw")).body;
   assert.equal(done.state, "finished");
   const html = (await call("GET", "/t/sw")).body as string;

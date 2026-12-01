@@ -2,6 +2,7 @@
 // once when a tournament is finished and kept with it, so later changes to
 // how it is worked out never rewrite an event's history.
 import { lastSet, setLabel, stage, type BracketSet } from "./bracket.ts";
+import { isDouble } from "./group.ts";
 import { stats, type PlayerStats, type Stats } from "./live.ts";
 import type { Tournament } from "./tournament.ts";
 import type { Vote } from "./vote.ts";
@@ -59,7 +60,7 @@ export function buildReport(tournament: Tournament, at: string): Report {
     const slot = set.entries[0] === me ? 0 : 1;
     return {
       set: set.id,
-      round: setLabel(set, tournament.rounds, tournament.format === "double"),
+      round: setLabel(set, tournament.rounds, isDouble(tournament)),
       opponent: name(set.entries[1 - slot]!),
       won: set.winner === me,
       score: [set.scores![slot]!, set.scores![1 - slot]!],

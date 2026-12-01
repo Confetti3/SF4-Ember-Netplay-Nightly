@@ -113,7 +113,7 @@ async function show(id) {
     + '<div class="tabs" role="tablist">' + tabs.map(([key, label]) => '<button role="tab" data-tab="' + key + '" aria-selected="' + (key === tab) + '"' + (key === tab ? "" : ' tabindex="-1"') + '>' + label + '</button>').join("") + '</div>';
   const next = t.actions.filter((a) => NEXT.includes(a));
   const other = t.actions.filter((a) => !NEXT.includes(a));
-  const run = '<div class="stats"><div><b>' + t.entrants.length + '</b>entrants</div><div><b>' + t.entrants.filter((e) => e.checked_in).length + '</b>checked in</div><div><b>' + done + '/' + t.sets.length + '</b>matches done</div><div><b>' + (t.format === "double" ? "Double" : "Single") + '</b>first to ' + t.games_to_win + '</div></div>'
+  const run = '<div class="stats"><div><b>' + t.entrants.length + '</b>entrants</div><div><b>' + t.entrants.filter((e) => e.checked_in).length + '</b>checked in</div><div><b>' + done + '/' + t.sets.length + '</b>matches done</div><div><b>' + ({ double: "Double", swiss: "Swiss", round_robin: "Round robin" }[t.format] ?? "Single") + '</b>first to ' + t.games_to_win + '</div></div>'
     + (t.actions.includes("start") ? '<label>Seeding <select id="seeding"><option value="join">As listed under Entrants</option><option value="random">Random</option><option value="points">Season points</option></select></label>' : "")
     + '<div id="attention"></div>'
     + '<section><h3>Next step</h3><p class="note">' + (HINTS[t.state] ?? "") + '</p><div class="actions">' + next.map((a) => '<button class="primary big" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")

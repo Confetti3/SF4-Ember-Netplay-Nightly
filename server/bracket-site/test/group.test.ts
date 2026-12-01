@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { correct, report, status, type BracketSet } from "../src/bracket.ts";
-import { groupPlaces, table } from "../src/group.ts";
+import { groupSection } from "../src/group-page.ts";
+import { page } from "../src/page.ts";
+import { groupPlaces, isDouble, table } from "../src/group.ts";
 import { placements, standings } from "../src/league.ts";
 import { enter, move, tidy, withdraw, type Tournament } from "../src/tournament.ts";
 
@@ -24,7 +26,7 @@ function playRound(t: Tournament, pick = (set: BracketSet) => (seedOf(set.entrie
   for (const set of open(t)) {
     const winner = pick(set);
     const loser = set.entries.find((entry) => entry !== winner)!;
-    report(t.sets, set.id, { winner, scores: { [winner]: 2, [loser]: 1 }, key: null }, t.rounds);
+    report(t.sets, set.id, { winner, scores: { [winner]: 2, [loser]: 1 }, key: null }, t.rounds, isDouble(t));
   }
   tidy(t, AT);
 }
@@ -162,4 +164,31 @@ test("a Swiss bye is no opponent in Buchholz: not for the player who had it, and
     assert.equal(row.buchholz, opponents.reduce((sum, other) => sum + setWins(other), 0), row.name);
     assert.equal(row.wins, setWins(row.ember) + row.byes, "the bye is still a full win in the player's own record");
   }
+});
+
+test("a double elimination cut: a Swiss of 6 into a top 4 with a losers side, a grand final reset, and places 1 to 4 then the standings", () => {
+  const t = started(6, "swiss", { rounds: 3, pools: 1, cut: 4, cut_format: "double" });
+  for (let round = 0; round < 3; round++) playRound(t);
+  const cut = () => t.sets.filter((set) => set.pool === undefined);
+  assert.equal(t.group!.cut_double, true);
+  assert.deepEqual(pairs(cut().filter((set) => set.round === 1)), ["1v4", "2v3"], "same seeding as a single cut");
+  assert.ok(cut().some((set) => set.round < 0), "a losers side");
+  assert.match(groupSection(t), /top 4 go on to a double elimination bracket/);
+  assert.match(page(t, null, false), /Losers bracket/);
+  // Winners side to P1; P2 comes back through the losers side and wins the grand final twice.
+  const p2 = (set: BracketSet) => (set.entries.includes("e2") ? "e2" : seedOf(set.entries[0]!) < seedOf(set.entries[1]!) ? set.entries[0]! : set.entries[1]!);
+  playRound(t, (set) => (set.round > 0 && set.entries.includes("e1") ? "e1" : p2(set)));
+  for (let guard = 0; guard < 6 && t.state === "live"; guard++) playRound(t, (set) => (set.round > 0 && set.round <= t.rounds && set.entries.includes("e1") ? "e1" : p2(set)));
+  assert.equal(t.state, "finished");
+  assert.deepEqual(cut().filter((set) => set.round > t.rounds).map((set) => set.winner), ["e2", "e2"], "the grand final and its reset");
+  assert.deepEqual(Object.fromEntries(groupPlaces(t)), { e2: 1, e1: 2, e3: 3, e4: 4, e5: 5, e6: 6 });
+  assert.deepEqual(Object.fromEntries(placements(t)), { d2: 1, d1: 2, d3: 3, d4: 4, d5: 5, d6: 6 });
+});
+
+test("a cut rule from before cut_format plays single elimination", () => {
+  const t = started(4, "swiss", { rounds: 2, pools: 1, cut: 4 });
+  playRound(t);
+  playRound(t);
+  assert.equal(t.group!.cut_double, undefined);
+  assert.ok(!t.sets.some((set) => set.round < 0));
 });

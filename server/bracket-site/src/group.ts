@@ -13,8 +13,10 @@ export interface GroupRule {
   rounds: number | null;
   /** Round robin pools, players spread over them by seed. */
   pools: number;
-  /** The top this many go on to single elimination; null: no cut. */
+  /** The top this many go on to an elimination bracket; null: no cut. */
   cut: number | null;
+  /** The cut's bracket; a rule without it (made before it existed) is single. */
+  cut_format?: "single" | "double";
 }
 
 /** The group stage as it runs. */
@@ -30,15 +32,21 @@ export interface Group {
   cut: number | null;
   /** The cut's bracket has been made. */
   cut_made: boolean;
+  /** The cut is double elimination. */
+  cut_double?: boolean;
 }
 
-export const DEFAULT_RULE: GroupRule = { rounds: null, pools: 1, cut: null };
+/** A new event's rule: a top cut, when set, is double elimination, the fighting game norm. */
+export const DEFAULT_RULE: GroupRule = { rounds: null, pools: 1, cut: null, cut_format: "double" };
+
+/** Double elimination: the format, or a Swiss or round robin event's cut. */
+export const isDouble = (tournament: Pick<Tournament, "format" | "group">) => tournament.format === "double" || !!tournament.group?.cut_double;
 
 export const isGroup = (tournament: Pick<Tournament, "format">) => tournament.format === "swiss" || tournament.format === "round_robin";
 
 /** Starts the group stage with these players in seed order, and makes its first round. */
 export function startGroup(tournament: Tournament, ids: string[]): void {
-  const rule = tournament.group_rule ?? DEFAULT_RULE;
+  const rule = tournament.group_rule ?? { ...DEFAULT_RULE, cut_format: "single" };
   const kind = tournament.format as GroupFormat;
   const count = kind === "swiss" ? 1 : Math.max(1, Math.min(rule.pools, Math.floor(ids.length / 2)));
   // Snake order, so each pool gets a fair share of the seeds: 1 2 3 3 2 1 ...
@@ -50,7 +58,7 @@ export function startGroup(tournament: Tournament, ids: string[]): void {
   const rounds = pools.map((pool) =>
     kind === "swiss" ? Math.min(pool.length - 1, rule.rounds ?? Math.ceil(Math.log2(pool.length))) : pool.length % 2 ? pool.length : pool.length - 1,
   );
-  tournament.group = { kind, pools, rounds, made: pools.map(() => 0), byes: [], cut: rule.cut === null ? null : Math.min(rule.cut, ids.length), cut_made: false };
+  tournament.group = { kind, pools, rounds, made: pools.map(() => 0), byes: [], cut: rule.cut === null ? null : Math.min(rule.cut, ids.length), cut_made: false, ...(rule.cut_format === "double" ? { cut_double: true } : {}) };
   tournament.rounds = 0;
   tournament.sets = [];
   step(tournament);
@@ -88,7 +96,7 @@ export function step(tournament: Tournament): boolean {
   if (!made && group.cut !== null && !group.cut_made && groupDone(tournament)) {
     const order = cutSeeds(overall(tournament).filter((row) => !row.out).slice(0, group.cut));
     if (order.length >= 2) {
-      const { rounds, sets } = generate(order);
+      const { rounds, sets } = generate(order, !!group.cut_double);
       tournament.rounds = rounds;
       tournament.sets.push(...sets);
     }
@@ -263,7 +271,7 @@ export function groupPlaces(tournament: Tournament): Map<string, number> {
   for (const set of cut) {
     if (!set.winner) continue;
     const loser = set.entries.find((entry) => entry && entry !== set.winner);
-    const place = outPlace(set, tournament.rounds, false);
+    const place = outPlace(set, tournament.rounds, isDouble(tournament));
     if (loser && place !== null) places.set(loser, place);
   }
   const won = cut.length ? champion(tournament.sets, tournament.rounds) : null;

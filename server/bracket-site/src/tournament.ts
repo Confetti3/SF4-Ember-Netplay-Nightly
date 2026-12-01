@@ -6,7 +6,7 @@ import { push, setForfeited, stateChanged, type FeedItem } from "./live.ts";
 import type { Clip } from "./replays.ts";
 import type { Vote } from "./vote.ts";
 import { buildReport, type Report } from "./report.ts";
-import { groupOver, isGroup, startGroup, step, type Group, type GroupRule } from "./group.ts";
+import { groupOver, isDouble, isGroup, startGroup, step, type Group, type GroupRule } from "./group.ts";
 import { seedTeams, tidyLegs, type TeamEntry, type TeamRule, type Tie } from "./team.ts";
 
 export type State = "draft" | "planned" | "sign_ups" | "check_in" | "live" | "finished" | "archived" | "cancelled";
@@ -226,7 +226,7 @@ export function tidy(tournament: Tournament, at: string): void {
       // Both out: the first slot goes on, to be walked over in turn.
       const winner = a && !b ? set.entries[1]! : set.entries[0]!;
       const loser = (winner === set.entries[0] ? b : a) ?? a!;
-      walkover(tournament.sets, set.id, winner, loser.why, tournament.rounds, tournament.format === "double");
+      walkover(tournament.sets, set.id, winner, loser.why, tournament.rounds, isDouble(tournament));
       setForfeited(tournament, set, at);
       moved = true;
     }
