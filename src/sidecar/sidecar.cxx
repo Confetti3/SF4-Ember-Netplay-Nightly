@@ -5,6 +5,7 @@
 #define DIRECTINPUT_VERSION 0x0800
 
 #include <stdio.h>
+#include "../common/DataFolder.hxx"
 #include <string.h>
 #include <windows.h>
 #include <bcrypt.h>
@@ -29,7 +30,7 @@ static void BootstrapLog(const char* msg) {
 	wchar_t dir[MAX_PATH] = { 0 };
 	wchar_t logsDir[MAX_PATH] = { 0 };
 	wchar_t logPath[MAX_PATH] = { 0 };
-	if (FAILED(StringCchPrintfW(dir, MAX_PATH, L"%s\\sf4e", appData))) {
+	if (FAILED(StringCchPrintfW(dir, MAX_PATH, L"%s\\" SF4E_DATA_FOLDER, appData))) {
 		return;
 	}
 	CreateDirectoryW(dir, NULL);

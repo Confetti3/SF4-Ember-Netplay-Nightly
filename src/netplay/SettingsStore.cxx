@@ -1,4 +1,5 @@
 #include "SettingsStore.hxx"
+#include "../common/DataFolder.hxx"
 #include "JsonFileStore.hxx"
 #include "BoolPreferences.hxx"
 
@@ -110,7 +111,7 @@ SettingsStore::SettingsStore(std::wstring directory) : directory_(std::move(dire
 std::wstring SettingsStore::DefaultDirectory() {
     PWSTR appData = nullptr;
     if (FAILED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, nullptr, &appData))) return {};
-    const auto path = Path(appData) / L"sf4e";
+    const auto path = Path(appData) / SF4E_DATA_FOLDER;
     CoTaskMemFree(appData);
     return path.wstring();
 }

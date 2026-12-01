@@ -7,6 +7,9 @@ option(SF4E_BUILD_IROH_HELPER "Build the bundled x64 Iroh helper" ON)
 option(SF4E_STAGING_BRIDGE "Build the helper trusting Ember's staging bridge" OFF)
 # Ember's own service in the game's Linked accounts, when not production's:
 # a test build for the tournament desk names its nightly bridge here.
+# Ember Tournament Test: a build that installs beside a normal Ember, with its
+# own settings and Ember ID folders and no updates (CMakeLists.txt).
+option(SF4E_TOURNAMENT_TEST "Build Ember Tournament Test (own data folders, no updates)" OFF)
 set(SF4E_EMBER_SERVICE "" CACHE STRING "Origin of Ember's own service, empty for https://bridge.embernetplay.link")
 if(SF4E_EMBER_SERVICE)
     add_compile_definitions(SF4E_EMBER_SERVICE="${SF4E_EMBER_SERVICE}")
@@ -35,6 +38,9 @@ if(WIN32)
         # its own (SF4E_SELFTEST, docs/design/TOURNAMENT_SELFTEST.md).
         if(SF4E_SELFTEST)
             list(APPEND SF4E_HELPER_FEATURE_LIST selftest)
+        endif()
+        if(SF4E_TOURNAMENT_TEST)
+            list(APPEND SF4E_HELPER_FEATURE_LIST tournament-test)
         endif()
         set(SF4E_HELPER_FEATURES "")
         if(SF4E_HELPER_FEATURE_LIST)

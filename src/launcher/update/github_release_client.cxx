@@ -415,6 +415,11 @@ namespace launcher {
 		char installed[64] = { 0 };
 		ReadInstalledVersion(installed, sizeof(installed));
 		result.installedVersion = installed;
+#ifdef SF4E_TOURNAMENT_TEST
+		// A tournament test build never updates itself into Stable or Nightly.
+		result.error = "This tournament test build does not update itself.";
+		return result;
+#endif
 
 		char repo[128] = { 0 };
 		GetGithubRepo(channel, repo, sizeof(repo));

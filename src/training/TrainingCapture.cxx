@@ -1,4 +1,5 @@
 #include "TrainingCapture.hxx"
+#include "../common/DataFolder.hxx"
 #include "../common/EnvFlag.hxx"
 #include <windows.h>
 #include <KnownFolders.h>
@@ -43,7 +44,7 @@ void TrainingCapture::Run() {
         CoTaskMemFree(roaming);
         return Fail("the AppData folder is unavailable");
     }
-    std::wstring directory = std::wstring(roaming) + L"\\sf4e\\logs"; CoTaskMemFree(roaming);
+    std::wstring directory = std::wstring(roaming) + L"\\" SF4E_DATA_FOLDER L"\\logs"; CoTaskMemFree(roaming);
     CreateDirectoryW((directory.substr(0, directory.find_last_of(L'\\'))).c_str(), nullptr);
     CreateDirectoryW(directory.c_str(), nullptr);
     std::filesystem::path outputPath(directory);

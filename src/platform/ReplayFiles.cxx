@@ -1,4 +1,5 @@
 #include "ReplayFiles.hxx"
+#include "../common/DataFolder.hxx"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -248,9 +249,9 @@ Folders FindFolders() {
 	PWSTR appData = NULL, localAppData = NULL;
 	// Where replays go does not depend on Steam, so an outbox is drained even
 	// when no game's saves can be found.
-	if (SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, NULL, &appData) == S_OK) folders.archive = fs::path(appData) / L"sf4e" / L"replays";
+	if (SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, NULL, &appData) == S_OK) folders.archive = fs::path(appData) / SF4E_DATA_FOLDER / L"replays";
 	CoTaskMemFree(appData);
-	if (SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, NULL, &localAppData) == S_OK) folders.outbox = fs::path(localAppData) / L"sf4e" / L"replay-outbox";
+	if (SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, NULL, &localAppData) == S_OK) folders.outbox = fs::path(localAppData) / SF4E_DATA_FOLDER / L"replay-outbox";
 	CoTaskMemFree(localAppData);
 	if (folders.archive.empty()) return folders;
 	wchar_t steamPath[1024] = { 0 }, launchingClient[1024] = { 0 };

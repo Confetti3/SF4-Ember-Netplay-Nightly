@@ -1,4 +1,5 @@
 #include "netplay_persist.hxx"
+#include "../../common/DataFolder.hxx"
 #include "../../netplay/SettingsStore.hxx"
 #include "../../netplay/InputDelayPreference.hxx"
 
@@ -19,7 +20,7 @@ namespace launcher {
 		if (FAILED(SHGetFolderPathW(NULL, CSIDL_APPDATA, NULL, SHGFP_TYPE_CURRENT, appData))) {
 			return false;
 		}
-		if (FAILED(PathCchCombine(outPath, outPathChars, appData, L"sf4e"))) {
+		if (FAILED(PathCchCombine(outPath, outPathChars, appData, SF4E_DATA_FOLDER))) {
 			return false;
 		}
 		CreateDirectoryW(outPath, NULL);

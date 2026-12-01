@@ -45,9 +45,16 @@ pub fn default_directory() -> io::Result<PathBuf> {
         }
         let folder = OsString::from_wide(std::slice::from_raw_parts(path, length));
         CoTaskMemFree(path.cast());
-        Ok(PathBuf::from(folder).join(r"Ember\Identity\v1"))
+        Ok(PathBuf::from(folder).join(EMBER_FOLDER).join(r"Identity\v1"))
     }
 }
+
+/// Ember's folder under `%LOCALAPPDATA%`. A tournament test build keeps its
+/// Ember ID and services apart from the Ember installed beside it.
+#[cfg(all(windows, not(feature = "tournament-test")))]
+const EMBER_FOLDER: &str = "Ember";
+#[cfg(all(windows, feature = "tournament-test"))]
+const EMBER_FOLDER: &str = "Ember Tournament Test";
 
 /// The variable that gives the in-game self-test
 /// (docs/design/TOURNAMENT_SELFTEST.md) an `Ember` folder of its own, so a

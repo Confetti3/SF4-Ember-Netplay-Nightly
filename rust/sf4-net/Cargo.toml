@@ -13,6 +13,9 @@ staging-bridge = []
 # it on only with SF4E_SELFTEST. build-current.ps1 passes that only for
 # -SelfTest, and Assert-BuildReceipt refuses such a build for a package.
 selftest = []
+# Ember Tournament Test: its own Ember folder beside a normal Ember's
+# (identity/platform.rs). CMake's SF4E_TOURNAMENT_TEST turns it on.
+tournament-test = []
 
 [dependencies]
 aes-gcm = { version = "=0.10.3", default-features = false, features = ["aes", "alloc"] }

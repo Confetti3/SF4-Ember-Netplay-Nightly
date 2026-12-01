@@ -1,4 +1,5 @@
 #include <memory>
+#include "../common/DataFolder.hxx"
 #include <vector>
 
 #include <windows.h>
@@ -456,7 +457,7 @@ int fMain::Initialize(void* a, void* b, void* c) {
         try
         {
             wchar_t logpath[MAX_PATH];
-            PathCombineW(logpath, path, L"sf4e/logs/sf4e.log");
+            PathCombineW(logpath, path, SF4E_DATA_FOLDER L"/logs/sf4e.log");
             int max_size = 1048576 * 5; // 5MB
             int max_files = 10;
 

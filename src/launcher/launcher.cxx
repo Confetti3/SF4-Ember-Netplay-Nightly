@@ -3,6 +3,7 @@
 #endif
 
 #include <windows.h>
+#include "../common/DataFolder.hxx"
 #include <pathcch.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -65,7 +66,7 @@ void ConfigureLauncherLogging() {
 	wchar_t sf4eDir[MAX_PATH] = { 0 };
 	wchar_t* logsDir = g_logsDir;
 	wchar_t logPath[MAX_PATH] = { 0 };
-	if (SUCCEEDED(PathCchCombine(sf4eDir, MAX_PATH, appData, L"sf4e"))) {
+	if (SUCCEEDED(PathCchCombine(sf4eDir, MAX_PATH, appData, SF4E_DATA_FOLDER))) {
 		CreateDirectoryW(sf4eDir, NULL);
 		if (SUCCEEDED(PathCchCombine(logsDir, MAX_PATH, sf4eDir, L"logs"))) {
 			CreateDirectoryW(logsDir, NULL);
@@ -695,7 +696,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         if (!discordLaunch) ShowLauncherMessage("launcher.already_running", MB_OK | MB_ICONINFORMATION);
         return 0;
     }
+#ifndef SF4E_TOURNAMENT_TEST
+    // A tournament test build leaves ember: links to the Ember installed beside it.
     RegisterJoinScheme();
+#endif
     // An update interrupted mid-install must be restored before the game runs
     // on a half-replaced install. The Updater restarts the Launcher after.
     switch (sf4e::launcher::StartPendingUpdateRecovery(GetCurrentProcessId())) {
