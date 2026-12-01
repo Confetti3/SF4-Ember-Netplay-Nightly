@@ -193,3 +193,24 @@ test("a crew battle: captains enter teams, orders stay blind, the connector play
   const team = (await call("GET", "/teams/alpha")).body;
   assert.deepEqual(team.tournaments.map((each: { id: string }) => each.id), ["crew"]);
 });
+
+test("the public pages: a series, a season's table, a team, and a team event's ties", async () => {
+  const series = await call("GET", "/s/fri");
+  assert.equal(series.status, 200);
+  assert.match(series.body, /Friday Fights #2/);
+  assert.match(series.body, /Every week, Friday, 19:00 UTC/);
+  const season = await call("GET", "/l/ember/q4");
+  assert.equal(season.status, 200);
+  assert.match(season.body, /<td><b>P4<\/b><\/td><td><b>370<\/b>/);
+  assert.match(season.body, /Season champion/);
+  assert.match(season.body, /P5<\/b> \+5: ran the stream/);
+  const team = await call("GET", "/team/alpha");
+  assert.equal(team.status, 200);
+  assert.match(team.body, /\[ALP\] Alpha/);
+  assert.match(team.body, /🏆 Won/);
+  const crew = await call("GET", "/t/crew");
+  assert.match(crew.body, /<h2>Ties<\/h2>/);
+  assert.match(crew.body, /Champion<\/span><p class="champ">🏆 \[ALP\] Alpha/);
+  assert.equal((await call("GET", "/team/nobody")).status, 404);
+  assert.equal((await call("GET", "/l/ember")).status, 404);
+});

@@ -133,6 +133,11 @@ export class Store {
     );
   }
 
+  /** A season's own awards (its champion and top 3), oldest first. */
+  awardsOfSeason(season: string): Award[] {
+    return (this.db.prepare("SELECT doc FROM awards WHERE given_for = ? ORDER BY rowid").all(`season:${season}`) as { doc: string }[]).map((row) => JSON.parse(row.doc) as Award);
+  }
+
   awardsOf(discord: string): Award[] {
     return (this.db.prepare("SELECT doc FROM awards WHERE discord = ? ORDER BY rowid").all(discord) as { doc: string }[]).map((row) => JSON.parse(row.doc) as Award);
   }

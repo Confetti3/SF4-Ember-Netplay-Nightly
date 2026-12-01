@@ -1,6 +1,7 @@
 // The public pages: the home page's tournaments, one tournament (its sign-up,
 // bracket, players and news) and its after-report.
 import { champion, roundLabel, status } from "./bracket.ts";
+import { playedSets } from "./league.ts";
 import { stats, type FeedItem } from "./live.ts";
 import type { Report } from "./report.ts";
 import { foot, head } from "./style.ts";
@@ -20,7 +21,7 @@ const LABELS: Record<Tournament["state"], string> = {
 };
 
 /** The look of the public pages, on top of style.ts. */
-const PUBLIC = `<style>
+export const PUBLIC = `<style>
 .intro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: center; padding: 12px 0 6px; }
 .intro h1 { font-size: 38px; letter-spacing: -.02em; } .intro p { color: var(--muted); font-size: 16px; max-width: 54ch; margin-top: 10px; }
 .intro .actions { margin-top: 20px; }
@@ -82,9 +83,9 @@ const PUBLIC = `<style>
 const FORFEIT_SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD" } as const;
 const format = (t: Pick<Tournament, "format" | "games_to_win">) => `${t.format === "double" ? "Double" : "Single"} elimination · First to ${t.games_to_win}`;
 /** A UTC time the page's script turns into the reader's own. */
-const when = (iso: string, kind: "date" | "time" = "time") =>
+export const when = (iso: string, kind: "date" | "time" = "time") =>
   `<time datetime="${escape(iso)}" data-local="${kind}">${escape(kind === "date" ? iso.slice(0, 10) : `${iso.slice(0, 16).replace("T", " ")} UTC`)}</time>`;
-const tag = (t: Tournament) => `<span class="tag ${t.state}">${LABELS[t.state]}</span>`;
+export const tag = (t: Tournament) => `<span class="tag ${t.state}">${LABELS[t.state]}</span>`;
 const players = (t: Tournament) => `${t.entrants.length}${t.cap ? ` / ${t.cap}` : ""} player${t.entrants.length === 1 && !t.cap ? "" : "s"}`;
 
 /**
@@ -129,7 +130,8 @@ ${foot}`;
  * `viewerName`: their Discord name, for the top bar; `admin`: whether they are one, for its Admin link.
  */
 export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false): string {
-  const name = (id: string | null) => (id ? escape(tournament.entrants.find((each) => each.ember_id === id)?.name ?? id) : "<i>to be decided</i>");
+  // A team event's bracket holds team IDs.
+  const name = (id: string | null) => (id ? escape(teamName(tournament, id) ?? tournament.entrants.find((each) => each.ember_id === id)?.name ?? id) : "<i>to be decided</i>");
   // Every position of every round gets a slot, a bye's empty, so each set sits
   // level with the sets it is fed by and CSS draws the lines between them.
   const { rounds } = tournament;
@@ -171,10 +173,11 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
       return `<li${entrant.discord === viewer ? ' class="me"' : ""}>${seeded ? `<span class="seed">${index + 1}</span>` : ""}<span class="avatar small" aria-hidden="true">${escape([...entrant.name][0]?.toUpperCase() ?? "?")}</span><span class="who"><b>${escape(entrant.name)}</b>${detail}</span>${entrant.checked_in && tournament.state === "check_in" ? '<span class="tag sign_ups">✓</span>' : ""}</li>`;
     })
     .join("");
-  const people = `<div class="group"><header><h2>Players</h2><span class="faint">${players(tournament)}</span></header>${entrants ? `<ul class="players">${entrants}</ul>` : '<p class="empty"><b>No one has signed up yet</b>Be the first.</p>'}</div>`;
+  const people = tournament.team ? teams(tournament, viewer) : `<div class="group"><header><h2>Players</h2><span class="faint">${players(tournament)}</span></header>${entrants ? `<ul class="players">${entrants}</ul>` : '<p class="empty"><b>No one has signed up yet</b>Be the first.</p>'}</div>`;
   const facts = [
     tournament.starts_at ? ["Starts", when(tournament.starts_at)] : null,
     ["Format", double ? "Double elimination" : "Single elimination"],
+    ...(tournament.team ? [["Teams", `${tournament.team.size}v${tournament.team.size} ${tournament.team.mode === "crew" ? "crew battle" : "points"}`]] : []),
     ["Sets", `First to ${tournament.games_to_win}`],
     ["Players", players(tournament)],
     ["Check-in", tournament.check_in ? "Before the bracket" : "None"],
@@ -189,6 +192,7 @@ ${tournament.state === "live" || tournament.state === "finished" ? summary(tourn
 ${tournament.description ? `<div class="rules"><h2>Rules</h2><p>${escape(tournament.description)}</p></div>` : ""}</div>
 ${panel(tournament, viewer, signIn)}</div>
 ${seeded ? `<div class="group"><header><h2>Bracket</h2>${tournament.state === "live" ? '<span class="faint">Updates every 30 seconds</span>' : ""}</header>${bracket}</div>` : ""}
+${tournament.team && tournament.ties?.length ? ties(tournament) : ""}
 ${seeded ? `<div class="split">${people}${news(tournament)}</div>` : people}
 <script>
 for (const button of document.querySelectorAll("button[data-path]")) {
@@ -269,7 +273,9 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
     case "sign_ups":
     case "check_in": {
       const checking = tournament.state === "check_in";
-      if (!signIn) body = `<h2>${checking ? "Check-in is open" : "Sign-ups are open"}</h2>`;
+      if (tournament.team && !entrant)
+        body = `<h2>${checking ? "Check-in is open" : "Teams are signing up"}</h2><p>A team's captain enters it from the desk. Teams of ${tournament.team.size}, ${tournament.team.mode === "crew" ? "winner stays on" : "every pair plays"}.</p><a class="button primary big" href="/desk">Open the desk</a>`;
+      else if (!signIn) body = `<h2>${checking ? "Check-in is open" : "Sign-ups are open"}</h2>`;
       else if (!viewer) body = `<h2>${checking ? "Check-in is open" : "Join this tournament"}</h2><p>${checking ? "Sign in to check in." : full ? "It is full." : "Sign in to take your spot."}</p><a class="button primary big" href="/signin?back=${encodeURIComponent(`/t/${tournament.id}`)}">Sign in with Discord</a>${checking ? "" : fine}`;
       else if (!entrant)
         body = checking
@@ -284,7 +290,7 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
       break;
     }
     case "live": {
-      const mine = entrant?.ember_id ? tournament.sets.find((set) => !set.winner && set.entries.includes(entrant.ember_id) && set.entries[0] && set.entries[1]) : undefined;
+      const mine = entrant?.ember_id ? playedSets(tournament).find((set) => !set.winner && set.entries.includes(entrant.ember_id) && set.entries[0] && set.entries[1]) : undefined;
       const opponent = mine ? mine.entries.find((each) => each !== entrant!.ember_id) : null;
       const name = opponent ? (tournament.entrants.find((each) => each.ember_id === opponent)?.name ?? "") : "";
       body = mine
@@ -295,7 +301,7 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
     case "finished":
     case "archived": {
       const won = champion(tournament.sets, tournament.rounds);
-      const winner = won ? (tournament.entrants.find((each) => each.ember_id === won)?.name ?? "") : "";
+      const winner = won ? (teamName(tournament, won) ?? tournament.entrants.find((each) => each.ember_id === won)?.name ?? "") : "";
       body = `<span class="eyebrow">Champion</span><p class="champ">🏆 ${escape(winner)}</p>${tournament.report ? `<a class="button primary" href="/t/${encodeURIComponent(tournament.id)}/report">See the results</a>` : ""}`;
       break;
     }
@@ -304,4 +310,41 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
       break;
   }
   return `<section class="join" aria-label="Your spot">${body}</section>`;
+}
+
+function teamName(tournament: Tournament, id: string): string | undefined {
+  const team = tournament.teams?.find((each) => each.id === id);
+  return team && (team.tag ? `[${team.tag}] ${team.name}` : team.name);
+}
+
+/** A team event's teams, each with its players, the captain first. */
+function teams(tournament: Tournament, viewer: string | null): string {
+  const list = tournament.teams ?? [];
+  const cards = list
+    .map((team) => {
+      const players = team.players
+        .map((discord) => tournament.entrants.find((each) => each.discord === discord))
+        .filter((each) => !!each)
+        .map((each) => `<span${each.ember_id ? "" : ' class="warn"'}>${escape(each.name)}${each.discord === team.captain ? " (captain)" : ""}</span>`)
+        .join(", ");
+      return `<li${team.players.includes(viewer ?? "") ? ' class="me"' : ""}><span class="avatar small" aria-hidden="true">${escape(team.tag?.[0] ?? [...team.name][0]?.toUpperCase() ?? "?")}</span><span class="who"><b><a href="/team/${encodeURIComponent(team.id)}">${escape(teamName(tournament, team.id)!)}</a></b><span>${players}</span></span></li>`;
+    })
+    .join("");
+  return `<div class="group"><header><h2>Teams</h2><span class="faint">${list.length}${tournament.cap ? ` / ${tournament.cap}` : ""}</span></header>${cards ? `<ul class="players">${cards}</ul>` : '<p class="empty"><b>No team has entered yet</b>Captains enter from the desk.</p>'}</div>`;
+}
+
+/** Each tie's legs, in the order they were played. */
+function ties(tournament: Tournament): string {
+  const player = (ember: string | null) => escape(tournament.entrants.find((each) => each.ember_id === ember)?.name ?? "?");
+  const rows = (tournament.ties ?? [])
+    .map((tie) => {
+      const set = tournament.sets.find((each) => each.id === tie.set)!;
+      const title = `${teamName(tournament, set.entries[0]!) ?? "?"} vs ${teamName(tournament, set.entries[1]!) ?? "?"}`;
+      const legs = tie.legs.length
+        ? tie.legs.map((leg) => `<span class="${leg.winner ? "w" : ""}"><b>${leg.winner ? "✓" : "…"}</b>${player(leg.entries[0])} ${leg.scores ? leg.scores.join("-") : leg.forfeit ? "walkover" : "vs"} ${player(leg.entries[1])}</span>`).join("")
+        : `<span>Waiting for ${tie.orders[0] || tie.orders[1] ? "one team's" : "both teams'"} order</span>`;
+      return `<tr><td><b>${escape(title)}</b><br><span class="faint">${roundLabel(set.round, tournament.rounds, tournament.format === "double")}</span></td><td><div class="path">${legs}</div></td></tr>`;
+    })
+    .join("");
+  return `<div class="group"><header><h2>Ties</h2><span class="faint">${tournament.team!.mode === "crew" ? "Winner stays on" : "Order against order"}</span></header><div class="table"><table><tbody>${rows}</tbody></table></div></div>`;
 }

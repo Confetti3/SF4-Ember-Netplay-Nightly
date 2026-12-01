@@ -1,0 +1,107 @@
+// The public pages of a series, a season's table and a team
+// (docs/design/LEAGUES_SEASONS_TEAMS.md §7), in the look of page.ts.
+import type { Award } from "./awards.ts";
+import { champion } from "./bracket.ts";
+import { TIEBREAKERS, type League, type Season, type SeasonState, type Standing } from "./league.ts";
+import { escape, PUBLIC, tag, when } from "./page.ts";
+import type { Series } from "./series.ts";
+import { foot, head, type Nav } from "./style.ts";
+import type { Team } from "./team.ts";
+import type { Tournament } from "./tournament.ts";
+
+const EVERY: Record<Series["every"], string> = { weekly: "Every week", biweekly: "Every two weeks", monthly: "Every month" };
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const STATE: Record<SeasonState, string> = { upcoming: "Coming up", running: "Running", ended: "Ended, not closed yet", closed: "Closed" };
+const KEYS: Record<(typeof TIEBREAKERS)[number], string> = {
+  events_won: "events won",
+  head_to_head: "sets between those tied",
+  best_result: "best placement",
+  set_ratio: "share of sets won",
+  game_diff: "game difference",
+};
+
+const crumbs = (...parts: [string, string | null][]) =>
+  `<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Brackets</a>${parts.map(([label, path]) => `<span aria-hidden="true">/</span>${path ? `<a href="${path}">${escape(label)}</a>` : `<span>${escape(label)}</span>`}`).join("")}</nav>`;
+const facts = (rows: [string, string][]) => `<dl class="facts">${rows.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
+
+/** A series: when it runs, its next event, and the past ones with their winners. */
+export function seriesPage(series: Series, events: Tournament[], season: { league: League; season: Season } | null, nav: Nav): string {
+  const schedule = series.every === "monthly" ? `${EVERY.monthly}, the ${ordinal(series.day!)}` : `${EVERY[series.every]}, ${DAYS[series.weekday!]}`;
+  const next = events.find((each) => ["planned", "sign_ups", "check_in", "live"].includes(each.state));
+  const past = events.filter((each) => each !== next && each.state !== "draft").reverse();
+  const winner = (t: Tournament) => t.report?.podium[0]?.name ?? t.teams?.find((team) => team.id === champion(t.sets, t.rounds))?.name ?? "";
+  const card = (t: Tournament) =>
+    `<a class="tcard" href="/t/${encodeURIComponent(t.id)}"><span class="top-row">${tag(t)}${t.starts_at ? when(t.starts_at, "date") : ""}</span><strong>${escape(t.title)}</strong><span class="meta">${t.team ? `${(t.teams ?? []).length} teams` : `${t.entrants.length} players`}</span><span class="end">${winner(t) ? `<span class="trophy">🏆 ${escape(winner(t))}</span>` : "<span></span>"}<span class="go">Open →</span></span></a>`;
+  const rules = [
+    ["Schedule", `${schedule}, ${escape(series.time)} UTC`],
+    ["Sets", `First to ${series.template.games_to_win}, ${series.template.format === "double" ? "double" : "single"} elimination`],
+    ...(series.template.team ? [["Teams", `${series.template.team.size}v${series.template.team.size} ${series.template.team.mode === "crew" ? "crew battle" : "points"}`] as [string, string]] : []),
+    ["Sign-ups", `${series.sign_ups_hours} hours before`],
+    ...(season ? [["Counts for", `<a href="/l/${encodeURIComponent(season.league.id)}/${encodeURIComponent(season.season.id)}">${escape(season.season.title)}</a>`] as [string, string]] : []),
+  ] as [string, string][];
+  return `${head(series.title, PUBLIC, nav)}
+${crumbs([series.title, null])}
+<div class="event"><div class="lead"><div class="tags">${series.paused ? '<span class="tag cancelled">Paused</span>' : '<span class="tag sign_ups">Running</span>'}</div><h1>${escape(series.title)}</h1>${facts(rules)}</div>
+<section class="join" aria-label="Next event">${next ? `<span class="eyebrow">Next</span><h2>${escape(next.title)}</h2><p>${next.starts_at ? when(next.starts_at) : ""}</p><a class="button primary big" href="/t/${encodeURIComponent(next.id)}">${next.state === "sign_ups" ? "Sign up" : "Open it"}</a>` : `<h2>No event yet</h2><p>${series.paused ? "The series is paused." : `The next one appears ${series.open_days} days before it starts.`}</p>`}</section></div>
+<div class="group"><header><h2>Past events</h2><span class="faint">${past.length}</span></header>${past.length ? `<div class="cards">${past.map(card).join("")}</div>` : '<p class="empty">None yet.</p>'}</div>
+${foot}`;
+}
+
+/** A season's table, its rules, adjustments and awards. */
+export function seasonPage(league: League, season: Season, state: SeasonState, rows: Standing[], awards: Award[], nav: Nav): string {
+  const qualify = season.finals?.qualify ?? 0;
+  const table = rows
+    .map(
+      (row, index) =>
+        `<tr${index < qualify ? ' class="won"' : ""}><td class="place-cell${index === 0 ? " p1" : ""}">${index + 1}</td><td><b>${escape(row.name)}</b></td><td><b>${row.points}</b></td><td>${row.events}</td><td>${row.won}</td><td>${row.best ? ordinal(row.best) : ""}</td><td>${row.sets_won}-${row.sets_lost}</td><td>${row.games_won - row.games_lost >= 0 ? "+" : ""}${row.games_won - row.games_lost}</td></tr>`,
+    )
+    .join("");
+  const points = Object.entries(season.points)
+    .map(([place, value]) => `${place === "*" ? "others" : ordinal(Number(place))} ${value}`)
+    .join(" · ");
+  const rules: [string, string][] = [
+    ["State", STATE[state]],
+    ...(season.starts_at || season.ends_at ? [["Dates", `${season.starts_at ? when(season.starts_at, "date") : "…"} to ${season.ends_at ? when(season.ends_at, "date") : "…"}`] as [string, string]] : []),
+    ["Points", escape(points)],
+    ["Counts", season.best_of ? `Best ${season.best_of} results` : "Every result"],
+    ["Ties", `Then ${(season.tiebreakers ?? TIEBREAKERS).map((key) => KEYS[key]).join(", then ")}`],
+    ...(season.finals ? [["Finals", `Top ${qualify} <a href="/t/${encodeURIComponent(season.finals.tournament)}">qualify</a>`] as [string, string]] : []),
+  ];
+  const tiers = Object.entries(season.tiers ?? {})
+    .map(([tier, table]) => `<li><b>${escape(tier)}</b> <span class="faint">${escape(Object.entries(table).map(([place, value]) => `${place === "*" ? "others" : ordinal(Number(place))} ${value}`).join(" · "))}</span></li>`)
+    .join("");
+  const adjustments = (season.adjustments ?? []).map((each) => `<li><span><b>${escape(each.name)}</b> ${each.points >= 0 ? "+" : ""}${each.points}: ${escape(each.reason)}</span></li>`).join("");
+  const given = awards.map((award) => `<li><img src="/emblems/${award.kind}.svg" alt="" width="28" height="28"><span><b>${escape(award.name)}</b> ${escape(award.title)} <span class="faint">${escape(award.detail)}</span></span></li>`).join("");
+  return `${head(`${season.title}: ${league.title}`, PUBLIC, nav)}
+${crumbs([league.title, null], [season.title, null])}
+<div class="titlebar"><div><span class="eyebrow">${escape(league.title)}</span><h1>${escape(season.title)}</h1></div></div>
+${facts(rules)}
+${given ? `<div class="group"><header><h2>Awards</h2></header><ul class="feed">${given}</ul></div>` : ""}
+<div class="group"><header><h2>Standings</h2>${state === "closed" ? '<span class="faint">Final</span>' : ""}</header>${
+    rows.length
+      ? `<div class="table"><table><thead><tr><th>#</th><th>Player</th><th>Points</th><th>Events</th><th>Won</th><th>Best</th><th>Sets</th><th>Games</th></tr></thead><tbody>${table}</tbody></table></div>`
+      : '<p class="empty"><b>No results yet</b>The table fills in as the season\'s events finish.</p>'
+  }</div>
+${tiers ? `<div class="group"><header><h2>Tiers</h2></header><ul class="feed">${tiers}</ul></div>` : ""}
+${adjustments ? `<div class="group"><header><h2>Adjustments</h2></header><ul class="feed">${adjustments}</ul></div>` : ""}
+${foot}`;
+}
+
+/** A team: its roster and the events it entered. */
+export function teamPage(team: Team, events: Tournament[], nav: Nav): string {
+  const roster = team.members
+    .map((member) => `<li><span class="avatar small" aria-hidden="true">${escape([...member.name][0]?.toUpperCase() ?? "?")}</span><span class="who"><b>${escape(member.name)}</b><span>${member.discord === team.captain ? "Captain" : member.role === "sub" ? "Substitute" : "Starter"}</span></span></li>`)
+    .join("");
+  const card = (t: Tournament) => {
+    const won = champion(t.sets, t.rounds) === team.id;
+    return `<a class="tcard" href="/t/${encodeURIComponent(t.id)}"><span class="top-row">${tag(t)}${t.starts_at ? when(t.starts_at, "date") : ""}</span><strong>${escape(t.title)}</strong><span class="meta">${t.team!.size}v${t.team!.size} ${t.team!.mode === "crew" ? "crew battle" : "points"}</span><span class="end">${won ? '<span class="trophy">🏆 Won</span>' : "<span></span>"}<span class="go">Open →</span></span></a>`;
+  };
+  const name = team.tag ? `[${team.tag}] ${team.name}` : team.name;
+  return `${head(name, PUBLIC, nav)}
+${crumbs([name, null])}
+<div class="titlebar"><div><span class="eyebrow">Team</span><h1>${escape(name)}</h1></div></div>
+<div class="group"><header><h2>Roster</h2><span class="faint">${team.members.length}</span></header><ul class="players">${roster}</ul></div>
+<div class="group"><header><h2>Events</h2><span class="faint">${events.length}</span></header>${events.length ? `<div class="cards">${events.map(card).join("")}</div>` : '<p class="empty">No events yet.</p>'}</div>
+${foot}`;
+}

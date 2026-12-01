@@ -1,6 +1,7 @@
 // The organizers' desk: their tournaments run from a browser signed in with
 // Discord, on the site's own routes (the session cookie; writes carry the
 // site's Origin). One page; its script draws the list and one tournament.
+import { LEAGUE_DESK, TEAM_DESK } from "./desk-leagues.ts";
 import { escape } from "./page.ts";
 import { foot, head } from "./style.ts";
 
@@ -49,6 +50,8 @@ const ASK_DIALOG = `<dialog id="ask"><form method="dialog" style="display: flex;
 </form></dialog>`;
 
 const DESK = `${API}
+${LEAGUE_DESK}
+${TEAM_DESK}
 const EDITABLE = ["draft", "planned", "sign_ups", "check_in"];
 const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups open", check_in: "Check-in open", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };
 const LABELS = { plan: "Plan it", open_sign_ups: "Open sign-ups", close_sign_ups: "Close sign-ups", open_check_in: "Open check-in", reopen_sign_ups: "Reopen sign-ups", start: "Start the bracket", reset: "Reset bracket", archive: "Archive", cancel: "Cancel event" };
@@ -92,7 +95,7 @@ async function list() {
   const { tournaments: all } = await api("GET", "/tournaments");
   const meta = (t) => (t.format === "double" ? "Double" : "Single") + " elimination · First to " + t.games_to_win + " · " + t.entrants.length + (t.cap ? " / " + t.cap : "") + " players";
   const done = (t) => t.sets.filter((s) => s.winner).length;
-  $("desk").innerHTML = '<div class="titlebar"><div><span class="eyebrow">Tournament desk</span><h1>Your tournaments</h1></div></div>'
+  $("desk").innerHTML = '<div class="titlebar"><div><span class="eyebrow">Tournament desk</span><h1>Your tournaments</h1></div><a class="button" href="#leagues">Leagues, series and teams</a></div>'
     + '<form id="new" class="inline"><label style="flex: 1 1 320px; flex-direction: column; align-items: stretch">New tournament <input name="title" required maxlength="100" placeholder="Ember Weekly #4"></label><button class="primary" style="align-self: flex-end">Create tournament</button></form>'
     + (all.length ? '<div class="cards">' + all.map((t) => '<a class="card" style="flex-direction: column; align-items: stretch; gap: 8px" href="#' + esc(t.id) + '"><span class="row" style="justify-content: space-between">' + tag(t.state) + (t.starts_at ? '<span class="faint" style="font-size: 13px">' + esc(new Date(t.starts_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + '</span>' : "") + '</span><strong style="font-size: 17px">' + esc(t.title) + '</strong><span class="note" style="font-size: 13px">' + meta(t) + '</span>' + (t.sets.length ? '<span class="faint" style="font-size: 13px">' + done(t) + ' of ' + t.sets.length + ' sets done</span>' : "") + '</a>').join("") + '</div>' : '<div class="empty"><b>No tournaments yet</b>Give your first one a name above; you set the format, date and sign-ups next.</div>');
   $("new").onsubmit = async (e) => { e.preventDefault(); const t = await api("POST", "/tournaments", { title: e.target.title.value }); tab = "settings"; location.hash = t.id; };
@@ -115,7 +118,7 @@ async function show(id) {
     + '<div id="attention"></div>'
     + '<section><h3>Next step</h3><p class="note">' + (HINTS[t.state] ?? "") + '</p><div class="actions">' + next.map((a) => '<button class="primary big" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
     + other.map((a) => '<button class="' + (UNDO.includes(a) ? "danger" : "") + '" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
-    + (t.state === "draft" ? '<button class="danger" id="delete">Delete</button>' : "") + '</div></section>';
+    + (t.state === "draft" ? '<button class="danger" id="delete">Delete</button>' : "") + '</div></section>' + (t.team ? teamTies(t) : "");
   const rules = '<label style="flex-direction: column; align-items: stretch">Rules <span class="note">Shown on the public page: stages, timer, character or lag rules, what happens on a disconnect.</span><textarea name="description" rows="7" maxlength="4000">' + esc(t.description ?? "") + '</textarea></label>';
   const settings = !EDITABLE.includes(t.state) ? '<form id="rules">' + rules + '<button class="primary">Save rules</button></form>' : '<form id="settings">'
     + '<label>Title <input name="title" required maxlength="100" value="' + esc(t.title) + '"></label>'
@@ -123,14 +126,14 @@ async function show(id) {
     + '<label>First to <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"> games</label>'
     + '<label>At most <input name="cap" type="number" min="2" max="1024" value="' + (t.cap ?? "") + '" placeholder="any"> entrants</label>'
     + '<label>Starts <input name="starts_at" type="datetime-local" value="' + esc(localInput(t.starts_at)) + '"> <span class="note">your time, ' + esc(ZONE) + '; players see it in theirs</span></label>'
-    + '<label><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label>' + rules + '<button class="primary">Save</button></form>';
+    + '<label><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label>' + teamSetting(t) + rules + '<button class="primary">Save</button></form>';
   const before = EDITABLE.includes(t.state);
   const entrantButtons = (e, i) => (before && i > 0 ? '<button data-up="' + i + '" aria-label="Seed ' + esc(e.name) + ' higher">↑</button>' : "")
     + (before && i < t.entrants.length - 1 ? '<button data-down="' + i + '" aria-label="Seed ' + esc(e.name) + ' lower">↓</button>' : "")
     + (t.state === "check_in" ? '<button data-checkin="' + esc(e.discord) + '" data-to="' + !e.checked_in + '">' + (e.checked_in ? "Check out" : "Check in") + '</button>' : "")
     + (before ? '<button class="danger" data-remove="' + esc(e.discord) + '" data-name="' + esc(e.name) + '">Remove</button>' : "")
     + (t.state === "live" && !e.out ? '<button class="danger" data-dq="' + esc(e.discord) + '" data-name="' + esc(e.name) + '">Disqualify</button>' : "");
-  const entrants = (before ? '<form id="add" class="inline"><label style="flex: 1 1 220px; flex-direction: column; align-items: stretch">Discord user ID <input name="discord" required pattern="[0-9]{17,20}" inputmode="numeric" placeholder="In Discord: right-click them, Copy User ID"></label><label style="flex: 1 1 200px; flex-direction: column; align-items: stretch">Name <input name="name" required maxlength="64"></label><button class="primary" style="align-self: flex-end">Add player</button></form>' : "")
+  const entrants = t.team ? teamEntrants(t) : (before ? '<form id="add" class="inline"><label style="flex: 1 1 220px; flex-direction: column; align-items: stretch">Discord user ID <input name="discord" required pattern="[0-9]{17,20}" inputmode="numeric" placeholder="In Discord: right-click them, Copy User ID"></label><label style="flex: 1 1 200px; flex-direction: column; align-items: stretch">Name <input name="name" required maxlength="64"></label><button class="primary" style="align-self: flex-end">Add player</button></form>' : "")
     + (t.entrants.length ? (before ? '<p class="note">This order is the seeding when you start with "As listed under Entrants".</p>' : "") + '<ul>' + t.entrants.map((e, i) => '<li class="row"><span class="faint" style="width: 2ch; text-align: right">' + (i + 1) + '</span><span class="grow"><strong>' + esc(e.name) + '</strong> '
     + (e.checked_in ? '<span class="tag live">Checked in</span> ' : "") + (e.ember_id ? "" : '<span class="tag cancelled">No Ember link</span> ') + (e.out ? '<span class="tag bad">' + (e.out.why === "dq" ? "Disqualified" : "Withdrew") + '</span>' : "") + '</span>' + entrantButtons(e, i) + '</li>').join("") + '</ul>' : '<p class="note">Nobody has signed up yet.</p>');
   const sets = '<div class="table"><table style="display: table"><thead><tr><th>Round</th><th>Players</th><th>Score</th><th>Status</th><th></th></tr></thead><tbody>' + [...t.sets].sort(bySet).map((s) => '<tr><td>' + esc(s.round_label) + '</td><td>'
@@ -152,7 +155,7 @@ async function show(id) {
     b.onkeydown = (e) => { const n = strip.length; const to = { ArrowRight: strip[(i + 1) % n], ArrowLeft: strip[(i + n - 1) % n], Home: strip[0], End: strip[n - 1] }[e.key]; if (to) { e.preventDefault(); tab = to.dataset.tab; again().then(() => document.querySelector('[data-tab="' + tab + '"]').focus()); } };
   });
   const form = $("settings");
-  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? new Date(form.starts_at.value).toISOString() : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked, description: form.description.value }); again(); };
+  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? new Date(form.starts_at.value).toISOString() : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked, description: form.description.value, ...teamOf(form) }); again(); };
   if ($("rules")) $("rules").onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { description: e.target.description.value }); again(); };
   if ($("add")) $("add").onsubmit = async (e) => { e.preventDefault(); await act("POST", T(id) + "/entrants", { discord: e.target.discord.value.trim(), name: e.target.name.value }); again(); };
   const order = t.entrants.map((e) => e.discord);
@@ -176,6 +179,7 @@ async function show(id) {
   };
   setButtons(t, name);
   if ($("attention")) attention(t, name).catch(() => {});
+  if (t.team) teamHandlers(t, again);
   for (const b of document.querySelectorAll("[data-hold]")) b.onclick = async () => { await act("POST", T(id) + "/sets/" + b.dataset.hold + "/hold", { held: b.dataset.held === "true" }); again(); };
   for (const b of document.querySelectorAll("[data-games]")) b.onclick = () => games(t, t.sets.find((s) => s.id === b.dataset.games), name);
   for (const b of document.querySelectorAll("[data-correct]")) b.onclick = () => correct(t, t.sets.find((s) => s.id === b.dataset.correct), name).catch(() => {});
@@ -257,6 +261,6 @@ async function games(t, set, name) {
     show(t.id);
   };
 }
-const route = () => (location.hash.length > 1 ? show(decodeURIComponent(location.hash.slice(1))) : list()).catch(() => {});
+const route = () => (location.hash === "#leagues" ? leagues() : location.hash.length > 1 ? show(decodeURIComponent(location.hash.slice(1))) : list()).catch(() => {});
 onhashchange = route;
 route();`;

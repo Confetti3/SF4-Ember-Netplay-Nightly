@@ -209,9 +209,9 @@ too, and begin a tie with a default order.
 | `PUT /tournaments/{id}/ties/{set}/order` | that team's captain, organizer | the order |
 | `POST /tournaments/{id}/ties/{set}/begin` | organizer | begin with default orders |
 
-Pages: `/series/{id}` (next event, past events and their winners),
-`/leagues/{id}/seasons/{season}` (the table, adjustments, awards),
-`/teams/{id}` (roster and results). The desk gets a Leagues tab: make a
+Pages (short links beside the API, as `/t/{id}`): `/s/{series}` (next
+event, past events and their winners), `/l/{league}/{season}` (the table,
+adjustments, awards), `/team/{id}` (roster and events). The desk gets a Leagues tab: make a
 series, make the next event, close a season, add an adjustment.
 
 ## 8. Later

@@ -13,13 +13,15 @@ import { deskPage } from "./desk.ts";
 import { DISCORD_ID, fail, Failure, readJson, send, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
 import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
-import { standings } from "./league.ts";
+import { seasonState, standings } from "./league.ts";
+import { seasonPage, seriesPage, teamPage } from "./league-page.ts";
 import { leagueRoutes, teamRule } from "./league-routes.ts";
 import { teamRoutes } from "./team-routes.ts";
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
+import type { Nav } from "./style.ts";
 import { manifest, setReplays, type Clip } from "./replays.ts";
 import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, shown as voteView, voidVote, type Category, type Nomination } from "./vote.ts";
 import type { Store } from "./store.ts";
@@ -587,6 +589,36 @@ export function bracketSite(options: Options): Server {
     });
   }
 
+  /** The top bar's sign-in for a page. */
+  function nav(request: IncomingMessage, here: string): Nav {
+    const viewer = options.oauth?.session(request);
+    return { name: viewer ? (viewer.name ?? viewer.discord) : null, signIn: !!options.oauth, here, admin: !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord) };
+  }
+
+  /** A series' page (`/s/{id}`), a season's (`/l/{league}/{season}`) or a team's (`/team/{id}`); undefined for any other path. */
+  function leaguePage(path: string, nav: Nav): string | undefined {
+    const [, kind, one, two] = /^\/(s|l|team)\/([^/]+)(?:\/([^/]+))?$/.exec(path) ?? [];
+    if (!kind || (kind === "l") !== (two !== undefined)) return undefined;
+    const id = decodeURIComponent(one!);
+    if (kind === "s") {
+      const series = store.series(id) ?? fail(404, `no series ${id}`);
+      const events = series.made.map((each) => store.get(each)).filter((each) => !!each);
+      const league = series.league ? store.league(series.league) : undefined;
+      const seasonId = series.season ?? events.findLast((each) => each.season)?.season;
+      const season = league?.seasons.find((each) => each.id === seasonId);
+      return seriesPage(series, events, league && season ? { league, season } : null, nav);
+    }
+    if (kind === "l") {
+      const league = store.league(id) ?? fail(404, `no league ${id}`);
+      const seasonId = decodeURIComponent(two!);
+      const season = league.seasons.find((each) => each.id === seasonId) ?? fail(404, `no season ${seasonId}`);
+      const awards = store.awardsOfSeason(season.id);
+      return seasonPage(league, season, seasonState(season, now()), standings(season, store.all()), awards, nav);
+    }
+    const team = store.team(id) ?? fail(404, `no team ${id}`);
+    return teamPage(team, store.all().filter((each) => each.teams?.some((entered) => entered.id === team.id)), nav);
+  }
+
   function enterOrFail(tournament: Tournament, entrant: Entrant, organizer: boolean): void {
     try {
       enter(structuredClone(tournament), entrant, organizer);
@@ -627,6 +659,11 @@ export function bracketSite(options: Options): Server {
       if (badge && request.method === "GET") {
         const kind = isKind(badge[1]!) ? badge[1] : fail(404, "no such emblem");
         response.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }).end(emblem(kind));
+        return;
+      }
+      const shown = leaguePage(url.pathname, nav(request, url.pathname));
+      if (shown && request.method === "GET") {
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
       const reported = /^\/t\/([^/]+)\/report$/.exec(url.pathname);
