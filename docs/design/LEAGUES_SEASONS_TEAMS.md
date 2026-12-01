@@ -148,9 +148,13 @@ closes it), `closed`. Computed from the dates and `closed_at`.
 
 Inactivity: a player with no counted result is not on the table. No decay in
 a season; a new season starts every player at zero (as CPT and TWT do).
-No-shows: a disqualified or no-show player loses the set (organizer's
-correction, as today) and keeps their placement from the round they went
-out in; a forfeit is not a counted event win for anyone but the winner.
+Withdrawals, disqualifications and no-shows follow the singles rules
+(`play.ts`): every set left to a player who is out goes to their opponent
+unplayed, with no scores. A disqualified player earns no season points from
+the event; one who withdrew keeps the place they reached. A walkover counts
+as no set in the season's set and game numbers. In a team event the same
+goes for legs, and a team that can no longer field `size` players loses its
+next tie unplayed.
 
 ## 6. Teams
 
