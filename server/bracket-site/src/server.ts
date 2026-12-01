@@ -15,7 +15,7 @@ import { DISCORD_ID, fail, Failure, readJson, send, SLUG, text, WEBHOOK, whole, 
 import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
 import { seasonState, standings } from "./league.ts";
-import { joinPage, seasonPage, seriesPage, teamPage } from "./league-page.ts";
+import { seasonPage, seriesPage, teamPage } from "./league-page.ts";
 import { formatOf, groupRuleOf, leagueRoutes, teamRule } from "./league-routes.ts";
 import { teamRoutes } from "./team-routes.ts";
 import { dashRoutes } from "./dash-routes.ts";
@@ -614,10 +614,6 @@ export function bracketSite(options: Options): Server {
   /** A series' page (`/s/{id}`), a season's (`/l/{league}/{season}`) or a team's (`/team/{id}`); undefined for any other path. */
   function leaguePage(path: string, nav: Nav, viewer: () => string | null): string | undefined {
     const [, kind, one, two] = /^\/(s|l|team)\/([^/]+)(?:\/([^/]+))?$/.exec(path) ?? [];
-    if (kind === "team" && one === "join" && two) {
-      const team = store.teams().find((each) => each.invite?.token === two) ?? fail(404, "no such invite link");
-      return joinPage(team, two, viewer(), nav);
-    }
     if (!kind || (kind === "l") !== (two !== undefined)) return undefined;
     const id = decodeURIComponent(one!);
     if (kind === "s") {

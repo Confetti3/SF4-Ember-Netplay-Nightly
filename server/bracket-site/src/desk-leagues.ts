@@ -6,7 +6,7 @@ import { DASH_COMMON, LEAGUE_DASH } from "./desk-league.ts";
 import { SERIES_DASH } from "./desk-series.ts";
 import { TEAM_BUILDER } from "./desk-team.ts";
 
-/** The new league, series and team screens (`dashRoute()` routes their hashes), then the old Leagues view. */
+/** The league, series and team screens (the desk routes #league/, #series/ and #team/ to them), then the old Leagues view. */
 export const LEAGUE_DESK = DASH_COMMON + LEAGUE_DASH + SERIES_DASH + TEAM_BUILDER + `
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const mine = (x) => ME.admin || (x.organizers || []).includes(ME.discord);

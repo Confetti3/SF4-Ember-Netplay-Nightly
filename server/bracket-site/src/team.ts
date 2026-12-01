@@ -26,8 +26,6 @@ export interface Team {
   created_at: string;
   /** Players a side it plays as, 2 to 10; its roster holds that many plus 5 substitutes. */
   size?: number;
-  /** Its invite link, `/team/join/{token}`, while `on`. */
-  invite?: { token: string; on: boolean };
 }
 
 /** The most players a team fields in a tie, and the most on its roster: that many plus 5 substitutes. */

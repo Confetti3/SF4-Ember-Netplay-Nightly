@@ -55,11 +55,10 @@ function formDialog(title, text, fields, ok) {
 const STATE_TAG = { live: "live", sign_ups: "sign_ups", check_in: "check_in", planned: "planned", draft: "draft", cancelled: "cancelled", finished: "", archived: "" };
 /** The new screens' hashes: a promise when the hash is one of theirs, else null. */
 function dashRoute() {
-  const hash = decodeURIComponent(location.hash.slice(1));
+  const hash = decodeURIComponent(location.hash.slice(1)).split("?")[0];
   let m;
   if ((m = /^league\\/([^/]+)(?:\\/([^/]+))?$/.exec(hash))) return leagueDash(m[1], m[2] ?? null);
   if ((m = /^series\\/([^/]+)$/.exec(hash))) return seriesDash(m[1]);
-  if (hash === "team/new") return teamPage(null);
   if ((m = /^team\\/([^/]+)$/.exec(hash))) return teamPage(m[1]);
   return null;
 }
@@ -67,6 +66,8 @@ function dashRoute() {
 
 export const LEAGUE_DASH = `
 async function leagueDash(id, seasonId) {
+  // The desk routes #league/<id> and #league/<id>/<season> here as one path.
+  if (seasonId === undefined && id.includes("/")) [id, seasonId] = id.split("/");
   dashStyles();
   const d = await api("GET", "/leagues/" + encodeURIComponent(id) + "/dashboard" + (seasonId ? "?season=" + encodeURIComponent(seasonId) : ""));
   const L = "/leagues/" + encodeURIComponent(id);

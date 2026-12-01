@@ -1,6 +1,6 @@
 // The desk's league and series dashboards and the team builder, over HTTP:
 // what each screen reads, skipping a series week, a template change
-// reaching the events made, finding and inviting players, the invite link.
+// reaching the events made, and a captain's standing team.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -176,52 +176,7 @@ test("the team builder: invited until joined, Ember links, a role change, events
   assert.equal((await as(3, "POST", "/tournaments/duo/teams", { team: "emb" })).status, 201);
   manage = (await as(3, "GET", "/teams/emb/manage")).body;
   assert.deepEqual([manage.events, manage.entered.map((each: { id: string }) => each.id)], [[], ["duo"]]);
-});
-
-test("finding players to invite: from the captain's events first, then people who signed in before; at least 2 characters, at most 10, the captain's only", async () => {
-  store.add({ ...finished("mine", null, [3, 5, 6, 7], "2026-11-10T21:00:00.000Z"), organizers: [discordId(1)] });
-  store.add({ ...finished("other", null, [1, 2, 8, 6], "2026-11-11T21:00:00.000Z"), organizers: [discordId(2)] });
-  store.db.exec("CREATE TABLE IF NOT EXISTS seen_names (discord TEXT PRIMARY KEY, name TEXT NOT NULL)");
-  store.db.prepare("INSERT INTO seen_names (discord, name) VALUES (?, ?)").run(discordId(10), "Pat Ten");
-  for (let n = 11; n < 25; n++) store.db.prepare("INSERT INTO seen_names (discord, name) VALUES (?, ?)").run(`3000000000000000${n}`, `Pal ${n}`);
-
-  assert.equal((await as(3, "GET", "/teams/emb/players?q=p")).status, 400, "2 characters");
-  assert.equal((await as(4, "GET", "/teams/emb/players?q=p5")).status, 403, "the captain's only");
-  assert.equal((await as(3, "POST", "/teams/emb/members", { discord: discordId(6), name: "P6" })).status, 201);
-  const names = async (q: string) => (await as(3, "GET", `/teams/emb/players?q=${q}`)).body.players.map((row: { name: string; source: string; events: number }) => [row.name, row.source, row.events]);
-  // A player of the captain's events, counted in each; a site name after them.
-  store.db.prepare("INSERT INTO seen_names (discord, name) VALUES (?, ?)").run("300000000000000099", "P7 fan");
-  assert.deepEqual(await names("p7"), [["P7", "events", 2], ["P7 fan", "site", 0]]);
-  assert.deepEqual(await names("p6"), [], "P6 is on the team now");
-  assert.deepEqual(await names("p8"), [], "P8 played only someone else's event");
-  assert.deepEqual(await names("p3"), [], "not the captain");
-  const pals = await names("pa");
-  assert.equal(pals.length, 10, "at most 10");
-  assert.deepEqual((await as(3, "GET", "/teams/emb/players?q=pa")).body.friends, [], "Friends from Ember come later");
-  assert.deepEqual((await as(3, "GET", "/teams/emb/players?q=pat")).body.players, [{ discord: discordId(10), name: "Pat Ten", source: "site", events: 0 }]);
-});
-
-test("the invite link: off until the captain turns it on, a player signs in and joins, it stops when off or the roster is full", async () => {
-  assert.equal((await as(4, "PUT", "/teams/emb/invite", { on: true })).status, 403);
-  const invite = (await as(3, "PUT", "/teams/emb/invite", { on: true })).body;
-  assert.deepEqual([invite.on, invite.open, typeof invite.token], [true, true, "string"]);
-  const page = (await call("GET", `/team/join/${invite.token}`)).body as string;
-  assert.match(page, /Join Ember Squad|Join \[EMB\] Ember Squad/);
-  assert.match(page, /Sign in with Discord/);
-  assert.match((await as(4, "GET", `/team/join/${invite.token}`)).body as string, /id="join"/);
-  const joined = await as(4, "POST", `/teams/join/${invite.token}`);
-  // A starter while the team has fewer than 2 who joined as starters, then a substitute.
-  assert.deepEqual([joined.status, joined.body.members.find((m: { discord: string }) => m.discord === discordId(4))], [200, { discord: discordId(4), name: discordId(4), role: "starter" }]);
-  assert.equal((await as(3, "PUT", "/teams/emb/invite", { on: false })).status, 200);
-  assert.equal((await as(5, "POST", `/teams/join/${invite.token}`)).status, 409, "turned off");
-  assert.match((await call("GET", `/team/join/${invite.token}`)).body as string, /turned off/);
-  // Full: 2 a side and 5 substitutes is 7.
-  await as(3, "PUT", "/teams/emb/invite", { on: true });
-  for (const n of [5, 6, 7, 8]) assert.equal((await as(n, "POST", `/teams/join/${invite.token}`)).status, 200);
-  assert.equal(store.team("emb")!.members.length, 7);
-  assert.equal((await as(1, "POST", `/teams/join/${invite.token}`)).status, 409, "full");
-  assert.equal((await call("GET", "/team/join/nosuchtoken0")).status, 404);
-  // The invited player's own Join is on the team's page.
+  // An invited player's own Join is on the team's page.
   assert.equal((await as(3, "POST", "/teams", { id: "two", name: "Two", members: [{ discord: discordId(6), name: "Six" }] })).status, 201);
   assert.match((await as(6, "GET", "/team/two")).body as string, /Join the team/);
   assert.doesNotMatch((await as(5, "GET", "/team/two")).body as string, /Join the team/);
