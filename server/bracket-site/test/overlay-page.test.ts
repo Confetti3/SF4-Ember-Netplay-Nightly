@@ -298,6 +298,7 @@ function browser(html: string, answers: (() => Promise<Response>)[]) {
   const asked: Record<string, string>[] = [];
   const timers: (() => void)[] = [];
   const obs: unknown[][] = [];
+  const intervals: number[] = [];
   const window = { obsstudio: { setCurrentScene: (name: string) => obs.push(["scene", name]), saveReplayBuffer: () => { obs.push(["clip"]); throw new Error("no permission"); } } };
   const fetch = (_: string, init: { headers: Record<string, string> }) => {
     asked.push(init.headers);
@@ -305,13 +306,13 @@ function browser(html: string, answers: (() => Promise<Response>)[]) {
   };
   const document = { getElementById: (id: string) => (id === "stage" ? stage : null) };
   new Function("document", "window", "fetch", "setTimeout", "setInterval", "addEventListener", "innerWidth", "innerHeight", "getComputedStyle", scripts(html)[0]!)(
-    document, window, fetch, (run: () => void) => timers.push(run), () => 0, () => undefined, 1280, 720, () => ({ fontSize: "20px" }),
+    document, window, fetch, (run: () => void) => timers.push(run), (_: unknown, ms: number) => intervals.push(ms), () => undefined, 1280, 720, () => ({ fontSize: "20px" }),
   );
   // Each poll ends by setting its next timer.
   const settle = async () => {
     for (let wait = 0; !timers.length && wait < 200; wait++) await new Promise((resolve) => setTimeout(resolve, 5));
   };
-  return { stage, asked, obs, next: async () => { timers.shift()!(); await settle(); }, settle };
+  return { stage, asked, obs, intervals, next: async () => { timers.shift()!(); await settle(); }, settle };
 }
 
 test("the page polls with If-None-Match, keeps the last data on a 304 or a network error, and cues OBS", async () => {
@@ -339,4 +340,10 @@ test("the page polls with If-None-Match, keeps the last data on a 304 or a netwo
   // It went live and an upset came: OBS is asked, and a missing permission throws nothing.
   assert.deepEqual(page.obs, [["scene", "Game"], ["clip"]]);
   assert.ok(page.stage.innerHTML.includes("In review"));
+});
+
+test("with motion=reduce the ticker swaps its items less often", async () => {
+  const quiet = async () => new Response(null, { status: 304 });
+  assert.deepEqual(browser(overlayPage("cup", overlayOptions("ticker", new URLSearchParams())), [quiet]).intervals, [7000]);
+  assert.deepEqual(browser(overlayPage("cup", overlayOptions("ticker", new URLSearchParams("motion=reduce"))), [quiet]).intervals, [12000]);
 });

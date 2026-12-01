@@ -103,6 +103,10 @@ function obs(name, arg) {
     if (studio && typeof studio[name] === "function") studio[name](arg);
   } catch (e) { /* a source without the permission: nothing happens */ }
 }
+/** Reduced motion, asked for in the link or by the viewer: the ticker's items then swap less often. */
+function still() {
+  return O.still || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
 function size() {
   if (O.kind === "dock") return;
   stage.style.transform = "scale(" + Math.min(innerWidth / 1920, innerHeight / 1080) + ")";
@@ -146,7 +150,7 @@ setInterval(() => {
   const at = [...items].findIndex((item) => item.classList.contains("on"));
   items[at].classList.remove("on");
   items[(at + 1) % items.length].classList.add("on");
-}, 7000);
+}, still() ? 12000 : 7000);
 addEventListener("resize", size);
 size();
 poll();`;
