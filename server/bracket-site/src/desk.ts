@@ -8,11 +8,12 @@ import { foot, head } from "./style.ts";
 export function deskPage(who: { name: string; organizer: boolean; admin?: boolean; discord?: string | null } | null): string {
   const me = JSON.stringify({ discord: who?.discord ?? null, admin: !!who?.admin }).replace(/</g, "\\u003c");
   const body = !who
-    ? `<section class="hero"><h1>Tournament desk</h1><p>Run your tournaments from here. Sign in with the Discord account you use in Ember.</p><a class="button primary" href="/signin?back=/desk">Sign in with Discord</a></section>`
+    ? `<section class="hero"><span class="eyebrow">Tournament desk</span><h1>Run your tournaments here</h1><p>Create brackets, open sign-ups and follow every set as it is played in Ember. Sign in with the Discord account you use in Ember.</p><a class="button primary big" href="/signin?back=/desk">Sign in with Discord</a></section>`
     : !who.organizer
-      ? `<section class="hero"><h1>Become an organizer</h1><p>Ember's admins hand out organizer invites. Tell them what you want to run, or enter the invite they sent you.</p>
-<form id="request"><label style="flex-direction: column; align-items: stretch">What would you like to organize? <textarea name="message" rows="3" maxlength="500" required></textarea></label><button class="primary">Ask to organize</button></form>
-<form id="redeem" class="inline"><label>Invite <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off"></label><button>Become an organizer</button></form>
+      ? `<section class="hero"><span class="eyebrow">Tournament desk</span><h1>Become an organizer</h1><p>Ember's admins hand out organizer access. Tell them what you would like to run, or enter the invite code they sent you.</p>
+<div class="split-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; width: 100%">
+<form id="request" style="background: var(--deep)"><h3>Ask the admins</h3><label style="flex-direction: column; align-items: stretch">What would you like to organize? <textarea name="message" rows="4" maxlength="500" required placeholder="A weekly FT2 for the EU scene, about 16 players"></textarea></label><button class="primary">Send request</button></form>
+<form id="redeem" style="background: var(--deep)"><h3>Have an invite?</h3><label style="flex-direction: column; align-items: stretch">Invite code <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" spellcheck="false"></label><button>Become an organizer</button></form></div>
 <p id="said" role="status" class="note"></p><p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
       : `<p class="error" id="error" role="alert"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
 ${DESK}</script>`;
@@ -58,6 +59,7 @@ const REASON = "Decided at the tournament desk";
 const T = (id) => "/tournaments/" + encodeURIComponent(id);
 const tag = (state) => '<span class="tag ' + esc(state) + '">' + esc(STATES[state] ?? state) + '</span>';
 let tab = "run";
+const HINTS = { draft: "Set the format and date under Settings, then plan it so players can see it.", planned: "Players can see it. Open sign-ups when you are ready.", sign_ups: "Share the public page; players sign up there with Discord.", check_in: "Players check in on the public page. Start the bracket when enough are in.", live: "Sets report themselves from the game. Hold, call or correct sets under Matches.", finished: "It is over. The results page is public.", cancelled: "It was cancelled." };
 /** The tournament shown, and whether it is someone else's that an admin changes: then each change asks why. */
 let current = null;
 const foreign = () => !!current && ME.admin && !current.organizers.includes(ME.discord);
@@ -78,9 +80,11 @@ async function act(method, path, body) {
 }
 async function list() {
   const { tournaments: all } = await api("GET", "/tournaments");
-  $("desk").innerHTML = '<div class="titlebar"><h1>Your tournaments</h1></div>'
-    + '<form id="new" class="inline"><label>New tournament <input name="title" required maxlength="100" placeholder="Ember Weekly #4"></label><button class="primary">Make it</button></form>'
-    + (all.length ? '<div class="cards">' + all.map((t) => '<a class="card" href="#' + esc(t.id) + '"><strong>' + esc(t.title) + '</strong>' + tag(t.state) + '</a>').join("") + '</div>' : '<p class="note">No tournaments yet. Make your first one above.</p>');
+  const meta = (t) => (t.format === "double" ? "Double" : "Single") + " elimination · First to " + t.games_to_win + " · " + t.entrants.length + (t.cap ? " / " + t.cap : "") + " players";
+  const done = (t) => t.sets.filter((s) => s.winner).length;
+  $("desk").innerHTML = '<div class="titlebar"><div><span class="eyebrow">Tournament desk</span><h1>Your tournaments</h1></div></div>'
+    + '<form id="new" class="inline"><label style="flex: 1 1 320px; flex-direction: column; align-items: stretch">New tournament <input name="title" required maxlength="100" placeholder="Ember Weekly #4"></label><button class="primary" style="align-self: flex-end">Create tournament</button></form>'
+    + (all.length ? '<div class="cards">' + all.map((t) => '<a class="card" style="flex-direction: column; align-items: stretch; gap: 8px" href="#' + esc(t.id) + '"><span class="row" style="justify-content: space-between">' + tag(t.state) + (t.starts_at ? '<span class="faint" style="font-size: 13px">' + esc(new Date(t.starts_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + '</span>' : "") + '</span><strong style="font-size: 17px">' + esc(t.title) + '</strong><span class="note" style="font-size: 13px">' + meta(t) + '</span>' + (t.sets.length ? '<span class="faint" style="font-size: 13px">' + done(t) + ' of ' + t.sets.length + ' sets done</span>' : "") + '</a>').join("") + '</div>' : '<div class="empty"><b>No tournaments yet</b>Give your first one a name above; you set the format, date and sign-ups next.</div>');
   $("new").onsubmit = async (e) => { e.preventDefault(); const t = await api("POST", "/tournaments", { title: e.target.title.value }); tab = "settings"; location.hash = t.id; };
 }
 async function show(id) {
@@ -98,9 +102,9 @@ async function show(id) {
   const other = t.actions.filter((a) => !NEXT.includes(a));
   const run = '<div class="stats"><div><b>' + t.entrants.length + '</b>entrants</div><div><b>' + t.entrants.filter((e) => e.checked_in).length + '</b>checked in</div><div><b>' + done + '/' + t.sets.length + '</b>matches done</div><div><b>' + (t.format === "double" ? "Double" : "Single") + '</b>first to ' + t.games_to_win + '</div></div>'
     + (t.actions.includes("start") ? '<label>Seeding <select id="seeding"><option value="join">Order of joining</option><option value="random">Random</option><option value="points">Season points</option></select></label>' : "")
-    + '<div class="actions">' + next.map((a) => '<button class="primary big" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
+    + '<section><h3>Next step</h3><p class="note">' + (HINTS[t.state] ?? "") + '</p><div class="actions">' + next.map((a) => '<button class="primary big" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
     + other.map((a) => '<button class="' + (UNDO.includes(a) ? "danger" : "") + '" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
-    + (t.state === "draft" ? '<button class="danger" id="delete">Delete</button>' : "") + '</div>';
+    + (t.state === "draft" ? '<button class="danger" id="delete">Delete</button>' : "") + '</div></section>';
   const settings = '<form id="settings">'
     + '<label>Title <input name="title" required maxlength="100" value="' + esc(t.title) + '"></label>'
     + '<fieldset class="choice"><legend>Format</legend><label><input type="radio" name="format" value="single"' + (t.format !== "double" ? " checked" : "") + '> Single elimination</label><label><input type="radio" name="format" value="double"' + (t.format === "double" ? " checked" : "") + '> Double elimination</label></fieldset>'

@@ -1,6 +1,7 @@
-# The build context of this Dockerfile: the site and the SDK sources it
-# imports, nothing else.
+# The build context of this Dockerfile: the site, its font and emblem, and
+# the SDK sources it imports, nothing else.
 *
 !sdk/typescript/src/
+!server/bracket-site/assets/
 !server/bracket-site/package.json
 !server/bracket-site/src/

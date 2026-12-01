@@ -12,6 +12,7 @@ WORKDIR /app
 COPY sdk/typescript/src sdk/typescript/src
 COPY server/bracket-site/package.json server/bracket-site/
 COPY server/bracket-site/src server/bracket-site/src
+COPY server/bracket-site/assets server/bracket-site/assets
 # A fixed id, so the host folder mounted at /var/lib/bracket-site can be given to it.
 RUN groupadd --system --gid 4790 site \
     && useradd --system --uid 4790 --gid site --home-dir /var/lib/bracket-site \

@@ -1,6 +1,7 @@
 // The HTTP routes: who is asking, the tournaments' API for organizers and
 // players, a public view, and the connector's contract (contract.ts).
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 
 import { BridgeError, type BridgeClient } from "../../../sdk/typescript/src/index.ts";
@@ -72,6 +73,11 @@ export interface Options {
   bridge: Pick<BridgeClient, "lookupPlayers" | "getMatch" | "recordGame" | "voidGame">;
   now?: () => Date;
 }
+
+/** The pages' font and emblem (the bridge desk's own files, assets/OFL.txt), read once. */
+const ASSETS = new Map(
+  ["inter-latin-400.woff2", "inter-latin-600.woff2", "ember-emblem.png"].map((name) => [name, readFileSync(new URL(`../assets/${name}`, import.meta.url))] as const),
+);
 
 export function bracketSite(options: Options): Server {
   const { store } = options;
@@ -670,6 +676,12 @@ export function bracketSite(options: Options): Server {
   return createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", "http://localhost");
     try {
+      const asset = /^\/assets\/([a-z0-9-]+\.(?:woff2|png))$/.exec(url.pathname);
+      if (asset && request.method === "GET" && ASSETS.has(asset[1]!)) {
+        const type = asset[1]!.endsWith(".png") ? "image/png" : "font/woff2";
+        response.writeHead(200, { "content-type": type, "cache-control": "public, max-age=604800" }).end(ASSETS.get(asset[1]!));
+        return;
+      }
       if (url.pathname === "/" && request.method === "GET") {
         const viewer = options.oauth?.session(request);
         const shown = home(store.all(), viewer ? (viewer.name ?? viewer.discord) : null, !!options.oauth);

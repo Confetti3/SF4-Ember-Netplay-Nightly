@@ -142,7 +142,7 @@ test("a browser signs in on the site's page and signs up from it, only from the 
   assert.equal(signedIn.headers.get("location"), "/tournaments/weekly/bracket");
   const cookie = signedIn.headers.get("set-cookie")!.split(";")[0]!;
   assert.match(signedIn.headers.get("set-cookie")!, /HttpOnly; Secure; SameSite=Lax/);
-  assert.match(await (await get(page, { cookie })).text(), /data-path="\/tournaments\/weekly\/entrants">Sign up/);
+  assert.match(await (await get(page, { cookie })).text(), /data-path="\/tournaments\/weekly\/entrants">Sign up</);
 
   const signUp = (headers: Record<string, string>) => fetch(`${site}/tournaments/weekly/entrants`, { method: "POST", headers: { cookie, ...headers }, body: "{}" });
   assert.equal((await signUp({})).status, 403, "no Origin: not from the site's page");
@@ -150,7 +150,7 @@ test("a browser signs in on the site's page and signs up from it, only from the 
   assert.equal((await signUp({ origin: ORIGIN })).status, 201);
   const shown = await (await get(page, { cookie })).text();
   assert.match(shown, />Leave</);
-  assert.match(shown, /user12 \(waiting for Discord to be connected in Ember\)/);
+  assert.match(shown, /<b>user12<\/b><span class="warn">Waiting for Discord to be connected in Ember<\/span>/);
   // A session is a player's only, and the back address stays on the site.
   assert.equal((await fetch(`${site}/tournaments`, { method: "POST", headers: { cookie, origin: ORIGIN }, body: JSON.stringify({ title: "Mine" }) })).status, 403);
   const away = await throughDiscord(`${site}/signin?back=${encodeURIComponent("//evil.example")}`, "code-player");
@@ -159,8 +159,8 @@ test("a browser signs in on the site's page and signs up from it, only from the 
 
 test("the home page lists what is on, and signs a browser in and out", async () => {
   const signedOut = await (await get(`${site}/`)).text();
-  assert.match(signedOut, /<a class="button primary" href="\/signin\?back=%2F">Sign in<span class="wide"> with Discord<\/span><\/a>/);
-  assert.match(signedOut, /<a class="card" href="\/t\/weekly"><strong>Weekly<\/strong><span class="note">Sign-ups are open.<\/span><\/a>/);
+  assert.match(signedOut, /<a class="button primary" href="\/signin\?back=%2F" style="gap: 0">Sign in<span class="wide-only">&nbsp;with Discord<\/span><\/a>/);
+  assert.match(signedOut, /<a class="tcard" href="\/t\/weekly"><span class="top-row"><span class="tag sign_ups">Sign-ups open<\/span>[^]*?<strong>Weekly<\/strong>/);
   assert.match(signedOut, /No results yet/);
   // Without `back`, a sign-in comes home.
   const signedIn = await throughDiscord(`${site}/signin`, "code-player");
@@ -168,13 +168,13 @@ test("the home page lists what is on, and signs a browser in and out", async () 
   const cookie = signedIn.headers.get("set-cookie")!.split(";")[0]!;
   const page = await (await get(`${site}/`, { cookie })).text();
   assert.match(page, /<span class="name">user12<\/span><form method="post" action="\/signout"><button class="ghost">Sign out<\/button>/);
-  assert.doesNotMatch(page, /Sign in<span class="wide">/);
+  assert.doesNotMatch(page, /Sign in<span class="wide-only">/);
 
   const out = await fetch(`${site}/signout`, { method: "POST", redirect: "manual", headers: { cookie } });
   assert.deepEqual([out.status, out.headers.get("location")], [302, "/"]);
   assert.match(out.headers.get("set-cookie")!, /Max-Age=0/);
   // The session is gone, not only its cookie.
-  assert.match(await (await get(`${site}/`, { cookie })).text(), /Sign in<span class="wide"> with Discord/);
+  assert.match(await (await get(`${site}/`, { cookie })).text(), /Sign in<span class="wide-only">&nbsp;with Discord/);
 });
 
 test("the desk: signed out it signs in, a player redeems an invite, then runs their tournaments with the session", async () => {
@@ -196,4 +196,12 @@ test("the desk: signed out it signs in, a player redeems an invite, then runs th
   const { tournaments: mine } = (await (await get(`${site}/tournaments`, { cookie })).json()) as { tournaments: { id: string; games_to_win: number; discord: boolean }[] };
   assert.deepEqual(mine.filter((each) => each.id === id).map((each) => [each.games_to_win, each.discord]), [[3, true]]);
   assert.equal((await write("DELETE", `/tournaments/${id}`, {})).status, 204);
+});
+
+test("the pages' font and emblem are served, and nothing else under /assets", async () => {
+  const font = await get(`${site}/assets/inter-latin-600.woff2`);
+  assert.deepEqual([font.status, font.headers.get("content-type")], [200, "font/woff2"]);
+  assert.ok((await font.arrayBuffer()).byteLength > 1000);
+  assert.equal((await get(`${site}/assets/OFL.txt`)).status, 404);
+  assert.equal((await get(`${site}/assets/missing.png`)).status, 404);
 });
