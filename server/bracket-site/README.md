@@ -25,6 +25,7 @@ BRACKET_SITE_BOT_TOKEN_FILE=/etc/ember-bracket-site/bot.token \
 BRACKET_SITE_CONNECTOR_TOKEN_FILE=/etc/ember-bracket-site/connector.token \
 EMBER_BRIDGE_ORIGIN=https://bridge.example \
 EMBER_BRIDGE_CREDENTIAL_FILE=/etc/ember-bracket-site/provider.token \
+BRACKET_SITE_ADMINS=<discord id>,<discord id> \
 node src/main.ts
 ```
 
@@ -78,7 +79,8 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | Request | Who | |
 |---|---|---|
 | `POST /organizer-invites` | the operator | `{ "code" }`, used once |
-| `POST /organizer-invites/redeem` | signed in | `{ "code" }`: they organize from now on |
+| `POST /organizer-invites/redeem` | signed in | `{ "code" }`: they organize from now on (again, if an admin removed them) |
+| `POST /organizer-requests` | signed in, not an organizer | `{ "message" }`: asks the admins to make them one |
 
 | Request | Who | |
 |---|---|---|
@@ -142,6 +144,30 @@ Seeding follows the join order (or a shuffle) of those who can play: linked,
 and checked in when check-in is on. The bracket is the next power of two;
 the top seeds get the byes, and a bye is not a set. Set IDs are
 `r<round>-<position>`, and the last round is the final.
+
+## Admins
+
+`BRACKET_SITE_ADMINS` names the admins by Discord user ID, comma separated
+(none: no admin desk). An admin is an organizer of every tournament and has
+the page `/admin`: overview, organizers and invites, every tournament, and the
+admin log. When an admin changes a tournament they do not organize, the
+request carries `X-Admin-Reason` (URI-encoded, 1 to 512 bytes) or is refused
+with `400`, and it is written to the admin log once it succeeds. Log rows are
+never changed or removed.
+
+| Request | Who | |
+|---|---|---|
+| `GET /admin/overview` | admins | counts, what needs an admin (requests, live events quiet for an hour, events still waiting 3 days after their start), the latest log rows |
+| `GET /admin/organizers` | admins | organizers (removed ones too, with who and why), unused invites, requests |
+| `POST /admin/invites` | admins | `{ "note" }` → `{ "code", "id" }`: a single-use code, shown once |
+| `DELETE /admin/invites/{id}` | admins | withdraws an unused code |
+| `PUT /admin/organizers/{discord}` | admins | `{ "note" }`: makes them an organizer, or one again; answers their request |
+| `DELETE /admin/organizers/{discord}` | admins | `{ "note" }` required: they make and change no tournaments from now on; their live ones keep running. An admin cannot be removed (`409`) |
+| `DELETE /admin/requests/{discord}` | admins | declines a request |
+| `GET /admin/tournaments?state=&organizer=&q=` | admins | every tournament, newest activity first |
+| `PUT /admin/tournaments/{id}/official` | admins | `{ "official", "note" }`: a note is required to revoke |
+| `GET /admin/log?before=&by=&kind=&tournament=` | admins | 50 rows a page, newest first; `kind` is `score`, `tournament`, `organizer`, `invite`, `request` or `official` |
+| `POST /tournaments/{id}/sets/{set}/correction` | its organizers | `{ "winner", "scores", "reason" }` for a decided set: the score, or the winner while the sets its players went on to have not started; a finished tournament takes a score only. The feed shows the reason |
 
 ## Signing in
 

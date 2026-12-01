@@ -88,13 +88,26 @@ fieldset.choice label:has(input:checked) { border-color: var(--ember); box-shado
   .top { gap: 8px; padding: 10px 12px; } .top nav { margin-left: 0; } .top nav a { padding: 6px 8px; }
   .sub, .me .name, .wide { display: none; } .top .button { padding: 6px 10px; white-space: nowrap; }
 }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }`;
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tag.official, .tag.admin { color: var(--ember-light); border-color: var(--button-border); }
+.tag.bad { color: var(--error); border-color: #7a3a33; }
+.stats div.hot { border-color: var(--ember); } .stats div.hot b { color: var(--ember-light); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .row > .grow { flex: 1 1 320px; }
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--button-border); border-radius: 6px; background: var(--panel); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips button { border-radius: 999px; background: none; border-color: var(--border); color: var(--muted); font-size: 14px; }
+.chips button[aria-pressed=true] { border-color: var(--ember); background: var(--button); color: var(--ivory); }
+.code { font-size: 18px; letter-spacing: .06em; color: var(--success); word-break: break-all; }
+dialog { background: var(--panel); color: var(--ivory); border: 1px solid var(--ember); border-radius: 8px; padding: 18px; max-width: 480px; width: calc(100% - 32px); }
+dialog::backdrop { background: rgba(0, 0, 0, .6); } dialog form { padding: 0; border: 0; }
+textarea { font: inherit; color: var(--ivory); background: var(--ink); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; width: 100%; resize: vertical; }`;
 
 /** Who is signed in, for the top bar: `here` is the page's path, to come back to after signing in. */
 export interface Nav {
   name: string | null;
   signIn: boolean;
   here: string;
+  /** An admin: the bar links the admin desk too. */
+  admin?: boolean;
 }
 
 /** The page's head and top bar, up to the opening of its main column. */
@@ -103,7 +116,7 @@ export const head = (title: string, sub: string, extra = "", nav?: Nav) => `<!do
 <title>${escape(title)}</title>${extra}
 <style>${STYLE}</style></head><body>
 <header class="top"><a class="home" href="/"><span class="brand">EMBER</span><span class="sub">${escape(sub)}</span></a>
-<nav><a href="/"${nav?.here === "/" ? ' aria-current="page"' : ""}>Brackets</a><a href="/desk"${nav?.here === "/desk" ? ' aria-current="page"' : ""}>Desk</a></nav>
+<nav><a href="/"${nav?.here === "/" ? ' aria-current="page"' : ""}>Brackets</a><a href="/desk"${nav?.here === "/desk" ? ' aria-current="page"' : ""}>Desk</a>${nav?.admin ? `<a href="/admin"${nav.here === "/admin" ? ' aria-current="page"' : ""}>Admin</a>` : ""}</nav>
 ${me(nav)}</header>
 <main>`;
 

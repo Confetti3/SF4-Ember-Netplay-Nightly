@@ -170,6 +170,59 @@ export function report(sets: BracketSet[], setId: string, result: Result, rounds
   return "recorded";
 }
 
+/** The set and slot a player put in `slot` lands in: through sets never made, as `put` goes. */
+function landing(sets: BracketSet[], rounds: number, double: boolean, [round, position, slot]: Slot): [BracketSet, 0 | 1] | null {
+  const set = sets.find((each) => each.round === round && each.position === position);
+  if (set) return [set, slot];
+  if (round >= 0) return null;
+  const next = winnerTo(rounds, double, round, position);
+  return next ? landing(sets, rounds, double, next) : null;
+}
+
+/**
+ * An admin's correction of a decided set. The same winner with other games
+ * changes only the score. Another winner moves both players' next places too,
+ * so it is taken only while those sets have not started; a grand final's
+ * reset comes or goes with it the same way.
+ */
+export function correct(sets: BracketSet[], setId: string, result: Result, rounds: number, double = false): void {
+  const set = sets.find((each) => each.id === setId);
+  if (!set) throw new Invalid(`no set ${setId}`);
+  if (!set.winner) throw new Conflict(`set ${setId} has no result to correct; report one`);
+  const scores = set.entries.map((entry) => (entry ? result.scores[entry] : undefined));
+  if (!set.entries.includes(result.winner)) throw new Invalid(`${result.winner} is not in set ${setId}`);
+  if (!scores.every((games) => Number.isInteger(games) && games! >= 0)) throw new Invalid("scores need a whole number of games for each entry");
+  const [mine, theirs] = set.entries[0] === result.winner ? [scores[0]!, scores[1]!] : [scores[1]!, scores[0]!];
+  if (mine <= theirs) throw new Invalid("the winner must have won more games");
+  if (result.winner !== set.winner) {
+    const oldWinner = set.winner;
+    const oldLoser = set.entries.find((entry) => entry !== oldWinner)!;
+    // Each later place: the set, its slot, who is there now and who goes there instead.
+    const moves: [BracketSet, 0 | 1, string, string][] = [];
+    const next = winnerTo(rounds || set.round + 1, double, set.round, set.position);
+    const toNext = next && landing(sets, rounds, double, next);
+    if (toNext) moves.push([...toNext, oldWinner, result.winner]);
+    if (double && set.round > 0 && set.round <= rounds) {
+      const down = landing(sets, rounds, double, loserTo(rounds, set.round, set.position));
+      if (down) moves.push([...down, oldLoser, oldWinner]);
+    }
+    const reset = double && set.round === rounds + 1 ? sets.find((each) => each.round === rounds + 2) : undefined;
+    for (const [later, slot, was] of moves) {
+      if (later.winner || later.underway) throw new Conflict(`set ${later.id} has started; correct it first`);
+      if (later.entries[slot] !== was) throw new Conflict(`set ${later.id} does not hold the old result's player`);
+    }
+    if (reset && (reset.winner || reset.underway)) throw new Conflict(`set ${reset.id} has started; correct it first`);
+    for (const [later, slot, , who] of moves) later.entries[slot] = who;
+    if (double && set.round === rounds + 1) {
+      if (reset) sets.splice(sets.indexOf(reset), 1);
+      if (result.winner === set.entries[1]) sets.push(blank(rounds + 2, 0, [...set.entries]));
+    }
+  }
+  set.winner = result.winner;
+  set.scores = [scores[0]!, scores[1]!];
+  set.key = null;
+}
+
 /** The set that ends the bracket, or will: the final, or the grand final or its reset. */
 export function lastSet(sets: BracketSet[], rounds: number): BracketSet | undefined {
   return sets.filter((set) => set.round >= rounds).sort((a, b) => b.round - a.round)[0];

@@ -49,9 +49,8 @@ export class EmberSignIn {
   constructor(options: EmberOptions) {
     this.#options = options;
     options.db.exec(`CREATE TABLE IF NOT EXISTS ember_challenges (id TEXT PRIMARY KEY, doc TEXT NOT NULL, expires_at INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS ember_tokens (hash TEXT PRIMARY KEY, discord TEXT NOT NULL, expires_at INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS organizers (discord TEXT PRIMARY KEY, since INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS organizer_invites (hash TEXT PRIMARY KEY, made_at INTEGER NOT NULL)`);
+      CREATE TABLE IF NOT EXISTS ember_tokens (hash TEXT PRIMARY KEY, discord TEXT NOT NULL, expires_at INTEGER NOT NULL)`);
+    organizerTables(options.db);
   }
 
   #now(): number {
@@ -82,14 +81,12 @@ export class EmberSignIn {
   }
 
   isOrganizer(discord: string): boolean {
-    return !!this.#options.db.prepare("SELECT 1 FROM organizers WHERE discord = ?").get(discord);
+    return isOrganizer(this.#options.db, discord);
   }
 
   /** A single-use invite to organize, for the operator to hand out. */
   invite(): string {
-    const code = randomBytes(18).toString("base64url");
-    this.#options.db.prepare("INSERT INTO organizer_invites (hash, made_at) VALUES (?, ?)").run(hash(code), this.#now());
-    return code;
+    return makeInvite(this.#options.db, "operator", "", this.#now());
   }
 
   /** `signedIn`: who is asking, for the invite's redeemer. */
@@ -173,13 +170,50 @@ export class EmberSignIn {
         async (request) => {
           const discord = signedIn(request).discord ?? fail(400, "who? (X-Discord-User)");
           const code = text((await readJson(request)).code, /^[A-Za-z0-9_-]{1,64}$/, "code is an invite code");
-          if (db.prepare("DELETE FROM organizer_invites WHERE hash = ?").run(hash(code)).changes !== 1) fail(404, "no such invite, or it was used");
-          db.prepare("INSERT OR IGNORE INTO organizers (discord, since) VALUES (?, ?)").run(discord, this.#now());
+          const invite = db.prepare("DELETE FROM organizer_invites WHERE hash = ? RETURNING made_by").get(hash(code)) as { made_by: string | null } | undefined;
+          if (!invite) fail(404, "no such invite, or it was used");
+          addOrganizer(db, discord, invite.made_by ?? "operator", this.#now());
           return [200, { organizer: true }];
         },
       ],
     ];
   }
+}
+
+/**
+ * The site's organizers and the invites that make them. A removed organizer
+ * keeps their row, with who removed them and why, so the admin desk shows it
+ * and an admin can give access back.
+ */
+export function organizerTables(db: DatabaseSync): void {
+  db.exec(`CREATE TABLE IF NOT EXISTS organizers (discord TEXT PRIMARY KEY, since INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS organizer_invites (hash TEXT PRIMARY KEY, made_at INTEGER NOT NULL)`);
+  const has = (table: string) => new Set((db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((column) => column.name));
+  const organizers = has("organizers");
+  for (const column of ["added_by TEXT", "removed_at INTEGER", "removed_by TEXT", "removed_note TEXT"]) {
+    if (!organizers.has(column.split(" ")[0]!)) db.exec(`ALTER TABLE organizers ADD COLUMN ${column}`);
+  }
+  const invites = has("organizer_invites");
+  for (const column of ["id TEXT", "made_by TEXT", "note TEXT NOT NULL DEFAULT ''"]) {
+    if (!invites.has(column.split(" ")[0]!)) db.exec(`ALTER TABLE organizer_invites ADD COLUMN ${column}`);
+  }
+}
+
+export function isOrganizer(db: DatabaseSync, discord: string): boolean {
+  return !!db.prepare("SELECT 1 FROM organizers WHERE discord = ? AND removed_at IS NULL").get(discord);
+}
+
+/** A new single-use invite code; only its hash is kept. `by`: an admin's Discord ID, or `operator`. */
+export function makeInvite(db: DatabaseSync, by: string, note: string, now: number): string {
+  const code = randomBytes(18).toString("base64url");
+  db.prepare("INSERT INTO organizer_invites (hash, made_at, id, made_by, note) VALUES (?, ?, ?, ?, ?)").run(hash(code), now, `inv_${randomUUID()}`, by, note);
+  return code;
+}
+
+/** Makes `discord` an organizer, or one again after a removal; `since` stays the first time. */
+export function addOrganizer(db: DatabaseSync, discord: string, by: string, now: number): void {
+  db.prepare(`INSERT INTO organizers (discord, since, added_by) VALUES (?, ?, ?)
+    ON CONFLICT (discord) DO UPDATE SET removed_at = NULL, removed_by = NULL, removed_note = NULL`).run(discord, now, by);
 }
 
 function emberIdOf(publicKey: unknown): string {

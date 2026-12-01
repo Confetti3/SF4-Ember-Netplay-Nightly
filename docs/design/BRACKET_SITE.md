@@ -209,10 +209,22 @@ serves a plain read-only page and the web desk its current steps.
 6. Desk and game rows for state and transitions, with the strings.
 7. Leagues and seasons.
 
-## 10. Operator
+## 10. Operator and admins
 
 The user runs the site for now, with its operator token; who runs it later
 is to be agreed with Katie.
+
+The admins (FRaccie and Katie, by Discord ID in `BRACKET_SITE_ADMINS`) run it
+from the browser at `/admin`, without the token: they make and withdraw
+organizer invites, answer requests to organize, remove an organizer's access
+or give it back, see every tournament, mark events official
+(TOURNAMENT_CIRCUIT.md; one admin role for now, the lead and stadium split
+comes later) and read the admin log. On any tournament they may do what its
+organizers may; when it is not one of theirs, each change asks for a reason
+that its organizers see and the log keeps. A decided set's score can be
+corrected by its organizers or an admin, with a reason the feed shows; its
+winner only while the sets its players went on to have not started. Routes:
+the site's README, "Admins".
 
 ## 11. Deployment
 

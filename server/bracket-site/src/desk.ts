@@ -4,27 +4,31 @@
 import { escape } from "./page.ts";
 import { foot, head } from "./style.ts";
 
-/** `who`: the signed-in Discord name and whether they organize, or null when no one is. */
-export function deskPage(who: { name: string; organizer: boolean } | null): string {
+/** `who`: the signed-in Discord account, its name and whether they organize or are an admin, or null when no one is. */
+export function deskPage(who: { name: string; organizer: boolean; admin?: boolean; discord?: string | null } | null): string {
+  const me = JSON.stringify({ discord: who?.discord ?? null, admin: !!who?.admin }).replace(/</g, "\\u003c");
   const body = !who
     ? `<section class="hero"><h1>Tournament desk</h1><p>Run your tournaments from here. Sign in with the Discord account you use in Ember.</p><a class="button primary" href="/signin?back=/desk">Sign in with Discord</a></section>`
     : !who.organizer
-      ? `<section class="hero"><h1>Become an organizer</h1><p>Ask FRaccie for an organizer invite on the Ember Discord, then enter it below.</p>
-<p><a class="button" href="https://discord.gg/uPNqF5A5uq">Open the Ember Discord</a></p>
-<form id="redeem" class="inline"><label>Invite <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off"></label><button class="primary">Become an organizer</button></form>
-<p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
-      : `<p class="error" id="error" role="alert"></p><div id="desk"></div><script>${DESK}</script>`;
-  return `${head("Ember desk", "Tournament desk", "", { name: who?.name ?? null, signIn: true, here: "/desk" })}
+      ? `<section class="hero"><h1>Become an organizer</h1><p>Ember's admins hand out organizer invites. Tell them what you want to run, or enter the invite they sent you.</p>
+<form id="request"><label style="flex-direction: column; align-items: stretch">What would you like to organize? <textarea name="message" rows="3" maxlength="500" required></textarea></label><button class="primary">Ask to organize</button></form>
+<form id="redeem" class="inline"><label>Invite <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off"></label><button>Become an organizer</button></form>
+<p id="said" role="status" class="note"></p><p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
+      : `<p class="error" id="error" role="alert"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
+${DESK}</script>`;
+  return `${head("Ember desk", "Tournament desk", "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
 ${body}
 ${foot}`;
 }
 
-/** The fetch both scripts share: the site's own JSON, or its error shown. */
-const API = `const $ = (id) => document.getElementById(id);
+/** The fetch the desk's and the admin page's scripts share: the site's own JSON, or its error shown. `reason`: an admin's, for a change to a tournament they do not organize. */
+export const API = `const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
-async function api(method, path, body) {
+async function api(method, path, body, reason) {
   $("error").textContent = "";
-  const r = await fetch(path, { method, headers: body ? { "content-type": "application/json" } : {}, body: body && JSON.stringify(body) });
+  const headers = body ? { "content-type": "application/json" } : {};
+  if (reason) headers["x-admin-reason"] = encodeURIComponent(reason);
+  const r = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
   const t = await r.text();
   const v = t ? JSON.parse(t) : {};
   if (!r.ok) { $("error").textContent = v.error || "Failed (" + r.status + ")"; throw new Error(v.error); }
@@ -32,7 +36,16 @@ async function api(method, path, body) {
 }`;
 
 const REDEEM = `${API}
-$("redeem").onsubmit = async (e) => { e.preventDefault(); await api("POST", "/organizer-invites/redeem", { code: e.target.code.value }); location.reload(); };`;
+$("redeem").onsubmit = async (e) => { e.preventDefault(); await api("POST", "/organizer-invites/redeem", { code: e.target.code.value }); location.reload(); };
+$("request").onsubmit = async (e) => { e.preventDefault(); await api("POST", "/organizer-requests", { message: e.target.message.value }); $("said").textContent = "Sent. An admin answers on Discord."; e.target.reset(); };`;
+
+/** The dialog that asks for a reason: an admin's, and a score correction's. */
+const ASK_DIALOG = `<dialog id="ask"><form method="dialog" style="display: flex; flex-direction: column; gap: 12px">
+<h2 id="ask-title" style="margin: 0; font-size: 18px; color: var(--ivory); letter-spacing: 0; text-transform: none"></h2>
+<p id="ask-text" class="note"></p><div id="ask-extra"></div>
+<label style="flex-direction: column; align-items: stretch">Reason <textarea id="ask-note" rows="3" maxlength="500"></textarea></label>
+<p class="actions" style="justify-content: flex-end"><button value="cancel" formnovalidate class="ghost">Cancel</button><button value="ok" class="primary" id="ask-ok">Confirm</button></p>
+</form></dialog>`;
 
 const DESK = `${API}
 const EDITABLE = ["draft", "planned", "sign_ups", "check_in"];
@@ -45,6 +58,24 @@ const REASON = "Decided at the tournament desk";
 const T = (id) => "/tournaments/" + encodeURIComponent(id);
 const tag = (state) => '<span class="tag ' + esc(state) + '">' + esc(STATES[state] ?? state) + '</span>';
 let tab = "run";
+/** The tournament shown, and whether it is someone else's that an admin changes: then each change asks why. */
+let current = null;
+const foreign = () => !!current && ME.admin && !current.organizers.includes(ME.discord);
+function ask(title, text, required, ok, extra) {
+  return new Promise((resolve) => {
+    $("ask-title").textContent = title; $("ask-text").textContent = text || ""; $("ask-extra").innerHTML = extra || ""; $("ask-note").value = "";
+    $("ask-note").required = !!required; $("ask-ok").textContent = ok || "Confirm";
+    $("ask").onclose = () => resolve($("ask").returnValue === "ok" ? $("ask-note").value.trim() : null);
+    $("ask").showModal();
+  });
+}
+/** A change to the tournament shown: an admin on someone else's says why first. */
+async function act(method, path, body) {
+  if (!foreign()) return api(method, path, body);
+  const why = await ask("Why this change?", "You are changing " + current.title + " as an admin. Its organizers see your reason, and it goes in the admin log.", true, "Change it");
+  if (why === null) throw new Error("cancelled");
+  return api(method, path, body, why);
+}
 async function list() {
   const { tournaments: all } = await api("GET", "/tournaments");
   $("desk").innerHTML = '<div class="titlebar"><h1>Your tournaments</h1></div>'
@@ -54,12 +85,14 @@ async function list() {
 }
 async function show(id) {
   const t = await api("GET", T(id));
+  current = t;
   const names = new Map(t.entrants.map((e) => [e.ember_id, e.name]));
   const name = (entry) => entry ? esc(names.get(entry) ?? entry) : '<span class="note">TBD</span>';
   const done = t.sets.filter((s) => s.status === "decided").length;
   const tabs = [["run", "Run"], ...(EDITABLE.includes(t.state) ? [["settings", "Settings"]] : []), ["entrants", "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["discord", "Discord"]];
   if (!tabs.some(([key]) => key === tab)) tab = "run";
-  let html = '<p><a href="#">← Your tournaments</a></p><div class="titlebar"><h1>' + esc(t.title) + '</h1>' + tag(t.state) + '<a class="button" href="/t/' + esc(t.id) + '">Public page</a></div>'
+  let html = (foreign() ? '<p><a href="/admin#tournaments">← All tournaments</a></p>' : '<p><a href="#">← Your tournaments</a></p>') + '<div class="titlebar"><h1>' + esc(t.title) + '</h1>' + tag(t.state) + (t.official ? '<span class="tag official">Official</span>' : "") + '<a class="button" href="/t/' + esc(t.id) + '">Public page</a></div>'
+    + (foreign() ? '<div class="banner"><span class="tag admin">Admin</span><span class="note" style="flex: 1 1 300px">Not one of your tournaments. You can do everything its organizers can; each change asks for a reason they see.</span></div>' : "")
     + '<div class="tabs" role="tablist">' + tabs.map(([key, label]) => '<button role="tab" data-tab="' + key + '" aria-selected="' + (key === tab) + '"' + (key === tab ? "" : ' tabindex="-1"') + '>' + label + '</button>').join("") + '</div>';
   const next = t.actions.filter((a) => NEXT.includes(a));
   const other = t.actions.filter((a) => !NEXT.includes(a));
@@ -80,6 +113,7 @@ async function show(id) {
   const sets = '<table><tr><th>Round</th><th>Players</th><th>Score</th><th>Status</th><th></th></tr>' + t.sets.map((s) => '<tr><td>' + esc(s.round_label) + '</td><td>'
     + name(s.entries[0]) + '<br>' + name(s.entries[1]) + '</td><td>' + (s.scores ? s.scores.join(" - ") : "") + '</td><td>' + esc(s.status) + (s.held ? " (held)" : "") + (s.underway ? ' <span class="tag live">Playing</span>' : "") + '</td><td>'
     + (s.status === "open" ? '<button data-hold="' + esc(s.id) + '" data-held="' + !s.held + '">' + (s.held ? "Release" : "Hold") + '</button> <button data-call="' + esc(s.id) + '">Call again</button> ' : "")
+    + (s.status === "decided" && (t.state === "live" || t.state === "finished") ? '<button data-correct="' + esc(s.id) + '">Correct score</button> ' : "")
     + (s.ember_match ? '<button data-games="' + esc(s.id) + '">Games</button>' : "") + '<div id="games-' + esc(s.id) + '"></div></td></tr>').join("") + '</table>';
   const discord = '<form id="webhook"><p class="note">' + (t.discord ? "Posting news to a Discord channel." : "Not posting to Discord.") + '</p>'
     + '<label>Channel webhook URL <input name="url" type="url" size="50"></label><button class="primary">Set</button>' + (t.discord ? ' <button type="button" class="danger" id="unhook">Stop posting</button>' : "") + '</form>';
@@ -94,18 +128,31 @@ async function show(id) {
     b.onkeydown = (e) => { const n = strip.length; const to = { ArrowRight: strip[(i + 1) % n], ArrowLeft: strip[(i + n - 1) % n], Home: strip[0], End: strip[n - 1] }[e.key]; if (to) { e.preventDefault(); tab = to.dataset.tab; again().then(() => document.querySelector('[data-tab="' + tab + '"]').focus()); } };
   });
   const form = $("settings");
-  if (form) form.onsubmit = async (e) => { e.preventDefault(); await api("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? form.starts_at.value + ":00Z" : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked }); again(); };
-  if ($("webhook")) $("webhook").onsubmit = async (e) => { e.preventDefault(); await api("PATCH", T(id), { discord_webhook: e.target.url.value }); again(); };
-  if ($("unhook")) $("unhook").onclick = async () => { await api("PATCH", T(id), { discord_webhook: null }); again(); };
-  if ($("delete")) $("delete").onclick = async () => { if (confirm("Delete " + t.title + "?")) { await api("DELETE", T(id)); location.hash = ""; } };
+  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? form.starts_at.value + ":00Z" : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked }); again(); };
+  if ($("webhook")) $("webhook").onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { discord_webhook: e.target.url.value }); again(); };
+  if ($("unhook")) $("unhook").onclick = async () => { await act("PATCH", T(id), { discord_webhook: null }); again(); };
+  if ($("delete")) $("delete").onclick = async () => { if (confirm("Delete " + t.title + "?")) { await act("DELETE", T(id)); location.hash = ""; } };
   for (const b of document.querySelectorAll("[data-action]")) b.onclick = async () => {
     const action = b.dataset.action;
     if (UNDO.includes(action) && !confirm(LABELS[action] + ": " + t.title + "?")) return;
-    await api("PUT", T(id) + "/state", action === "start" ? { action, seeding: $("seeding").value } : { action }); again();
+    await act("PUT", T(id) + "/state", action === "start" ? { action, seeding: $("seeding").value } : { action }); again();
   };
-  for (const b of document.querySelectorAll("[data-hold]")) b.onclick = async () => { await api("POST", T(id) + "/sets/" + b.dataset.hold + "/hold", { held: b.dataset.held === "true" }); again(); };
-  for (const b of document.querySelectorAll("[data-call]")) b.onclick = async () => { await api("POST", T(id) + "/sets/" + b.dataset.call + "/call", {}); b.textContent = "Called"; };
+  for (const b of document.querySelectorAll("[data-hold]")) b.onclick = async () => { await act("POST", T(id) + "/sets/" + b.dataset.hold + "/hold", { held: b.dataset.held === "true" }); again(); };
+  for (const b of document.querySelectorAll("[data-call]")) b.onclick = async () => { await act("POST", T(id) + "/sets/" + b.dataset.call + "/call", {}); b.textContent = "Called"; };
   for (const b of document.querySelectorAll("[data-games]")) b.onclick = () => games(t, t.sets.find((s) => s.id === b.dataset.games), name);
+  for (const b of document.querySelectorAll("[data-correct]")) b.onclick = () => correct(t, t.sets.find((s) => s.id === b.dataset.correct), name).catch(() => {});
+}
+/** A decided set's winner and games, changed with a reason; another winner only while their next sets have not started. */
+async function correct(t, set, name) {
+  const [a, b] = set.entries;
+  const field = (i, entry) => '<label>' + name(entry) + ' <input id="score-' + i + '" type="number" min="0" max="20" value="' + (set.scores ? set.scores[i] : 0) + '" style="width: 5em"></label>';
+  const why = await ask("Correct " + set.round_label, "Now " + set.scores.join(" - ") + ". The winner is who has more games.", true, "Correct it", '<div class="row">' + field(0, a) + field(1, b) + '</div>');
+  if (why === null) return;
+  const s0 = Number($("score-0").value), s1 = Number($("score-1").value);
+  if (s0 === s1) { $("error").textContent = "A set needs a winner: the scores cannot be equal."; return; }
+  const scores = {}; scores[a] = s0; scores[b] = s1;
+  await api("POST", T(t.id) + "/sets/" + set.id + "/correction", { winner: s0 > s1 ? a : b, scores, reason: why }, foreign() ? why : undefined);
+  show(t.id);
 }
 /** A set's games from its Ember match, each decided, drawn or voided here. */
 async function games(t, set, name) {
@@ -118,7 +165,7 @@ async function games(t, set, name) {
     + (g.state === "accepted" ? decide("Void", { kind: "void_game", attempt_id: g.attempt_id }) : "") + '</li>').join("") + '</ol>'
     + (set.status === "open" ? '<p>Add a game: ' + decide(name(set.entries[0]), { kind: "game_result", winner_slot: 0 }) + decide(name(set.entries[1]), { kind: "game_result", winner_slot: 1 }) + '</p>' : "");
   for (const b of box.querySelectorAll("[data-body]")) b.onclick = async () => {
-    await api("POST", path + "/adjudications", { reason: REASON, expected_revision: String(revision), ...JSON.parse(b.dataset.body) });
+    await act("POST", path + "/adjudications", { reason: REASON, expected_revision: String(revision), ...JSON.parse(b.dataset.body) });
     show(t.id);
   };
 }

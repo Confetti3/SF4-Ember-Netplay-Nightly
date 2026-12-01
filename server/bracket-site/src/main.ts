@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 
 import { BridgeClient } from "../../../sdk/typescript/src/index.ts";
+import { Admin } from "./admin.ts";
 import { EmberSignIn } from "./ember.ts";
 import { OAuth } from "./oauth.ts";
 import { bracketSite } from "./server.ts";
@@ -49,8 +50,12 @@ const oauth =
 const bridge = new BridgeClient({ origin: env("EMBER_BRIDGE_ORIGIN"), credential: secret("EMBER_BRIDGE_CREDENTIAL_FILE") });
 // Sign-in from the game, once the site has its public origin and knows its bridge's ID.
 const ember = origin && process.env.EMBER_BRIDGE_ID ? new EmberSignIn({ db: store.db, origin, bridgeId: env("EMBER_BRIDGE_ID"), bridge }) : undefined;
+// The admins: Discord user IDs, comma separated. None: no admin desk.
+const admins = (process.env.BRACKET_SITE_ADMINS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+const admin = admins.length ? new Admin({ db: store.db, store, admins, now: () => new Date().toISOString() }) : undefined;
 const server = bracketSite({
   store,
+  ...(admin ? { admin } : {}),
   ...(ember ? { ember } : {}),
   ...(oauth ? { oauth, origin } : {}),
   bridgeOrigin: env("EMBER_BRIDGE_ORIGIN"),

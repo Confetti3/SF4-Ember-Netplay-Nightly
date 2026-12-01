@@ -4,7 +4,9 @@ import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from 
 import { createServer, type IncomingMessage, type Server } from "node:http";
 
 import { BridgeError, type BridgeClient } from "../../../sdk/typescript/src/index.ts";
-import { Conflict, Invalid, roundLabel, status } from "./bracket.ts";
+import { Admin, describe, note } from "./admin.ts";
+import { adminPage } from "./admin-page.ts";
+import { Conflict, correct, Invalid, roundLabel, status } from "./bracket.ts";
 import { contractRoutes, record } from "./contract.ts";
 import { deskPage } from "./desk.ts";
 import { fail, Failure, readJson, send, text, type Json, type Route } from "./http.ts";
@@ -18,7 +20,7 @@ import { home, page, reportPage } from "./page.ts";
 import { manifest, setReplays, type Clip } from "./replays.ts";
 import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, shown as voteView, voidVote, type Category, type Nomination } from "./vote.ts";
 import type { Store } from "./store.ts";
-import { ACTIONS, actions, beforeLive, checkIn, enter, move, type Action, type Entrant, type Tournament } from "./tournament.ts";
+import { ACTIONS, actions, beforeLive, checkIn, enter, move, settle, type Action, type Entrant, type Tournament } from "./tournament.ts";
 
 const SLUG = /^[A-Za-z0-9_-]{1,64}$/;
 export const DISCORD_ID = /^\d{17,20}$/;
@@ -37,6 +39,8 @@ export interface Actor {
   organizer: boolean;
   /** Their Discord name, when signed in through Discord. */
   name?: string;
+  /** Named in the site's config as an admin: manages every tournament and the organizers (`admin.ts`). */
+  admin?: boolean;
 }
 
 export interface Options {
@@ -53,6 +57,8 @@ export interface Options {
   oauth?: OAuth;
   /** Sign-in from Ember with a proof, and the site's own organizers. */
   ember?: EmberSignIn;
+  /** The admins and their desk. */
+  admin?: Admin;
   /** The site's public origin: a browser's session writes only from its own pages. */
   origin?: string;
   /** The bridge's public origin, which serves a public event's replays. */
@@ -75,6 +81,8 @@ export function bracketSite(options: Options): Server {
   /** Who is asking; an organizer also when the site made them one (`ember.ts`). */
   function actor(request: IncomingMessage): Actor | undefined {
     const who = asking(request);
+    if (who?.discord && who.name) options.admin?.seen(who.discord, who.name);
+    if (who?.discord && options.admin?.isAdmin(who.discord)) return { ...who, organizer: true, admin: true };
     return who && !who.organizer && who.discord && options.ember?.isOrganizer(who.discord) ? { ...who, organizer: true } : who;
   }
   function asking(request: IncomingMessage): Actor | undefined {
@@ -91,10 +99,24 @@ export function bracketSite(options: Options): Server {
     return options.tokens?.(token) ?? options.ember?.actor(token) ?? options.oauth?.actor(token);
   }
   const signedIn = (request: IncomingMessage) => actor(request) ?? fail(401, "wrong or missing token");
-  const manages = (who: Actor | undefined, managed: { organizers: string[] }) =>
+  const organizes = (who: Actor | undefined, managed: { organizers: string[] }) =>
     !!who && (who.operator || (who.organizer && who.discord !== null && managed.organizers.includes(who.discord)));
+  const manages = (who: Actor | undefined, managed: { organizers: string[] }) => organizes(who, managed) || !!who?.admin;
+  /** An admin's change to a tournament they do not organize, written to the admin log once it succeeds. */
+  const adminActs = new WeakMap<IncomingMessage, { by: string; tournament: string; why: string }>();
   const manager = (request: IncomingMessage, tournament: Tournament) => {
-    if (!manages(signedIn(request), tournament)) fail(403, "only its organizers may");
+    const who = signedIn(request);
+    if (!manages(who, tournament)) fail(403, "only its organizers may");
+    if (request.method !== "GET" && !organizes(who, tournament) && !adminActs.has(request)) {
+      const header = request.headers["x-admin-reason"];
+      let why = "";
+      try {
+        why = typeof header === "string" ? decodeURIComponent(header) : "";
+      } catch {
+        fail(400, "X-Admin-Reason is URI-encoded");
+      }
+      adminActs.set(request, { by: who.discord!, tournament: tournament.id, why: note(why, true) });
+    }
     return tournament;
   };
   /** The Ember match a set an organizer runs is played as, and the bridge that decides its games. */
@@ -145,6 +167,34 @@ export function bracketSite(options: Options): Server {
   };
   const routes: Route[] = [
     ...(options.ember?.routes(signedIn, operator) ?? []),
+    ...(options.admin?.routes(signedIn) ?? []),
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/correction$/,
+      async (request, [id, setId]) => {
+        // A decided set's result changed by its organizers or an admin, with a reason the feed shows.
+        const body = await readJson(request);
+        const scores = body.scores as Record<string, number>;
+        if (typeof body.winner !== "string" || typeof scores !== "object" || scores === null) fail(400, "a correction is { winner, scores: { <ember id>: <games> }, reason }");
+        const why = note(body.reason, true);
+        const tournament = change(id!, request, (tournament) => {
+          if (tournament.state !== "live" && tournament.state !== "finished") throw new Conflict(`the tournament is ${tournament.state}`);
+          const set = tournament.sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+          if (tournament.state === "finished" && set.winner !== body.winner) throw new Conflict("it is finished: another winner would change its places and awards");
+          const before = set.scores ? [...set.scores] : null;
+          correct(tournament.sets, setId!, { winner: body.winner as string, scores, key: null }, tournament.rounds, tournament.format === "double");
+          const at = now();
+          const name = (entry: string | null) => tournament.entrants.find((entrant) => entrant.ember_id === entry)?.name ?? entry ?? "?";
+          push(tournament, { at, kind: "set_done", set: set.id, text: `Corrected: ${name(set.winner)} wins ${set.scores!.join("-")}${before ? ` (was ${before.join("-")})` : ""}. ${why}` });
+          settle(tournament, at);
+        });
+        // An admin's correction of someone else's tournament is its own log line, not a generic change.
+        const acted = adminActs.get(request);
+        adminActs.delete(request);
+        if (acted) options.admin?.log(acted.by, "score.correct", setId!, id!, why);
+        return [200, view(tournament)];
+      },
+    ],
     [
       "POST",
       /^\/tournaments$/,
@@ -180,7 +230,8 @@ export function bracketSite(options: Options): Server {
       /^\/tournaments$/,
       (request) => {
         const who = signedIn(request);
-        const mine = store.all().filter((tournament) => manages(who, tournament) && tournament.state !== "archived");
+        // An admin's own only: every tournament is on the admin desk.
+        const mine = store.all().filter((tournament) => organizes(who, tournament) && tournament.state !== "archived");
         return [200, { tournaments: mine.map(view) }];
       },
     ],
@@ -627,8 +678,14 @@ export function bracketSite(options: Options): Server {
       }
       if (url.pathname === "/desk" && request.method === "GET" && options.oauth) {
         const who = actor(request);
-        const shown = deskPage(who ? { name: who.name ?? who.discord ?? "", organizer: who.organizer } : null);
+        const shown = deskPage(who ? { name: who.name ?? who.discord ?? "", organizer: who.organizer, admin: !!who.admin, discord: who.discord } : null);
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
+        return;
+      }
+      if (url.pathname === "/admin" && request.method === "GET" && options.oauth && options.admin) {
+        const who = actor(request);
+        const shown = adminPage(who ? { name: who.name ?? who.discord ?? "", admin: !!who.admin } : null);
+        response.writeHead(who && !who.admin ? 403 : 200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
       const badge = /^\/emblems\/([a-z0-9_]+)\.svg$/.exec(url.pathname);
@@ -656,6 +713,8 @@ export function bracketSite(options: Options): Server {
         const match = pattern.exec(url.pathname);
         if (!match || request.method !== method) continue;
         const [code, body] = await handler(request, match.slice(1).map(decodeURIComponent), url);
+        const acted = adminActs.get(request);
+        if (acted && code < 300) options.admin?.log(acted.by, "tournament.change", describe(request.method!, url.pathname), acted.tournament, acted.why);
         send(response, code, body);
         return;
       }
