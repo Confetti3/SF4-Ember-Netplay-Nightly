@@ -1,0 +1,164 @@
+// The desk's Stream tab: which set is on stream, a short queue after it and the
+// casters' names, saved with PUT /tournaments/{id}/stream, and a setup guide
+// with the overlay links for OBS, each copied with one click. Script only; it
+// runs inside the desk page, with its `act`, `esc`, `$`, `T`, `bySet` and
+// `current`. STREAM_LOGIC holds the parts that touch no page, so tests run them.
+export const STREAM_LOGIC = `
+const STREAM_KINDS = [
+  ["scoreboard", "Scoreboard", "Names, set score, round and the characters of the last game."],
+  ["queue", "Up next", "The stream queue and the sets about to start."],
+  ["bracket", "Bracket", "The elimination bracket, sized for 1080p."],
+  ["standings", "Standings", "Swiss and round robin table."],
+  ["podium", "Podium", "The top three once it is over."],
+  ["ticker", "Ticker", "A lower third with the feed: results, upsets, streaks."],
+];
+const STREAM_LANGS = [["en", "English"], ["cs", "Čeština"], ["de", "Deutsch"], ["es-ES", "Español (España)"], ["es-419", "Español (Latinoamérica)"], ["fr", "Français"], ["it", "Italiano"], ["nl", "Nederlands"], ["pl", "Polski"], ["pt-BR", "Português (Brasil)"], ["ru", "Русский"], ["ja", "日本語"], ["ko", "한국어"], ["zh-Hans", "简体中文"]];
+const STREAM_THEMES = [["ember", "Ember"], ["clean", "Clean"]];
+const STREAM_SCALES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
+const STREAM_QUEUE_MAX = 8;
+const STREAM_CASTERS_MAX = 4;
+/** The link options a streamer picks; defaults are left out of the links so they stay short. */
+const STREAM_DEFAULTS = { theme: "ember", lang: "en", scale: "1", motion: false, chroma: false, scenes: false, clip: false };
+/** One overlay page's link. Scene switching and clips ride on the scoreboard only, so they fire once however many sources there are; the dock takes only the language. */
+function streamLink(origin, id, kind, options) {
+  const o = { ...STREAM_DEFAULTS, ...options };
+  const q = [];
+  const add = (key, value) => q.push(key + "=" + encodeURIComponent(value));
+  if (o.set && o.set !== "stream") add("set", o.set);
+  if (kind !== "dock") {
+    if (o.theme !== STREAM_DEFAULTS.theme && STREAM_THEMES.some(([v]) => v === o.theme)) add("theme", o.theme);
+  }
+  if (o.lang !== STREAM_DEFAULTS.lang && STREAM_LANGS.some(([v]) => v === o.lang)) add("lang", o.lang);
+  if (kind !== "dock") {
+    if (String(o.scale) !== STREAM_DEFAULTS.scale && STREAM_SCALES.includes(String(o.scale))) add("scale", String(o.scale));
+    if (o.motion) add("motion", "reduce");
+    if (o.chroma) add("chroma", "1");
+  }
+  if (kind === "scoreboard") {
+    if (o.scenes) add("scenes", "1");
+    if (o.clip) add("clip", "1");
+  }
+  return origin + "/overlay/" + encodeURIComponent(id) + "/" + kind + (q.length ? "?" + q.join("&") : "");
+}
+/** The kinds worth adding for this format: standings only for Swiss and round robin, the bracket for elimination and a cut. */
+function streamKinds(t) {
+  const table = t.format === "swiss" || t.format === "round_robin";
+  return STREAM_KINDS.filter(([kind]) => kind !== "standings" || table);
+}
+/** Sets that can go on stream: not decided yet, live ones first, then in bracket order. */
+function streamCandidates(t) {
+  return t.sets.filter((s) => s.status !== "decided").sort((a, b) => (b.underway ? 1 : 0) - (a.underway ? 1 : 0) || bySet(a, b));
+}
+/** The tournament's stream object, or an empty one before any was saved. */
+const streamOf = (t) => ({ set: t.stream?.set ?? null, queue: t.stream?.queue ?? [], casters: t.stream?.casters ?? [] });
+/** The queue with entry i moved by d (-1 up, 1 down); unchanged at the ends. */
+function streamMove(queue, i, d) {
+  const j = i + d;
+  if (i < 0 || j < 0 || i >= queue.length || j >= queue.length) return queue.slice();
+  const next = queue.slice(); [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
+/** Caster names as the site takes them: trimmed, empty ones dropped, at most 4 of 1 to 40 characters. */
+function streamCasters(names) {
+  const kept = names.map((n) => String(n ?? "").trim()).filter(Boolean);
+  if (kept.length > STREAM_CASTERS_MAX) throw new Error("At most " + STREAM_CASTERS_MAX + " casters.");
+  const long = kept.find((n) => n.length > 40);
+  if (long) throw new Error("A caster name has at most 40 characters: " + long.slice(0, 40) + "...");
+  return kept;
+}
+/** Saves a change to the stream (any of set, queue, casters) and keeps the answer on the tournament shown. */
+async function streamSave(t, change) {
+  if (change.queue && change.queue.length > STREAM_QUEUE_MAX) throw new Error("At most " + STREAM_QUEUE_MAX + " sets in the queue.");
+  const saved = await act("PUT", T(t.id) + "/stream", change);
+  t.stream = { set: saved.set ?? null, queue: saved.queue ?? [], casters: saved.casters ?? [] };
+  return t.stream;
+}
+/** Puts a set on stream; it leaves the queue when it was in it. */
+function streamOnAir(t, setId) {
+  const s = streamOf(t);
+  return streamSave(t, { set: setId, queue: s.queue.filter((q) => q !== setId) });
+}`;
+
+export const STREAM_DESK = `${STREAM_LOGIC}
+/** The link options picked, remembered in this browser only. */
+let streamOptions = (() => { try { return { ...STREAM_DEFAULTS, ...JSON.parse(localStorage.getItem("desk.stream") || "{}") }; } catch { return { ...STREAM_DEFAULTS }; } })();
+function streamRemember() { try { localStorage.setItem("desk.stream", JSON.stringify(streamOptions)); } catch {} }
+/** The Stream tab of tournament t; name(entry) draws a player. */
+function streamPanel(t, name) {
+  const s = streamOf(t);
+  const byId = new Map(t.sets.map((x) => [x.id, x]));
+  const label = (x) => esc(x.round_label) + ": " + name(x.entries[0]) + " vs " + name(x.entries[1]);
+  const plain = (x) => x.round_label + ": " + (x.entries.map((e) => (e ? (t.entrants.find((p) => p.ember_id === e)?.name ?? e) : "TBD")).join(" vs "));
+  const sets = streamCandidates(t);
+  const now = s.set ? byId.get(s.set) : null;
+  const onAir = '<section><h3>On stream</h3>'
+    + (now ? '<p class="row"><span class="tag live">On stream</span><span class="grow">' + label(now) + (now.status === "decided" ? ' <span class="note">(done)</span>' : "") + '</span><button data-stream-clear>Take off stream</button></p>'
+      : '<p class="note">No set picked: the overlays follow the first live set.</p>')
+    + (sets.length ? '<ul>' + sets.filter((x) => x.id !== s.set).slice(0, 12).map((x) => '<li class="row"><span class="grow">' + label(x) + ' ' + (x.underway ? '<span class="tag live">Playing</span>' : '<span class="note">waiting</span>') + '</span>'
+      + '<button class="primary" data-stream-on="' + esc(x.id) + '">On stream</button>' + (s.queue.includes(x.id) || s.queue.length >= STREAM_QUEUE_MAX ? "" : '<button data-stream-queue="' + esc(x.id) + '">Queue</button>') + '</li>').join("") + '</ul>'
+      : '<p class="note">No sets to play yet. They show here once the bracket starts.</p>') + '</section>';
+  const queue = '<section><h3>Stream queue</h3><p class="note">Shown on the Up next overlay after the stream set, at most ' + STREAM_QUEUE_MAX + '. A set leaves the queue when you put it on stream.</p>'
+    + (s.queue.length ? '<ol>' + s.queue.map((q, i) => { const x = byId.get(q); return '<li class="row"><span class="grow">' + (x ? label(x) : esc(q)) + '</span>'
+      + (i > 0 ? '<button data-stream-up="' + i + '" aria-label="Move ' + esc(x ? plain(x) : q) + ' up">↑</button>' : "") + (i < s.queue.length - 1 ? '<button data-stream-down="' + i + '" aria-label="Move ' + esc(x ? plain(x) : q) + ' down">↓</button>' : "")
+      + '<button class="primary" data-stream-on="' + esc(q) + '">On stream</button><button class="danger" data-stream-drop="' + i + '">Remove</button></li>'; }).join("") + '</ol>'
+      : '<p class="note">Empty. Press Queue on a set above.</p>') + '</section>';
+  const casterInputs = [0, 1, 2, 3].map((i) => '<input name="caster" maxlength="40" aria-label="Caster ' + (i + 1) + '" value="' + esc(s.casters[i] ?? "") + '">').join("");
+  const casters = '<form id="stream-casters"><h3>Casters</h3><p class="note">Up to ' + STREAM_CASTERS_MAX + ' names as they want them on screen, shown on the overlays.</p><div class="row">' + casterInputs + '</div><p class="actions"><button class="primary">Save casters</button></p></form>';
+  return onAir + queue + casters + streamGuide(t);
+}
+/** The setup guide: options that rebuild the links, the links with Copy buttons, the layout and the dock. */
+function streamGuide(t) {
+  const o = streamOptions;
+  const select = (key, label, options) => '<label>' + label + ' <select data-stream-opt="' + key + '">' + options.map(([v, l]) => '<option value="' + esc(v) + '"' + (String(o[key]) === v ? " selected" : "") + '>' + esc(l) + '</option>').join("") + '</select></label>';
+  const check = (key, label) => '<label><input type="checkbox" data-stream-opt="' + key + '"' + (o[key] ? " checked" : "") + '> ' + label + '</label>';
+  const row = (kind, title, note) => '<li class="row"><span class="grow"><b>' + esc(title) + '</b> <span class="note">' + esc(note) + '</span><br><input readonly class="stream-link" id="stream-link-' + kind + '" value="' + esc(streamLink(location.origin, t.id, kind, o)) + '" aria-label="' + esc(title) + ' link"></span><button data-stream-copy="' + kind + '">Copy</button></li>';
+  const big = t.format === "swiss" || t.format === "round_robin" ? "Standings" : "Bracket";
+  return '<section id="stream-guide"><h3>Set up OBS</h3>'
+    + '<p class="note">Every link is public and shows only what the public bracket page shows. Paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent.</p>'
+    + '<div class="row">' + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
+    + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + '</div>'
+    + '<div class="row">' + check("scenes", "Switch scenes: Intermission between sets, Game when one goes live") + check("clip", "Save the replay buffer on an upset or a perfect") + '</div>'
+    + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes Game and Intermission' : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
+    + '<ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
+    + '<h3>Recommended layout</h3><ol class="note">'
+    + '<li>Scene "Game": a Game Capture of SSFIV.exe on the stream PC, which watches the stream set in Ember as a spectator. Above it the Scoreboard and the Ticker.</li>'
+    + '<li>Scene "Intermission": the ' + big + ' with Up next on top.</li>'
+    + '<li>Three Browser Sources in all (Scoreboard, Up next, ' + big + '), each 1920x1080; add the Podium for the end.</li></ol>'
+    + '<h3>Caster dock</h3><p class="note">The stream queue and the next set beside OBS. In OBS: Docks, Custom Browser Docks, give it a name, paste this link, Apply.</p>'
+    + '<ul>' + row("dock", "Dock", "For OBS's Custom Browser Docks.") + '</ul><p id="stream-copied" role="status" class="note"></p></section>';
+}
+/** Binds the Stream tab's buttons; again() redraws the tournament. */
+function streamHandlers(t, again) {
+  const s = streamOf(t);
+  const save = (change) => streamSave(t, change).then(again, () => {});
+  for (const b of document.querySelectorAll("[data-stream-on]")) b.onclick = () => streamOnAir(t, b.dataset.streamOn).then(again, () => {});
+  if (document.querySelector("[data-stream-clear]")) document.querySelector("[data-stream-clear]").onclick = () => save({ set: null });
+  for (const b of document.querySelectorAll("[data-stream-queue]")) b.onclick = () => save({ queue: [...s.queue, b.dataset.streamQueue] });
+  for (const b of document.querySelectorAll("[data-stream-up]")) b.onclick = () => save({ queue: streamMove(s.queue, Number(b.dataset.streamUp), -1) });
+  for (const b of document.querySelectorAll("[data-stream-down]")) b.onclick = () => save({ queue: streamMove(s.queue, Number(b.dataset.streamDown), 1) });
+  for (const b of document.querySelectorAll("[data-stream-drop]")) b.onclick = () => save({ queue: s.queue.filter((_, i) => i !== Number(b.dataset.streamDrop)) });
+  const form = $("stream-casters");
+  if (form) form.onsubmit = (e) => {
+    e.preventDefault();
+    let casters;
+    try { casters = streamCasters([...form.querySelectorAll("input[name=caster]")].map((i) => i.value)); } catch (err) { $("error").textContent = err.message; return; }
+    save({ casters });
+  };
+  for (const el of document.querySelectorAll("[data-stream-opt]")) el.onchange = () => {
+    streamOptions = { ...streamOptions, [el.dataset.streamOpt]: el.type === "checkbox" ? el.checked : el.value };
+    streamRemember();
+    const guide = $("stream-guide");
+    guide.outerHTML = streamGuide(t);
+    streamHandlers(t, again);
+  };
+  for (const b of document.querySelectorAll("[data-stream-copy]")) b.onclick = () => {
+    const input = $("stream-link-" + b.dataset.streamCopy);
+    const said = () => { $("stream-copied").textContent = "Copied the " + b.dataset.streamCopy + " link."; b.textContent = "Copied"; };
+    if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(said, () => { input.select(); document.execCommand("copy"); said(); });
+    else { input.select(); document.execCommand("copy"); said(); }
+  };
+}`;
+
+export const STREAM_STYLE = `
+.stream-link { width: 100%; margin-top: 4px; font-family: ui-monospace, monospace; font-size: 13px; }
+`;

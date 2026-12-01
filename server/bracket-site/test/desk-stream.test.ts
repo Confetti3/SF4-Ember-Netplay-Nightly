@@ -1,0 +1,109 @@
+// The desk's Stream tab: the page carries it and parses, the overlay links
+// follow the options picked, and the stream changes go to PUT /stream as the
+// shared contract says.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { deskPage } from "../src/desk.ts";
+import { STREAM_LOGIC } from "../src/desk-stream.ts";
+
+type Act = (method: string, path: string, body?: object) => Promise<any>;
+
+/** The desk's pure stream helpers, run outside a page with a fake `act`. */
+function logic(act: Act = async () => ({})) {
+  const T = (id: string) => "/tournaments/" + encodeURIComponent(id);
+  const RANK: Record<string, number> = { open: 0, pending: 1, decided: 2 };
+  const bySet = (a: any, b: any) => RANK[a.status]! - RANK[b.status]! || a.round - b.round || a.position - b.position;
+  return new Function("act", "T", "bySet", `${STREAM_LOGIC}
+return { streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamSave, streamOnAir };`)(act, T, bySet);
+}
+
+const ORIGIN = "https://brackets.example";
+
+test("the desk page carries the Stream tab and its script parses", () => {
+  const html = deskPage({ name: "Organizer", organizer: true, admin: false, discord: "300000000000000001" });
+  for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script!);
+  for (const name of ["function streamPanel(t, name)", "function streamGuide(t)", "function streamHandlers(t, again)", '["stream", "Stream"]', "Custom Browser Docks", "data-stream-on", ".stream-link"]) assert.ok(html.includes(name), name);
+});
+
+test("overlay links leave defaults out and carry each option picked", () => {
+  const { streamLink } = logic();
+  assert.equal(streamLink(ORIGIN, "cup 1", "scoreboard", {}), `${ORIGIN}/overlay/cup%201/scoreboard`);
+  assert.equal(streamLink(ORIGIN, "cup", "bracket", { theme: "clean", lang: "pt-BR", scale: "1.5", motion: true, chroma: true }), `${ORIGIN}/overlay/cup/bracket?theme=clean&lang=pt-BR&scale=1.5&motion=reduce&chroma=1`);
+  assert.equal(streamLink(ORIGIN, "cup", "queue", { set: "s7" }), `${ORIGIN}/overlay/cup/queue?set=s7`);
+  assert.equal(streamLink(ORIGIN, "cup", "queue", { set: "stream" }), `${ORIGIN}/overlay/cup/queue`);
+  // Values outside the lists are dropped rather than passed on.
+  assert.equal(streamLink(ORIGIN, "cup", "ticker", { theme: "neon", lang: "xx", scale: "9" }), `${ORIGIN}/overlay/cup/ticker`);
+  // Scene switching and clips only on the scoreboard, so they fire once.
+  assert.equal(streamLink(ORIGIN, "cup", "scoreboard", { scenes: true, clip: true }), `${ORIGIN}/overlay/cup/scoreboard?scenes=1&clip=1`);
+  assert.equal(streamLink(ORIGIN, "cup", "queue", { scenes: true, clip: true }), `${ORIGIN}/overlay/cup/queue`);
+  // The dock takes the language only.
+  assert.equal(streamLink(ORIGIN, "cup", "dock", { theme: "clean", lang: "ja", scale: "2", chroma: true, scenes: true }), `${ORIGIN}/overlay/cup/dock?lang=ja`);
+});
+
+test("the guide offers standings only for Swiss and round robin", () => {
+  const { streamKinds } = logic();
+  const kinds = (format: string) => streamKinds({ format }).map(([kind]: [string]) => kind);
+  assert.deepEqual(kinds("double"), ["scoreboard", "queue", "bracket", "podium", "ticker"]);
+  assert.deepEqual(kinds("swiss"), ["scoreboard", "queue", "bracket", "standings", "podium", "ticker"]);
+});
+
+test("stream candidates are the sets not done, live first", () => {
+  const { streamCandidates } = logic();
+  const sets = [
+    { id: "a", status: "decided", round: 1, position: 0 },
+    { id: "b", status: "pending", round: 2, position: 0 },
+    { id: "c", status: "open", round: 1, position: 1 },
+    { id: "d", status: "open", round: 1, position: 2, underway: true },
+  ];
+  assert.deepEqual(streamCandidates({ sets }).map((s: any) => s.id), ["d", "c", "b"]);
+});
+
+test("the queue moves, casters are checked, and saves go to PUT /stream", async () => {
+  const calls: [string, string, any][] = [];
+  const { streamOf, streamMove, streamCasters, streamSave, streamOnAir } = logic(async (method, path, body) => {
+    calls.push([method, path, body]);
+    return { set: (body as any).set ?? "s1", queue: (body as any).queue ?? [], casters: (body as any).casters ?? [] };
+  });
+  assert.deepEqual(streamOf({}), { set: null, queue: [], casters: [] });
+  assert.deepEqual(streamMove(["a", "b", "c"], 2, -1), ["a", "c", "b"]);
+  assert.deepEqual(streamMove(["a", "b"], 0, -1), ["a", "b"]);
+  assert.deepEqual(streamCasters([" Ann ", "", "Bo", "  "]), ["Ann", "Bo"]);
+  assert.throws(() => streamCasters(["a", "b", "c", "d", "e"]), /At most 4/);
+  assert.throws(() => streamCasters(["x".repeat(41)]), /40 characters/);
+
+  const t: any = { id: "cup", stream: { set: "s1", queue: ["s2", "s3"], casters: ["Ann"] } };
+  await streamOnAir(t, "s2");
+  assert.deepEqual(calls.at(-1), ["PUT", "/tournaments/cup/stream", { set: "s2", queue: ["s3"] }]);
+  assert.deepEqual(t.stream, { set: "s2", queue: ["s3"], casters: [] });
+  await streamSave(t, { casters: ["Ann", "Bo"] });
+  assert.deepEqual(calls.at(-1), ["PUT", "/tournaments/cup/stream", { casters: ["Ann", "Bo"] }]);
+  await assert.rejects(streamSave(t, { queue: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] }), /At most 8/);
+  assert.equal(calls.length, 2);
+});
+
+test("the Stream tab draws the stream set, the queue, the casters and a link per overlay", () => {
+  const T = (id: string) => "/tournaments/" + encodeURIComponent(id);
+  const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const bySet = (a: any, b: any) => a.round - b.round || a.position - b.position;
+  // The Stream tab's script as the page carries it, up to the desk's own code.
+  const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
+  const panel = new Function("esc", "T", "bySet", "act", "location", "localStorage", `${script}\nreturn streamPanel;`)(esc, T, bySet, async () => ({}), { origin: ORIGIN }, { getItem: () => null, setItem() {} });
+  const entrants = [{ ember_id: "e1", name: "Ann" }, { ember_id: "e2", name: "Bo" }, { ember_id: "e3", name: "Cy" }];
+  const t = {
+    id: "cup", format: "double", entrants,
+    sets: [
+      { id: "s1", round: 1, position: 0, status: "open", underway: true, round_label: "Winners round 1", entries: ["e1", "e2"] },
+      { id: "s2", round: 1, position: 1, status: "open", round_label: "Winners round 1", entries: ["e3", null] },
+    ],
+    stream: { set: "s1", queue: ["s2"], casters: ["Dee <3"] },
+  };
+  const name = (e: string | null) => (e ? esc(entrants.find((x) => x.ember_id === e)?.name ?? e) : "TBD");
+  const html: string = panel(t, name);
+  assert.match(html, /tag live">On stream<\/span><span class="grow">Winners round 1: Ann vs Bo/);
+  assert.match(html, /data-stream-on="s2"/);
+  assert.match(html, /data-stream-drop="0"/);
+  assert.ok(html.includes('value="Dee &#60;3"'));
+  for (const kind of ["scoreboard", "queue", "bracket", "podium", "ticker", "dock"]) assert.ok(html.includes(`value="${ORIGIN}/overlay/cup/${kind}"`), kind);
+  assert.ok(!html.includes("/overlay/cup/standings"));
+});

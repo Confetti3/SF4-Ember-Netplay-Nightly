@@ -4,6 +4,7 @@
 import { CREATE_DESK, CREATE_STYLE } from "./desk-create.ts";
 import { HOME_DESK, HOME_STYLE } from "./desk-home.ts";
 import { LEAGUE_DESK, TEAM_DESK } from "./desk-leagues.ts";
+import { STREAM_DESK, STREAM_STYLE } from "./desk-stream.ts";
 import { escape } from "./page.ts";
 import { foot, head } from "./style.ts";
 
@@ -20,7 +21,7 @@ export function deskPage(who: { name: string; organizer: boolean; admin?: boolea
 <p id="said" role="status" class="note"></p><p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
       : `<p class="error" id="error" role="alert"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
 ${DESK}</script>`;
-  return `${head("Ember desk", who?.organizer ? `<style>${HOME_STYLE}${CREATE_STYLE}</style>` : "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
+  return `${head("Ember desk", who?.organizer ? `<style>${HOME_STYLE}${CREATE_STYLE}${STREAM_STYLE}</style>` : "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
 ${body}
 ${foot}`;
 }
@@ -56,6 +57,7 @@ ${LEAGUE_DESK}
 ${TEAM_DESK}
 ${HOME_DESK}
 ${CREATE_DESK}
+${STREAM_DESK}
 const EDITABLE = ["draft", "planned", "sign_ups", "check_in"];
 const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups open", check_in: "Check-in open", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };
 const LABELS = { plan: "Plan it", open_sign_ups: "Open sign-ups", close_sign_ups: "Close sign-ups", open_check_in: "Open check-in", reopen_sign_ups: "Reopen sign-ups", start: "Start the bracket", reset: "Reset bracket", archive: "Archive", cancel: "Cancel event" };
@@ -101,7 +103,7 @@ async function show(id) {
   const names = new Map(t.entrants.map((e) => [e.ember_id, e.name]));
   const name = (entry) => entry ? esc(names.get(entry) ?? entry) : '<span class="note">TBD</span>';
   const done = t.sets.filter((s) => s.status === "decided").length;
-  const tabs = [["run", "Run"], ["settings", EDITABLE.includes(t.state) ? "Settings" : "Rules"], ["entrants", t.team ? "Teams (" + (t.teams || []).length + ")" : "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["discord", "Discord"]];
+  const tabs = [["run", "Run"], ["settings", EDITABLE.includes(t.state) ? "Settings" : "Rules"], ["entrants", t.team ? "Teams (" + (t.teams || []).length + ")" : "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["stream", "Stream"], ["discord", "Discord"]];
   if (!tabs.some(([key]) => key === tab)) tab = "run";
   let html = (foreign() ? '<p><a href="/admin#tournaments">← All tournaments</a></p>' : '<p><a href="#">← Your tournaments</a></p>') + '<div class="titlebar"><h1>' + esc(t.title) + '</h1>' + tag(t.state) + (t.official ? '<span class="tag official">Official</span>' : "") + '<a class="button" href="/t/' + esc(t.id) + '">Public page</a></div>'
     + (foreign() ? '<div class="banner"><span class="tag admin">Admin</span><span class="note" style="flex: 1 1 300px">Not one of your tournaments. You can do everything its organizers can; each change asks for a reason they see.</span></div>' : "")
@@ -136,12 +138,13 @@ async function show(id) {
     + (s.status === "open" ? '<button data-hold="' + esc(s.id) + '" data-held="' + !s.held + '">' + (s.held ? "Release" : "Hold") + '</button> <button data-call="' + esc(s.id) + '">Call again</button> ' : "")
     + (s.status === "open" && t.state === "live" ? '<button data-result="' + esc(s.id) + '">Enter result</button> <button data-noshow="' + esc(s.id) + '">No-show…</button> ' : "")
     + (s.status === "decided" && (t.state === "live" || t.state === "finished") ? '<button data-correct="' + esc(s.id) + '">Correct score</button> ' : "")
+    + (s.status !== "decided" ? (t.stream?.set === s.id ? '<span class="tag live">On stream</span> ' : '<button data-stream-on="' + esc(s.id) + '">On stream</button> ') : "")
     + (s.ember_match ? '<button data-games="' + esc(s.id) + '">Games</button>' : "") + '<div id="games-' + esc(s.id) + '"></div></td></tr>').join("") + '</tbody></table></div>';
   const discord = '<form id="webhook"><p>' + (t.discord ? '<span class="tag live">Posting</span> Announcements go to your Discord channel.' : '<span class="tag">Off</span> Announcements go only to the Ember server.') + '</p>'
     + '<p class="note">Posted: the announcement with its start time (in local time for every reader), sign-ups and check-in opening, a reminder 30 minutes before the start, each set going live, results, upsets and the podium. Players are pinged for check-in, the reminder and their own sets, never @everyone.</p>'
     + '<p class="note">In Discord: Server Settings, Integrations, Webhooks, New Webhook, pick the channel, Copy Webhook URL.</p>'
     + '<label>Channel webhook URL <input name="url" type="url" size="50" placeholder="https://discord.com/api/webhooks/..."></label><button class="primary">Set</button>' + (t.discord ? ' <button type="button" class="danger" id="unhook">Stop posting</button>' : "") + '</form>';
-  const panels = { run, settings, entrants, sets, discord };
+  const panels = { run, settings, entrants, sets, discord, stream: tab === "stream" ? streamPanel(t, name) : "" };
   html += '<div role="tabpanel">' + panels[tab] + '</div>';
   $("desk").innerHTML = html;
   const again = () => show(id);
@@ -176,6 +179,7 @@ async function show(id) {
   setButtons(t, name);
   if ($("attention")) attention(t, name).catch(() => {});
   if (t.team) teamHandlers(t, again);
+  streamHandlers(t, again);
   for (const b of document.querySelectorAll("[data-hold]")) b.onclick = async () => { await act("POST", T(id) + "/sets/" + b.dataset.hold + "/hold", { held: b.dataset.held === "true" }); again(); };
   for (const b of document.querySelectorAll("[data-games]")) b.onclick = () => games(t, t.sets.find((s) => s.id === b.dataset.games), name);
   for (const b of document.querySelectorAll("[data-correct]")) b.onclick = () => correct(t, t.sets.find((s) => s.id === b.dataset.correct), name).catch(() => {});
