@@ -260,7 +260,7 @@ async function games(t, set, name) {
 /** The page a hash names: a league, series or team screen, the home, Create, or one tournament. */
 function route() {
   const [path, query] = decodeURIComponent(location.hash.slice(1)).split("?");
-  const page = dashRoute() ?? (path === "" ? home() : path === "create" ? create("tournament", query) : path.startsWith("create/") ? create(path.slice(7), query) : path === "leagues" ? leagues() : show(path));
+  const page = dashRoute() ?? (path === "" ? home() : path === "create" ? create("tournament", query) : path.startsWith("create/") ? create(path.slice(7), query) : show(path));
   scrollTo(0, 0);
   return page.catch(() => {});
 }

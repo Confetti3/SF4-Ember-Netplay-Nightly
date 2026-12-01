@@ -188,6 +188,7 @@ test("the desk's script holds the new screens and parses", async () => {
   const desk = scripts.find((script) => script.includes("function dashRoute"))!;
   for (const name of ["leagueDash", "seriesDash", "teamPage", "newTeam"]) assert.match(desk, new RegExp(`async function ${name}\\(`));
   assert.doesNotThrow(() => new Function(desk));
+  assert.doesNotMatch(desk, /function leagues\(/, "the old Leagues page is gone; every form has a screen of its own");
 });
 
 test("a series' rules text: up to 4000 characters or null, and each event it makes copies it", async () => {
