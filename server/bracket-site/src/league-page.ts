@@ -58,7 +58,7 @@ export function seasonPage(league: League, season: Season, state: SeasonState, r
   const table = rows
     .map(
       (row, index) =>
-        `<tr${index < qualify ? ' class="won"' : ""}><td class="place-cell${index === 0 ? " p1" : ""}">${index + 1}</td><td><b>${escape(row.name)}</b></td><td><b>${row.points}</b></td><td>${row.events}</td><td>${row.won}</td><td>${row.best ? ordinal(row.best) : ""}</td><td>${row.sets_won}-${row.sets_lost}</td><td>${row.games_won - row.games_lost >= 0 ? "+" : ""}${row.games_won - row.games_lost}</td></tr>`,
+        `<tr${index < qualify ? ' class="in"' : index === qualify && qualify ? ' class="cut"' : ""}><td class="place-cell${index === 0 ? " p1" : ""}">${index + 1}</td><td><b>${escape(row.name)}</b></td><td><b>${row.points}</b></td><td>${row.events}</td><td>${row.won}</td><td>${row.best ? ordinal(row.best) : ""}</td><td>${row.sets_won}-${row.sets_lost}</td><td>${row.games_won - row.games_lost >= 0 ? "+" : ""}${row.games_won - row.games_lost}</td></tr>`,
     )
     .join("");
   const points = Object.entries(season.points)
@@ -80,16 +80,17 @@ export function seasonPage(league: League, season: Season, state: SeasonState, r
   const given = awards.map((award) => `<li><img src="/emblems/${award.kind}.svg" alt="" width="28" height="28"><span><b>${escape(award.name)}</b> ${escape(award.title)} <span class="faint">${escape(award.detail)}</span></span></li>`).join("");
   return `${head(`${season.title}: ${league.title}`, PUBLIC, nav)}
 ${crumbs([league.title, null], [season.title, null])}
-<div class="titlebar"><div><span class="eyebrow">${escape(league.title)}</span><h1>${escape(season.title)}</h1></div></div>
-${facts(rules)}
-${given ? `<div class="group"><header><h2>Awards</h2></header><ul class="feed">${given}</ul></div>` : ""}
-<div class="group"><header><h2>Standings</h2>${state === "closed" ? '<span class="faint">Final</span>' : ""}</header>${
+<div class="titlebar"><div><span class="eyebrow">${escape(league.title)}</span><h1>${escape(season.title)}</h1></div><span class="tag ${state === "running" ? "sign_ups" : state === "upcoming" ? "planned" : ""}">${STATE[state]}</span></div>
+<div class="columns"><div class="main">
+<div class="group"><header><h2>Standings</h2>${state === "closed" ? '<span class="faint">Final</span>' : qualify ? `<span class="faint">top ${qualify} go to the finals</span>` : ""}</header>${
     rows.length
       ? `<div class="table"><table><thead><tr><th>#</th><th>Player</th><th>Points</th><th>Events</th><th>Won</th><th>Best</th><th>Sets</th><th>Games</th></tr></thead><tbody>${table}</tbody></table></div>`
       : '<p class="empty"><b>No results yet</b>The table fills in as the season\'s events finish.</p>'
   }</div>
+${given ? `<div class="group"><header><h2>Awards</h2></header><ul class="feed">${given}</ul></div>` : ""}</div>
+<aside class="aside"><div class="group"><header><h2>Season rules</h2></header>${facts(rules)}</div>
 ${tiers ? `<div class="group"><header><h2>Tiers</h2></header><ul class="feed">${tiers}</ul></div>` : ""}
-${adjustments ? `<div class="group"><header><h2>Adjustments</h2></header><ul class="feed">${adjustments}</ul></div>` : ""}
+${adjustments ? `<div class="group"><header><h2>Adjustments</h2></header><ul class="feed">${adjustments}</ul></div>` : ""}</aside></div>
 ${foot}`;
 }
 
