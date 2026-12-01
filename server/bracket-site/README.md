@@ -88,7 +88,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `GET /tournaments` | signed in | the tournaments they manage |
 | `GET /tournaments/{id}` | anyone | the tournament, with the `actions` its state allows |
 | `PATCH /tournaments/{id}` | its organizers | settings, and `organizers`, before it is live |
-| `PATCH /tournaments/{id}` `{ "description" }` | its organizers | its rules, up to 4000 characters of plain text shown on its page, or null; changeable while live too |
+| `PATCH /tournaments/{id}` `{ "description" }` | its organizers | its rules, up to 4000 characters of plain text shown on its page, or null; fixed once it is live |
 | `PATCH /tournaments/{id}` `{ "discord_webhook" }` | its organizers | its own Discord channel (a Discord webhook, or null), changeable while live too; never shown back (`discord`: true or false), only listed in `/live` to the bot, whose notifier posts the feed there too |
 | `PUT /tournaments/{id}/state` | its organizers | `{ "action": "<action>" }`; `start` takes `"seeding": "join"` (the entrants' order, which organizers may change), `"random"` or `"points"` (its season's standings); entrants left out at the start are named in the feed |
 | `POST /tournaments/{id}/entrants` | a player, or its organizers for anyone | `{ "name" }`; an organizer adds `"discord"` |
