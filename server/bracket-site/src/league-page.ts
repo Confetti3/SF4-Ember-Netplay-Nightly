@@ -35,7 +35,7 @@ export function seriesPage(series: Series, events: Tournament[], season: { leagu
   const past = events.filter((each) => !upcoming.includes(each) && each.state !== "draft").reverse();
   const winner = (t: Tournament) => t.report?.podium[0]?.name ?? t.teams?.find((team) => team.id === champion(t.sets, t.rounds))?.name ?? "";
   const card = (t: Tournament) =>
-    `<a class="tcard" href="/t/${encodeURIComponent(t.id)}"><span class="top-row">${tag(t)}${t.starts_at ? when(t.starts_at, "date") : ""}</span><strong>${escape(t.title)}</strong><span class="meta">${t.team ? `${(t.teams ?? []).length} teams` : `${t.entrants.length} players`}</span><span class="end">${winner(t) ? `<span class="trophy">🏆 ${escape(winner(t))}</span>` : "<span></span>"}<span class="go">Open →</span></span></a>`;
+    `<a class="tcard" href="/t/${encodeURIComponent(t.id)}"><span class="top-row">${tag(t)}${t.starts_at ? when(t.starts_at, "date") : ""}</span><strong>${escape(t.title)}</strong><span class="meta">${t.team ? `${(t.teams ?? []).length} teams` : `${t.entrants.length} player${t.entrants.length === 1 ? "" : "s"}`}</span><span class="end">${winner(t) ? `<span class="trophy">🏆 ${escape(winner(t))}</span>` : "<span></span>"}<span class="go">Open →</span></span></a>`;
   const rules = [
     ["Schedule", `${schedule}, ${escape(series.time)} UTC`],
     ["Sets", `First to ${series.template.games_to_win}, ${{ single: "single elimination", double: "double elimination", swiss: "Swiss", round_robin: "round robin" }[series.template.format]}`],

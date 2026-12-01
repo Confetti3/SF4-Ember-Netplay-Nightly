@@ -1,0 +1,106 @@
+// Every page's inline scripts parse: the desk in each of its three forms, the
+// admin page, and the public pages (home, a tournament before, during and
+// after, its results, a series, a season and a team).
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+
+import { adminPage } from "../src/admin-page.ts";
+import { deskPage } from "../src/desk.ts";
+import { bracketSite, type Actor } from "../src/server.ts";
+import { Store } from "../src/store.ts";
+
+const discordId = (n: number) => `30000000000000000${String(n).padStart(2, "0")}`;
+const emberId = (n: number) => `emb1_${"abcdefghij"[n - 1]!.repeat(51)}a`;
+const TOKENS: Record<string, Actor> = {
+  org: { discord: discordId(1), operator: false, organizer: true, name: "Organizer" },
+  ...Object.fromEntries([2, 3, 4, 5].map((n) => [`p${n}`, { discord: discordId(n), operator: false, organizer: false, name: `Player ${n}` }])),
+};
+const bridge = {
+  async lookupPlayers(ids: string[]) {
+    return ids.map((id) => Number(id.slice(-2))).filter((n) => n >= 2 && n <= 5).map((n) => ({ discord_user_id: discordId(n), ember_id: emberId(n), participant_id: `prt_${n}` }));
+  },
+  async getMatch() {
+    return {};
+  },
+  async recordGame() {
+    return {};
+  },
+  async voidGame() {
+    return {};
+  },
+};
+
+let dir: string;
+let store: Store;
+let base: string;
+let close: () => void;
+
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), "bracket-site-pages-"));
+  store = new Store(join(dir, "site.sqlite3"));
+  const server = bracketSite({ store, operatorToken: "operator", connectorToken: "connector", tokens: (token) => TOKENS[token], bridge: bridge as never });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  close = () => server.close();
+});
+
+after(() => {
+  close();
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+async function call(token: string, method: string, path: string, body?: object): Promise<any> {
+  const response = await fetch(base + path, { method, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const text = await response.text();
+  assert.ok(response.ok, `${method} ${path}: ${response.status} ${text}`);
+  return text ? JSON.parse(text) : null;
+}
+
+/** Every inline script of a page compiles; the page is returned to look at. */
+function parses(html: string, page: string): string {
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((each) => each[1]!);
+  assert.ok(scripts.length > 0, `${page} has a script`);
+  for (const script of scripts) assert.doesNotThrow(() => new Function(script), page);
+  return html;
+}
+
+async function get(path: string): Promise<string> {
+  const response = await fetch(base + path);
+  assert.equal(response.status, 200, path);
+  return parses(await response.text(), path);
+}
+
+test("the desk and admin pages' scripts parse, signed out, as a player, as an organizer and as an admin", () => {
+  parses(deskPage(null), "desk, signed out");
+  parses(deskPage({ name: "Player", organizer: false, discord: discordId(2) }), "desk, a player");
+  const desk = parses(deskPage({ name: "Organizer", organizer: true, discord: discordId(1) }), "desk, an organizer");
+  for (const name of ["async function show(id)", "function attention(t, name)", 'id="tile-review"']) assert.ok(desk.includes(name), name);
+  parses(adminPage({ name: "Admin", admin: true }), "admin");
+});
+
+test("the public pages' scripts parse: home, a tournament in each state, its results, a series, a season and a team", async () => {
+  await call("org", "POST", "/leagues", { id: "ember", title: "Ember League" });
+  await call("org", "POST", "/leagues/ember/seasons", { id: "winter", title: "Winter" });
+  await call("org", "POST", "/series", { id: "fri", title: "Friday Fights", every: "weekly", weekday: 5, time: "19:00", league: "ember" });
+  await call("org", "POST", "/teams", { id: "emb", name: "Ember Squad", tag: "EMB", size: 2 });
+  const open = await call("org", "POST", "/tournaments", { id: "open", title: "Open", games_to_win: 2, season: "winter" });
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", `/tournaments/${open.id}/state`, { action });
+  for (const n of [2, 3]) await call(`p${n}`, "POST", `/tournaments/${open.id}/entrants`, {});
+  await call("org", "POST", "/tournaments", { id: "live", title: "Live", games_to_win: 2 });
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", "/tournaments/live/state", { action });
+  for (const n of [2, 3, 4, 5]) await call(`p${n}`, "POST", "/tournaments/live/entrants", {});
+  await call("org", "PUT", "/tournaments/live/state", { action: "start" });
+  await call("org", "POST", "/tournaments", { id: "done", title: "Done", games_to_win: 1 });
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", "/tournaments/done/state", { action });
+  for (const n of [2, 3]) await call(`p${n}`, "POST", "/tournaments/done/entrants", {});
+  await call("org", "PUT", "/tournaments/done/state", { action: "start" });
+  const final = (await call("org", "GET", "/tournaments/done")).sets[0];
+  await call("org", "POST", `/tournaments/done/sets/${final.id}/result`, { winner: emberId(2), scores: { [emberId(2)]: 1, [emberId(3)]: 0 } });
+  assert.equal((await call("org", "GET", "/tournaments/done")).state, "finished");
+  for (const path of ["/", "/t/open", "/t/live", "/t/done", "/t/done/report", "/s/fri", "/l/ember/winter", "/team/emb"]) await get(path);
+});

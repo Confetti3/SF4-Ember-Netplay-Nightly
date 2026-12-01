@@ -80,6 +80,8 @@ label.check { min-height: 44px; color: var(--ivory); font-size: 14px; }
 .columns > .aside { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .aside .facts { grid-template-columns: 1fr; border: 0; background: none; } .aside .facts div { padding: 10px 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); } .aside .facts div:last-child { border-bottom: 0; }
 tr.in td:first-child { box-shadow: inset 3px 0 0 var(--ember); color: var(--ember-light); } tr.cut td { border-top: 2px dashed var(--button-border); }
+td .path { min-width: 220px; }
+h3.numbered { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 #section form > h2, #section section > h2 { font-size: 15px; }
 @media (max-width: 420px) { .top .bar { gap: 6px; } .top nav a { padding: 6px; } .me .avatar { display: none; } }`;
 
