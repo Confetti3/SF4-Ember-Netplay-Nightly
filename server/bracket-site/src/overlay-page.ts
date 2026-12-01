@@ -115,7 +115,7 @@ function status() {
   const el = document.getElementById("state");
   if (!el) return;
   el.className = "state" + (failing ? " stale" : "");
-  el.textContent = (failing ? "\\u26a0 " : "") + (last ? last.toLocaleTimeString() : "");
+  el.textContent = (failing ? "\\u26a0 " : "") + (last ? last.toLocaleTimeString(O.lang) : "");
 }
 function draw() {
   stage.innerHTML = render(O.kind, data, T) + (O.kind === "dock" ? '<p id="state" class="state"></p>' : "");

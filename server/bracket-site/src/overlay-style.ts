@@ -153,7 +153,7 @@ const DOCK = `:root.dock, :root.dock body { background: #141312; overflow: auto;
 .dock ol { margin: 0; padding: 0; list-style: none; }
 .dock li { padding: 6px 0; border-top: 1px solid var(--line); }
 .dock li:first-child { border-top: 0; }
-.dock .state { font-size: .8em; color: var(--muted); font-weight: 400; }
+.dock .state { font-size: max(14px, .9em); color: var(--muted); font-weight: 400; }
 .dock .state.stale { color: #ffd166; }`;
 
 export const OVERLAY_STYLE = [THEMES, BASE, SCOREBOARD, QUEUE, BRACKET, STANDINGS, PODIUM, TICKER, DOCK].join("\n");

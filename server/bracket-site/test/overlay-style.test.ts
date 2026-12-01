@@ -55,3 +55,9 @@ test("safe=1 keeps the scoreboard's strips 2.5% in from the top and bottom edges
   assert.ok(Number.parseInt(rule(":root.safe .sb")["top"]!, 10) >= 27);
   assert.ok(Number.parseInt(rule(":root.safe .sb-line")["bottom"]!, 10) >= 27);
 });
+
+test("the dock's last-update clock is at least 14px", () => {
+  const size = rule(".dock .state")["font-size"]!;
+  const least = /^max\((\d+)px, [\d.]+em\)$/.exec(size);
+  assert.ok(least && Number(least[1]) >= 14, size);
+});
