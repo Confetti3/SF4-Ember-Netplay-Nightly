@@ -4,7 +4,7 @@ import type { Award } from "./awards.ts";
 import { champion } from "./bracket.ts";
 import { TIEBREAKERS, type League, type Season, type SeasonState, type Standing } from "./league.ts";
 import { escape, PUBLIC, tag, when } from "./page.ts";
-import type { Series } from "./series.ts";
+import { aheadWeeks, type Series } from "./series.ts";
 import { foot, head, type Nav } from "./style.ts";
 import type { Team } from "./team.ts";
 import type { Tournament } from "./tournament.ts";
@@ -28,8 +28,11 @@ const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n 
 /** A series: when it runs, its next event, and the past ones with their winners. */
 export function seriesPage(series: Series, events: Tournament[], season: { league: League; season: Season } | null, nav: Nav): string {
   const schedule = series.every === "monthly" ? `${EVERY.monthly}, the ${ordinal(series.day!)}` : `${EVERY[series.every]}, ${DAYS[series.weekday!]}`;
-  const next = events.find((each) => ["planned", "sign_ups", "check_in", "live"].includes(each.state));
-  const past = events.filter((each) => each !== next && each.state !== "draft").reverse();
+  // Events are made in start order; an organizer may move one, so order by start.
+  const upcoming = events.filter((each) => ["planned", "sign_ups", "check_in", "live"].includes(each.state)).sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""));
+  const next = upcoming[0];
+  const later = upcoming.slice(1);
+  const past = events.filter((each) => !upcoming.includes(each) && each.state !== "draft").reverse();
   const winner = (t: Tournament) => t.report?.podium[0]?.name ?? t.teams?.find((team) => team.id === champion(t.sets, t.rounds))?.name ?? "";
   const card = (t: Tournament) =>
     `<a class="tcard" href="/t/${encodeURIComponent(t.id)}"><span class="top-row">${tag(t)}${t.starts_at ? when(t.starts_at, "date") : ""}</span><strong>${escape(t.title)}</strong><span class="meta">${t.team ? `${(t.teams ?? []).length} teams` : `${t.entrants.length} players`}</span><span class="end">${winner(t) ? `<span class="trophy">🏆 ${escape(winner(t))}</span>` : "<span></span>"}<span class="go">Open →</span></span></a>`;
@@ -43,7 +46,8 @@ export function seriesPage(series: Series, events: Tournament[], season: { leagu
   return `${head(series.title, PUBLIC, nav)}
 ${crumbs([series.title, null])}
 <div class="event"><div class="lead"><div class="tags">${series.paused ? '<span class="tag cancelled">Paused</span>' : '<span class="tag sign_ups">Running</span>'}</div><h1>${escape(series.title)}</h1>${facts(rules)}</div>
-<section class="join" aria-label="Next event">${next ? `<span class="eyebrow">Next</span><h2>${escape(next.title)}</h2><p>${next.starts_at ? when(next.starts_at) : ""}</p><a class="button primary big" href="/t/${encodeURIComponent(next.id)}">${next.state === "sign_ups" ? "Sign up" : "Open it"}</a>` : `<h2>No event yet</h2><p>${series.paused ? "The series is paused." : `The next one appears ${series.open_days} days before it starts.`}</p>`}</section></div>
+<section class="join" aria-label="Next event">${next ? `<span class="eyebrow">Next</span><h2>${escape(next.title)}</h2><p>${next.starts_at ? when(next.starts_at) : ""}</p><a class="button primary big" href="/t/${encodeURIComponent(next.id)}">${next.state === "sign_ups" ? "Sign up" : "Open it"}</a>` : `<h2>No event yet</h2><p>${series.paused ? "The series is paused." : `Events appear ${aheadWeeks(series)} weeks ahead.`}</p>`}</section></div>
+${later.length ? `<div class="group"><header><h2>Coming up</h2><span class="faint">${aheadWeeks(series)} weeks ahead</span></header><div class="cards">${later.map(card).join("")}</div></div>` : ""}
 <div class="group"><header><h2>Past events</h2><span class="faint">${past.length}</span></header>${past.length ? `<div class="cards">${past.map(card).join("")}</div>` : '<p class="empty">None yet.</p>'}</div>
 ${foot}`;
 }

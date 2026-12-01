@@ -7,7 +7,7 @@ import { Conflict } from "./bracket.ts";
 import { DISCORD_ID, fail, readJson, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
 import { DEFAULT_POINTS, seasonState, standings, TIEBREAKERS, type Adjustment, type League, type Season, type Tiebreaker } from "./league.ts";
 import { push } from "./live.ts";
-import { advance, due, spawn, seasonFor, type Series, type Template } from "./series.ts";
+import { advance, dueStarts, spawn, seasonFor, type Series, type Template } from "./series.ts";
 import type { Store } from "./store.ts";
 import { beforeLive, enter, type Tournament } from "./tournament.ts";
 
@@ -194,7 +194,6 @@ export function leagueRoutes(context: Context): Route[] {
           organizers: who.discord ? [who.discord] : [],
           every: "weekly",
           time: "",
-          open_days: 6,
           sign_ups_hours: 48,
           check_in_minutes: 30,
           template: { games_to_win: 2, format: "single", cap: null, check_in: false },
@@ -202,7 +201,6 @@ export function leagueRoutes(context: Context): Route[] {
           paused: false,
           made: [],
         };
-        if (body.every === "monthly" && body.open_days === undefined) series.open_days = 14;
         seriesSettings(series, body, store);
         if (!store.putSeries(series, true)) fail(409, `series ${series.id} exists`);
         return [201, series];
@@ -239,32 +237,32 @@ export function leagueRoutes(context: Context): Route[] {
       "POST",
       /^\/series\/([^/]+)\/next$/,
       (request, [id]) => {
-        // Makes the next event now, paused or not, when the last one is not still waiting.
+        // Makes the next event now, paused or not, past the weeks kept ahead.
         managing(request, seriesOf(id!));
-        const made = store.transaction(() => makeNext(store, seriesOf(id!), new Date(now()), true));
-        return made ? [201, made] : fail(409, "its last event has not started yet");
+        return [201, store.transaction(() => makeDue(store, seriesOf(id!), new Date(now()), true))[0]!];
       },
     ],
   ];
 }
 
-/** Makes a series' next event when it is due (or now, `force`); the event made, if any. */
-function makeNext(store: Store, series: Series, now: Date, force: boolean): Tournament | undefined {
-  const last = series.made.length ? store.get(series.made.at(-1)!) : undefined;
-  const start = due(series, last?.state === "cancelled" ? undefined : last, now, force);
-  if (!start) return undefined;
+/** Makes a series' events that are due (or the next one now, `force`), in order; those made. */
+function makeDue(store: Store, series: Series, now: Date, force: boolean): Tournament[] {
   const league = series.league ? store.league(series.league) : undefined;
-  const tournament = spawn(series, start, seasonFor(series, league, start.toISOString()), now.toISOString());
-  // A taken ID (an organizer made one by hand) moves the number on.
-  while (!store.add(tournament)) {
-    tournament.id = `${series.id}-${series.next_n}`;
-    tournament.title = `${series.title} #${series.next_n}`;
-    tournament.series = { id: series.id, n: series.next_n };
-    series.made[series.made.length - 1] = tournament.id;
-    series.next_n += 1;
+  const made: Tournament[] = [];
+  for (const start of dueStarts(series, now, force)) {
+    const tournament = spawn(series, start, seasonFor(series, league, start.toISOString()), now.toISOString());
+    // A taken ID (an organizer made one by hand) moves the number on.
+    while (!store.add(tournament)) {
+      tournament.id = `${series.id}-${series.next_n}`;
+      tournament.title = `${series.title} #${series.next_n}`;
+      tournament.series = { id: series.id, n: series.next_n };
+      series.made[series.made.length - 1] = tournament.id;
+      series.next_n += 1;
+    }
+    made.push(tournament);
   }
-  store.putSeries(series, false);
-  return tournament;
+  if (made.length) store.putSeries(series, false);
+  return made;
 }
 
 /**
@@ -275,8 +273,7 @@ export function seriesClock(store: Store, now: Date): string[] {
   const did: string[] = [];
   for (const series of store.allSeries()) {
     store.transaction(() => {
-      const made = makeNext(store, series, now, false);
-      if (made) did.push(`made ${made.id}`);
+      for (const made of makeDue(store, series, now, false)) did.push(`made ${made.id}`);
       for (const id of series.made) {
         const tournament = store.get(id);
         if (tournament && advance(series, tournament, now)) {
@@ -376,7 +373,7 @@ function seriesSettings(series: Series, body: Json, store: Store): void {
   if (series.every === "monthly" ? series.day === undefined : series.weekday === undefined) fail(400, series.every === "monthly" ? "day is required" : "weekday is required");
   if (!series.time) fail(400, "time is HH:MM, UTC");
   if (series.every === "biweekly" && !series.first) fail(400, "a biweekly series needs first: its first event's date");
-  if (body.open_days !== undefined) series.open_days = whole(body.open_days, 1, 60, "open_days is 1 to 60");
+  if (body.weeks_ahead !== undefined) series.weeks_ahead = whole(body.weeks_ahead, 1, 12, "weeks_ahead is 1 to 12");
   if (body.sign_ups_hours !== undefined) series.sign_ups_hours = whole(body.sign_ups_hours, 1, 720, "sign_ups_hours is 1 to 720");
   if (body.check_in_minutes !== undefined) series.check_in_minutes = whole(body.check_in_minutes, 5, 720, "check_in_minutes is 5 to 720");
   if (body.paused !== undefined) {

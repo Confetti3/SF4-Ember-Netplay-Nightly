@@ -31,8 +31,10 @@ export interface Series {
   time: string;
   /** No event starts before this; biweekly counts its weeks from it. */
   first?: string;
-  /** Make the next event this many days before it starts. */
-  open_days: number;
+  /** Keep this many weeks of events made ahead, to fill the calendar (`aheadWeeks`). */
+  weeks_ahead?: number;
+  /** The start of the last event made: the next starts after it, whatever became of that event. */
+  made_until?: string;
   /** Open sign-ups this many hours before the start. */
   sign_ups_hours: number;
   /** Open check-in this many minutes before the start, when the template has check-in. */
@@ -75,18 +77,29 @@ export function seasonFor(series: Series, league: League | undefined, at: string
   return season?.id ?? null;
 }
 
+/** Weeks of events kept made ahead: the series' own, or 4 (5 for a monthly series, so next month's is always there). */
+export function aheadWeeks(series: Series): number {
+  return series.weeks_ahead ?? (series.every === "monthly" ? 5 : 4);
+}
+
 /**
- * The next event when it is due: the series is not paused, its last event
- * has started or ended (one waiting event at a time), and the next start is
- * less than `open_days` away. Undefined when none is due.
+ * The starts of the events to make now, in order: every start after the last
+ * one made, up to `weeks_ahead` from now. None while paused. `force`: the next
+ * one whatever its date. Events already made are never looked at, so editing,
+ * moving or cancelling one changes nothing for the next.
  */
-export function due(series: Series, last: Tournament | undefined, now: Date, force = false): Date | undefined {
-  if (series.paused && !force) return undefined;
-  if (last && ["draft", "planned", "sign_ups", "check_in"].includes(last.state)) return undefined;
-  // After the last one's start, so a week is never made twice.
-  const after = last?.starts_at && Date.parse(last.starts_at) >= now.getTime() ? new Date(Date.parse(last.starts_at) + 60_000) : now;
-  const start = nextStart(series, after);
-  return force || start.getTime() - now.getTime() <= series.open_days * DAY ? start : undefined;
+export function dueStarts(series: Series, now: Date, force = false): Date[] {
+  if (series.paused && !force) return [];
+  const after = () => (series.made_until && Date.parse(series.made_until) >= now.getTime() ? new Date(Date.parse(series.made_until) + 60_000) : now);
+  if (force) return [nextStart(series, after())];
+  const until = now.getTime() + aheadWeeks(series) * 7 * DAY;
+  const starts: Date[] = [];
+  for (let from = after(); ; ) {
+    const start = nextStart(series, from);
+    if (start.getTime() > until) return starts;
+    starts.push(start);
+    from = new Date(start.getTime() + 60_000);
+  }
 }
 
 /** The series' next tournament, in `planned`, titled `{title} #{n}`. */
@@ -111,6 +124,7 @@ export function spawn(series: Series, start: Date, season: string | null, at: st
     ...(discord_webhook ? { discord_webhook } : {}),
   };
   move(tournament, "plan", "site", at);
+  series.made_until = tournament.starts_at!;
   series.next_n += 1;
   series.made.push(tournament.id);
   return tournament;

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { League } from "../src/league.ts";
-import { advance, due, nextStart, seasonFor, spawn, type Series } from "../src/series.ts";
+import { advance, dueStarts, nextStart, seasonFor, spawn, type Series } from "../src/series.ts";
 
 const series = (more: Partial<Series> = {}): Series => ({
   id: "fri",
@@ -13,7 +13,6 @@ const series = (more: Partial<Series> = {}): Series => ({
   every: "weekly",
   weekday: 5,
   time: "19:00",
-  open_days: 6,
   sign_ups_hours: 48,
   check_in_minutes: 30,
   template: { games_to_win: 2, format: "double", cap: 32, check_in: true, tier: "weekly" },
@@ -35,18 +34,22 @@ test("the next start: weekly on its weekday, biweekly from its first week, month
   assert.equal(nextStart(monthly, new Date("2026-12-04T00:00:00Z")).toISOString(), "2027-01-03T19:00:00.000Z");
 });
 
-test("due: one waiting event at a time, within open_days, not while paused unless forced", () => {
+test("due starts: every missing start up to the weeks kept ahead, after the last one made, none while paused unless forced", () => {
   const now = new Date("2026-12-01T12:00:00Z");
-  assert.equal(due(series(), undefined, now)?.toISOString(), "2026-12-04T19:00:00.000Z");
-  assert.equal(due(series({ open_days: 2 }), undefined, now), undefined, "more than 2 days away");
-  assert.equal(due(series({ paused: true }), undefined, now), undefined);
-  assert.ok(due(series({ paused: true }), undefined, now, true));
-  const waiting = spawn(series(), new Date("2026-12-04T19:00:00Z"), null, now.toISOString());
-  assert.equal(due(series(), waiting, now), undefined, "the last one has not started");
-  waiting.state = "live";
-  assert.equal(due(series(), waiting, now), undefined, "the week after is 10 days away");
-  assert.equal(due(series(), waiting, now, true)?.toISOString(), "2026-12-11T19:00:00.000Z", "forced: the week after the live one, never its own week again");
-  assert.equal(due(series(), waiting, new Date("2026-12-05T19:00:00Z"))?.toISOString(), "2026-12-11T19:00:00.000Z");
+  const iso = (dates: Date[]) => dates.map((date) => date.toISOString().slice(0, 10));
+  assert.deepEqual(iso(dueStarts(series(), now)), ["2026-12-04", "2026-12-11", "2026-12-18", "2026-12-25"]);
+  assert.deepEqual(iso(dueStarts(series({ weeks_ahead: 1 }), now)), ["2026-12-04"]);
+  assert.deepEqual(dueStarts(series({ paused: true }), now), []);
+  assert.deepEqual(iso(dueStarts(series({ paused: true }), now, true)), ["2026-12-04"]);
+  const s = series();
+  for (const start of dueStarts(s, now)) spawn(s, start, null, now.toISOString());
+  assert.deepEqual([s.made_until, s.next_n, dueStarts(s, now)], ["2026-12-25T19:00:00.000Z", 5, []]);
+  assert.deepEqual(iso(dueStarts(s, new Date("2026-12-08T12:00:00Z"))), ["2027-01-01"], "a week on, one more at the end");
+  assert.deepEqual(iso(dueStarts(s, now, true)), ["2027-01-01"], "forced: the one after the last made");
+  // A series made long ago and idle since starts again from now, not from its old last event.
+  assert.deepEqual(iso(dueStarts(series({ made_until: "2026-06-05T19:00:00.000Z", weeks_ahead: 1 }), now)), ["2026-12-04"]);
+  // Monthly keeps five weeks: next month's event is always there.
+  assert.deepEqual(iso(dueStarts(series({ every: "monthly", day: 3, weekday: undefined }), new Date("2026-12-04T00:00:00Z"))), ["2027-01-03"]);
 });
 
 test("spawn makes '{title} #n' from the template, planned, in its season", () => {

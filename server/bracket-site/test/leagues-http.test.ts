@@ -87,31 +87,38 @@ function finished(id: string, season: string, order: number[], at: string): Tour
   return { id, title: id, games_to_win: 2, check_in: false, cap: null, starts_at: null, season, organizers: [discordId(1)], state: "finished", entrants: players, rounds: order.length === 2 ? 1 : 2, sets, log: [{ at, by: "site", from: "live", to: "finished" }] };
 }
 
-test("a series makes its next event on time, one at a time, and the clock opens it", async () => {
+test("a series keeps weeks of events ahead, each opening on its own time; cancelling or moving one leaves the rest", async () => {
   assert.equal((await organizer("POST", "/series", { id: "fri", title: "Friday Fights", every: "weekly", time: "19:00" })).status, 400, "weekday is required");
   assert.equal((await player("POST", "/series", { id: "fri", title: "Friday Fights", every: "weekly", weekday: 5, time: "19:00" })).status, 403);
+  assert.equal((await organizer("POST", "/series", { id: "fri", title: "Friday Fights", every: "weekly", weekday: 5, time: "19:00", weeks_ahead: 13 })).status, 400);
   const made = await organizer("POST", "/series", { id: "fri", title: "Friday Fights", every: "weekly", weekday: 5, time: "19:00", template: { games_to_win: 3, format: "double", check_in: true } });
   assert.equal(made.status, 201);
-  assert.deepEqual([made.body.open_days, made.body.sign_ups_hours, made.body.check_in_minutes, made.body.organizers], [6, 48, 30, [discordId(1)]]);
+  assert.deepEqual([made.body.sign_ups_hours, made.body.check_in_minutes, made.body.organizers], [48, 30, [discordId(1)]]);
 
-  // 2026-12-01 is a Tuesday: Friday is 3 days away, inside open_days.
-  assert.deepEqual(seriesClock(store, clock), ["made fri-1"]);
-  assert.deepEqual(seriesClock(store, clock), [], "one waiting event at a time");
+  // 2026-12-01 is a Tuesday: four Fridays fall in the next four weeks.
+  assert.deepEqual(seriesClock(store, clock), ["made fri-1", "made fri-2", "made fri-3", "made fri-4"]);
+  assert.deepEqual(seriesClock(store, clock), [], "nothing twice");
   const first = (await call("GET", "/tournaments/fri-1")).body;
   assert.deepEqual([first.title, first.state, first.games_to_win, first.format, first.starts_at, first.series], ["Friday Fights #1", "planned", 3, "double", "2026-12-04T19:00:00.000Z", { id: "fri", n: 1 }]);
-  assert.equal((await organizer("POST", "/series/fri/next")).status, 409, "its last event has not started");
+  assert.equal((await call("GET", "/tournaments/fri-4")).body.starts_at, "2026-12-25T19:00:00.000Z");
 
+  // Each opens on its own time: only the first is two days away.
   assert.deepEqual(seriesClock(store, new Date("2026-12-02T19:00:00.000Z")), ["fri-1 sign_ups"]);
-  assert.deepEqual(seriesClock(store, new Date("2026-12-04T18:30:00.000Z")), ["fri-1 check_in"]);
-  // Paused: the clock makes nothing more; an organizer still may.
-  assert.equal((await organizer("PATCH", "/series/fri", { paused: true })).status, 200);
+  // Cancel the first and move the second a day later: the rest keep their dates, and the second opens on its new time.
   store.save({ ...store.get("fri-1")!, state: "cancelled" });
-  assert.deepEqual(seriesClock(store, new Date("2026-12-06T12:00:00.000Z")), []);
-  clock = new Date("2026-12-06T12:00:00.000Z");
+  store.save({ ...store.get("fri-2")!, starts_at: "2026-12-12T19:00:00.000Z" });
+  assert.deepEqual(seriesClock(store, new Date("2026-12-09T19:00:00.000Z")), ["made fri-5"], "a week on, the next Friday joins the end; fri-2 waits for its new time");
+  assert.equal((await call("GET", "/tournaments/fri-5")).body.starts_at, "2027-01-01T19:00:00.000Z");
+  assert.deepEqual(seriesClock(store, new Date("2026-12-10T19:00:00.000Z")), ["fri-2 sign_ups"]);
+  assert.deepEqual(seriesClock(store, new Date("2026-12-12T18:30:00.000Z")), ["made fri-6", "fri-2 check_in"]);
+  assert.deepEqual(seriesClock(store, new Date("2026-12-16T19:00:00.000Z")), ["fri-3 sign_ups"]);
+  // Paused: the clock makes nothing more; an organizer still may, after the last one made.
+  assert.equal((await organizer("PATCH", "/series/fri", { paused: true })).status, 200);
+  assert.deepEqual(seriesClock(store, new Date("2026-12-20T12:00:00.000Z")).filter((line) => line.startsWith("made")), []);
   const next = await organizer("POST", "/series/fri/next");
-  assert.deepEqual([next.status, next.body.id, next.body.starts_at], [201, "fri-2", "2026-12-11T19:00:00.000Z"]);
+  assert.deepEqual([next.status, next.body.id, next.body.starts_at], [201, "fri-7", "2027-01-15T19:00:00.000Z"]);
   const page = (await call("GET", "/series/fri")).body;
-  assert.deepEqual(page.events.map((each: { id: string; state: string }) => [each.id, each.state]), [["fri-2", "planned"], ["fri-1", "cancelled"]]);
+  assert.deepEqual(page.events.map((each: { id: string }) => each.id), ["fri-7", "fri-6", "fri-5", "fri-4", "fri-3", "fri-2", "fri-1"]);
 });
 
 test("a season: settings, a public adjustment, then the close locks, freezes, awards and enters the finals", async () => {

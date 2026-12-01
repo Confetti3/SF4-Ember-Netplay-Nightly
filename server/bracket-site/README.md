@@ -123,10 +123,10 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `POST /leagues/{id}/seasons/{season}/adjustments` | its organizers | `{ "discord", "name", "points", "reason", "tournament"? }`: a public points change |
 | `GET /leagues/{id}/seasons/{season}/standings` | anyone | its `state` and each player's points, events, wins, best place, sets and games, in tiebreak order; once closed, the table frozen at the close |
 | `POST /leagues/{id}/seasons/{season}/close` | its organizers | locks and freezes the table, gives its champion and top 3 their awards, enters its top `finals.qualify` into its finals |
-| `POST /series` | organizer | `{ "id", "title", "every": "weekly"/"biweekly"/"monthly", "weekday" or "day", "time" (UTC HH:MM), "first"?, "league"?, "season"?, "open_days", "sign_ups_hours", "check_in_minutes", "template" }` |
+| `POST /series` | organizer | `{ "id", "title", "every": "weekly"/"biweekly"/"monthly", "weekday" or "day", "time" (UTC HH:MM), "first"?, "league"?, "season"?, "weeks_ahead", "sign_ups_hours", "check_in_minutes", "template" }` |
 | `GET /series`, `GET /series/{id}` | anyone | every series, or one with its events |
 | `PATCH /series/{id}` | its organizers | its settings, `paused`, `organizers`; a template change reaches only events not yet made |
-| `POST /series/{id}/next` | its organizers | makes its next event now (409 while the last one waits to start) |
+| `POST /series/{id}/next` | its organizers | makes its next event now, past the weeks kept ahead |
 | `POST /teams` | signed in | `{ "id"?, "name", "tag"?, "members"? }`; the maker is its captain |
 | `GET /teams`, `GET /teams/{id}` | anyone | the teams, or one with the tournaments it entered |
 | `PATCH /teams/{id}`, `POST /teams/{id}/members` | its captain | name, tag, captain; `{ "discord", "name", "role": "starter"/"sub" }` |
@@ -168,8 +168,8 @@ the top seeds get the byes, and a bye is not a set. Set IDs are
 ## Series, seasons and teams
 
 docs/design/LEAGUES_SEASONS_TEAMS.md. Once a minute the site's series clock
-makes each series' next event (in `planned`, `open_days` before its start, one
-waiting event at a time) and opens its sign-ups and check-in on time; starting
+keeps each series' next `weeks_ahead` weeks of events made (in `planned`,
+default 4 weeks) and opens its sign-ups and check-in on time; starting
 the bracket stays the organizer's. In a team event `sets` is the bracket of
 teams and the connector plays the ties' legs (`{set}-g{n}`), each an ordinary
 1v1 set; a decided tie moves its team on.

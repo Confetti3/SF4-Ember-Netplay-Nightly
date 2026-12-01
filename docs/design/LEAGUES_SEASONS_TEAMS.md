@@ -50,7 +50,7 @@ interface Series {                       // new table `series`
   id; title; league: string | null; season: string | null; organizers: string[];
   every: "weekly" | "biweekly" | "monthly"; weekday?: 0..6; day?: 1..28; time: "HH:MM" (UTC);
   first?: string;                          // no event starts before this
-  open_days: number; sign_ups_hours: number; check_in_minutes: number;
+  weeks_ahead?: number; made_until?: string; sign_ups_hours: number; check_in_minutes: number;
   template: { games_to_win; format; cap; check_in; tier?; team?; discord_webhook? };
   next_n: number; paused: boolean; made: string[];   // its tournaments, in order
 }
@@ -82,10 +82,12 @@ tournament titled `{title} #{n}`, with `series { id, n }`.
 
 - **Next start.** Weekly on `weekday` at `time` UTC; biweekly every second
   week from `first`; monthly on `day` (1 to 28, so every month has it).
-- **Creation.** The site's clock (once a minute) makes the next event in
-  `planned` when its start is less than `open_days` away and it is not made
-  yet. One event per series at a time: the next is made only once the last
-  one has started (or was cancelled), so a series never piles up events.
+- **Creation.** The site's clock (once a minute) keeps `weeks_ahead` weeks of
+  events made (default 4, 5 for a monthly series so next month's is always
+  there), so players see the calendar. It makes every missing start in
+  order, each in `planned`. The next start is counted from `made_until`, the
+  start of the last event made, never from the events themselves: editing,
+  moving or cancelling one event leaves the next ones as they are.
 - **Moves by the clock.** For a series event the clock opens sign-ups
   `sign_ups_hours` before start and check-in `check_in_minutes` before start
   (when `check_in`). Starting the bracket stays the organizer's (a weekly
