@@ -278,6 +278,9 @@ private:
     // welcome and a room's screens (__ShellScreens.cxx), News (__Updates.cxx),
     // the awards wall (__Awards.cxx) and Notifications (__Toasts.cxx).
     class OnlineScreens; class WelcomeScreens; class RoomScreens; class NewsScreens; class AwardsScreens; class NotificationScreens;
+    // The Tournaments area (__Tournaments.cxx), whose rows the Ember ID panel builds.
+    class TournamentsScreens;
+    static const ScreenPanel& TournamentsOwner();
     static const ScreenPanel& RoomOwner();
     static const ScreenPanel& RoomMemberOwner();
     // A room member's Report page (ApplicationShell__Report.cxx), and the report it sends (netplay/PlayerReports.hxx).

@@ -1,12 +1,16 @@
-// The tournament organizer, on the bracket site Ember's own service names:
-// the invite that makes the player an organizer there, the tournaments they
-// run, one tournament's sets as a queue or as its bracket, and the desk's
-// actions on a set (call again, hold, decide or void a game). A tournament
-// is made and set up here (desk-draft) and moved through its states as the
-// site allows, starting its bracket among them. The reads repeat every few
-// seconds while a desk screen is open.
+// The Tournaments area's rows (ApplicationShell__Tournaments.cxx draws them):
+// Setup, which checks what playing in a tournament needs and fixes each part
+// with one press, and the organizer's desk on the bracket site Ember's own
+// service names: the invite that makes the player an organizer there, the
+// tournaments they run, one tournament's sets grouped by what they need or as
+// its bracket, and the desk's actions on a set (call again, hold, decide or
+// void a game). A tournament is made and set up here (desk-draft) and moved
+// through its states as the site allows, starting its bracket among them. The
+// reads repeat every few seconds while a desk screen is open.
 #include "IdentityPanel.hxx"
 #include "IdentityRows.hxx"
+#include "BracketLayout.hxx"
+#include "NetworkFeedback.hxx"
 #include "../common/Localization.hxx"
 #include "../common/JsonDump.hxx"
 #include "../common/LocalTime.hxx"
@@ -21,17 +25,11 @@ using netplay::IdentityRequest;
 namespace {
 constexpr double DeskReadSeconds = 10;
 constexpr const char* TournamentsPath = "/tournaments";
-// The queue's filters, in the order Left/Right step through them.
-constexpr const char* Filters[] = {"desk.filter.all", "desk.filter.action", "desk.filter.live"};
-constexpr int FilterCount = 3;
-
-bool Shown(const netplay::DeskSet& s, int filter) {
-    switch (filter) {
-    case 1: return s.state == "needs_review";
-    case 2: return s.state == "playing" || s.state == "needs_review";
-    default: return true;
-    }
-}
+// The run page's groups of sets, by the desk's state, in the order shown:
+// what needs the organizer first, then what they call next.
+constexpr std::pair<const char*, const char*> Groups[] = {
+    {"needs_review", "desk.group.needs_you"}, {"waiting", "desk.group.next"}, {"playing", "desk.group.playing"},
+    {"held", "desk.group.held"}, {"not_ready", "desk.group.later"}, {"done", "desk.group.done"}};
 // The helper's or the site's word in the player's language, or as it came
 // when this build does not know it.
 std::string DeskWord(const std::string& code, std::initializer_list<std::pair<const char*, const char*>> words) {
@@ -75,6 +73,12 @@ constexpr std::pair<const char*, const char*> Moves[] = {
     {"open_check_in", "desk.move.open_check_in"}, {"reopen_sign_ups", "desk.move.reopen_sign_ups"},
     {"archive", "desk.move.archive"}, {"cancel", "desk.move.cancel"}};
 constexpr int FirstTo[] = {1, 2, 3, 4, 5, 7, 10};
+// The most players a tournament takes; 0 is no limit.
+constexpr int Caps[] = {0, 8, 16, 32, 64, 128};
+std::string CapText(std::uint64_t cap) { return cap ? std::to_string(cap) : std::string(loc::T("tm.draft.no_limit")); }
+std::string FormatText(bool doubleElimination) { return loc::T(doubleElimination ? "tm.format.double" : "tm.format.single"); }
+// The set a waiting card's Select calls.
+bool Callable(const netplay::DeskSet& s) { return s.state == "waiting" && !s.held; }
 // `at` moved by `days` on the player's calendar, the same clock time across
 // a summer time change; 0 (not set) starts tomorrow at 20:00.
 std::uint64_t DaysLater(std::uint64_t at, int days) {
@@ -92,7 +96,117 @@ bool IdentityPanel::DeskOffered(const ShellView& v) const {
 }
 
 bool IdentityPanel::DeskScreen(const std::string& screen) {
-    return screen == "tournament-desk" || screen == "desk-event" || screen == "desk-set" || screen == "desk-draft";
+    return screen == "tournament-desk" || screen == "desk-event" || screen == "desk-set" || screen == "desk-draft" || screen == "tm-bracket";
+}
+
+const netplay::DeskEvent* IdentityPanel::DeskShown(const ShellView& v) const {
+    const auto& events = v.identity.deskEvents;
+    if (const auto* open = FindEvent(v.identity, deskEvent_)) return open;
+    // None opened yet: the one live, else the first.
+    const auto live = std::find_if(events.begin(), events.end(), [](const netplay::DeskEvent& e) { return e.status == "live"; });
+    return live != events.end() ? &*live : events.empty() ? nullptr : &events.front();
+}
+
+std::string IdentityPanel::DeskShareLink() const {
+    return deskSite_.empty() || deskEvent_.empty() ? std::string() : deskSite_ + "/t/" + deskEvent_;
+}
+
+std::string IdentityPanel::TournamentsEntry(const ShellView& v) const {
+    return SetupNext(v).empty() ? "tournament-matches" : "tm-setup";
+}
+
+std::string IdentityPanel::SetupNext(const ShellView& v) const {
+    if (v.identity.state != "ready") return "tm-id";
+    const auto* ember = EmberBridge(v);
+    if (!ember) return "tm-service";
+    // A Discord account not read yet is not asked for.
+    const auto* discord = FindAccount(SignInTarget::Discord(), ember->id);
+    return discord && discord->read && discord->user.empty() ? DiscordConnectScreen : std::string();
+}
+
+// Each check says Done, or what its one press does; a done one is information only.
+void IdentityPanel::SetupRows(const ShellView& v, std::vector<MenuEntry>& rows) const {
+    const auto& id = v.identity;
+    const auto setup = setup_.View();
+    const auto check = [&](const char* rowId, std::string label, bool done, std::string detail) {
+        auto row = Row(rowId, std::move(label), setup.step == PublicSetupStep::Failed && !done ? setup.failure : std::move(detail));
+        row.value = loc::T(done ? "tm.setup.done" : setup.Running() ? "tm.setup.working" : "tm.setup.fix");
+        row.info = done;
+        row.enabled = done || !setup.Running();
+        rows.push_back(std::move(row));
+    };
+    const bool ready = id.state == "ready";
+    check("tm-id", loc::T("screen.identity"), ready,
+        loc::T(ready ? "tm.setup.id_done" : id.state == "locked" ? "identity.state.locked_detail" : "tm.setup.id_detail"));
+    check("tm-service", loc::T("identity.service"), EmberBridge(v) != nullptr, loc::T("tm.setup.service_detail"));
+    rows.push_back(DiscordIdentityRow(v));
+    rows.push_back(InfoRow("tm-network", loc::T("network.status"), DescribeNat(v.netReport.nat), DescribeNatDetail(v.netReport)));
+    rows.push_back(Row("linked-accounts", loc::T("screen.linked_accounts"), loc::T("tm.setup.linked_detail"), ready));
+}
+
+void IdentityPanel::OrganizeRows(const ShellView& v, std::vector<MenuEntry>& rows, bool busy) const {
+    const auto& id = v.identity;
+    if (!DeskOffered(v)) {
+        // Organizing needs what playing needs; Ember's own service is then read for its bracket site.
+        if (!SetupNext(v).empty()) rows.push_back(Row("tm-setup", loc::T("tm.organize.setup"), loc::T("tm.organize.setup_detail")));
+        else rows.push_back(InfoRow("dk-checking", loc::T("tm.organize.checking"), {}, loc::T("tm.organize.checking_detail")));
+        return;
+    }
+    if (!id.deskAccess.known) { rows.push_back(InfoRow("dk-checking", loc::T("tm.organize.checking"), {}, {})); return; }
+    // Organizing is by invitation while it is new: who to ask, then the invite.
+    if (id.deskAccess.inviteOnly && !id.deskAccess.allowed) {
+        rows.push_back(Row("tm-ask", loc::T("tm.organize.ask"), loc::T("tm.organize.ask_detail")));
+        rows.push_back(TextRow("dk-invite", loc::T("desk.invite_code"), {}, 11, !busy));
+        rows.back().detail = loc::T("desk.mode_invite_detail");
+        return;
+    }
+    rows.push_back(Row("dk-new", loc::T("desk.draft.new"), loc::T("desk.draft.new_detail"), !busy));
+    for (const auto& event : id.deskEvents) {
+        auto row = Row("dk-event:" + event.id, event.title,
+            event.startsAt ? loc::Tf("desk.event.starts", LocalTime(event.startsAt)) : std::string(loc::T("common.not_set")));
+        row.value = EventStatus(event.status);
+        row.userText = true;
+        rows.push_back(std::move(row));
+    }
+    if (id.deskEvents.empty()) rows.push_back(InfoRow("dk-none", loc::T("desk.none"), {}, loc::T("desk.none_detail")));
+    rows.push_back(Row("dk-open", loc::T("desk.open_browser"), loc::T("desk.open_browser_detail"), !busy));
+}
+
+// The run page groups the sets by what they need; the bracket lists them
+// round by round down each side, and the pad moves over its cards where
+// they are drawn (MenuNavigation::Place).
+void IdentityPanel::SetRows(const ShellView& v, const std::string& screen, std::vector<MenuEntry>& rows) const {
+    const auto* event = DeskShown(v);
+    if (!event) return;
+    if (v.identity.deskEvent != event->id) { rows.push_back(InfoRow("dk-loading", loc::T("desk.loading"), {}, {})); return; }
+    const auto setRow = [&](const netplay::DeskSet& s) {
+        auto row = Row("dk-set:" + s.id, Players(s), s.roundLabel + "\n\n" + StateText(s));
+        row.value = Score(s).empty() ? StateText(s) : Score(s);
+        row.userText = true;
+        if (Callable(s)) row.hint = loc::T("desk.call_short");
+        return row;
+    };
+    const auto& sets = v.identity.deskSets;
+    if (sets.empty()) { rows.push_back(InfoRow("dk-empty", loc::T("desk.no_sets"), {}, {})); return; }
+    if (screen == "desk-event") {
+        for (const auto& [state, group] : Groups)
+            for (const auto& s : sets)
+                if (s.state == state) { rows.push_back(setRow(s)); rows.back().group = loc::T(group); }
+        return;
+    }
+    const int rounds = [&] {
+        std::vector<int> played;
+        for (const auto& s : sets) played.push_back(s.round);
+        return bracket::WinnersRounds(played, event->doubleElimination);
+    }();
+    struct Placed { const netplay::DeskSet* set; bracket::Place at; };
+    std::vector<Placed> placed;
+    for (const auto& s : sets)
+        if (const int position = bracket::PositionOf(s.id); position >= 0) placed.push_back({&s, bracket::PlaceOf(s.round, position, rounds)});
+    std::stable_sort(placed.begin(), placed.end(), [](const Placed& a, const Placed& b) {
+        return std::tie(a.at.losers, a.at.column, a.at.row) < std::tie(b.at.losers, b.at.column, b.at.row);
+    });
+    for (const auto& p : placed) rows.push_back(setRow(*p.set));
 }
 
 void IdentityPanel::DeskSend(const ShellView& v, const std::string& path, const nlohmann::json& command) {
@@ -118,8 +232,9 @@ void IdentityPanel::DeskPoll(const ShellView& v, const std::string& screen) {
     // The tournaments (each one's state, settings and moves), and the sets
     // of the one open, with the games of the set open.
     if (screen != "desk-set") Queue(IdentityRequest(read));
-    if (screen == "desk-event" || screen == "desk-set") {
-        read.target = deskEvent_;
+    const auto* shown = DeskShown(v);
+    if ((screen == "desk-event" || screen == "desk-set" || screen == "tm-bracket") && shown) {
+        read.target = shown->id;
         if (screen == "desk-set") read.command = deskSet_;
         Queue(std::move(read));
     }
@@ -128,80 +243,31 @@ void IdentityPanel::DeskPoll(const ShellView& v, const std::string& screen) {
 void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std::vector<MenuEntry>& rows, std::string& title) const {
     const auto& id = v.identity;
     const bool busy = sent_ != 0 || !queue_.empty();
-    if (screen == "tournament-desk") {
-        title = loc::T("screen.tournament_desk");
-        // Tournament Mode first: what it is, and the invite until it is redeemed.
-        if (id.deskAccess.known) {
-            const bool on = !id.deskAccess.inviteOnly || id.deskAccess.allowed;
-            rows.push_back(InfoRow("dk-mode", loc::T("desk.mode"), loc::T(on ? "desk.mode_on" : "desk.mode_invite"),
-                loc::T(on ? "desk.mode_on_detail" : "desk.mode_invite_detail")));
-            if (!on) {
-                rows.push_back(TextRow("dk-invite", loc::T("desk.invite_code"), {}, 11, !busy));
-                return;
-            }
-            rows.push_back(Row("dk-new", loc::T("desk.draft.new"), loc::T("desk.draft.new_detail"), !busy));
-        }
-        for (const auto& event : id.deskEvents) {
-            auto row = Row("dk-event:" + event.id, event.title,
-                event.startsAt ? loc::Tf("desk.event.starts", LocalTime(event.startsAt)) : std::string(loc::T("common.not_set")));
-            row.value = EventStatus(event.status);
-            row.userText = true;
-            rows.push_back(std::move(row));
-        }
-        if (id.deskAccess.known && id.deskEvents.empty())
-            rows.push_back(InfoRow("dk-none", loc::T("desk.none"), {}, loc::T("desk.none_detail")));
-        rows.push_back(Row("dk-open", loc::T("desk.open_browser"), loc::T("desk.open_browser_detail"), !busy));
+    if (screen == "tournament-desk") { title = loc::T("tm.tab.organize"); OrganizeRows(v, rows, busy); return; }
+    if (screen == "desk-draft") { DraftRows(v, rows, title, busy); return; }
+    const auto* event = DeskShown(v);
+    title = !event ? std::string(loc::T("desk.view.bracket")) : event->title;
+    if (screen == "tm-bracket") {
+        if (!event) rows.push_back(InfoRow("dk-no-bracket", loc::T("tm.bracket.none"), {}, loc::T("tm.bracket.none_detail")));
+        SetRows(v, screen, rows);
         return;
     }
-    if (screen == "desk-draft") { DraftRows(v, rows, title, busy); return; }
-    const auto* event = FindEvent(id, deskEvent_);
-    title = !event ? std::string(loc::T("screen.tournament_desk")) : event->title;
-    const bool current = id.deskEvent == deskEvent_;
     if (screen == "desk-event") {
         if (event) {
-            rows.push_back(InfoRow("dk-e-status", loc::T("desk.event.state"), EventStatus(event->status), loc::T("desk.site.detail")));
-            rows.push_back(InfoRow("dk-e-signed", loc::T("desk.event.signed_up"), std::to_string(event->signedUp), loc::T("desk.event.signed_up_detail")));
+            const auto group = [&] { rows.back().group = loc::T("desk.group.event"); };
+            rows.push_back(InfoRow("dk-e-status", loc::T("desk.event.state"), EventStatus(event->status), loc::T("desk.site.detail"))); group();
+            rows.push_back(InfoRow("dk-e-signed", loc::T("desk.event.signed_up"), std::to_string(event->signedUp), loc::T("desk.event.signed_up_detail"))); group();
             for (const auto& [key, text] : Moves)
-                if (Allows(*event, key)) rows.push_back(ConfirmRow(std::string("dk-move:") + key, loc::T(text), loc::T("desk.move.detail"), !busy));
-            if (Allows(*event, "start")) rows.push_back(ConfirmRow("dk-start", loc::T("desk.start"), loc::T("desk.start_detail"), !busy));
-            if (Settable(*event)) rows.push_back(Row("dk-edit", loc::T("desk.event.edit"), loc::T("desk.event.edit_detail")));
+                if (Allows(*event, key)) { rows.push_back(ConfirmRow(std::string("dk-move:") + key, loc::T(text), loc::T("desk.move.detail"), !busy)); group(); }
+            if (Allows(*event, "start")) { rows.push_back(ConfirmRow("dk-start", loc::T("desk.start"), loc::T("desk.start_detail"), !busy)); group(); }
+            if (Settable(*event)) { rows.push_back(Row("dk-edit", loc::T("desk.event.edit"), loc::T("desk.event.edit_detail"))); group(); }
+            if (!DeskShareLink().empty()) { rows.push_back(InfoRow("dk-share", loc::T("tm.share"), {}, loc::T("tm.share_detail"))); group(); }
         }
-        rows.push_back(Value("dk-view", loc::T("desk.view"), loc::T(deskBracket_ ? "desk.view.bracket" : "desk.view.queue"), loc::T("desk.view_detail")));
-        if (!deskBracket_)
-            rows.push_back(Value("dk-filter", loc::T("desk.filter"), loc::T(Filters[deskFilter_]), loc::T("desk.filter_detail")));
-        if (!current) { rows.push_back(InfoRow("dk-loading", loc::T("desk.loading"), {}, {})); return; }
-        const auto setRow = [&](const netplay::DeskSet& s) {
-            auto row = Row("dk-set:" + s.id, Players(s), s.roundLabel + "\n\n" + StateText(s));
-            row.value = Score(s).empty() ? StateText(s) : Score(s);
-            row.userText = true;
-            return row;
-        };
-        if (!deskBracket_) {
-            // What needs the organizer comes first, then the order the site gave.
-            std::vector<const netplay::DeskSet*> shown;
-            for (const auto& s : id.deskSets) if (Shown(s, deskFilter_)) shown.push_back(&s);
-            std::stable_partition(shown.begin(), shown.end(), [](const netplay::DeskSet* s) { return s->state == "needs_review"; });
-            for (const auto* s : shown) rows.push_back(setRow(*s));
-            if (shown.empty()) rows.push_back(InfoRow("dk-empty", loc::T("desk.no_sets"), {}, {}));
-            return;
-        }
-        // The bracket, round by round.
-        std::vector<const netplay::DeskSet*> sorted;
-        for (const auto& s : id.deskSets) sorted.push_back(&s);
-        std::stable_sort(sorted.begin(), sorted.end(), [](const netplay::DeskSet* a, const netplay::DeskSet* b) { return a->round < b->round; });
-        std::string heading;
-        for (const auto* s : sorted) {
-            if (s->roundLabel != heading) {
-                heading = s->roundLabel;
-                auto head = InfoRow("dk-round:" + std::to_string(rows.size()), heading, {}, {});
-                head.userText = true; rows.push_back(std::move(head));
-            }
-            rows.push_back(setRow(*s));
-        }
-        if (sorted.empty()) rows.push_back(InfoRow("dk-empty", loc::T("desk.no_sets"), {}, {}));
+        SetRows(v, screen, rows);
         return;
     }
     // desk-set: the set, then what the organizer can do with it.
+    const bool current = event && id.deskEvent == event->id;
     const auto* s = current ? DeskSelected(v) : nullptr;
     if (!s) { rows.push_back(InfoRow("dk-gone", loc::T("desk.set_gone"), {}, {})); return; }
     auto players = InfoRow("dk-players", Players(*s), Score(*s), s->roundLabel);
@@ -246,24 +312,46 @@ void IdentityPanel::DraftRows(const ShellView& v, std::vector<MenuEntry>& rows, 
     const bool can = !busy && Settable(*e);
     auto name = TextRow("dk-d-title", loc::T("desk.draft.title"), e->title, 60, can);
     name.userText = true; rows.push_back(std::move(name));
+    // Four steps, each a group of Left / Right choices: when, the format, the players, and publishing it.
+    const auto in = [&](const char* group, MenuEntry row) { row.group = loc::T(group); rows.push_back(std::move(row)); };
     const auto day = e->startsAt ? LocalTime(e->startsAt, "%Y-%m-%d") : std::string();
-    rows.push_back(Value("dk-d-day", loc::T("desk.draft.date"), day, loc::T("desk.draft.date_detail"), can));
-    if (!day.empty()) rows.push_back(Value("dk-d-time", loc::T("desk.draft.time"), LocalTime(e->startsAt, "%H:%M"), loc::T("desk.draft.time_detail"), can));
-    rows.push_back(Value("dk-d-ft", loc::T("desk.draft.first_to"), loc::Tf("desk.draft.ft", e->gamesToWin), loc::T("desk.draft.first_to_detail"), can));
-    rows.push_back(Value("dk-d-checkin", loc::T("desk.field.check_in"), OnOff(e->checkIn), {}, can));
-    rows.push_back(InfoRow("dk-d-discord", loc::T("desk.draft.discord"), loc::T(e->webhook ? "desk.draft.discord_set" : "desk.draft.discord_unset"),
+    in("tm.draft.when", Value("dk-d-day", loc::T("desk.draft.date"), day, loc::T("desk.draft.date_detail"), can));
+    if (!day.empty()) in("tm.draft.when", Value("dk-d-time", loc::T("desk.draft.time"), LocalTime(e->startsAt, "%H:%M"), loc::T("desk.draft.time_detail"), can));
+    auto format = Value("dk-d-format", loc::T("tm.draft.format"), FormatText(e->doubleElimination),
+        loc::T(e->doubleElimination ? "tm.format.double_detail" : "tm.format.single_detail"), can);
+    format.segments = {FormatText(false), FormatText(true)};
+    in("tm.draft.format", std::move(format));
+    in("tm.draft.format", Value("dk-d-ft", loc::T("desk.draft.first_to"), loc::Tf("desk.draft.ft", e->gamesToWin), loc::T("desk.draft.first_to_detail"), can));
+    in("tm.draft.players", Value("dk-d-cap", loc::T("tm.draft.cap"), CapText(e->cap), loc::T("tm.draft.cap_detail"), can));
+    in("tm.draft.players", Value("dk-d-checkin", loc::T("desk.field.check_in"), OnOff(e->checkIn), {}, can));
+    in("tm.draft.publish", InfoRow("dk-d-discord", loc::T("desk.draft.discord"), loc::T(e->webhook ? "desk.draft.discord_set" : "desk.draft.discord_unset"),
         loc::T("desk.draft.discord_detail")));
-    if (e->status == "draft") rows.push_back(ConfirmRow("dk-d-delete", loc::T("desk.stop.draft"), {}, !busy));
-    rows.push_back(Row("dk-d-open", loc::T("desk.draft.open_event"), loc::T("desk.draft.open_event_detail")));
+    // Publishing is the site's first move from here: planned, then sign-ups.
+    for (const char* move : {"plan", "open_sign_ups"})
+        if (Allows(*e, move)) {
+            const auto* words = std::find_if(std::begin(Moves), std::end(Moves), [&](const auto& m) { return std::string(m.first) == move; });
+            in("tm.draft.publish", ConfirmRow(std::string("dk-move:") + move, loc::T(words->second), loc::T("desk.move.detail"), !busy));
+        }
+    in("tm.draft.publish", Row("dk-d-open", loc::T("desk.draft.open_event"), loc::T("desk.draft.open_event_detail")));
+    if (e->status == "draft") in("tm.draft.publish", ConfirmRow("dk-d-delete", loc::T("desk.stop.draft"), {}, !busy));
 }
 
 bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
     if (a.id.compare(0, 9, "dk-event:") == 0) {
-        deskEvent_ = a.id.substr(9); deskFilter_ = 0; deskBracket_ = false; deskReadAt_ = 0;
+        deskEvent_ = a.id.substr(9); deskReadAt_ = 0;
         const auto* e = FindEvent(v.identity, deskEvent_);
         nav.Push(e && e->status == "draft" ? "desk-draft" : "desk-event"); return true;
     }
     if (a.id == "dk-new") { deskEvent_.clear(); nav.Push("desk-draft"); return true; }
+    // The one-press setup makes the ID when nothing must be typed, and trusts
+    // Ember's own service; a passphrase, a lock or a recovery is the Ember ID screen's.
+    if (a.id == "tm-id" || a.id == "tm-service") {
+        const auto& id = v.identity;
+        if (id.state == "ready" || (id.state == "disabled" && !id.passphraseRequired)) SetUpPublicRooms(v);
+        else nav.Push("identity");
+        return true;
+    }
+    if (a.id == "tm-setup") { nav.Replace(a.id); return true; }
     if (a.id == "dk-edit") { nav.Push("desk-draft"); return true; }
     if (a.id == "dk-d-open") {
         // Back to the tournament when its setup was opened from there.
@@ -280,7 +368,13 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
     const std::string event = std::string(TournamentsPath) + "/" + deskEvent_;
     if (a.id == "dk-start") { DeskSend(v, event + "/state", {{"action", "start"}}); return true; }
     if (a.id.compare(0, 8, "dk-move:") == 0) { DeskSend(v, event + "/state", {{"action", a.id.substr(8)}}); return true; }
-    if (a.id.compare(0, 7, "dk-set:") == 0) { deskSet_ = a.id.substr(7); deskReadAt_ = 0; nav.Push("desk-set"); return true; }
+    if (a.id.compare(0, 7, "dk-set:") == 0) {
+        if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
+        deskSet_ = a.id.substr(7); deskReadAt_ = 0;
+        // A set waiting for its players is called from the run page; any other opens.
+        if (const auto* s = DeskSelected(v); s && Callable(*s) && nav.Screen() == "desk-event") return DeskActivate({MenuAction::Activate, "dk-call"}, v, nav);
+        nav.Push("desk-set"); return true;
+    }
     if (a.id == "dk-open" && ember) {
         IdentityRequest open; open.op = IdentityOp::DeskOpen; open.bridge = ember->id;
         message_.clear(); Queue(std::move(open));
@@ -336,11 +430,38 @@ bool IdentityPanel::DeskAccept(const MenuAction& a, const ShellView& v) {
             const int count = static_cast<int>(std::size(FirstTo));
             change({{"games_to_win", FirstTo[(index + step + count) % count]}});
         }
+        else if (a.id == "dk-d-format") change({{"format", a.delta > 0 ? "double" : "single"}});
+        else if (a.id == "dk-d-cap") {
+            int cap = static_cast<int>(e->cap);
+            Step(cap, std::vector<int>(std::begin(Caps), std::end(Caps)), step);
+            change({{"cap", cap ? nlohmann::json(cap) : nlohmann::json()}});
+        }
         return true;
     }
-    if (a.id == "dk-view") deskBracket_ = !deskBracket_;
-    else if (a.id == "dk-filter") deskFilter_ = (deskFilter_ + (a.delta > 0 ? 1 : FilterCount - 1)) % FilterCount;
-    else return false;
-    return true;
+    return false;
+}
+
+void IdentityPanel::DeskShortcut(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
+    const std::string screen = nav.Screen(), focus = nav.Focus();
+    // X on Setup: the first step still to do.
+    if (screen == "tm-setup" && a.delta == MenuInput::Fighter) {
+        if (const auto next = SetupNext(v); !next.empty()) Activate({MenuAction::Activate, next}, v, nav);
+        return;
+    }
+    // X on the bracket: the next tournament's.
+    if (screen == "tm-bracket" && a.delta == MenuInput::Fighter) {
+        const auto& events = v.identity.deskEvents;
+        if (const auto* shown = DeskShown(v); shown && events.size() > 1) {
+            deskEvent_ = events[(static_cast<std::size_t>(shown - events.data()) + 1) % events.size()].id;
+            deskReadAt_ = 0;
+        }
+        return;
+    }
+    if ((screen != "desk-event" && screen != "tm-bracket") || focus.compare(0, 7, "dk-set:") != 0) return;
+    if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
+    deskSet_ = focus.substr(7);
+    // Y opens the set, to decide its games; X on the run page holds it or lets it go.
+    if (a.delta == MenuInput::Options) { deskReadAt_ = 0; nav.Push("desk-set"); }
+    else if (screen == "desk-event") DeskActivate({MenuAction::Activate, "dk-hold"}, v, nav);
 }
 } }

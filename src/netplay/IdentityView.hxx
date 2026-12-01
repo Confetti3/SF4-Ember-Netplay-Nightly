@@ -37,6 +37,9 @@ struct DeskEvent {
     std::string id, title, status;
     std::uint64_t startsAt = 0, signedUp = 0, cap = 0;
     int gamesToWin = 2;
+    // Double elimination (losers rounds, grand final) or single; official is
+    // set by Ember's staff, and absent on a community event.
+    bool doubleElimination = false, official = false;
     bool checkIn = false, webhook = false;
     std::vector<std::string> actions;
 };
@@ -67,8 +70,8 @@ struct IdentityView {
     IdentityBridge inspected;
     std::vector<IdentityConnection> connections;
     bool inspectedDiscord = false, inspectedDiscordAccounts = false;
-    // Whether it names a bracket site for the tournament desk.
-    bool inspectedDesk = false;
+    // The bracket site it names for the tournament desk, empty when none.
+    std::string inspectedDesk;
     // The Discord account connected on the bridge last asked; empty when none.
     std::string discordUser, discordName;
     std::uint64_t discordConnectedAt = 0;

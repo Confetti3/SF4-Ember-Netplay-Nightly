@@ -17,7 +17,7 @@ void DiscordAndFirstLink(){
  // No Ember ID yet: the link opens the matches screen, which says to create one.
  h.view.tournament.link.bridge="brg_1";h.view.tournament.link.match="emt_1";h.view.tournament.link.sequence=1;h.Frame(0,3);
  Check(h.shell.Navigation().Screen()=="tournament-matches"&&h.row("id-linked-unavailable"),"A new player's match link did not ask for an Ember ID");
- Check(h.trail()=="home>online>identity>tournament-matches","A match link did not open the matches under Online play and Ember ID");
+ Check(h.trail()=="home>online>tournament-matches","A match link did not open the matches under Online play");
  for(int i=0;i<6;++i)h.answer();
  Check(h.status!=loc::T("tournament.failure.link_service"),"A new player's match link asked to trust a service");
  // With an ID, the address field starts on Ember's own service.
@@ -435,17 +435,17 @@ void EmberIdFromOnline(){
  h.Screen("home");
  Check(!h.row("identity"),"Home still has its own Ember ID row");
  h.Screen("online");
- Check(h.row("identity")&&h.index("friends")==h.index("public-rooms")+1&&h.index("identity")==h.index("friends")+1&&h.index("rankings")==h.index("identity")+1&&
+ Check(h.row("identity")&&h.index("friends")==h.index("public-rooms")+1&&h.index("tournaments")==h.index("friends")+1&&h.index("identity")==h.index("tournaments")+1&&h.index("rankings")==h.index("identity")+1&&
   h.index("relay")==h.index("rankings")+1&&h.index("network")==h.index("relay")+1,
-  "Friends, Ember ID and Rankings are not between Public rooms and the route rows on Online play");
+  "Friends, Tournaments, Ember ID and Rankings are not between Public rooms and the route rows on Online play");
  Check(!h.row("identity")->info&&h.row("relay")->info&&h.row("network")->info,"The route rows lost their information role");
  h.Choose("identity");Check(h.shell.Navigation().Screen()=="identity"&&h.trail()=="home>online>identity","Ember ID on Online play did not open its screen");
  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"The Ember ID screen did not read Ember's own service");
  id.inspected=id.bridges[0];id.inspectedDiscord=true;h.answer();
  Check(h.until(IdentityOp::DiscordStatus)&&h.sent().back()->bridge=="brg_1","The Ember ID screen did not read the Discord account");
  id.discordUser="274220342558756145";id.discordName="kate";h.answer();
- Check(h.row("tournament-matches")&&h.row("discord-connect")&&h.index("tournament-matches")<h.index("discord-connect")&&h.index("discord-connect")<h.index("linked-accounts"),
-  "The Ember ID screen does not lead with matches, then Discord");
+ Check(!h.row("tournament-matches")&&h.row("discord-connect")&&h.index("discord-connect")<h.index("linked-accounts"),
+  "The Ember ID screen does not lead with Discord, or still holds the matches Tournaments has");
  Check(h.row("discord-connect")->value=="kate","The Ember ID screen does not show the connected Discord account");
  // Connect Discord shows it connected and can disconnect it.
  h.Choose("discord-connect");
@@ -519,9 +519,9 @@ void HomeGuides(){
  // Read again a minute later.
  const auto reads=h.played().size();h.Frame(0,3700);
  Check(h.played().size()>reads&&h.played().back()->op==Command::Op::Refresh,"The matches were not read again");
- // The Home row opens the matches, with Back through Ember ID and Online play.
+ // The Home row opens the matches, with Back through Online play.
  h.Choose("home-matches");
- Check(h.trail()=="home>online>identity>tournament-matches","The Home matches row did not open the matches under Online play and Ember ID");
+ Check(h.trail()=="home>online>tournament-matches","The Home matches row did not open the matches under Online play");
  // Once none is ready, the row goes.
  t.list.items.clear();h.Screen("home");h.Frame(0,2);
  Check(!h.row("home-matches"),"Home kept its matches row with no match ready");

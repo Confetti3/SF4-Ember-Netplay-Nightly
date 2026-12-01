@@ -37,7 +37,7 @@ void Answers() {
         "capabilities":{"connections":[],"features":["discord.accounts"],"sign_in_sites":[{"id":"challonge"}],
         "tournaments":"https://brackets.embernetplay.link"}}})"), view);
     Check(!view.inspectedDiscord && view.inspectedDiscordAccounts, "Discord's features were not read");
-    Check(view.inspectedDesk, "The bracket site for the desk was not read");
+    Check(!view.inspectedDesk.empty(), "The bracket site for the desk was not read");
     sf4e::session::ApplyTournamentEvent(nlohmann::json::parse(R"({"request_id":7,"op":"discord_status","ok":true,"data":{
         "account":{"user_id":"274220342558756145","username":"player1","connected_at":30}}})"), view);
     Check(view.discordUser == "274220342558756145" && view.discordName == "player1" && view.discordConnectedAt == 30,
@@ -51,7 +51,7 @@ void Answers() {
     sf4e::session::ApplyTournamentEvent(nlohmann::json::parse(R"({"request_id":5,"op":"bridge_inspect","ok":true,"data":{
         "profile":{"bridge_id":"brg_1","origin":"https://bridge.embernetplay.link","display_name":"Ember"},
         "capabilities":{"connections":[],"features":["discord"]}}})"), view);
-    Check(view.inspectedDiscord && !view.inspectedDiscordAccounts && !view.inspectedDesk, "A profile without a bracket site offered the desk");
+    Check(view.inspectedDiscord && !view.inspectedDiscordAccounts && view.inspectedDesk.empty(), "A profile without a bracket site offered the desk");
 }
 
 // One classification decides what the runtime lets through during a live
@@ -131,11 +131,11 @@ void Desk() {
     sf4e::netplay::IdentityView view;
     sf4e::session::ApplyTournamentEvent(nlohmann::json::parse(R"({"request_id":1,"op":"desk_read","ok":true,"data":{"events":[
         {"id":"weekly_3","title":"Weekly","status":"sign_ups","starts_at":1800000000,"signed_up":9,"cap":0,"games_to_win":3,
-         "check_in":true,"discord":true,"actions":["close_sign_ups","start",5]}, 5]}})"), view);
+         "check_in":true,"discord":true,"format":"double","official":true,"actions":["close_sign_ups","start",5]}, 5]}})"), view);
     Check(view.deskEvents.size() == 1, "The tournaments were not read");
     const auto& event = view.deskEvents[0];
     Check(event.title == "Weekly" && event.status == "sign_ups" && event.startsAt == 1800000000 && event.signedUp == 9 && event.gamesToWin == 3 &&
-        event.checkIn && event.webhook && event.actions == std::vector<std::string>{"close_sign_ups", "start"},
+        event.checkIn && event.webhook && event.doubleElimination && event.official && event.actions == std::vector<std::string>{"close_sign_ups", "start"},
         "A tournament was not read as the desk shows it");
     Check(!view.deskAccess.known && view.deskAccess.allowed, "A read without access said something about Tournament Mode");
     // Not an organizer yet: the invite is asked for.

@@ -422,8 +422,9 @@ void ApplicationShell::HandleActivate(const MenuAction& a,const ShellView& v,con
  if(a.id=="online")nav.Push(idle?"online":v.session.room==RoomState::Opening?OpeningScreen(v):"room");
  else if(a.id=="discord-invitation")nav.Push(a.id);
  else if(a.id=="discord-account")identity_.OpenDiscordAccount(v,nav);
- // The matches screen, by way of Online play and Ember ID so Back goes there.
- else if(a.id=="home-matches"){nav.Push("online");nav.Push("identity");nav.Push("tournament-matches");}
+ // The matches screen, by way of Online play so Back goes there.
+ else if(a.id=="home-matches"){nav.Push("online");nav.Push("tournament-matches");}
+ else if(a.id=="tournaments")nav.Push(identity_.TournamentsEntry(v));
  else if(a.id=="profile")nav.Push(ProfilePanel::CardScreen);
  // Home's, Online play's and the room's Friends: the Profile strip on its Friends tab, so Back returns to where it was opened.
  else if(a.id=="friends")nav.Push(FriendsPanel::Screen);
@@ -740,7 +741,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   const bool idle=v.session.room==RoomState::Idle;
   identity_.OpenMatch(v.tournament.link.bridge,v.tournament.link.match,v.tournament.link.direct&&IdentityPanel::LinkMayPlay(v),v.tournament.link.sequence);
   if(idle){
-   if(nav.Screen()!="tournament-matches"){nav.Home();nav.Push("online");nav.Push("identity");nav.Push("tournament-matches");}
+   if(nav.Screen()!="tournament-matches"){nav.Home();nav.Push("online");nav.Push("tournament-matches");}
    notice_=loc::T("tournament.link_opened");noticeTone_=Tone::Success;
   }else{notice_=loc::T("tournament.link_waiting");noticeTone_=Tone::Pending;}
   noticeUntil_=now+15;

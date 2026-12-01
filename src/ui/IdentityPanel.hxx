@@ -42,6 +42,22 @@ public:
     // tournament desk's nightly bridge.
     static constexpr const char* EmberService = SF4E_EMBER_SERVICE;
     static bool Owns(const std::string& screen);
+    // The Tournaments area's screens (ApplicationShell__Tournaments.cxx): its
+    // tabs and the organizer's pages under Organize. This panel builds their
+    // rows, as it holds the requests and the desk they read.
+    static bool TournamentScreen(const std::string& screen);
+    // The area's first tab: Setup until a tournament can be played, else the matches.
+    std::string TournamentsEntry(const ShellView& view) const;
+    // X and Y on the organizer's set cards and the bracket (IdentityDesk.cxx):
+    // X holds or lets go of the focused set, Y opens it; on the bracket X
+    // shows the next tournament.
+    void DeskShortcut(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
+    // The tournament the Bracket tab and an organizer's pages show, or null.
+    const netplay::DeskEvent* DeskShown(const ShellView& view) const;
+    // The tournament's own page on the bracket site, to pass on; empty without one.
+    std::string DeskShareLink() const;
+    // Setup's first step still to do, as a row id; empty when all are done.
+    std::string SetupNext(const ShellView& view) const;
     // Why a tournament match stopped, from its stable code, in words.
     static std::string TournamentFailure(const std::string& code);
     // A match link named this match: the matches screen selects its service,
@@ -215,6 +231,12 @@ private:
     const netplay::DeskSet* DeskSelected(const ShellView& view) const;
     void DeskPoll(const ShellView& view, const std::string& screen);
     void DeskRows(const ShellView& view, const std::string& screen, std::vector<MenuEntry>& rows, std::string& title) const;
+    // Organize's own rows: Setup first, the invite, or the organizer's tournaments.
+    void OrganizeRows(const ShellView& view, std::vector<MenuEntry>& rows, bool busy) const;
+    // The Setup tab's checks, each with the one press that fixes it.
+    void SetupRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
+    // A tournament's sets, grouped by what they need, or as the bracket.
+    void SetRows(const ShellView& view, const std::string& screen, std::vector<MenuEntry>& rows) const;
     void DraftRows(const ShellView& view, std::vector<MenuEntry>& rows, std::string& title, bool busy) const;
     bool DeskActivate(const MenuAction& a, const ShellView& view, MenuNavigation& navigation);
     bool DeskAccept(const MenuAction& a, const ShellView& view);
@@ -329,14 +351,11 @@ private:
         void Set(const netplay::IdentityAccount& now) { IdentityAccount::operator=(now); read = true; failed = false; }
     };
     std::map<std::pair<SignInSource, std::string>, SiteAccount> accounts_;
-    // The desk's event and set on screen, the queue's filter (IdentityDesk.cxx
-    // Filters) or the bracket, and when the desk is read next.
+    // The desk's event and set on screen, and when the desk is read next.
     std::string deskEvent_, deskSet_;
-    int deskFilter_ = 0;
-    bool deskBracket_ = false;
     double deskReadAt_ = 0;
-    // Ember's own service, when it names a bracket site for the desk.
-    std::string deskBridge_;
+    // Ember's own service, when it names a bracket site for the desk, and that site.
+    std::string deskBridge_, deskSite_;
     SiteAccount& Account(const SignInTarget& target, const std::string& bridge);
     const SiteAccount* FindAccount(const SignInTarget& target, const std::string& bridge) const;
     // The service a connect link named, empty for Ember's own, and the one

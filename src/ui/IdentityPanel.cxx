@@ -79,8 +79,18 @@ void Assign(std::string& target, const std::string& text) { WipeText(target); ta
 }
 
 bool IdentityPanel::Owns(const std::string& screen) {
-    return screen == "identity" || screen == "identity-backup" || screen == "linked-accounts" || screen == "tournament-matches" ||
-        screen == DiscordConnectScreen || DeskScreen(screen);
+    return screen == "identity" || screen == "identity-backup" || screen == "linked-accounts" || screen == DiscordConnectScreen ||
+        TournamentScreen(screen);
+}
+
+bool IdentityPanel::TournamentScreen(const std::string& screen) {
+    return screen == "tm-setup" || screen == "tm-bracket" || screen == "tournament-matches" || DeskScreen(screen);
+}
+
+// The screens that show the Discord account and the desk on Ember's own
+// service, which reading the services leads to.
+static bool ReadsEmber(const std::string& screen) {
+    return screen == "identity" || (IdentityPanel::TournamentScreen(screen) && screen != "tournament-matches");
 }
 
 // Requests whose answers only show something or start a wait for a site's
@@ -396,7 +406,7 @@ void IdentityPanel::Finish(const ShellView& v) {
     case IdentityOp::Status:
         // A ready Ember ID screen shows the Discord account on Ember's own service, and Settings > Discord the one on the selected service;
         // without an ID nothing holds Create back.
-        if ((lastScreen_ == "identity" || AccountScreen(lastScreen_)) && id.state == "ready") {
+        if ((ReadsEmber(lastScreen_) || AccountScreen(lastScreen_)) && id.state == "ready") {
             IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list));
         }
         // A running Connect creates the Ember ID itself when nothing must be typed.
@@ -443,7 +453,7 @@ void IdentityPanel::Finish(const ShellView& v) {
         }
         // The Ember ID screen shows the Discord account on Ember's own
         // service: its profile, whose answer asks for the account.
-        if (lastScreen_ == "identity") {
+        if (ReadsEmber(lastScreen_)) {
             if (const auto* ember = EmberBridge(v); ember && id.state == "ready") ReadAccount(*ember, AccountReads::Discord());
             break;
         }
@@ -586,11 +596,9 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
             rows.back().hint = loc::T("identity.unlock");
         }
         if (ready) {
-            // What players come here for first: their matches, then Discord.
-            rows.push_back(Row("tournament-matches", loc::T("screen.tournament_matches"), loc::T("identity.matches_detail")));
+            // Tournament matches and the desk are the Tournaments area's.
             rows.push_back(DiscordIdentityRow(v));
             rows.push_back(Row("linked-accounts", loc::T("screen.linked_accounts"), loc::T("identity.linked_detail")));
-            if (DeskOffered(v)) rows.push_back(Row("tournament-desk", loc::T("screen.tournament_desk"), loc::T("desk.entry_detail")));
             rows.push_back(Row("id-copy", loc::T("identity.copy"), loc::T("identity.copy_detail")));
         }
         rows.push_back(Row("identity-backup", loc::T("screen.identity_backup"),
@@ -721,6 +729,9 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
     } else if (screen == "tournament-matches") {
         title = loc::T("screen.tournament_matches");
         MatchesRows(v, rows);
+    } else if (screen == "tm-setup") {
+        title = loc::T("tm.setup.title");
+        SetupRows(v, rows);
     } else if (DeskScreen(screen)) {
         DeskRows(v, screen, rows, title);
     }
@@ -734,9 +745,7 @@ void IdentityPanel::Activate(const MenuAction& a, const ShellView& v, MenuNaviga
     // the player came to the Ember ID screen from a journey: it goes on.
     if (a.id == DiscordConnectScreen && nav.Parent() == DiscordConnectScreen) { nav.Return(); return; }
     if (a.id == DiscordConnectScreen) { NewJourney(); connectBridge_.clear(); }
-    if (a.id == "identity" || a.id == "linked-accounts" || a.id == "identity-backup" || a.id == "tournament-matches" ||
-        a.id == DiscordConnectScreen) { nav.Push(a.id); return; }
-    if (a.id == "tournament-desk") { deskReadAt_ = 0; nav.Push(a.id); return; }
+    if (a.id == "identity" || a.id == "linked-accounts" || a.id == "identity-backup" || a.id == DiscordConnectScreen) { nav.Push(a.id); return; }
     if (DeskActivate(a, v, nav)) return;
     if (ConnectActivate(a, v) || SignInActivate(a, v)) return;
     if (MatchesActivate(a, v)) return;

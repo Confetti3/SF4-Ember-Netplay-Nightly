@@ -111,8 +111,8 @@ void IdentityPanel::ReadSiteAccounts(const netplay::IdentityView& id, const std:
     }
     // The tournament desk, on the bracket site the same service names; another
     // service's profile leaves it as it was.
-    if (id.inspectedDesk) deskBridge_ = bridge;
-    else if (deskBridge_ == bridge) deskBridge_.clear();
+    if (!id.inspectedDesk.empty()) { deskBridge_ = bridge; deskSite_ = id.inspectedDesk; }
+    else if (deskBridge_ == bridge) { deskBridge_.clear(); deskSite_.clear(); }
 }
 
 void IdentityPanel::AccountReadsFailed(const std::string& bridge, const AccountReads& reads) {

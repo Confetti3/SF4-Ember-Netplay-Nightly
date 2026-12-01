@@ -21,19 +21,14 @@
 // the shell's state that the panel's rows need, through the frame's shell.
 namespace sf4e { namespace ui {
 
-// The Ember ID screens: the identity, its backup, linked accounts, tournament
-// matches, Connect Discord and the sign-in sites' Connect screens.
+// The Ember ID screens: the identity, its backup, linked accounts, Connect
+// Discord and the sign-in sites' Connect screens. The Tournaments area's
+// rows are the panel's too, dressed by TournamentsScreens.
 class ApplicationShell::IdentityScreens final : public ScreenPanel {
 public:
-    bool Owns(const std::string& screen) const override { return IdentityPanel::Owns(screen); }
+    bool Owns(const std::string& screen) const override { return IdentityPanel::Owns(screen) && !IdentityPanel::TournamentScreen(screen); }
     std::vector<MenuEntry> Rows(const ScreenFrame& f, bool, std::string& title) const override {
-        auto rows = f.shell.identity_.Rows(f.view, f.screen, title);
-        // A match link's row is focused once the matches screen lists it.
-        if (f.screen == "tournament-matches") {
-            const auto focus = f.shell.identity_.TakeFocus(rows);
-            if (!focus.empty()) f.shell.menu_.navigation.Focus(focus, rows);
-        }
-        return rows;
+        return f.shell.identity_.Rows(f.view, f.screen, title);
     }
     // The panel's own line, when it has one, replaces the shell's.
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override {
@@ -519,7 +514,7 @@ const ScreenPanel* ApplicationShell::ScreenOf(const std::string& screen) {
     static const ArchiveScreens archive{};
     static const PlayerScreens player{};
     static const IdentityScreens identity{};
-    static const ScreenPanel* const owners[] = {&publicRooms, &rankings, &profile, &friends, &replays, &archive, &player, &identity, &SettingsOwner(), &OnlineOwner(),
+    static const ScreenPanel* const owners[] = {&publicRooms, &rankings, &profile, &friends, &replays, &archive, &player, &identity, &TournamentsOwner(), &SettingsOwner(), &OnlineOwner(),
         &WelcomeOwner(), &NewsOwner(), &AwardsOwner(), &NotificationsOwner(), &RoomReportOwner(), &RoomMemberOwner(), &RoomOwner()};
     for (const ScreenPanel* owner : owners)
         if (owner->Owns(screen)) return owner;

@@ -376,6 +376,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 
 #include "ui_render_public_rooms.hxx"
 #include "ui_render_rankings.hxx"
+#include "ui_render_tournaments.hxx"
 #include "ui_render_profile.hxx"
 #include "ui_render_friends.hxx"
 #include "ui_render_player.hxx"
@@ -1249,36 +1250,13 @@ int main(int argc, char** argv) {
                 Require(shell.Navigation().Screen()=="tournament-matches","Tournament matches did not open");
                 t=netplay::tournament::Status{};t.list.bridge=id.bridges[0].id;
                 page("tournament-matches");draw(nullptr,0,4);draw("tournament-matches-none");
-                // The tournament desk: the events, an event's sets as a queue and as
-                // its bracket, and a set that needs the organizer.
-                id.deskEvents={{"t1","Ember Weekly #13","live"}};id.deskEvents[0].signedUp=8;id.deskEvent="t1";
-                netplay::DeskSet review;review.id="r1-3";review.roundLabel="Quarterfinals";
-                review.round=1;review.players[0]="Ashgrove";review.players[1]="Minnow";review.score[0]=review.score[1]=1;review.scored=true;
-                review.state="needs_review";review.matchId="emt_7";review.revision="4";
-                review.games={{"att_1","p1_win","accepted"},{"att_2","","review"}};
-                auto live=review;live.id="r2-1";live.roundLabel="Semifinals";live.round=2;
-                live.players[0]="Kuro";live.players[1]="Velvet";live.score[0]=2;live.state="playing";live.games.clear();
-                auto later=live;later.id="r3-1";later.roundLabel="Final";later.round=3;
-                later.players[0].clear();later.players[1].clear();later.scored=false;later.state="not_ready";later.matchId.clear();
-                id.deskSets={review,live,later};
-                page("tournament-desk");draw(nullptr,0,4);draw("tournament-desk");
-                // A notice with an action holds the focus until another press; Left leaves it.
-                draw(nullptr,MenuInput::Left,1);draw(nullptr,0,1);
-                draw(nullptr,MenuInput::Select,1);draw(nullptr,0,4);draw("desk-event");
-                Require(shell.Navigation().Screen()=="desk-event","The desk's event did not open");
-                // Past its state and sign-ups to the view.
-                for(int i=0;i<2;++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
-                draw(nullptr,MenuInput::Right,1);draw(nullptr,0,2);draw("desk-bracket");
-                draw(nullptr,MenuInput::Left,1);draw(nullptr,0,1);
-                for(int i=0;i<2;++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
-                draw(nullptr,MenuInput::Select,1);draw(nullptr,0,4);draw("desk-set");
-                Require(shell.Navigation().Screen()=="desk-set","A desk set did not open");
-                id.deskEvents.clear();id.deskSets.clear();id.deskEvent.clear();
                 id.state="disabled";page("linked-accounts");draw("linked-accounts-no-id");
                 // Public rooms: the list, the card states, the setup cards and the room link (ui_render_public_rooms.hxx).
                 ShootPublicRooms(shell,view,draw,page,[&]{if(ApplyTheme(size.dpi))renderer.Invalidate();},answerTickets,holdIdentity,heldTicket,moderationDoor);
                 // Rankings: your class in each state and the board by class (ui_render_rankings.hxx).
                 ShootRankings(shell,view,draw,page);
+                // Tournaments: Setup, Organize, a draft, the run page, a set and the bracket (ui_render_tournaments.hxx).
+                ShootTournaments(shell,view,draw,page);
                 // Profile: the Card and Fighters tabs in each state of the levels (ui_render_profile.hxx).
                 ShootProfile(shell,view,draw,page);
                 // Friends: the tab in each state, its pages, More and the visit question (ui_render_friends.hxx).

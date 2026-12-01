@@ -5172,11 +5172,11 @@ msgstr "Anderes Discord-Konto verwenden"
 msgid "connect.change_detail"
 msgstr "Öffnet Discord in Ihrem Browser, um stattdessen ein anderes Konto zu verbinden. Ihre Turnierseite muss dann dieses Konto verwenden."
 
-msgid "screen.tournament_desk"
-msgstr "Turnierorganisation"
 
-msgid "desk.entry_detail"
-msgstr "Deine Turniere auf Embers Bracket-Seite."
+
+
+
+
 
 msgid "desk.none"
 msgstr "Noch keine Events"
@@ -5184,8 +5184,6 @@ msgstr "Noch keine Events"
 msgid "desk.none_detail"
 msgstr "Wähle Neues Turnier, um eins anzulegen; es erscheint dann hier."
 
-msgid "desk.view"
-msgstr "Ansicht"
 
 msgid "desk.view.queue"
 msgstr "Sets"
@@ -5193,23 +5191,11 @@ msgstr "Sets"
 msgid "desk.view.bracket"
 msgstr "Bracket"
 
-msgid "desk.view_detail"
-msgstr "Links und Rechts wechseln zwischen der Liste der Sets und dem Bracket."
 
-msgid "desk.filter"
-msgstr "Zeigen"
 
-msgid "desk.filter.all"
-msgstr "Alle"
 
-msgid "desk.filter.action"
-msgstr "Braucht dich"
 
-msgid "desk.filter.live"
-msgstr "Live"
 
-msgid "desk.filter_detail"
-msgstr "Links und Rechts wählen, welche Sets die Liste zeigt. Sets, die dich brauchen, kommen zuerst."
 
 msgid "desk.loading"
 msgstr "Sets werden gelesen"
@@ -5306,6 +5292,156 @@ msgstr "Öffnet die Bracket-Seite im Browser dieses PCs. Melde dich dort mit Dis
 
 msgid "desk.opened"
 msgstr "Die Bracket-Seite wurde in deinem Browser geöffnet."
+
+msgid "screen.tournaments"
+msgstr "Turniere"
+
+msgid "online.tournaments_detail"
+msgstr "Deine Matches, Turnierbäume und eigene Events."
+
+msgid "tm.tab.matches"
+msgstr "Meine Matches"
+
+msgid "tm.tab.organize"
+msgstr "Organisieren"
+
+msgid "tm.tab.setup"
+msgstr "Einrichtung"
+
+msgid "tm.setup.title"
+msgstr "Bereit für Turniere"
+
+msgid "tm.setup.done"
+msgstr "Erledigt"
+
+msgid "tm.setup.fix"
+msgstr "Beheben"
+
+msgid "tm.setup.working"
+msgstr "Wird eingerichtet"
+
+msgid "tm.setup.fix_all"
+msgstr "Alles beheben"
+
+msgid "tm.setup.id_detail"
+msgstr "Auswählen erstellt deine Ember ID auf diesem PC. Nichts zu tippen."
+
+msgid "tm.setup.id_done"
+msgstr "Deine Ember ID ist auf diesem PC bereit."
+
+msgid "tm.setup.service_detail"
+msgstr "Embers eigener Turnierdienst ist eingebaut. Auswählen vertraut ihm, nichts zu tippen."
+
+msgid "tm.setup.linked_detail"
+msgstr "Optional. Nur für Events auf start.gg oder Challonge."
+
+msgid "tm.organize.setup"
+msgstr "Zuerst die Einrichtung abschließen"
+
+msgid "tm.organize.setup_detail"
+msgstr "Organisieren braucht dasselbe wie Spielen: eine Ember ID, Embers Turnierdienst und Discord. Auswählen öffnet die Einrichtung."
+
+msgid "tm.organize.checking"
+msgstr "Turnierdienst wird geprüft"
+
+msgid "tm.organize.checking_detail"
+msgstr "Ember fragt seinen Turnierdienst, ob Events von hier aus laufen."
+
+msgid "tm.organize.ask"
+msgstr "Frag FRaccie auf Discord"
+
+msgid "tm.organize.ask_detail"
+msgstr "Organisieren geht vorerst nur mit Einladung. Frag FRaccie auf Embers Discord-Server und gib die Einladung unten ein."
+
+msgid "desk.group.event"
+msgstr "Event"
+
+msgid "desk.group.needs_you"
+msgstr "Braucht dich"
+
+msgid "desk.group.next"
+msgstr "Als Nächstes"
+
+msgid "desk.group.playing"
+msgstr "Läuft"
+
+msgid "desk.group.held"
+msgstr "Angehalten"
+
+msgid "desk.group.later"
+msgstr "Wartet auf Spieler"
+
+msgid "desk.group.done"
+msgstr "Fertig"
+
+msgid "desk.call_short"
+msgstr "Aufrufen"
+
+msgid "tm.set.open"
+msgstr "Set öffnen"
+
+msgid "tm.bracket.next"
+msgstr "Nächstes Event"
+
+msgid "tm.bracket.none"
+msgstr "Kein Turnierbaum"
+
+msgid "tm.bracket.none_detail"
+msgstr "Die Turnierbäume deiner Events erscheinen hier, sobald sie starten."
+
+msgid "tm.bracket.winners"
+msgstr "Gewinner"
+
+msgid "tm.bracket.losers"
+msgstr "Verlierer"
+
+msgid "tm.draft.when"
+msgstr "Wann"
+
+msgid "tm.draft.format"
+msgstr "Format"
+
+msgid "tm.draft.players"
+msgstr "Spieler"
+
+msgid "tm.draft.publish"
+msgstr "Veröffentlichen"
+
+msgid "tm.format.single"
+msgstr "Single Elimination"
+
+msgid "tm.format.double"
+msgstr "Double Elimination"
+
+msgid "tm.format.single_detail"
+msgstr "Ein verlorenes Set und du bist raus."
+
+msgid "tm.format.double_detail"
+msgstr "Zwei verlorene Sets und du bist raus: ein Verliererbaum, dann ein Grand Final."
+
+msgid "tm.draft.cap"
+msgstr "Höchstens Spieler"
+
+msgid "tm.draft.cap_detail"
+msgstr "Links / Rechts: wie viele sich anmelden können."
+
+msgid "tm.draft.no_limit"
+msgstr "Unbegrenzt"
+
+msgid "tm.share"
+msgstr "Event teilen"
+
+msgid "tm.share_detail"
+msgstr "Spieler scannen diesen Code, um die Seite des Events zu öffnen."
+
+msgid "tm.signed_up_of"
+msgstr "{0} von {1}"
+
+msgid "tm.official"
+msgstr "Offiziell"
+
+msgid "tm.official_detail"
+msgstr "Zählt für Saisonpunkte und Titel. Embers Team macht ein Event offiziell."
 
 msgid "identity.failure.browser"
 msgstr "Ember konnte Ihren Browser nicht öffnen."
@@ -5505,8 +5641,6 @@ msgstr "Das ist die ID, die schon auf diesem PC ist. Beim Wiederherstellen legen
 msgid "identity.failure.already_answered"
 msgstr "Die Seite hat diese Anfrage bereits beantwortet, sie wurde also nicht abgebrochen. Ihre Verknüpfungen unten zeigen das Ergebnis."
 
-msgid "identity.matches_detail"
-msgstr "Spiele, die Ihnen ein Turnierdienst zugewiesen hat und die Sie hier spielen können."
 
 msgid "tournament.current"
 msgstr "Aktuelles Spiel"
@@ -8641,17 +8775,9 @@ msgstr "Simbabwe"
 
 #. End of the generated country names.
 
-msgid "desk.mode"
-msgstr "Turniermodus"
 
-msgid "desk.mode_on"
-msgstr "An"
 
-msgid "desk.mode_invite"
-msgstr "Einladung nötig"
 
-msgid "desk.mode_on_detail"
-msgstr "Leite eigene Turniere aus Ember, auf Embers Bracket-Seite."
 
 msgid "desk.mode_invite_detail"
 msgstr "Der Turniermodus ist vorerst nur mit Einladung nutzbar. Gib die Einladung ein, die du bekommen hast; jede funktioniert nur einmal."

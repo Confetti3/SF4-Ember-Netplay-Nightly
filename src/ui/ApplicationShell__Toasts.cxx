@@ -211,8 +211,8 @@ void ApplicationShell::AnswerToast(const ShellView& v,double now,const Submit& s
  if(act.screen.empty())return;
  auto& nav=menu_.navigation;
  if(nav.Screen()!=act.screen){
-  // Tournament matches sits under Online play and Ember ID, so Back goes there.
-  if(act.screen=="tournament-matches"){nav.Push("online");nav.Push("identity");}
+  // Tournament matches sits under Online play, so Back goes there.
+  if(act.screen=="tournament-matches")nav.Push("online");
   if(NewsFamily(nav.Screen())&&NewsFamily(act.screen))nav.Replace(act.screen);
   else nav.Push(act.screen);
  }

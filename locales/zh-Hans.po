@@ -5172,11 +5172,11 @@ msgstr "使用其他 Discord 账号"
 msgid "connect.change_detail"
 msgstr "在浏览器中打开 Discord，改为关联另一个账号。之后你的赛事网站必须使用该账号。"
 
-msgid "screen.tournament_desk"
-msgstr "赛事组织"
 
-msgid "desk.entry_detail"
-msgstr "你在 Ember 对阵表网站上的比赛。"
+
+
+
+
 
 msgid "desk.none"
 msgstr "暂无赛事"
@@ -5184,8 +5184,6 @@ msgstr "暂无赛事"
 msgid "desk.none_detail"
 msgstr "选择“新大会”来创建一个，之后会显示在这里。"
 
-msgid "desk.view"
-msgstr "视图"
 
 msgid "desk.view.queue"
 msgstr "对局"
@@ -5193,23 +5191,11 @@ msgstr "对局"
 msgid "desk.view.bracket"
 msgstr "对阵表"
 
-msgid "desk.view_detail"
-msgstr "左右键在对局列表和对阵表之间切换。"
 
-msgid "desk.filter"
-msgstr "显示"
 
-msgid "desk.filter.all"
-msgstr "全部"
 
-msgid "desk.filter.action"
-msgstr "需要处理"
 
-msgid "desk.filter.live"
-msgstr "进行中"
 
-msgid "desk.filter_detail"
-msgstr "左右键选择列表显示哪些对局。需要你处理的对局排在前面。"
 
 msgid "desk.loading"
 msgstr "正在读取对局"
@@ -5306,6 +5292,156 @@ msgstr "在这台电脑的浏览器中打开对阵表网站。在那里用 Disco
 
 msgid "desk.opened"
 msgstr "对阵表网站已在浏览器中打开。"
+
+msgid "screen.tournaments"
+msgstr "锦标赛"
+
+msgid "online.tournaments_detail"
+msgstr "你的比赛、对阵表以及自己举办的赛事。"
+
+msgid "tm.tab.matches"
+msgstr "我的比赛"
+
+msgid "tm.tab.organize"
+msgstr "主办"
+
+msgid "tm.tab.setup"
+msgstr "准备"
+
+msgid "tm.setup.title"
+msgstr "锦标赛准备"
+
+msgid "tm.setup.done"
+msgstr "完成"
+
+msgid "tm.setup.fix"
+msgstr "修复"
+
+msgid "tm.setup.working"
+msgstr "正在准备"
+
+msgid "tm.setup.fix_all"
+msgstr "全部修复"
+
+msgid "tm.setup.id_detail"
+msgstr "选择即可在这台电脑上创建 Ember ID，无需输入。"
+
+msgid "tm.setup.id_done"
+msgstr "你的 Ember ID 已在这台电脑上就绪。"
+
+msgid "tm.setup.service_detail"
+msgstr "Ember 自带锦标赛服务。选择即可信任它，无需输入。"
+
+msgid "tm.setup.linked_detail"
+msgstr "可选。仅用于在 start.gg 或 Challonge 上举办的赛事。"
+
+msgid "tm.organize.setup"
+msgstr "请先完成准备"
+
+msgid "tm.organize.setup_detail"
+msgstr "主办与参赛需要的东西相同：Ember ID、Ember 锦标赛服务和 Discord。选择即可打开准备。"
+
+msgid "tm.organize.checking"
+msgstr "正在检查锦标赛服务"
+
+msgid "tm.organize.checking_detail"
+msgstr "Ember 正在询问其锦标赛服务能否在这里举办赛事。"
+
+msgid "tm.organize.ask"
+msgstr "在 Discord 上询问 FRaccie"
+
+msgid "tm.organize.ask_detail"
+msgstr "主办功能目前仅限受邀者。请在 Ember 的 Discord 服务器上询问 FRaccie，然后在下方输入收到的邀请码。"
+
+msgid "desk.group.event"
+msgstr "赛事"
+
+msgid "desk.group.needs_you"
+msgstr "需要你处理"
+
+msgid "desk.group.next"
+msgstr "下一场"
+
+msgid "desk.group.playing"
+msgstr "进行中"
+
+msgid "desk.group.held"
+msgstr "已暂停"
+
+msgid "desk.group.later"
+msgstr "等待选手"
+
+msgid "desk.group.done"
+msgstr "已结束"
+
+msgid "desk.call_short"
+msgstr "呼叫"
+
+msgid "tm.set.open"
+msgstr "打开该局"
+
+msgid "tm.bracket.next"
+msgstr "下一个赛事"
+
+msgid "tm.bracket.none"
+msgstr "没有可显示的对阵表"
+
+msgid "tm.bracket.none_detail"
+msgstr "你主办的赛事开始后，对阵表会显示在这里。"
+
+msgid "tm.bracket.winners"
+msgstr "胜者组"
+
+msgid "tm.bracket.losers"
+msgstr "败者组"
+
+msgid "tm.draft.when"
+msgstr "时间"
+
+msgid "tm.draft.format"
+msgstr "赛制"
+
+msgid "tm.draft.players"
+msgstr "选手"
+
+msgid "tm.draft.publish"
+msgstr "发布"
+
+msgid "tm.format.single"
+msgstr "单败淘汰"
+
+msgid "tm.format.double"
+msgstr "双败淘汰"
+
+msgid "tm.format.single_detail"
+msgstr "输掉一局即被淘汰。"
+
+msgid "tm.format.double_detail"
+msgstr "输掉两局才被淘汰：先进败者组，再进总决赛。"
+
+msgid "tm.draft.cap"
+msgstr "人数上限"
+
+msgid "tm.draft.cap_detail"
+msgstr "左 / 右：可报名的人数。"
+
+msgid "tm.draft.no_limit"
+msgstr "不限"
+
+msgid "tm.share"
+msgstr "分享赛事"
+
+msgid "tm.share_detail"
+msgstr "选手扫描此码即可打开赛事页面。"
+
+msgid "tm.signed_up_of"
+msgstr "{0} / {1}"
+
+msgid "tm.official"
+msgstr "官方"
+
+msgid "tm.official_detail"
+msgstr "计入赛季积分和称号。由 Ember 团队将赛事设为官方。"
 
 msgid "identity.failure.browser"
 msgstr "Ember 无法打开你的浏览器。"
@@ -5505,8 +5641,6 @@ msgstr "这就是此电脑上已有的 ID。恢复时会为此电脑设置新密
 msgid "identity.failure.already_answered"
 msgstr "网站已回应此请求，因此未能取消。请在下方的绑定列表中查看结果。"
 
-msgid "identity.matches_detail"
-msgstr "赛事服务分配给您的对局，可以在这里进行。"
 
 msgid "tournament.current"
 msgstr "当前对局"
@@ -8641,17 +8775,9 @@ msgstr "津巴布韦"
 
 #. End of the generated country names.
 
-msgid "desk.mode"
-msgstr "赛事模式"
 
-msgid "desk.mode_on"
-msgstr "已开启"
 
-msgid "desk.mode_invite"
-msgstr "需要邀请"
 
-msgid "desk.mode_on_detail"
-msgstr "在 Ember 中通过 Ember 对阵表网站举办你自己的比赛。"
 
 msgid "desk.mode_invite_detail"
 msgstr "赛事模式目前仅限邀请。请输入你收到的邀请码；每个邀请码只能使用一次。"

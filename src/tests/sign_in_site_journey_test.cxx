@@ -142,24 +142,55 @@ void ConnectedAgain(){
  }
 }
 // The organizer runs a tournament on the bracket site Ember's own service
-// names, from the game alone: offered once the service names a site, the
-// invite asked for until it is redeemed, a tournament made from its title
-// with its date and first-to saved as they change, moved through its states
-// as the site allows, its bracket started, a set held and a game decided,
-// and a draft deleted.
+// names, from the Tournaments area's Organize tab alone: offered once the
+// service names a site, the invite asked for until it is redeemed, a
+// tournament made from its title with its date, format, first-to and cap
+// saved as they change, moved through its states as the site allows, its
+// bracket started, a set held and a game decided, and a draft deleted.
+// Tournaments on Online play opens Setup until it is done, then the matches; Setup's
+// X does the first step left; LB / RB move along the tabs; on the run page
+// X holds the set focused and Y opens it.
+void TournamentsArea(){
+ using namespace sf4e;using netplay::IdentityOp;
+ Journey h;auto& id=h.view.identity;id.known=true;id.state="disabled";h.Frame();
+ h.Screen("online");h.Choose("tournaments");
+ Check(h.trail()=="home>online>tm-setup"&&h.row("tm-id")&&h.row("tm-id")->value==loc::T("tm.setup.fix"),"Tournaments did not open Setup with the Ember ID to make");
+ h.Press(MenuInput::Fighter);
+ Check(h.until(IdentityOp::Enable),"Setup's X did not make the Ember ID");
+ Ready(h);id.inspected=id.bridges[0];id.inspectedDesk="https://brackets.example";h.Screen("online");h.Choose("tournaments");
+ Check(h.shell.Navigation().Screen()=="tournament-matches","Tournaments did not open the matches once set up");
+ h.Press(MenuInput::NextTab);
+ Check(h.shell.Navigation().Screen()=="tm-bracket","RB did not move to the bracket");
+ h.Press(MenuInput::NextTab);
+ Check(h.shell.Navigation().Screen()=="tournament-desk","RB did not move to Organize");
+ h.Press(MenuInput::PrevTab);h.Press(MenuInput::PrevTab);
+ Check(h.shell.Navigation().Screen()=="tournament-matches"&&h.trail()=="home>online>tournament-matches","LB did not move back, or a tab stacked on another");
+ const auto& sent=[&]{return h.sent().back();};
+ netplay::DeskEvent live;live.id="t1";live.title="Weekly";live.status="live";id.deskEvents={live};id.deskEvent="t1";
+ netplay::DeskSet set;set.id="r1-1";set.round=1;set.players[0]="Kuro";set.players[1]="Velvet";set.state="waiting";set.revision="2";id.deskSets={set};
+ id.deskAccess={true,false,true};
+ h.Screen("tournament-desk");Profile(h);for(int i=0;i<6;++i)h.answer();
+ h.Choose("dk-event:t1");for(int i=0;i<3;++i)h.answer();
+ h.Choose("dk-set:r1-1");
+ Check(h.until(IdentityOp::DeskAct)&&sent()->target=="/tournaments/t1/sets/r1-1/call","Select on a waiting set did not call it");
+ for(int i=0;i<3;++i)h.answer();
+ h.FocusOn("dk-set:r1-1");h.Press(MenuInput::Fighter);
+ Check(h.until(IdentityOp::DeskAct)&&sent()->target=="/tournaments/t1/sets/r1-1/hold"&&sent()->command==R"({"held":true})","X on a set did not hold it");
+ for(int i=0;i<3;++i)h.answer();
+ h.FocusOn("dk-set:r1-1");h.Press(MenuInput::Options);
+ Check(h.shell.Navigation().Screen()=="desk-set","Y on a set did not open it");
+}
 void DeskInGame(){
  using namespace sf4e;using netplay::IdentityOp;
- {Journey plain;Ready(plain);plain.Screen("identity");Profile(plain);for(int i=0;i<6;++i)plain.answer();
-  Check(!plain.row("tournament-desk"),"The desk was offered on a service without a bracket site");}
+ {Journey plain;Ready(plain);plain.Screen("tournament-desk");Profile(plain);for(int i=0;i<6;++i)plain.answer();
+  Check(!plain.row("dk-new")&&plain.row("dk-checking"),"The desk was offered on a service without a bracket site");}
  Journey h;Ready(h);auto& id=h.view.identity;
- const auto settle=[&]{for(int i=0;i<3;++i)h.answer();};
+ const auto settle=[&]{for(int i=0;i<6;++i)h.answer();};
  const auto& sent=[&]{return h.sent().back();};
- id.inspectedDesk=true;h.Screen("identity");Profile(h);for(int i=0;i<6;++i)h.answer();
- Check(h.row("tournament-desk")!=nullptr,"The desk was not offered on a service with a bracket site");
- h.Choose("tournament-desk");
+ id.inspectedDesk="https://brackets.example";h.Screen("tournament-desk");Profile(h);
  Check(h.until(IdentityOp::DeskRead)&&sent()->target.empty(),"The desk did not read the tournaments");
  id.deskAccess={true,true,false};settle();
- Check(h.row("dk-invite")&&!h.row("dk-new"),"The invite was not asked for first");
+ Check(h.row("dk-invite")&&h.row("tm-ask")&&!h.row("dk-new"),"The invite, and who to ask for one, were not asked for first");
  h.Choose("dk-invite");h.type("ABCDE-FGHJK");
  Check(sent()->op==IdentityOp::DeskRedeem&&sent()->command=="ABCDE-FGHJK","The invite was not redeemed");
  id.deskAccess={true,true,true};settle();
@@ -177,6 +208,12 @@ void DeskInGame(){
  settle();
  h.FocusOn("dk-d-ft");h.Press(MenuInput::Right);
  Check(sent()->target=="/tournaments/t9"&&sent()->command==R"({"games_to_win":3})","The first-to was not saved on the site");
+ settle();
+ h.FocusOn("dk-d-format");h.Press(MenuInput::Right);
+ Check(sent()->target=="/tournaments/t9"&&sent()->command==R"({"format":"double"})","The format was not saved on the site");
+ settle();
+ h.FocusOn("dk-d-cap");h.Press(MenuInput::Right);
+ Check(sent()->target=="/tournaments/t9"&&sent()->command==R"({"cap":8})","The cap was not saved on the site");
  settle();
  h.Choose("dk-d-open");settle();
  Check(h.shell.Navigation().Screen()=="desk-event"&&h.row("dk-move:plan")&&h.row("dk-move:cancel")&&!h.row("dk-start"),
@@ -214,5 +251,5 @@ void DeskInGame(){
 }
 
 void RunSignInSiteJourneys(){
- DiscordKeepsItsWait();DiscordGoEndsItsWait();LinkForTheWaitedService();DiscordChangeNeedsSignIn();ConnectedAgain();DeskInGame();
+ DiscordKeepsItsWait();DiscordGoEndsItsWait();LinkForTheWaitedService();DiscordChangeNeedsSignIn();ConnectedAgain();DeskInGame();TournamentsArea();
 }

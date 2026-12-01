@@ -5172,11 +5172,11 @@ msgstr "다른 Discord 계정 사용"
 msgid "connect.change_detail"
 msgstr "브라우저에서 Discord를 열어 다른 계정을 대신 연결합니다. 그러면 대회 사이트에서도 그 계정을 사용해야 합니다."
 
-msgid "screen.tournament_desk"
-msgstr "대회 운영"
 
-msgid "desk.entry_detail"
-msgstr "Ember 대진표 사이트의 내 토너먼트."
+
+
+
+
 
 msgid "desk.none"
 msgstr "아직 이벤트가 없습니다"
@@ -5184,8 +5184,6 @@ msgstr "아직 이벤트가 없습니다"
 msgid "desk.none_detail"
 msgstr "새 대회를 선택해 만들면 여기에 표시됩니다."
 
-msgid "desk.view"
-msgstr "보기"
 
 msgid "desk.view.queue"
 msgstr "세트"
@@ -5193,23 +5191,11 @@ msgstr "세트"
 msgid "desk.view.bracket"
 msgstr "대진표"
 
-msgid "desk.view_detail"
-msgstr "왼쪽과 오른쪽으로 세트 목록과 대진표를 전환합니다."
 
-msgid "desk.filter"
-msgstr "표시"
 
-msgid "desk.filter.all"
-msgstr "전체"
 
-msgid "desk.filter.action"
-msgstr "처리 필요"
 
-msgid "desk.filter.live"
-msgstr "진행 중"
 
-msgid "desk.filter_detail"
-msgstr "왼쪽과 오른쪽으로 목록에 표시할 세트를 고릅니다. 처리가 필요한 세트가 먼저 나옵니다."
 
 msgid "desk.loading"
 msgstr "세트를 읽는 중"
@@ -5306,6 +5292,156 @@ msgstr "이 PC의 브라우저에서 대진표 사이트를 엽니다. 그곳에
 
 msgid "desk.opened"
 msgstr "브라우저에서 대진표 사이트가 열렸습니다."
+
+msgid "screen.tournaments"
+msgstr "토너먼트"
+
+msgid "online.tournaments_detail"
+msgstr "내 경기, 대진표, 직접 여는 이벤트."
+
+msgid "tm.tab.matches"
+msgstr "내 경기"
+
+msgid "tm.tab.organize"
+msgstr "주최"
+
+msgid "tm.tab.setup"
+msgstr "준비"
+
+msgid "tm.setup.title"
+msgstr "토너먼트 준비"
+
+msgid "tm.setup.done"
+msgstr "완료"
+
+msgid "tm.setup.fix"
+msgstr "해결"
+
+msgid "tm.setup.working"
+msgstr "준비 중"
+
+msgid "tm.setup.fix_all"
+msgstr "모두 해결"
+
+msgid "tm.setup.id_detail"
+msgstr "선택하면 이 PC에 Ember ID를 만듭니다. 입력할 것은 없습니다."
+
+msgid "tm.setup.id_done"
+msgstr "이 PC의 Ember ID가 준비되었습니다."
+
+msgid "tm.setup.service_detail"
+msgstr "Ember 자체 토너먼트 서비스가 내장되어 있습니다. 선택하면 신뢰합니다. 입력할 것은 없습니다."
+
+msgid "tm.setup.linked_detail"
+msgstr "선택 사항. start.gg나 Challonge에서 열리는 이벤트에만 해당합니다."
+
+msgid "tm.organize.setup"
+msgstr "먼저 준비를 마치세요"
+
+msgid "tm.organize.setup_detail"
+msgstr "주최에는 플레이와 같은 것이 필요합니다: Ember ID, Ember 토너먼트 서비스, Discord. 선택하면 준비가 열립니다."
+
+msgid "tm.organize.checking"
+msgstr "토너먼트 서비스 확인 중"
+
+msgid "tm.organize.checking_detail"
+msgstr "Ember가 토너먼트 서비스에 여기서 이벤트를 운영할 수 있는지 묻고 있습니다."
+
+msgid "tm.organize.ask"
+msgstr "Discord에서 FRaccie에게 문의"
+
+msgid "tm.organize.ask_detail"
+msgstr "새 기능인 동안 주최는 초대제입니다. Ember Discord 서버에서 FRaccie에게 문의한 뒤 받은 초대 코드를 아래에 입력하세요."
+
+msgid "desk.group.event"
+msgstr "이벤트"
+
+msgid "desk.group.needs_you"
+msgstr "확인 필요"
+
+msgid "desk.group.next"
+msgstr "다음 차례"
+
+msgid "desk.group.playing"
+msgstr "진행 중"
+
+msgid "desk.group.held"
+msgstr "보류 중"
+
+msgid "desk.group.later"
+msgstr "플레이어 대기 중"
+
+msgid "desk.group.done"
+msgstr "완료"
+
+msgid "desk.call_short"
+msgstr "호출"
+
+msgid "tm.set.open"
+msgstr "세트 열기"
+
+msgid "tm.bracket.next"
+msgstr "다음 이벤트"
+
+msgid "tm.bracket.none"
+msgstr "표시할 대진표가 없습니다"
+
+msgid "tm.bracket.none_detail"
+msgstr "주최하는 이벤트의 대진표는 시작되면 여기에 표시됩니다."
+
+msgid "tm.bracket.winners"
+msgstr "승자조"
+
+msgid "tm.bracket.losers"
+msgstr "패자조"
+
+msgid "tm.draft.when"
+msgstr "일시"
+
+msgid "tm.draft.format"
+msgstr "방식"
+
+msgid "tm.draft.players"
+msgstr "플레이어"
+
+msgid "tm.draft.publish"
+msgstr "공개"
+
+msgid "tm.format.single"
+msgstr "싱글 엘리미네이션"
+
+msgid "tm.format.double"
+msgstr "더블 엘리미네이션"
+
+msgid "tm.format.single_detail"
+msgstr "한 세트를 지면 탈락합니다."
+
+msgid "tm.format.double_detail"
+msgstr "두 세트를 지면 탈락합니다: 패자조를 거쳐 그랜드 파이널."
+
+msgid "tm.draft.cap"
+msgstr "최대 인원"
+
+msgid "tm.draft.cap_detail"
+msgstr "왼쪽 / 오른쪽: 등록할 수 있는 인원."
+
+msgid "tm.draft.no_limit"
+msgstr "제한 없음"
+
+msgid "tm.share"
+msgstr "이벤트 공유"
+
+msgid "tm.share_detail"
+msgstr "이 코드를 스캔하면 이벤트 페이지가 열립니다."
+
+msgid "tm.signed_up_of"
+msgstr "{0} / {1}"
+
+msgid "tm.official"
+msgstr "공식"
+
+msgid "tm.official_detail"
+msgstr "시즌 포인트와 칭호에 반영됩니다. 공식 여부는 Ember 운영진이 정합니다."
 
 msgid "identity.failure.browser"
 msgstr "Ember가 브라우저를 열지 못했습니다."
@@ -5505,8 +5641,6 @@ msgstr "이미 이 PC에 있는 ID입니다. 복원하면 이 PC의 새 암호�
 msgid "identity.failure.already_answered"
 msgstr "사이트가 이미 이 요청에 응답했으므로 취소되지 않았습니다. 아래 연동 목록에서 결과를 확인하세요."
 
-msgid "identity.matches_detail"
-msgstr "대회 서비스가 배정한 경기입니다. 여기서 플레이할 수 있습니다."
 
 msgid "tournament.current"
 msgstr "현재 경기"
@@ -8641,17 +8775,9 @@ msgstr "짐바브웨"
 
 #. End of the generated country names.
 
-msgid "desk.mode"
-msgstr "대회 모드"
 
-msgid "desk.mode_on"
-msgstr "켜짐"
 
-msgid "desk.mode_invite"
-msgstr "초대 필요"
 
-msgid "desk.mode_on_detail"
-msgstr "Ember에서 Ember 대진표 사이트로 나만의 토너먼트를 운영하세요."
 
 msgid "desk.mode_invite_detail"
 msgstr "대회 모드는 당분간 초대제로 운영됩니다. 받은 초대 코드를 입력하세요. 각 초대는 한 번만 사용할 수 있습니다."

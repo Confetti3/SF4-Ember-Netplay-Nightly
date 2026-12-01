@@ -287,6 +287,12 @@ fn events(found: &Value) -> Value {
             );
             event.insert("games_to_win".into(), number(&t["games_to_win"]));
             event.insert(
+                "format".into(),
+                json!(if t["format"] == "double" { "double" } else { "single" }),
+            );
+            // Staff mark an event official (docs/design/TOURNAMENT_CIRCUIT.md); absent is community.
+            event.insert("official".into(), json!(t["official"].is_object()));
+            event.insert(
                 "check_in".into(),
                 json!(t["check_in"].as_bool().unwrap_or(false)),
             );
@@ -420,13 +426,14 @@ mod tests {
     fn a_tournament_keeps_what_the_desk_shows() {
         let found = json!([{
             "id": "weekly_3", "title": "Weekly", "state": "sign_ups", "starts_at": "2026-11-12T19:00:00.000Z",
-            "games_to_win": 3, "check_in": true, "cap": null, "discord": true, "organizers": ["1"],
+            "games_to_win": 3, "format": "double", "check_in": true, "cap": null, "discord": true, "organizers": ["1"],
             "entrants": [{ "discord": "1" }, { "discord": "2" }], "actions": ["close_sign_ups", "start"], "log": [],
         }]);
         assert_eq!(
             events(&found)[0],
             json!({ "id": "weekly_3", "title": "Weekly", "status": "sign_ups", "starts_at": 1_794_510_000,
-                "games_to_win": 3, "check_in": true, "cap": 0, "signed_up": 2, "discord": true,
+                "games_to_win": 3, "format": "double", "official": false, "check_in": true, "cap": 0,
+                "signed_up": 2, "discord": true,
                 "actions": ["close_sign_ups", "start"] })
         );
         assert_eq!(unix(&json!("2026-11-12T19:00:00.500Z")), None);

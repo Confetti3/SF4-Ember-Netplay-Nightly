@@ -5172,11 +5172,11 @@ msgstr "Použít jiný účet Discord"
 msgid "connect.change_detail"
 msgstr "Otevře Discord ve vašem prohlížeči a připojí místo toho jiný účet. Váš turnajový web pak musí používat tento účet."
 
-msgid "screen.tournament_desk"
-msgstr "Pořádání turnajů"
 
-msgid "desk.entry_detail"
-msgstr "Tvé turnaje na webu pavouka Emberu."
+
+
+
+
 
 msgid "desk.none"
 msgstr "Zatím žádné události"
@@ -5184,8 +5184,6 @@ msgstr "Zatím žádné události"
 msgid "desk.none_detail"
 msgstr "Vyber Nový turnaj a vytvoř ho; od té doby se ukazuje tady."
 
-msgid "desk.view"
-msgstr "Zobrazení"
 
 msgid "desk.view.queue"
 msgstr "Sety"
@@ -5193,23 +5191,11 @@ msgstr "Sety"
 msgid "desk.view.bracket"
 msgstr "Pavouk"
 
-msgid "desk.view_detail"
-msgstr "Vlevo a Vpravo přepínají mezi seznamem setů a pavoukem."
 
-msgid "desk.filter"
-msgstr "Zobrazit"
 
-msgid "desk.filter.all"
-msgstr "Vše"
 
-msgid "desk.filter.action"
-msgstr "Potřebuje tebe"
 
-msgid "desk.filter.live"
-msgstr "Živě"
 
-msgid "desk.filter_detail"
-msgstr "Vlevo a Vpravo volí, které sety seznam ukazuje. Ty, které potřebují tebe, jsou první."
 
 msgid "desk.loading"
 msgstr "Načítání setů"
@@ -5306,6 +5292,156 @@ msgstr "Otevře web pavouka v prohlížeči tohoto PC. Přihlas se tam přes Dis
 
 msgid "desk.opened"
 msgstr "Web pavouka se otevřel v prohlížeči."
+
+msgid "screen.tournaments"
+msgstr "Turnaje"
+
+msgid "online.tournaments_detail"
+msgstr "Tvoje zápasy, pavouky a pořádání vlastních akcí."
+
+msgid "tm.tab.matches"
+msgstr "Moje zápasy"
+
+msgid "tm.tab.organize"
+msgstr "Pořádat"
+
+msgid "tm.tab.setup"
+msgstr "Příprava"
+
+msgid "tm.setup.title"
+msgstr "Připraveno na turnaje"
+
+msgid "tm.setup.done"
+msgstr "Hotovo"
+
+msgid "tm.setup.fix"
+msgstr "Opravit"
+
+msgid "tm.setup.working"
+msgstr "Nastavuje se"
+
+msgid "tm.setup.fix_all"
+msgstr "Opravit vše"
+
+msgid "tm.setup.id_detail"
+msgstr "Výběrem vytvoříš své Ember ID na tomto PC. Nic se nepíše."
+
+msgid "tm.setup.id_done"
+msgstr "Tvoje Ember ID je na tomto PC připravené."
+
+msgid "tm.setup.service_detail"
+msgstr "Vlastní turnajová služba Emberu je vestavěná. Výběrem jí důvěřuješ, nic se nepíše."
+
+msgid "tm.setup.linked_detail"
+msgstr "Volitelné. Jen pro akce na start.gg nebo Challonge."
+
+msgid "tm.organize.setup"
+msgstr "Nejdřív dokonči přípravu"
+
+msgid "tm.organize.setup_detail"
+msgstr "Pořádání potřebuje totéž co hraní: Ember ID, turnajovou službu Emberu a Discord. Výběrem otevřeš přípravu."
+
+msgid "tm.organize.checking"
+msgstr "Kontroluje se turnajová služba"
+
+msgid "tm.organize.checking_detail"
+msgstr "Ember se ptá své turnajové služby, zda se odsud pořádají akce."
+
+msgid "tm.organize.ask"
+msgstr "Zeptej se FRaccieho na Discordu"
+
+msgid "tm.organize.ask_detail"
+msgstr "Pořádání je zatím jen na pozvánku. Zeptej se FRaccieho na Discord serveru Emberu a pozvánku zadej níže."
+
+msgid "desk.group.event"
+msgstr "Akce"
+
+msgid "desk.group.needs_you"
+msgstr "Čeká na tebe"
+
+msgid "desk.group.next"
+msgstr "Na řadě"
+
+msgid "desk.group.playing"
+msgstr "Hraje se"
+
+msgid "desk.group.held"
+msgstr "Pozastaveno"
+
+msgid "desk.group.later"
+msgstr "Čeká na hráče"
+
+msgid "desk.group.done"
+msgstr "Hotovo"
+
+msgid "desk.call_short"
+msgstr "Vyvolat"
+
+msgid "tm.set.open"
+msgstr "Otevřít set"
+
+msgid "tm.bracket.next"
+msgstr "Další akce"
+
+msgid "tm.bracket.none"
+msgstr "Žádný pavouk k zobrazení"
+
+msgid "tm.bracket.none_detail"
+msgstr "Pavouci akcí, které pořádáš, se tu ukážou, jakmile začnou."
+
+msgid "tm.bracket.winners"
+msgstr "Vítězové"
+
+msgid "tm.bracket.losers"
+msgstr "Poražení"
+
+msgid "tm.draft.when"
+msgstr "Kdy"
+
+msgid "tm.draft.format"
+msgstr "Formát"
+
+msgid "tm.draft.players"
+msgstr "Hráči"
+
+msgid "tm.draft.publish"
+msgstr "Zveřejnit"
+
+msgid "tm.format.single"
+msgstr "Jednoduchá eliminace"
+
+msgid "tm.format.double"
+msgstr "Dvojitá eliminace"
+
+msgid "tm.format.single_detail"
+msgstr "Prohraješ jeden set a končíš."
+
+msgid "tm.format.double_detail"
+msgstr "Prohraješ dva sety a končíš: pavouk poražených, pak velké finále."
+
+msgid "tm.draft.cap"
+msgstr "Nejvíc hráčů"
+
+msgid "tm.draft.cap_detail"
+msgstr "Vlevo / vpravo: kolik se jich může přihlásit."
+
+msgid "tm.draft.no_limit"
+msgstr "Bez omezení"
+
+msgid "tm.share"
+msgstr "Sdílet akci"
+
+msgid "tm.share_detail"
+msgstr "Hráči tento kód naskenují a otevře se jim stránka akce."
+
+msgid "tm.signed_up_of"
+msgstr "{0} z {1}"
+
+msgid "tm.official"
+msgstr "Oficiální"
+
+msgid "tm.official_detail"
+msgstr "Počítá se do sezónních bodů a titulů. Oficiální akce určuje tým Emberu."
 
 msgid "identity.failure.browser"
 msgstr "Ember nemohl otevřít váš prohlížeč."
@@ -5505,8 +5641,6 @@ msgstr "Toto ID už v tomto počítači je. Obnovením nastavíte nové heslo pr
 msgid "identity.failure.already_answered"
 msgstr "Web na tuto žádost už odpověděl, takže nebyla zrušena. Vaše propojení níže ukazují, jak rozhodl."
 
-msgid "identity.matches_detail"
-msgstr "Zápasy, které vám přidělila turnajová služba a které můžete hrát odsud."
 
 msgid "tournament.current"
 msgstr "Aktuální zápas"
@@ -8641,17 +8775,9 @@ msgstr "Zimbabwe"
 
 #. End of the generated country names.
 
-msgid "desk.mode"
-msgstr "Turnajový režim"
 
-msgid "desk.mode_on"
-msgstr "Zapnuto"
 
-msgid "desk.mode_invite"
-msgstr "Potřebuješ pozvánku"
 
-msgid "desk.mode_on_detail"
-msgstr "Pořádej vlastní turnaje z Emberu, na webu pavouka Emberu."
 
 msgid "desk.mode_invite_detail"
 msgstr "Turnajový režim je zatím jen na pozvánku. Zadej pozvánku, kterou jsi dostal; každá funguje jen jednou."

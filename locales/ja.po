@@ -5172,11 +5172,11 @@ msgstr "別のDiscordアカウントを使う"
 msgid "connect.change_detail"
 msgstr "ブラウザーでDiscordを開き、代わりに別のアカウントを連携します。その後は、大会サイトでもそのアカウントを使う必要があります。"
 
-msgid "screen.tournament_desk"
-msgstr "大会運営"
 
-msgid "desk.entry_detail"
-msgstr "Emberのブラケットのサイトでのあなたのトーナメント。"
+
+
+
+
 
 msgid "desk.none"
 msgstr "イベントはまだありません"
@@ -5184,8 +5184,6 @@ msgstr "イベントはまだありません"
 msgid "desk.none_detail"
 msgstr "「新しい大会」を選んで作成すると、ここに表示されます。"
 
-msgid "desk.view"
-msgstr "表示"
 
 msgid "desk.view.queue"
 msgstr "セット"
@@ -5193,23 +5191,11 @@ msgstr "セット"
 msgid "desk.view.bracket"
 msgstr "ブラケット"
 
-msgid "desk.view_detail"
-msgstr "左右でセット一覧とブラケットを切り替えます。"
 
-msgid "desk.filter"
-msgstr "絞り込み"
 
-msgid "desk.filter.all"
-msgstr "すべて"
 
-msgid "desk.filter.action"
-msgstr "要対応"
 
-msgid "desk.filter.live"
-msgstr "進行中"
 
-msgid "desk.filter_detail"
-msgstr "左右で一覧に表示するセットを選びます。対応が必要なセットが先に表示されます。"
 
 msgid "desk.loading"
 msgstr "セットを読み込み中"
@@ -5306,6 +5292,156 @@ msgstr "このPCのブラウザでブラケットのサイトを開きます。�
 
 msgid "desk.opened"
 msgstr "ブラウザでブラケットのサイトが開きました。"
+
+msgid "screen.tournaments"
+msgstr "大会"
+
+msgid "online.tournaments_detail"
+msgstr "自分の試合、トーナメント表、自分で開く大会。"
+
+msgid "tm.tab.matches"
+msgstr "自分の試合"
+
+msgid "tm.tab.organize"
+msgstr "主催"
+
+msgid "tm.tab.setup"
+msgstr "準備"
+
+msgid "tm.setup.title"
+msgstr "大会の準備"
+
+msgid "tm.setup.done"
+msgstr "完了"
+
+msgid "tm.setup.fix"
+msgstr "修正"
+
+msgid "tm.setup.working"
+msgstr "準備中"
+
+msgid "tm.setup.fix_all"
+msgstr "すべて修正"
+
+msgid "tm.setup.id_detail"
+msgstr "選択するとこのPCにEmber IDを作成します。入力は不要です。"
+
+msgid "tm.setup.id_done"
+msgstr "このPCのEmber IDは準備できています。"
+
+msgid "tm.setup.service_detail"
+msgstr "Ember自身の大会サービスは組み込みです。選択すると信頼します。入力は不要です。"
+
+msgid "tm.setup.linked_detail"
+msgstr "任意。start.ggやChallongeで開かれる大会のみ。"
+
+msgid "tm.organize.setup"
+msgstr "先に準備を済ませてください"
+
+msgid "tm.organize.setup_detail"
+msgstr "主催にはプレイと同じものが必要です：Ember ID、Emberの大会サービス、Discord。選択すると準備を開きます。"
+
+msgid "tm.organize.checking"
+msgstr "大会サービスを確認中"
+
+msgid "tm.organize.checking_detail"
+msgstr "Emberが大会サービスに、ここから大会を運営できるか確認しています。"
+
+msgid "tm.organize.ask"
+msgstr "DiscordでFRaccieに聞く"
+
+msgid "tm.organize.ask_detail"
+msgstr "新しいうちは主催は招待制です。EmberのDiscordサーバーでFRaccieに聞き、もらった招待コードを下に入力してください。"
+
+msgid "desk.group.event"
+msgstr "大会"
+
+msgid "desk.group.needs_you"
+msgstr "対応が必要"
+
+msgid "desk.group.next"
+msgstr "次の試合"
+
+msgid "desk.group.playing"
+msgstr "対戦中"
+
+msgid "desk.group.held"
+msgstr "保留中"
+
+msgid "desk.group.later"
+msgstr "プレイヤー待ち"
+
+msgid "desk.group.done"
+msgstr "終了"
+
+msgid "desk.call_short"
+msgstr "呼び出す"
+
+msgid "tm.set.open"
+msgstr "セットを開く"
+
+msgid "tm.bracket.next"
+msgstr "次の大会"
+
+msgid "tm.bracket.none"
+msgstr "表示するトーナメント表はありません"
+
+msgid "tm.bracket.none_detail"
+msgstr "主催する大会のトーナメント表は、開始するとここに表示されます。"
+
+msgid "tm.bracket.winners"
+msgstr "勝者側"
+
+msgid "tm.bracket.losers"
+msgstr "敗者側"
+
+msgid "tm.draft.when"
+msgstr "日時"
+
+msgid "tm.draft.format"
+msgstr "形式"
+
+msgid "tm.draft.players"
+msgstr "プレイヤー"
+
+msgid "tm.draft.publish"
+msgstr "公開"
+
+msgid "tm.format.single"
+msgstr "シングルエリミネーション"
+
+msgid "tm.format.double"
+msgstr "ダブルエリミネーション"
+
+msgid "tm.format.single_detail"
+msgstr "1セット負けたら敗退です。"
+
+msgid "tm.format.double_detail"
+msgstr "2セット負けたら敗退：敗者側トーナメントのあとにグランドファイナル。"
+
+msgid "tm.draft.cap"
+msgstr "最大人数"
+
+msgid "tm.draft.cap_detail"
+msgstr "左右：登録できる人数。"
+
+msgid "tm.draft.no_limit"
+msgstr "制限なし"
+
+msgid "tm.share"
+msgstr "大会を共有"
+
+msgid "tm.share_detail"
+msgstr "このコードを読み取ると大会のページが開きます。"
+
+msgid "tm.signed_up_of"
+msgstr "{0} / {1}"
+
+msgid "tm.official"
+msgstr "公式"
+
+msgid "tm.official_detail"
+msgstr "シーズンポイントと称号の対象です。公式かどうかはEmberのスタッフが決めます。"
 
 msgid "identity.failure.browser"
 msgstr "Emberはブラウザーを開けませんでした。"
@@ -5505,8 +5641,6 @@ msgstr "このPCにすでにあるIDと同じです。復元するとこのPCの
 msgid "identity.failure.already_answered"
 msgstr "サイトがすでにこのリクエストに応答したため、キャンセルされませんでした。下の連携一覧で結果を確認してください。"
 
-msgid "identity.matches_detail"
-msgstr "大会サービスから割り当てられた試合です。ここからプレイできます。"
 
 msgid "tournament.current"
 msgstr "現在の試合"
@@ -8641,17 +8775,9 @@ msgstr "ジンバブエ"
 
 #. End of the generated country names.
 
-msgid "desk.mode"
-msgstr "大会モード"
 
-msgid "desk.mode_on"
-msgstr "オン"
 
-msgid "desk.mode_invite"
-msgstr "招待が必要"
 
-msgid "desk.mode_on_detail"
-msgstr "Emberから、Emberのブラケットのサイトで自分のトーナメントを運営できます。"
 
 msgid "desk.mode_invite_detail"
 msgstr "大会モードは当面招待制です。受け取った招待コードを入力してください。各コードは1回だけ使えます。"

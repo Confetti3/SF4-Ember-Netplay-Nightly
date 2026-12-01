@@ -258,6 +258,39 @@ To do:
   videos in one go, for organisers and content creators; built on the
   existing replay video export.
 
+## 4c. The Tournaments area in the game
+
+Home > Tournaments holds four tabs (LB / RB): My matches, Bracket, Organize
+and Setup. It opens Setup while a step is left (Ember ID, Ember's own
+service, Discord), else My matches. Setup's X does the first step left;
+the ID and the service are one press each through the public rooms setup.
+
+Organize reads the bracket site Ember's own service names
+(`capabilities.tournaments`). While organizing is by invitation it shows
+who to ask (FRaccie on Ember's Discord) and the invite field. A draft is set
+in four groups: when, format (`format: "single"|"double"` and first-to),
+players (cap, check-in) and publishing. The run page groups the sets by what
+they need; Select calls a waiting set, X holds or lets it go, Y opens it.
+The Bracket tab draws the event's sets by round, the losers side under the
+winners in double elimination, from the same read. An event the site marks
+`official` (TOURNAMENT_CIRCUIT.md) carries the Official badge; without the
+field there is none.
+
+Not built, because the site has no route for them yet:
+
+- Find and Results: the site has no public list of events or of results.
+  Wanted: `GET /tournaments?state=sign_ups|live|done` (public fields only).
+- Signing up and checking in from the game: no player routes on the site
+  (37's bridge sign-up covers start.gg / Challonge events only).
+- Pause all and Call all ready: one request per set would fill the helper's
+  queue of eight; wanted: `POST /tournaments/{id}/sets/call` and `.../hold`
+  taking a list.
+- The event lobby (BLUMINT_EVENT_ROOM.md): one private room for the whole
+  event whose tables are the called sets. It needs the room server to make
+  a room per event and the bridge to hand each called set's players that
+  room's ticket instead of a room per match; the game side is the existing
+  room screens.
+
 ## 5. Commits
 
 1. Bridge: organizer sign-in and sealed grants, with refresh.

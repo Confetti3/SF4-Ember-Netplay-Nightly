@@ -5172,11 +5172,11 @@ msgstr "Использовать другой аккаунт Discord"
 msgid "connect.change_detail"
 msgstr "Открывает Discord в браузере, чтобы вместо этого подключить другой аккаунт. Тогда ваш турнирный сайт должен использовать этот аккаунт."
 
-msgid "screen.tournament_desk"
-msgstr "Организация турниров"
 
-msgid "desk.entry_detail"
-msgstr "Твои турниры на сайте сеток Ember."
+
+
+
+
 
 msgid "desk.none"
 msgstr "Пока нет событий"
@@ -5184,8 +5184,6 @@ msgstr "Пока нет событий"
 msgid "desk.none_detail"
 msgstr "Выбери «Новый турнир», чтобы создать его; затем он появится здесь."
 
-msgid "desk.view"
-msgstr "Вид"
 
 msgid "desk.view.queue"
 msgstr "Сеты"
@@ -5193,23 +5191,11 @@ msgstr "Сеты"
 msgid "desk.view.bracket"
 msgstr "Сетка"
 
-msgid "desk.view_detail"
-msgstr "Влево и Вправо переключают список сетов и сетку."
 
-msgid "desk.filter"
-msgstr "Показать"
 
-msgid "desk.filter.all"
-msgstr "Все"
 
-msgid "desk.filter.action"
-msgstr "Ждёт вас"
 
-msgid "desk.filter.live"
-msgstr "В эфире"
 
-msgid "desk.filter_detail"
-msgstr "Влево и Вправо выбирают, какие сеты показывать. Сеты, которые ждут вас, идут первыми."
 
 msgid "desk.loading"
 msgstr "Чтение сетов"
@@ -5306,6 +5292,156 @@ msgstr "Открывает сайт сеток в браузере этого П
 
 msgid "desk.opened"
 msgstr "Сайт сеток открылся в браузере."
+
+msgid "screen.tournaments"
+msgstr "Турниры"
+
+msgid "online.tournaments_detail"
+msgstr "Твои матчи, сетки и собственные турниры."
+
+msgid "tm.tab.matches"
+msgstr "Мои матчи"
+
+msgid "tm.tab.organize"
+msgstr "Организовать"
+
+msgid "tm.tab.setup"
+msgstr "Подготовка"
+
+msgid "tm.setup.title"
+msgstr "Готовность к турнирам"
+
+msgid "tm.setup.done"
+msgstr "Готово"
+
+msgid "tm.setup.fix"
+msgstr "Исправить"
+
+msgid "tm.setup.working"
+msgstr "Настройка"
+
+msgid "tm.setup.fix_all"
+msgstr "Исправить всё"
+
+msgid "tm.setup.id_detail"
+msgstr "Выбери, чтобы создать Ember ID на этом ПК. Ничего вводить не нужно."
+
+msgid "tm.setup.id_done"
+msgstr "Твой Ember ID готов на этом ПК."
+
+msgid "tm.setup.service_detail"
+msgstr "Собственный турнирный сервис Ember встроен. Выбери, чтобы доверять ему; ничего вводить не нужно."
+
+msgid "tm.setup.linked_detail"
+msgstr "Необязательно. Только для турниров на start.gg или Challonge."
+
+msgid "tm.organize.setup"
+msgstr "Сначала заверши подготовку"
+
+msgid "tm.organize.setup_detail"
+msgstr "Для организации нужно то же, что и для игры: Ember ID, турнирный сервис Ember и Discord. Выбери, чтобы открыть подготовку."
+
+msgid "tm.organize.checking"
+msgstr "Проверка турнирного сервиса"
+
+msgid "tm.organize.checking_detail"
+msgstr "Ember спрашивает турнирный сервис, можно ли вести турниры отсюда."
+
+msgid "tm.organize.ask"
+msgstr "Спроси FRaccie в Discord"
+
+msgid "tm.organize.ask_detail"
+msgstr "Пока это новая функция, организовать турниры можно только по приглашению. Спроси FRaccie на Discord-сервере Ember и введи полученное приглашение ниже."
+
+msgid "desk.group.event"
+msgstr "Турнир"
+
+msgid "desk.group.needs_you"
+msgstr "Нужно твоё решение"
+
+msgid "desk.group.next"
+msgstr "Следующие"
+
+msgid "desk.group.playing"
+msgstr "Идут"
+
+msgid "desk.group.held"
+msgstr "Приостановлены"
+
+msgid "desk.group.later"
+msgstr "Ждут игроков"
+
+msgid "desk.group.done"
+msgstr "Завершены"
+
+msgid "desk.call_short"
+msgstr "Вызвать"
+
+msgid "tm.set.open"
+msgstr "Открыть сет"
+
+msgid "tm.bracket.next"
+msgstr "Следующий турнир"
+
+msgid "tm.bracket.none"
+msgstr "Нет сетки для показа"
+
+msgid "tm.bracket.none_detail"
+msgstr "Сетки твоих турниров появятся здесь, когда они начнутся."
+
+msgid "tm.bracket.winners"
+msgstr "Верхняя сетка"
+
+msgid "tm.bracket.losers"
+msgstr "Нижняя сетка"
+
+msgid "tm.draft.when"
+msgstr "Когда"
+
+msgid "tm.draft.format"
+msgstr "Формат"
+
+msgid "tm.draft.players"
+msgstr "Игроки"
+
+msgid "tm.draft.publish"
+msgstr "Опубликовать"
+
+msgid "tm.format.single"
+msgstr "Олимпийская система"
+
+msgid "tm.format.double"
+msgstr "Двойное выбывание"
+
+msgid "tm.format.single_detail"
+msgstr "Один проигранный сет, и ты выбыл."
+
+msgid "tm.format.double_detail"
+msgstr "Два проигранных сета, и ты выбыл: нижняя сетка, затем гранд-финал."
+
+msgid "tm.draft.cap"
+msgstr "Максимум игроков"
+
+msgid "tm.draft.cap_detail"
+msgstr "Влево / вправо: сколько может записаться."
+
+msgid "tm.draft.no_limit"
+msgstr "Без ограничений"
+
+msgid "tm.share"
+msgstr "Поделиться турниром"
+
+msgid "tm.share_detail"
+msgstr "Игроки сканируют этот код, чтобы открыть страницу турнира."
+
+msgid "tm.signed_up_of"
+msgstr "{0} из {1}"
+
+msgid "tm.official"
+msgstr "Официальный"
+
+msgid "tm.official_detail"
+msgstr "Даёт очки сезона и титулы. Официальным турнир делает команда Ember."
 
 msgid "identity.failure.browser"
 msgstr "Ember не удалось открыть браузер."
@@ -5505,8 +5641,6 @@ msgstr "Этот ID уже есть на этом ПК. Восстановлен
 msgid "identity.failure.already_answered"
 msgstr "Сайт уже ответил на этот запрос, поэтому он не отменён. Ваши привязки ниже показывают его решение."
 
-msgid "identity.matches_detail"
-msgstr "Матчи, назначенные вам турнирным сервисом. Их можно сыграть отсюда."
 
 msgid "tournament.current"
 msgstr "Текущий матч"
@@ -8641,17 +8775,9 @@ msgstr "Зимбабве"
 
 #. End of the generated country names.
 
-msgid "desk.mode"
-msgstr "Турнирный режим"
 
-msgid "desk.mode_on"
-msgstr "Включён"
 
-msgid "desk.mode_invite"
-msgstr "Нужно приглашение"
 
-msgid "desk.mode_on_detail"
-msgstr "Проводи свои турниры из Ember, на сайте сеток Ember."
 
 msgid "desk.mode_invite_detail"
 msgstr "Пока турнирный режим доступен только по приглашению. Введите полученное приглашение; каждое работает один раз."

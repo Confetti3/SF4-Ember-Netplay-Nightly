@@ -5172,11 +5172,11 @@ msgstr "Een ander Discord-account gebruiken"
 msgid "connect.change_detail"
 msgstr "Opent Discord in je browser om in plaats daarvan een ander account te koppelen. Je toernooisite moet dan dat account gebruiken."
 
-msgid "screen.tournament_desk"
-msgstr "Toernooiorganisatie"
 
-msgid "desk.entry_detail"
-msgstr "Je toernooien op de bracketsite van Ember."
+
+
+
+
 
 msgid "desk.none"
 msgstr "Nog geen events"
@@ -5184,8 +5184,6 @@ msgstr "Nog geen events"
 msgid "desk.none_detail"
 msgstr "Kies Nieuw toernooi om er een te maken; het staat daarna hier."
 
-msgid "desk.view"
-msgstr "Weergave"
 
 msgid "desk.view.queue"
 msgstr "Sets"
@@ -5193,23 +5191,11 @@ msgstr "Sets"
 msgid "desk.view.bracket"
 msgstr "Bracket"
 
-msgid "desk.view_detail"
-msgstr "Links en Rechts wisselen tussen de lijst met sets en de bracket."
 
-msgid "desk.filter"
-msgstr "Toon"
 
-msgid "desk.filter.all"
-msgstr "Alle"
 
-msgid "desk.filter.action"
-msgstr "Heeft jou nodig"
 
-msgid "desk.filter.live"
-msgstr "Live"
 
-msgid "desk.filter_detail"
-msgstr "Links en Rechts kiezen welke sets de lijst toont. Sets die jou nodig hebben komen eerst."
 
 msgid "desk.loading"
 msgstr "Sets worden gelezen"
@@ -5306,6 +5292,156 @@ msgstr "Opent de bracketsite in de browser van deze pc. Log daar in met Discord.
 
 msgid "desk.opened"
 msgstr "De bracketsite is geopend in je browser."
+
+msgid "screen.tournaments"
+msgstr "Toernooien"
+
+msgid "online.tournaments_detail"
+msgstr "Je wedstrijden, schema's en je eigen events."
+
+msgid "tm.tab.matches"
+msgstr "Mijn wedstrijden"
+
+msgid "tm.tab.organize"
+msgstr "Organiseren"
+
+msgid "tm.tab.setup"
+msgstr "Instellen"
+
+msgid "tm.setup.title"
+msgstr "Klaar voor toernooien"
+
+msgid "tm.setup.done"
+msgstr "Klaar"
+
+msgid "tm.setup.fix"
+msgstr "Oplossen"
+
+msgid "tm.setup.working"
+msgstr "Bezig"
+
+msgid "tm.setup.fix_all"
+msgstr "Alles oplossen"
+
+msgid "tm.setup.id_detail"
+msgstr "Selecteren maakt je Ember ID op deze pc. Niets te typen."
+
+msgid "tm.setup.id_done"
+msgstr "Je Ember ID staat klaar op deze pc."
+
+msgid "tm.setup.service_detail"
+msgstr "Embers eigen toernooidienst is ingebouwd. Selecteren vertrouwt hem, niets te typen."
+
+msgid "tm.setup.linked_detail"
+msgstr "Optioneel. Alleen voor events op start.gg of Challonge."
+
+msgid "tm.organize.setup"
+msgstr "Rond eerst het instellen af"
+
+msgid "tm.organize.setup_detail"
+msgstr "Organiseren vraagt hetzelfde als spelen: een Ember ID, Embers toernooidienst en Discord. Selecteren opent Instellen."
+
+msgid "tm.organize.checking"
+msgstr "Toernooidienst wordt gecontroleerd"
+
+msgid "tm.organize.checking_detail"
+msgstr "Ember vraagt zijn toernooidienst of events hiervandaan lopen."
+
+msgid "tm.organize.ask"
+msgstr "Vraag het FRaccie op Discord"
+
+msgid "tm.organize.ask_detail"
+msgstr "Zolang het nieuw is, organiseer je alleen op uitnodiging. Vraag FRaccie op Embers Discord-server en vul hieronder de uitnodiging in."
+
+msgid "desk.group.event"
+msgstr "Event"
+
+msgid "desk.group.needs_you"
+msgstr "Wacht op jou"
+
+msgid "desk.group.next"
+msgstr "Hierna"
+
+msgid "desk.group.playing"
+msgstr "Bezig"
+
+msgid "desk.group.held"
+msgstr "Gepauzeerd"
+
+msgid "desk.group.later"
+msgstr "Wacht op spelers"
+
+msgid "desk.group.done"
+msgstr "Klaar"
+
+msgid "desk.call_short"
+msgstr "Oproepen"
+
+msgid "tm.set.open"
+msgstr "Set openen"
+
+msgid "tm.bracket.next"
+msgstr "Volgend event"
+
+msgid "tm.bracket.none"
+msgstr "Geen schema om te tonen"
+
+msgid "tm.bracket.none_detail"
+msgstr "De schema's van je events verschijnen hier zodra ze beginnen."
+
+msgid "tm.bracket.winners"
+msgstr "Winnaars"
+
+msgid "tm.bracket.losers"
+msgstr "Verliezers"
+
+msgid "tm.draft.when"
+msgstr "Wanneer"
+
+msgid "tm.draft.format"
+msgstr "Opzet"
+
+msgid "tm.draft.players"
+msgstr "Spelers"
+
+msgid "tm.draft.publish"
+msgstr "Publiceren"
+
+msgid "tm.format.single"
+msgstr "Enkele eliminatie"
+
+msgid "tm.format.double"
+msgstr "Dubbele eliminatie"
+
+msgid "tm.format.single_detail"
+msgstr "Verlies één set en je ligt eruit."
+
+msgid "tm.format.double_detail"
+msgstr "Verlies twee sets en je ligt eruit: een verliezersschema, dan een grote finale."
+
+msgid "tm.draft.cap"
+msgstr "Hoogstens spelers"
+
+msgid "tm.draft.cap_detail"
+msgstr "Links / rechts: hoeveel er kunnen inschrijven."
+
+msgid "tm.draft.no_limit"
+msgstr "Geen limiet"
+
+msgid "tm.share"
+msgstr "Event delen"
+
+msgid "tm.share_detail"
+msgstr "Spelers scannen deze code om de pagina van het event te openen."
+
+msgid "tm.signed_up_of"
+msgstr "{0} van {1}"
+
+msgid "tm.official"
+msgstr "Officieel"
+
+msgid "tm.official_detail"
+msgstr "Telt mee voor seizoenspunten en titels. Embers team maakt een event officieel."
 
 msgid "identity.failure.browser"
 msgstr "Ember kon je browser niet openen."
@@ -5505,8 +5641,6 @@ msgstr "Dit is de ID die al op deze pc staat. Herstellen stelt een nieuwe wachtw
 msgid "identity.failure.already_answered"
 msgstr "De site heeft dit verzoek al beantwoord, dus het is niet geannuleerd. Je koppelingen hieronder tonen de uitkomst."
 
-msgid "identity.matches_detail"
-msgstr "Wedstrijden die een toernooidienst aan je heeft toegewezen en die je hier kunt spelen."
 
 msgid "tournament.current"
 msgstr "Huidige wedstrijd"
@@ -8641,17 +8775,9 @@ msgstr "Zimbabwe"
 
 #. End of the generated country names.
 
-msgid "desk.mode"
-msgstr "Toernooimodus"
 
-msgid "desk.mode_on"
-msgstr "Aan"
 
-msgid "desk.mode_invite"
-msgstr "Uitnodiging nodig"
 
-msgid "desk.mode_on_detail"
-msgstr "Organiseer je eigen toernooien vanuit Ember, op de bracketsite van Ember."
 
 msgid "desk.mode_invite_detail"
 msgstr "Toernooimodus is voorlopig alleen op uitnodiging. Vul de uitnodiging in die je kreeg; elke uitnodiging werkt maar één keer."

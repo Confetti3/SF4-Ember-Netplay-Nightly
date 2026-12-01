@@ -84,7 +84,7 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
             view.inspectedDiscord = view.inspectedDiscord || feature == "discord";
             view.inspectedDiscordAccounts = view.inspectedDiscordAccounts || feature == "discord.accounts";
         }
-        view.inspectedDesk = capabilities.value("tournaments", nlohmann::json()).is_string();
+        view.inspectedDesk = Text(capabilities, "tournaments", 256);
     } else if (view.op == "link_list") {
         view.links.clear(); view.pending.clear();
         for (const auto& link : data.value("links", nlohmann::json::array()))
@@ -130,6 +130,7 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
                 e.startsAt = Number(event, "starts_at"); e.signedUp = Number(event, "signed_up"); e.cap = Number(event, "cap");
                 if (const auto games = event.find("games_to_win"); games != event.end() && games->is_number_integer()) e.gamesToWin = games->get<int>();
                 e.checkIn = Flag(event, "check_in"); e.webhook = Flag(event, "discord");
+                e.doubleElimination = Text(event, "format", 16) == "double"; e.official = Flag(event, "official");
                 for (const auto& action : event.value("actions", nlohmann::json::array()))
                     if (action.is_string() && e.actions.size() < 12) e.actions.push_back(Utf8Trim(action.get<std::string>(), 32));
                 view.deskEvents.push_back(std::move(e));
