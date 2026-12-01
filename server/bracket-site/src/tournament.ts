@@ -6,6 +6,7 @@ import { push, setForfeited, stateChanged, type FeedItem } from "./live.ts";
 import type { Clip } from "./replays.ts";
 import type { Vote } from "./vote.ts";
 import { buildReport, type Report } from "./report.ts";
+import { seedTeams, tidyLegs, type TeamEntry, type TeamRule, type Tie } from "./team.ts";
 
 export type State = "draft" | "planned" | "sign_ups" | "check_in" | "live" | "finished" | "archived" | "cancelled";
 
@@ -16,6 +17,8 @@ export interface Entrant {
   /** The Ember ID connected to that Discord account, once the bridge finds one. */
   ember_id: string | null;
   checked_in: boolean;
+  /** In a team event: the team they play for. */
+  team?: string;
   /** Out of a live tournament: every set left to them is a walkover for the other player. */
   out?: Out;
 }
@@ -48,8 +51,16 @@ export interface Tournament {
   /** At most this many entrants, or any number. */
   cap: number | null;
   starts_at: string | null;
-  /** The league season it counts for; kept for leagues, not used yet. */
+  /** The league season it counts for. */
   season: string | null;
+  /** Which of the season's points tables it gives (`Season.tiers`); the season's own when absent. */
+  tier?: string;
+  /** Made by a series, as its `n`th event (`series.ts`). */
+  series?: { id: string; n: number };
+  /** A team event: teams of `size` play ties of 1v1 legs (`team.ts`); `sets` is then the bracket of teams. */
+  team?: TeamRule;
+  teams?: TeamEntry[];
+  ties?: Tie[];
   /** The Discord user IDs who may manage it. */
   organizers: string[];
   state: State;
@@ -116,7 +127,7 @@ function allows(tournament: Tournament, action: Action): boolean {
     case "start":
       return (tournament.state === "check_in") === tournament.check_in;
     case "reset":
-      return !tournament.sets.some((set) => set.winner);
+      return !tournament.sets.some((set) => set.winner) && !tournament.ties?.some((tie) => tie.legs.some((leg) => leg.winner));
     default:
       return true;
   }
@@ -132,7 +143,15 @@ export function move(tournament: Tournament, action: Action, by: string, at: str
   const from = tournament.state;
   let to = MOVES[action][1];
   let note: string | undefined;
-  if (action === "start") {
+  if (action === "start" && tournament.team) {
+    const { playing, dropped } = seedTeams(tournament);
+    if (playing.length < 2) throw new Conflict("a bracket needs at least two teams with enough players who can play");
+    Object.assign(tournament, generate(playing.map((team) => team.id), tournament.format === "double"));
+    tournament.teams = playing;
+    tournament.entrants = tournament.entrants.filter((entrant) => playing.some((team) => team.id === entrant.team));
+    tournament.ties = [];
+    if (dropped.length) note = `dropped ${dropped.map((team) => team.name).join(", ")}`;
+  } else if (action === "start") {
     const { playing, dropped } = seed(tournament);
     if (playing.length < 2) throw new Conflict("a bracket needs at least two entrants who can play");
     Object.assign(tournament, generate(playing.map((entrant) => entrant.ember_id!), tournament.format === "double"));
@@ -149,6 +168,7 @@ export function move(tournament: Tournament, action: Action, by: string, at: str
     if (tournament.check_in) to = "check_in";
     tournament.rounds = 0;
     tournament.sets = [];
+    if (tournament.team) tournament.ties = [];
   }
   tournament.state = to;
   tournament.log.push({ at, by, from, to, ...(note ? { note } : {}) });
@@ -179,6 +199,12 @@ export function seed(tournament: Tournament): { playing: Entrant[]; dropped: Ent
  */
 export function tidy(tournament: Tournament, at: string): void {
   if (tournament.state !== "live") return;
+  // A team event's players play legs; its bracket holds teams.
+  if (tournament.team) {
+    while (tidyLegs(tournament, at));
+    settle(tournament, at);
+    return;
+  }
   const out = (entry: string | null) => (entry ? tournament.entrants.find((each) => each.ember_id === entry)?.out : undefined);
   for (let moved = true; moved; ) {
     moved = false;
@@ -215,7 +241,8 @@ export function settle(tournament: Tournament, at: string): void {
     tournament.state = "finished";
     tournament.log.push({ at, by: "site", from: "live", to: "finished" });
     stateChanged(tournament, at);
-    tournament.report = buildReport(tournament, at);
+    // A team event's places and awards are its teams' (`team.ts`); the report is a singles event's.
+    if (!tournament.team) tournament.report = buildReport(tournament, at);
   }
 }
 
@@ -223,6 +250,7 @@ export function settle(tournament: Tournament, at: string): void {
 export function enter(tournament: Tournament, entrant: Entrant, organizer: boolean): void {
   const open = organizer ? beforeLive(tournament) : tournament.state === "sign_ups";
   if (!open) throw new Conflict(`sign-ups are not open while ${tournament.state}`);
+  if (tournament.team) throw new Conflict("a team event: a captain enters their team");
   if (tournament.entrants.some((each) => each.discord === entrant.discord)) throw new Conflict("already entered");
   if (tournament.cap !== null && tournament.entrants.length >= tournament.cap) throw new Conflict("the tournament is full");
   tournament.entrants.push(entrant);

@@ -1,7 +1,7 @@
 // Ranks, titles and awards handed out at a tournament's finish and a
 // season's close (docs/design/BRACKET_SITE.md, "Ranks, titles, emblems and
 // awards"), kept on each player's Discord identity for good.
-import type { Season, Standing } from "./league.ts";
+import { placements, type Season, type Standing } from "./league.ts";
 import type { Report } from "./report.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -101,5 +101,21 @@ export function seasonAwards(season: Season, rows: Standing[], at: string): Awar
   return rows.slice(0, 3).map((row, index) => {
     const kind: Kind = index === 0 ? "season_champion" : "season_top_3";
     return { discord: row.discord, name: row.name, kind, title: TITLES[kind], tournament: null, season: season.id, of: season.title, given_at: at, detail: `${row.points} points` };
+  });
+}
+
+/** A finished team event's placement awards, to each member who played a leg, with the team's name. */
+export function teamAwards(tournament: Tournament, at: string): Award[] {
+  const kinds: [number, Kind, string][] = [
+    [1, "champion", "1st place"],
+    [2, "runner_up", "2nd place"],
+    [3, "top_3", "3rd place"],
+  ];
+  return [...placements(tournament)].flatMap(([discord, place]) => {
+    const found = kinds.find(([at]) => at === place);
+    if (!found) return [];
+    const entrant = tournament.entrants.find((each) => each.discord === discord)!;
+    const team = tournament.teams?.find((each) => each.id === entrant.team)?.name ?? "";
+    return [{ discord, name: entrant.name, kind: found[1], title: TITLES[found[1]], tournament: tournament.id, season: tournament.season, of: tournament.title, given_at: at, detail: `${found[2]} with ${team}` }];
   });
 }

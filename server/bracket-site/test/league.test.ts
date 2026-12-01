@@ -60,3 +60,40 @@ test("a tie on points and wins goes to who won the sets between them", () => {
   // Without the third event it is one set each: the name decides.
   assert.deepEqual(standings(season, events.slice(0, 2)).map((row) => row.name), ["P1", "P2"]);
 });
+
+test("a season counts events inside its dates, of its size, by each event's tier table, then adjustments", () => {
+  const finished = (t: Tournament, at: string) => {
+    t.log.push({ at, by: "site", from: "live", to: "finished" });
+    return t;
+  };
+  const season: Season = {
+    id: "s1",
+    title: "S1",
+    points: { "1": 10, "2": 6, "*": 1 },
+    best_of: null,
+    starts_at: "2026-10-01T00:00:00.000Z",
+    ends_at: "2027-01-01T00:00:00.000Z",
+    tiers: { major: { "1": 50, "2": 30, "*": 5 } },
+    min_entrants: 3,
+  };
+  const before = finished(played("before", 4), "2026-09-30T23:00:00.000Z");
+  const small = finished(played("small", 2), "2026-10-10T20:00:00.000Z");
+  const weekly = finished(played("weekly", 4), "2026-10-10T20:00:00.000Z");
+  const major = { ...finished(played("major", 4, "s1", (n) => [2, 1, 3, 4][n - 1]!), "2026-11-10T20:00:00.000Z"), tier: "major" };
+  const after = finished(played("after", 4), "2027-01-01T00:00:00.000Z");
+  const rows = standings(season, [before, small, weekly, major, after]);
+  assert.deepEqual(rows.map((row) => [row.name, row.points]), [["P2", 56], ["P1", 40], ["P3", 6], ["P4", 6]]);
+  const adjusted = standings({ ...season, adjustments: [{ discord: "d4", name: "P4", points: 3, reason: "no-show refund", by: "o", at: "x" }, { discord: "d9", name: "P9", points: 2, reason: "hosting", by: "o", at: "x" }] }, [weekly, major]);
+  assert.deepEqual(adjusted.map((row) => [row.name, row.points]), [["P2", 56], ["P1", 40], ["P4", 9], ["P3", 6], ["P9", 2]], "an adjustment counts, even for someone without results");
+});
+
+test("tiebreakers go in the season's order, the name last", () => {
+  const season: Season = { id: "s1", title: "S1", points: { "1": 10, "2": 6, "3": 6 }, best_of: null };
+  // a: P1 beats P2 in the final, P2 beat P3. b: P3 beats P1. P1 and P3 have 16 points, one win,
+  // best result 1 and game difference 0 each; only the set between them tells them apart.
+  const events = [played("a", 3), played("b", 2, "s1", (n) => [3, 1][n - 1]!)];
+  const rows = standings(season, events);
+  assert.deepEqual(rows.map((row) => [row.name, row.points, row.best, row.games_won - row.games_lost]), [["P3", 16, 1, 0], ["P1", 16, 1, 0], ["P2", 6, 2, 0]], "head-to-head");
+  assert.deepEqual(standings({ ...season, tiebreakers: ["best_result", "game_diff"] }, events).slice(0, 2).map((row) => row.name), ["P1", "P3"], "without head-to-head: the name");
+  assert.equal(standings({ ...season, final: rows }, []), rows, "a closed season's table is the one frozen at the close");
+});

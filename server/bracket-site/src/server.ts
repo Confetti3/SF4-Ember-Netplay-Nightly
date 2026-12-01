@@ -10,11 +10,12 @@ import { adminPage } from "./admin-page.ts";
 import { Conflict, correct, Invalid, roundLabel, status } from "./bracket.ts";
 import { contractRoutes, record } from "./contract.ts";
 import { deskPage } from "./desk.ts";
-import { fail, Failure, readJson, send, text, type Json, type Route } from "./http.ts";
-import { seasonAwards } from "./awards.ts";
+import { DISCORD_ID, fail, Failure, readJson, send, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
 import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
-import { DEFAULT_POINTS, standings, type League, type Season } from "./league.ts";
+import { standings } from "./league.ts";
+import { leagueRoutes, teamRule } from "./league-routes.ts";
+import { teamRoutes } from "./team-routes.ts";
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { home, page, reportPage } from "./page.ts";
@@ -22,12 +23,10 @@ import { leave, playRoutes, type PlayContext } from "./play.ts";
 import { manifest, setReplays, type Clip } from "./replays.ts";
 import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, shown as voteView, voidVote, type Category, type Nomination } from "./vote.ts";
 import type { Store } from "./store.ts";
+import { shownTie } from "./team.ts";
 import { ACTIONS, actions, beforeLive, enter, move, settle, tidy, type Action, type Entrant, type Tournament } from "./tournament.ts";
 
-const SLUG = /^[A-Za-z0-9_-]{1,64}$/;
-export const DISCORD_ID = /^\d{17,20}$/;
-/** The webhooks the notifier posts to: Discord's own, nothing else. */
-export const WEBHOOK = /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]{1,100}$/;
+export { DISCORD_ID, WEBHOOK };
 /** The most Discord IDs one bridge lookup takes. */
 const LOOKUP_BATCH = 32;
 
@@ -175,7 +174,10 @@ export function bracketSite(options: Options): Server {
   const operator = (request: IncomingMessage) => {
     if (!signedIn(request).operator) fail(403, "only the operator may");
   };
+  const leagues = { store, now, signedIn, manages, lookup };
   const routes: Route[] = [
+    ...leagueRoutes(leagues),
+    ...teamRoutes({ ...leagues, change }),
     ...(options.ember?.routes(signedIn, operator) ?? []),
     ...(options.admin?.routes(signedIn) ?? []),
     ...playRoutes(play),
@@ -541,77 +543,6 @@ export function bracketSite(options: Options): Server {
         return [200, (await answer.catch(bridgeFailure)) as Json];
       },
     ],
-    [
-      "POST",
-      /^\/leagues$/,
-      async (request) => {
-        const who = signedIn(request);
-        if (!who.organizer) fail(403, "only organizers may create leagues");
-        const body = await readJson(request);
-        const league: League = {
-          id: text(body.id, SLUG, "id is 1 to 64 letters, digits, _ or -"),
-          title: text(body.title, /^.{1,100}$/u, "title is 1 to 100 characters"),
-          organizers: who.discord ? [who.discord] : [],
-          seasons: [],
-        };
-        if (!store.putLeague(league, true)) fail(409, `league ${league.id} exists`);
-        return [201, league];
-      },
-    ],
-    [
-      "GET",
-      /^\/leagues\/([^/]+)$/,
-      (_, [id]) => {
-        const { feed: _feed, ...league } = store.league(id!) ?? fail(404, `no league ${id}`);
-        return [200, league];
-      },
-    ],
-    [
-      "GET",
-      /^\/leagues\/([^/]+)\/feed$/,
-      (_, [id], url) => {
-        const after = Number(url.searchParams.get("after") ?? 0);
-        return [200, { items: ((store.league(id!) ?? fail(404, `no league ${id}`)).feed ?? []).filter((item) => item.n > after) }];
-      },
-    ],
-    [
-      "POST",
-      /^\/leagues\/([^/]+)\/seasons$/,
-      async (request, [id]) => {
-        const league = store.league(id!) ?? fail(404, `no league ${id}`);
-        if (!manages(signedIn(request), league)) fail(403, "only its organizers may");
-        const body = await readJson(request);
-        const season: Season = {
-          id: text(body.id, SLUG, "id is 1 to 64 letters, digits, _ or -"),
-          title: text(body.title, /^.{1,100}$/u, "title is 1 to 100 characters"),
-          points: body.points === undefined ? DEFAULT_POINTS : pointsOf(body.points),
-          best_of: body.best_of === undefined || body.best_of === null ? null : whole(body.best_of, 1, 100, "best_of is 1 to 100, or null"),
-        };
-        if (store.leagueOf(season.id)) fail(409, `season ${season.id} exists`);
-        league.seasons.push(season);
-        store.putLeague(league, false);
-        return [201, season];
-      },
-    ],
-    [
-      "POST",
-      /^\/leagues\/([^/]+)\/seasons\/([^/]+)\/close$/,
-      (request, [id, seasonId]) => {
-        const league = store.league(id!) ?? fail(404, `no league ${id}`);
-        if (!manages(signedIn(request), league)) fail(403, "only its organizers may");
-        const season = league.seasons.find((each) => each.id === seasonId) ?? fail(404, `no season ${seasonId}`);
-        if (season.closed_at) fail(409, "the season is closed");
-        const closedAt = (season.closed_at = now());
-        // One write, so a crash cannot leave a closed season with no awards.
-        const given = store.transaction(() => {
-          const awards = store.addAwards(seasonAwards(season, standings(season, store.all()), closedAt));
-          for (const award of awards) push(league, { at: closedAt, kind: "award", text: `${award.name}: ${award.title} of ${league.title}, ${award.of} (${award.detail}).` });
-          store.putLeague(league, false);
-          return awards;
-        });
-        return [200, { season, awards: given }];
-      },
-    ],
     ["GET", /^\/awards$/, (_, __, url) => [200, { awards: store.awardsAfter(Number(url.searchParams.get("after") ?? 0) || 0) }]],
     [
       "GET",
@@ -622,14 +553,6 @@ export function bracketSite(options: Options): Server {
         if (!awards.length && !entered.length) fail(404, "no such player here");
         const shown = awards.map((award) => ({ ...award, emblem: `/emblems/${award.kind}.svg` }));
         return [200, { discord, name: entered.at(-1)?.name ?? awards.at(-1)!.name, ember_id: entered.findLast((each) => each.ember_id)?.ember_id ?? null, awards: shown }];
-      },
-    ],
-    [
-      "GET",
-      /^\/leagues\/([^/]+)\/seasons\/([^/]+)\/standings$/,
-      (_, [id, seasonId]) => {
-        const season = store.league(id!)?.seasons.find((each) => each.id === seasonId) ?? fail(404, `no season ${seasonId}`);
-        return [200, { season, standings: standings(season, store.all()) }];
       },
     ],
     ...contract,
@@ -775,6 +698,21 @@ function settings(tournament: Tournament, body: Json, self: string | null): void
     if (body.description !== null && (typeof body.description !== "string" || [...body.description].length > 4000)) fail(400, "description is up to 4000 characters, or null");
     tournament.description = (body.description as string | null)?.trim() || null;
   }
+  if (body.tier !== undefined) {
+    if (body.tier === null) delete tournament.tier;
+    else tournament.tier = text(body.tier, SLUG, "tier is a tier's name");
+  }
+  if (body.team !== undefined) {
+    // Singles or teams is fixed once anyone has entered.
+    if (tournament.entrants.length) fail(409, "players have entered: singles or teams is fixed");
+    if (body.team === null) {
+      delete tournament.team;
+      delete tournament.teams;
+    } else {
+      tournament.team = teamRule(body.team);
+      tournament.teams ??= [];
+    }
+  }
   if (body.season !== undefined) tournament.season = body.season === null ? null : text(body.season, SLUG, "season is 1 to 64 letters, digits, _ or -");
   if (body.organizers !== undefined) {
     const organizers = body.organizers;
@@ -787,23 +725,6 @@ function settings(tournament: Tournament, body: Json, self: string | null): void
   }
 }
 
-/** Points by placement (`"1"`, `"2"`, ... and `"*"`), each 0 to 10000. */
-function pointsOf(value: unknown): Record<string, number> {
-  const ok =
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    Object.entries(value).length <= 32 &&
-    Object.entries(value).every(([place, points]) => /^(\*|[1-9]\d{0,3})$/.test(place) && Number.isInteger(points) && points >= 0 && points <= 10000);
-  if (!ok) fail(400, 'points maps placements ("1", "2", "3", "5", ... or "*") to whole points');
-  return value as Record<string, number>;
-}
-
-function whole(value: unknown, min: number, max: number, message: string): number {
-  if (!Number.isInteger(value) || (value as number) < min || (value as number) > max) fail(400, message);
-  return value as number;
-}
-
 function shuffle<T>(items: T[]): void {
   for (let i = items.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
@@ -814,9 +735,11 @@ function shuffle<T>(items: T[]): void {
 /** The tournament as anyone may see it, with the actions its state allows. */
 function view(tournament: Tournament): Json {
   // The feed, report, clips and vote have routes of their own; a vote's ballots are never shown.
-  const { feed: _, report: __, clips: ___, vote: ____, discord_webhook: webhook, ...shown } = tournament;
+  const { feed: _, report: __, clips: ___, vote: ____, discord_webhook: webhook, ties, ...shown } = tournament;
   return {
     ...shown,
+    // A tie's orders stay hidden until both are in.
+    ...(ties ? { ties: ties.map(shownTie) } : {}),
     discord: !!webhook,
     actions: actions(tournament),
     sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: roundLabel(set.round, tournament.rounds, tournament.format === "double") })),

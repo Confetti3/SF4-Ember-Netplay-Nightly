@@ -2,7 +2,7 @@
 // stats"): what happened, in order, for the page and Discord, and the
 // numbers worked out from the sets and the games' facts.
 import { roundLabel, status, type BracketSet } from "./bracket.ts";
-import { placements } from "./league.ts";
+import { placements, playedSets } from "./league.ts";
 import type { State, Tournament } from "./tournament.ts";
 
 /** What both fighters' games said of one game (`ember_protocol::facts`). */
@@ -136,8 +136,10 @@ export function stats(tournament: Tournament): Stats {
       perfects: 0,
     });
   });
-  const result: Stats = { sets: { live: 0, done: 0, total: tournament.sets.length }, players: [], upsets: [], longest_set: null, characters: {}, games_with_facts: 0, games: 0 };
-  for (const set of tournament.sets) {
+  // A team event's numbers are its players' legs.
+  const sets = playedSets(tournament);
+  const result: Stats = { sets: { live: 0, done: 0, total: sets.length }, players: [], upsets: [], longest_set: null, characters: {}, games_with_facts: 0, games: 0 };
+  for (const set of sets) {
     if (status(set) === "open" && set.underway) result.sets.live += 1;
     if (!set.winner || !set.scores) continue;
     result.sets.done += 1;

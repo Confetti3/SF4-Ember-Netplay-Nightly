@@ -3,6 +3,11 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 const MAX_BODY = 64 * 1024;
 
+export const SLUG = /^[A-Za-z0-9_-]{1,64}$/;
+export const DISCORD_ID = /^\d{17,20}$/;
+/** The webhooks the notifier posts to: Discord's own, nothing else. */
+export const WEBHOOK = /^https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]{1,100}$/;
+
 export type Json = Record<string, unknown>;
 
 export class Failure extends Error {
@@ -28,6 +33,11 @@ export function send(response: ServerResponse, status: number, body?: object): v
 export function text(value: unknown, pattern: RegExp, message: string): string {
   if (typeof value !== "string" || !pattern.test(value)) fail(400, message);
   return value;
+}
+
+export function whole(value: unknown, min: number, max: number, message: string): number {
+  if (!Number.isInteger(value) || (value as number) < min || (value as number) > max) fail(400, message);
+  return value as number;
 }
 
 export async function readBody(request: IncomingMessage): Promise<string> {

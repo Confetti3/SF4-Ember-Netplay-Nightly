@@ -117,10 +117,25 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `DELETE /tournaments/{id}/votes/{category}/{discord}` | its organizers | voids a vote |
 | `POST /tournaments/{id}/vote/close` | its organizers | closes it before its time; its winners get their awards, and the counts go into the report |
 | `POST /leagues` | organizer | `{ "id", "title" }` |
-| `GET /leagues/{id}` | anyone | the league and its seasons |
-| `POST /leagues/{id}/seasons` | its organizers | `{ "id", "title", "points", "best_of" }`; a season ID is unique on the site |
-| `GET /leagues/{id}/seasons/{season}/standings` | anyone | points, events and wins of each player |
-| `POST /leagues/{id}/seasons/{season}/close` | its organizers | closes it and gives its champion and top 3 their awards |
+| `GET /leagues`, `GET /leagues/{id}` | anyone | the leagues, or one and its seasons |
+| `POST /leagues/{id}/seasons` | its organizers | `{ "id", "title", "points", "best_of", "starts_at", "ends_at", "tiers", "min_entrants", "tiebreakers", "finals" }`; a season ID is unique on the site |
+| `PATCH /leagues/{id}/seasons/{season}` | its organizers | the same settings, until it is closed |
+| `POST /leagues/{id}/seasons/{season}/adjustments` | its organizers | `{ "discord", "name", "points", "reason", "tournament"? }`: a public points change |
+| `GET /leagues/{id}/seasons/{season}/standings` | anyone | its `state` and each player's points, events, wins, best place, sets and games, in tiebreak order; once closed, the table frozen at the close |
+| `POST /leagues/{id}/seasons/{season}/close` | its organizers | locks and freezes the table, gives its champion and top 3 their awards, enters its top `finals.qualify` into its finals |
+| `POST /series` | organizer | `{ "id", "title", "every": "weekly"/"biweekly"/"monthly", "weekday" or "day", "time" (UTC HH:MM), "first"?, "league"?, "season"?, "open_days", "sign_ups_hours", "check_in_minutes", "template" }` |
+| `GET /series`, `GET /series/{id}` | anyone | every series, or one with its events |
+| `PATCH /series/{id}` | its organizers | its settings, `paused`, `organizers`; a template change reaches only events not yet made |
+| `POST /series/{id}/next` | its organizers | makes its next event now (409 while the last one waits to start) |
+| `POST /teams` | signed in | `{ "id"?, "name", "tag"?, "members"? }`; the maker is its captain |
+| `GET /teams`, `GET /teams/{id}` | anyone | the teams, or one with the tournaments it entered |
+| `PATCH /teams/{id}`, `POST /teams/{id}/members` | its captain | name, tag, captain; `{ "discord", "name", "role": "starter"/"sub" }` |
+| `DELETE /teams/{id}/members/{discord}` | its captain, or the member leaving | |
+| `POST /tournaments/{id}/teams` | the team's captain, its organizers | `{ "team" }`: enters it in a team event (`"team": { "size", "mode": "crew"/"points" }` on the tournament); its roster is copied in |
+| `DELETE /tournaments/{id}/teams/{team}` | the team's captain, its organizers | withdraws it before the bracket starts |
+| `GET /tournaments/{id}/ties` | anyone | each tie's legs; orders hidden until both are in |
+| `PUT /tournaments/{id}/ties/{set}/order` | a captain in the set, its organizers (with `"team"`) | `{ "order": [<discord>, ...] }`; both in begins the tie |
+| `POST /tournaments/{id}/ties/{set}/begin` | its organizers | begins a tie, a missing order being the team's first players |
 | `GET /players/{discord}` | anyone | a player's name, Ember ID and every award they hold, each with its `emblem` |
 | `GET /awards?after=<n>` | anyone | every award given after number `n`, oldest first, each with its number: the notifier's log for award roles |
 | `GET /emblems/{kind}.svg` | anyone | an award's emblem: a round badge in Ember's palette with a star or a mark |
@@ -149,6 +164,15 @@ Seeding follows the join order (or a shuffle) of those who can play: linked,
 and checked in when check-in is on. The bracket is the next power of two;
 the top seeds get the byes, and a bye is not a set. Set IDs are
 `r<round>-<position>`, and the last round is the final.
+
+## Series, seasons and teams
+
+docs/design/LEAGUES_SEASONS_TEAMS.md. Once a minute the site's series clock
+makes each series' next event (in `planned`, `open_days` before its start, one
+waiting event at a time) and opens its sign-ups and check-in on time; starting
+the bracket stays the organizer's. In a team event `sets` is the bracket of
+teams and the connector plays the ties' legs (`{set}-g{n}`), each an ordinary
+1v1 set; a decided tie moves its team on.
 
 ## Admins
 

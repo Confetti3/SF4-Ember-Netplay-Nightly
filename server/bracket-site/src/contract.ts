@@ -8,6 +8,9 @@ import type { Store } from "./store.ts";
 import { tournamentAwards } from "./awards.ts";
 import { push, setDone, setLive, type GameFacts } from "./live.ts";
 import { beforeLive, tidy, type Tournament } from "./tournament.ts";
+import { playedSets } from "./league.ts";
+import { reportLeg } from "./team.ts";
+import { teamAwards } from "./awards.ts";
 
 export const CONTRACT = "1";
 
@@ -41,7 +44,8 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
       (request, [id], url) => {
         const tournament = played(request, id!);
         const state = url.searchParams.get("state");
-        const sets = (tournament?.sets ?? []).filter((set) => !state || statusFor(set) === state);
+        // A team event's connector plays its legs: the 1v1 sets of its ties.
+        const sets = (tournament ? playedSets(tournament) : []).filter((set) => !state || statusFor(set) === state);
         return [200, { sets: sets.map((set) => contractSet(tournament!, set)) }];
       },
     ],
@@ -50,7 +54,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
       /^\/tournaments\/([^/]+)\/ember\/sets\/([^/]+)$/,
       (request, [id, setId]) => {
         const tournament = played(request, id!);
-        const set = tournament?.sets.find((each) => each.id === setId);
+        const set = tournament && playedSets(tournament).find((each) => each.id === setId);
         return [200, { set: set ? contractSet(tournament!, set) : null }];
       },
     ],
@@ -69,7 +73,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
       async (request, [id, setId]) => {
         const tournament = played(request, id!) ?? fail(404, `no tournament ${id}`);
         const { ember_match } = gamesOf(await readJson(request));
-        const set = tournament.sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+        const set = playedSets(tournament).find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
         if (!set.underway) setLive(tournament, set, new Date().toISOString());
         set.underway = true;
         // Each attempt's match, for the organizer to void or draw its games.
@@ -100,22 +104,25 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
 export function record(store: Store, tournament: Tournament, setId: string, result: Result, games: Played = {}): void {
   if (tournament.state !== "live" && tournament.state !== "finished") fail(409, `the tournament is ${tournament.state}`);
   try {
-    if (report(tournament.sets, setId, result, tournament.rounds, tournament.format === "double") === "repeat") return;
+    const recorded = tournament.team ? reportLeg(tournament, setId, result, new Date().toISOString()) : report(tournament.sets, setId, result, tournament.rounds, tournament.format === "double");
+    if (recorded === "repeat") return;
   } catch (error) {
     if (error instanceof Conflict) fail(409, error.message);
     if (error instanceof Invalid) fail(422, error.message);
     throw error;
   }
   const at = new Date().toISOString();
-  const set = tournament.sets.find((each) => each.id === setId)!;
+  const set = playedSets(tournament).find((each) => each.id === setId)!;
   Object.assign(set, games);
   setDone(tournament, set, at);
   tidy(tournament, at);
   // Awards and the tournament are one write: a crash between them must not
   // leave awards given whose announcements a redelivery then never posts.
   store.transaction(() => {
-    if (tournament.state === "finished" && tournament.report) {
-      for (const award of store.addAwards(tournamentAwards(tournament, tournament.report))) {
+    const finished = tournament.state === "finished";
+    const awards = finished && tournament.team ? teamAwards(tournament, at) : finished && tournament.report ? tournamentAwards(tournament, tournament.report) : [];
+    if (awards.length) {
+      for (const award of store.addAwards(awards)) {
         push(tournament, { at, kind: "award", text: `${award.name}: ${award.title} of ${award.of} (${award.detail}).` });
       }
     }

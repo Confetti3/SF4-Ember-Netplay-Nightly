@@ -3,6 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 
 import type { Award } from "./awards.ts";
 import type { League } from "./league.ts";
+import type { Series } from "./series.ts";
+import type { Team } from "./team.ts";
 import type { Tournament } from "./tournament.ts";
 
 // ponytail: each write saves the whole tournament, fine for brackets of a few
@@ -16,6 +18,8 @@ export class Store {
     this.db.exec(`PRAGMA journal_mode = WAL;
       CREATE TABLE IF NOT EXISTS tournaments (id TEXT PRIMARY KEY, doc TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS leagues (id TEXT PRIMARY KEY, doc TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS series (id TEXT PRIMARY KEY, doc TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS teams (id TEXT PRIMARY KEY, doc TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS awards (discord TEXT NOT NULL, kind TEXT NOT NULL, given_for TEXT NOT NULL, doc TEXT NOT NULL,
         PRIMARY KEY (discord, kind, given_for))`);
   }
@@ -74,6 +78,46 @@ export class Store {
   putLeague(league: League, adding: boolean): boolean {
     const sql = adding ? "INSERT OR IGNORE INTO leagues (doc, id) VALUES (?, ?)" : "UPDATE leagues SET doc = ? WHERE id = ?";
     return this.db.prepare(sql).run(JSON.stringify(league), league.id).changes === 1;
+  }
+
+  series(id: string): Series | undefined {
+    return this.doc<Series>("series", id);
+  }
+
+  allSeries(): Series[] {
+    return this.docs<Series>("series");
+  }
+
+  /** Adds a series, or saves it again; false when a new one's ID is taken. */
+  putSeries(series: Series, adding: boolean): boolean {
+    return this.put("series", series.id, series, adding);
+  }
+
+  team(id: string): Team | undefined {
+    return this.doc<Team>("teams", id);
+  }
+
+  teams(): Team[] {
+    return this.docs<Team>("teams");
+  }
+
+  /** Adds a team, or saves it again; false when a new one's ID is taken. */
+  putTeam(team: Team, adding: boolean): boolean {
+    return this.put("teams", team.id, team, adding);
+  }
+
+  private doc<T>(table: "series" | "teams", id: string): T | undefined {
+    const row = this.db.prepare(`SELECT doc FROM ${table} WHERE id = ?`).get(id) as { doc: string } | undefined;
+    return row && (JSON.parse(row.doc) as T);
+  }
+
+  private docs<T>(table: "series" | "teams"): T[] {
+    return (this.db.prepare(`SELECT doc FROM ${table} ORDER BY id`).all() as { doc: string }[]).map((row) => JSON.parse(row.doc) as T);
+  }
+
+  private put(table: "series" | "teams", id: string, doc: object, adding: boolean): boolean {
+    const sql = adding ? `INSERT OR IGNORE INTO ${table} (doc, id) VALUES (?, ?)` : `UPDATE ${table} SET doc = ? WHERE id = ?`;
+    return this.db.prepare(sql).run(JSON.stringify(doc), id).changes === 1;
   }
 
   /** Keeps each award once: the same award for the same event again is ignored. Those new. */

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import { Admin } from "./admin.ts";
 import { EmberSignIn } from "./ember.ts";
+import { seriesClock } from "./league-routes.ts";
 import { OAuth } from "./oauth.ts";
 import { bracketSite } from "./server.ts";
 import { Store } from "./store.ts";
@@ -64,4 +65,12 @@ const server = bracketSite({
   ...(process.env.BRACKET_SITE_BOT_TOKEN_FILE ? { botToken: secret("BRACKET_SITE_BOT_TOKEN_FILE") } : {}),
   bridge,
 });
+// The series clock: each series' next event, and its sign-ups and check-in on time.
+setInterval(() => {
+  try {
+    for (const line of seriesClock(store, new Date())) console.log(`series: ${line}`);
+  } catch (error) {
+    console.error(`series clock: ${error instanceof Error ? error.message : error}`);
+  }
+}, 60_000).unref();
 server.listen(Number(port), host, () => console.log(`ember-bracket-site listening on http://${host}:${port}`));
