@@ -210,13 +210,13 @@ export function leagueRoutes(context: Context): Route[] {
         return [201, series];
       },
     ],
-    ["GET", /^\/series$/, () => [200, { series: store.allSeries() }]],
+    ["GET", /^\/series$/, () => [200, { series: store.allSeries().map(publicSeries) }]],
     [
       "GET",
       /^\/series\/([^/]+)$/,
       (_, [id]) => {
         const series = seriesOf(id!);
-        return [200, { ...series, events: events(store, series) }];
+        return [200, { ...publicSeries(series), events: events(store, series) }];
       },
     ],
     [
@@ -288,6 +288,12 @@ export function seriesClock(store: Store, now: Date): string[] {
     });
   }
   return did;
+}
+
+/** A series as anyone may read it: its Discord webhook is a secret, shown only as whether it has one. */
+export function publicSeries(series: Series): Json {
+  const { discord_webhook, ...template } = series.template;
+  return { ...series, template: { ...template, discord: !!discord_webhook } };
 }
 
 /** A series' events for its page: newest first, each with its winner once it has one. */

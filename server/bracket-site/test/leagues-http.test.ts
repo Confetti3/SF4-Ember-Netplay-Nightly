@@ -93,6 +93,12 @@ test("a series keeps weeks of events ahead, each opening on its own time; cancel
   assert.equal((await organizer("POST", "/series", { id: "fri", title: "Friday Fights", every: "weekly", weekday: 5, time: "19:00", weeks_ahead: 13 })).status, 400);
   const made = await organizer("POST", "/series", { id: "fri", title: "Friday Fights", every: "weekly", weekday: 5, time: "19:00", template: { games_to_win: 3, format: "double", check_in: true } });
   assert.equal(made.status, 201);
+  // Its webhook is a secret: the public reads say only whether it has one.
+  const hook = "https://discord.com/api/webhooks/123456789012345678/abc_DEF-1";
+  assert.equal((await organizer("PATCH", "/series/fri", { template: { discord_webhook: hook } })).status, 200);
+  const shown = [(await call("GET", "/series")).body, (await call("GET", "/series/fri")).body];
+  assert.deepEqual([shown.some((body) => JSON.stringify(body).includes(hook)), shown[1].template.discord], [false, true]);
+  assert.equal((await organizer("PATCH", "/series/fri", { template: { discord_webhook: null } })).status, 200);
   assert.deepEqual([made.body.sign_ups_hours, made.body.check_in_minutes, made.body.organizers], [48, 30, [discordId(1)]]);
 
   // 2026-12-01 is a Tuesday: four Fridays fall in the next four weeks.
