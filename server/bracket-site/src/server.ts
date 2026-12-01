@@ -1,5 +1,6 @@
 // The HTTP routes: who is asking, the tournaments' API for organizers and
 // players, a public view, and the connector's contract (contract.ts).
+import { QA_PAGE } from "./qa-page.ts";
 import { createHash, randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -666,6 +667,10 @@ export function bracketSite(options: Options): Server {
         const who = actor(request);
         const shown = deskPage(who ? { name: who.name ?? who.discord ?? "", organizer: who.organizer, admin: !!who.admin, discord: who.discord } : null);
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
+        return;
+      }
+      if (url.pathname === "/desk/qa" && request.method === "GET") {
+        response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(QA_PAGE);
         return;
       }
       if (url.pathname === "/admin" && request.method === "GET" && options.oauth && options.admin) {

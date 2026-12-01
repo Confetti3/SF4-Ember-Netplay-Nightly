@@ -16,7 +16,7 @@ export function deskPage(who: { name: string; organizer: boolean; admin?: boolea
       ? `<section class="hero"><span class="eyebrow">Tournament desk</span><h1>Become an organizer</h1><p>Ember's admins hand out organizer access. Tell them what you would like to run, or enter the invite code they sent you.</p>
 <div class="split-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; width: 100%">
 <form id="request" style="background: var(--deep)"><h3>Ask the admins</h3><label style="flex-direction: column; align-items: stretch">What would you like to organize? <textarea name="message" rows="4" maxlength="500" required placeholder="A weekly FT2 for the EU scene, about 16 players"></textarea></label><button class="primary">Send request</button></form>
-<form id="redeem" style="background: var(--deep)"><h3>Have an invite?</h3><label style="flex-direction: column; align-items: stretch">Invite code <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" spellcheck="false"></label><button>Become an organizer</button></form></div>
+<form id="redeem" style="background: var(--deep)"><h3>Have an invite?</h3><p class="note">Testing on staging? Read the <a href="/desk/qa">test guide</a>.</p><label style="flex-direction: column; align-items: stretch">Invite code <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" spellcheck="false"></label><button>Become an organizer</button></form></div>
 <p id="said" role="status" class="note"></p><p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
       : `<p class="error" id="error" role="alert"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
 ${DESK}</script>`;

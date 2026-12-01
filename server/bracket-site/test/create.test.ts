@@ -93,3 +93,12 @@ test("the desk page carries the home and the Create page, and its script parses"
   for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script!);
   for (const name of ["async function home()", "async function create(kind, query)", "function route()"]) assert.ok(html.includes(name), name);
 });
+
+test("the staging test guide is served without sign-in, and its script parses", async () => {
+  const response = await fetch(`${base}/desk/qa`);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /Ember tournaments: QA with organisers/);
+  assert.ok(!html.includes("fonts.googleapis.com"), "fonts come from the site");
+  for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script!);
+});
