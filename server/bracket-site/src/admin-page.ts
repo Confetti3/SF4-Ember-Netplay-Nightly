@@ -11,7 +11,7 @@ export function adminPage(who: { name: string; admin: boolean } | null): string 
     : !who.admin
       ? `<section class="hero"><h1>Admins only</h1><p>This account is not one of the site's admins.</p><a class="button" href="/desk">Back to the desk</a></section>`
       : `<div id="admin" style="max-width: 1100px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
-<div class="titlebar"><h1>Admin</h1><span class="tag" id="admins"></span></div>
+<div class="titlebar"><div><span class="eyebrow">Ember tournaments</span><h1>Admin</h1></div><span class="tag" id="admins"></span></div>
 <nav class="tabs" aria-label="Admin sections">${SECTIONS.map(([key, label]) => `<a class="button" style="background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 12px 18px; color: var(--muted)" href="#${key}" data-section="${key}">${label}</a>`).join("")}</nav>
 <p class="error" id="error" role="alert"></p>
 <div id="said" role="status" class="note"></div>
@@ -76,9 +76,9 @@ async function overview() {
     return '<li class="row">' + tag("", "Stale") + '<span class="grow"><b>' + esc(a.title) + '</b>: still ' + esc(STATES[a.state]) + ', it was to start ' + esc(when(a.starts_at)) + '.</span><button class="danger" data-close="' + esc(a.tournament) + '" data-title="' + esc(a.title) + '">Close it</button></li>';
   };
   $("section").innerHTML = '<div class="stats">' + box(o.counts.organizers, "organizers") + box(o.counts.live, "tournaments live") + box(o.counts.sign_ups, "in sign-ups") + box(o.attention.length, "need an admin", o.attention.length > 0) + '</div>'
-    + '<h2>Needs an admin</h2>' + (o.attention.length ? '<ul>' + o.attention.map(item).join("") + '</ul>' : '<p class="note">Nothing waits for an admin.</p>')
-    + '<h2>Latest from admins</h2>' + (o.log.length ? '<ul>' + o.log.map((r) => '<li><b>' + esc(r.by_name) + '</b> ' + logLine(r) + (r.note ? ': <span class="note">' + esc(r.note) + '</span>' : "") + ' <span class="note">· ' + esc(when(r.at)) + '</span></li>').join("") + '</ul>' : '<p class="note">No admin changes yet.</p>')
-    + '<p><a href="#log">The whole admin log</a></p>';
+    + '<section class="panel' + (o.attention.length ? " hot" : "") + '"><h2>Needs an admin</h2>' + (o.attention.length ? '<ul>' + o.attention.map(item).join("") + '</ul>' : '<p class="note">Nothing waits for an admin.</p>') + '</section>'
+    + '<section class="panel"><h2>Latest from admins</h2>' + (o.log.length ? '<ul>' + o.log.map((r) => '<li><b>' + esc(r.by_name) + '</b> ' + logLine(r) + (r.note ? ': <span class="note">' + esc(r.note) + '</span>' : "") + ' <span class="note">· ' + esc(when(r.at)) + '</span></li>').join("") + '</ul>' : '<p class="note">No admin changes yet.</p>')
+    + '<p><a href="#log">The whole admin log</a></p></section>';
   bindClose();
 }
 
@@ -100,12 +100,12 @@ async function organizers() {
     + (g.admin ? "" : g.removed ? '<button data-restore="' + esc(g.discord) + '" data-name="' + who(g) + '">Give access back</button>' : '<button class="danger" data-remove="' + esc(g.discord) + '" data-name="' + who(g) + '">Remove access</button>') + '</td></tr>';
   $("section").innerHTML = '<div class="row" style="align-items: stretch">'
     + '<form id="invite" class="grow"><h2 style="margin: 0">Invite an organizer</h2><p class="note">A code works once. Send it on Discord; they enter it on the Desk or in the game.</p>'
-    + '<label>For <input name="note" maxlength="120" placeholder="their Discord name"></label><button class="primary">Make a code</button><div id="code"></div></form>'
+    + '<label class="stack">For <input name="note" maxlength="120" placeholder="their Discord name"></label><button class="primary">Make a code</button><div id="code"></div></form>'
     + '<section class="grow"><h2 style="margin: 0">Codes not used yet</h2>' + (o.invites.length ? o.invites.map((i) => '<div class="row"><span class="grow">' + (i.note ? "for " + esc(i.note) : "No note") + ' <span class="note">· by ' + esc(i.made_by) + ', ' + esc(when(i.made_at)) + '</span></span><button class="danger" data-withdraw="' + esc(i.id) + '">Withdraw</button></div>').join("") : '<p class="note">None.</p>') + '</section></div>'
-    + (o.requests.length ? '<h2>Asking to organize</h2><ul>' + o.requests.map((q) => '<li class="row"><span class="grow"><b>' + esc(q.name) + '</b> <span class="note">· ' + esc(when(q.at)) + '</span><br>' + esc(q.message) + '</span><button class="primary" data-restore="' + esc(q.discord) + '" data-name="' + esc(q.name) + '" data-new="1">Make organizer</button><button class="danger" data-decline="' + esc(q.discord) + '" data-name="' + esc(q.name) + '">Decline</button></li>').join("") + '</ul>' : "")
-    + '<h2>Organizers</h2><div class="wide" style="display: block"><table><thead><tr><th>Organizer</th><th>Since</th><th>Tournaments</th><th>Live now</th><th>Last active</th><th><span class="note" style="position: absolute; left: -9999px">Actions</span></th></tr></thead><tbody>'
+    + (o.requests.length ? '<section class="panel hot"><h2>Asking to organize</h2><ul>' + o.requests.map((q) => '<li class="row"><span class="grow"><b>' + esc(q.name) + '</b> <span class="note">· ' + esc(when(q.at)) + '</span><br>' + esc(q.message) + '</span><button class="primary" data-restore="' + esc(q.discord) + '" data-name="' + esc(q.name) + '" data-new="1">Make organizer</button><button class="danger" data-decline="' + esc(q.discord) + '" data-name="' + esc(q.name) + '">Decline</button></li>').join("") + '</ul></section>' : "")
+    + '<section class="panel"><h2>Organizers</h2><div class="wide" style="display: block"><table><thead><tr><th>Organizer</th><th>Since</th><th>Tournaments</th><th>Live now</th><th>Last active</th><th><span class="note" style="position: absolute; left: -9999px">Actions</span></th></tr></thead><tbody>'
     + o.organizers.map(row).join("") + '</tbody></table></div>'
-    + '<p class="note">Removing access stops them making or changing tournaments. Their live ones keep running; an admin finishes or closes them.</p>';
+    + '<p class="note">Removing access stops them making or changing tournaments. Their live ones keep running; an admin finishes or closes them.</p></section>';
   $("invite").onsubmit = async (e) => {
     e.preventDefault();
     const { code } = await api("POST", "/admin/invites", { note: e.target.note.value });
@@ -145,9 +145,9 @@ async function tournaments(params) {
     + (["draft", "planned", "sign_ups", "check_in", "live"].includes(t.state) && t.stale ? '<button class="danger" data-close="' + esc(t.id) + '" data-title="' + esc(t.title) + '">Close</button> ' : "")
     + '<a class="button" href="/desk#' + esc(t.id) + '">Open</a></td></tr>';
   $("section").innerHTML = '<div class="row"><div class="chips" role="group" aria-label="State">' + FILTERS.map(([key, label]) => '<button data-state="' + key + '" aria-pressed="' + (key === state) + '">' + label + '</button>').join("") + '</div>'
-    + '<label style="margin-left: auto">Organizer <select id="org"><option value="">Everyone</option>' + o.organizers.map((g) => '<option value="' + esc(g.discord) + '"' + (q.get("organizer") === g.discord ? " selected" : "") + '>' + who(g) + '</option>').join("") + '</select></label>'
-    + '<label>Find <input id="find" placeholder="Title or player" value="' + esc(q.get("q") || "") + '"></label></div>'
-    + (o.tournaments.length ? '<div style="overflow-x: auto"><table><thead><tr><th>Tournament</th><th>Organizer</th><th>State</th><th>Players</th><th>Sets</th><th>Starts</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead><tbody>' + o.tournaments.map(row).join("") + '</tbody></table></div>' : '<p class="note">No tournaments here.</p>')
+    + '<label class="stack" style="margin-left: auto">Organizer <select id="org"><option value="">Everyone</option>' + o.organizers.map((g) => '<option value="' + esc(g.discord) + '"' + (q.get("organizer") === g.discord ? " selected" : "") + '>' + who(g) + '</option>').join("") + '</select></label>'
+    + '<label class="stack">Find <input id="find" placeholder="Title or player" value="' + esc(q.get("q") || "") + '"></label></div>'
+    + (o.tournaments.length ? '<div class="table"><table><thead><tr><th>Tournament</th><th>Organizer</th><th>State</th><th>Players</th><th>Sets</th><th>Starts</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead><tbody>' + o.tournaments.map(row).join("") + '</tbody></table></div>' : '<p class="note">No tournaments here.</p>')
     + '<p class="note">Open shows the organizer\\'s own desk page with your admin rights. What you change there asks for a reason and goes in the admin log.</p>';
   const go = (key, value) => { if (value) q.set(key, value); else q.delete(key); location.hash = "tournaments" + (q.toString() ? "?" + q : ""); };
   for (const b of document.querySelectorAll("[data-state]")) b.onclick = () => go("state", b.dataset.state);
@@ -171,9 +171,9 @@ async function log(params) {
   const q = new URLSearchParams(params);
   const o = await api("GET", "/admin/log?" + q);
   const admins = (await api("GET", "/admin/overview")).admins;
-  $("section").innerHTML = '<div class="row"><label>Who <select id="by"><option value="">Both admins</option>' + admins.map((a) => '<option value="' + esc(a.discord) + '"' + (q.get("by") === a.discord ? " selected" : "") + '>' + who(a) + '</option>').join("") + '</select></label>'
-    + '<label>What <select id="kind">' + KINDS.map(([k, l]) => '<option value="' + k + '"' + ((q.get("kind") || "") === k ? " selected" : "") + '>' + l + '</option>').join("") + '</select></label></div>'
-    + (o.log.length ? '<div style="overflow-x: auto"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Why</th></tr></thead><tbody>'
+  $("section").innerHTML = '<div class="row"><label class="stack">Who <select id="by"><option value="">Both admins</option>' + admins.map((a) => '<option value="' + esc(a.discord) + '"' + (q.get("by") === a.discord ? " selected" : "") + '>' + who(a) + '</option>').join("") + '</select></label>'
+    + '<label class="stack">What <select id="kind">' + KINDS.map(([k, l]) => '<option value="' + k + '"' + ((q.get("kind") || "") === k ? " selected" : "") + '>' + l + '</option>').join("") + '</select></label></div>'
+    + (o.log.length ? '<div class="table"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Why</th></tr></thead><tbody>'
       + o.log.map((r) => '<tr><td class="note" style="white-space: nowrap">' + esc(when(r.at)) + '</td><td>' + esc(r.by_name) + '</td><td>' + logLine(r) + '</td><td class="note">' + esc(r.note) + '</td></tr>').join("") + '</tbody></table></div>' : '<p class="note">Nothing logged here yet.</p>')
     + '<p class="row"><span class="note grow">Rows are never changed or removed.</span>' + (o.more ? '<button id="older">Older</button>' : "") + '</p>';
   const go = (key, value) => { if (value) q.set(key, value); else q.delete(key); q.delete("before"); location.hash = "log" + (q.toString() ? "?" + q : ""); };

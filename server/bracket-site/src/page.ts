@@ -31,7 +31,7 @@ export const PUBLIC = `<style>
 .intro .actions { margin-top: 20px; }
 .steps { counter-reset: step; gap: 10px; } .steps li { display: flex; gap: 14px; align-items: flex-start; background: rgba(30, 27, 25, .7); }
 .steps li::before { counter-increment: step; content: counter(step); flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--button); border: 1px solid var(--button-border); color: var(--ember-light); font-weight: 600; font-size: 13px; }
-.steps b { display: block; } .steps span { color: var(--muted); font-size: 14px; }
+.steps b { display: block; color: var(--ivory); } .steps span { color: var(--muted); font-size: 14px; }
 .group { display: flex; flex-direction: column; gap: 12px; }
 .group header { display: flex; align-items: baseline; gap: 10px; } .group header h2 { margin: 0; }
 .tcard { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ivory); transition: border-color .15s, transform .15s, background .15s; min-height: 150px; }
