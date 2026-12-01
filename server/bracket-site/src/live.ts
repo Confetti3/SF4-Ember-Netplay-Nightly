@@ -1,7 +1,8 @@
 // A live tournament's feed and stats (docs/design/BRACKET_SITE.md, "Live
 // stats"): what happened, in order, for the page and Discord, and the
 // numbers worked out from the sets and the games' facts.
-import { roundLabel, status, type BracketSet } from "./bracket.ts";
+import { setLabel, status, type BracketSet } from "./bracket.ts";
+import { isDouble } from "./group.ts";
 import { placements, playedSets } from "./league.ts";
 import type { State, Tournament } from "./tournament.ts";
 
@@ -136,7 +137,7 @@ export function setDone(tournament: Tournament, set: BracketSet, at: string): vo
 }
 
 function label(tournament: Tournament, set: BracketSet): string {
-  return roundLabel(set.round, tournament.rounds, tournament.format === "double");
+  return setLabel(set, tournament.rounds, isDouble(tournament));
 }
 
 export interface PlayerStats {

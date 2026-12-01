@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 
 import { bracketSite, type Actor } from "../src/server.ts";
-import { remind } from "../src/live.ts";
+import { remind, setLive } from "../src/live.ts";
 import { Store } from "../src/store.ts";
 
 const discordId = (n: number) => `30000000000000000${String(n).padStart(2, "0")}`;
@@ -130,4 +130,12 @@ test("the reminder comes once, half an hour before the start, and again if the s
 test("a Swiss or round robin event is announced by its format's name", async () => {
   const id = await event("Swiss night", [], { format: "swiss" }, []);
   assert.ok((await feed(id)).some((item: any) => item.text === "Swiss night: Announced. Swiss, first to 2."));
+});
+
+test("the feed names a Swiss round and a double cut's losers side as the page does", () => {
+  const entrant = (n: number) => ({ discord: discordId(n), name: `Player ${n}`, ember_id: emberId(n), checked_in: false });
+  const tournament: any = { title: "Swiss night", format: "swiss", rounds: 2, group: { cut_double: true }, entrants: [entrant(2), entrant(3)], feed: [] };
+  setLive(tournament, { id: "s2-1", round: 0, position: 0, label: "Swiss round 2", entries: [emberId(2), emberId(3)] } as any, STARTS);
+  setLive(tournament, { id: "l1-1", round: -1, position: 0, entries: [emberId(2), emberId(3)] } as any, STARTS);
+  assert.deepEqual(tournament.feed.map((item: any) => item.text.split(":")[0]), ["Swiss round 2", "Losers semifinal"]);
 });

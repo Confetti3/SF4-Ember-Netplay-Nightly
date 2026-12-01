@@ -347,7 +347,7 @@ function ties(tournament: Tournament): string {
       const legs = tie.legs.length
         ? tie.legs.map((leg) => `<span class="${leg.winner ? "w" : ""}"><b>${leg.winner ? "✓" : "…"}</b>${player(leg.entries[0])} ${leg.scores ? leg.scores.join("-") : leg.forfeit ? "walkover" : "vs"} ${player(leg.entries[1])}</span>`).join("")
         : `<span>Waiting for ${tie.orders[0] || tie.orders[1] ? "one team's" : "both teams'"} order</span>`;
-      return `<tr><td><b>${escape(title)}</b><br><span class="faint">${roundLabel(set.round, tournament.rounds, isDouble(tournament))}</span></td><td><div class="path">${legs}</div></td></tr>`;
+      return `<tr><td><b>${escape(title)}</b><br><span class="faint">${setLabel(set, tournament.rounds, isDouble(tournament))}</span></td><td><div class="path">${legs}</div></td></tr>`;
     })
     .join("");
   return `<div class="group"><header><h2>Ties</h2><span class="faint">${tournament.team!.mode === "crew" ? "Winner stays on" : "Order against order"}</span></header><div class="table"><table><tbody>${rows}</tbody></table></div></div>`;
