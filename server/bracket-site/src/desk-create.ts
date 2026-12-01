@@ -42,6 +42,8 @@ async function create(kind, query) {
   const league = new URLSearchParams(query || "").get("league");
   if (!draft || (kind && kind !== draft.kind)) draft = { ...fresh(kind || "tournament", league), ...(draft ? { title: draft.title, format: draft.format, games_to_win: draft.games_to_win, size: draft.size, cap: draft.cap, check_in: draft.check_in, description: draft.description } : {}), kind: kind || "tournament" };
   if (league) draft.league = league;
+  const season = new URLSearchParams(query || "").get("season");
+  if (season) draft.season = season;
   const { leagues } = await api("GET", "/leagues");
   const mine = leagues.filter(owns);
   draw(mine);

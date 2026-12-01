@@ -258,12 +258,10 @@ async function games(t, set, name) {
     show(t.id);
   };
 }
-/** The page a hash names: the home, Create, a league, series or team, or one tournament. Dashboards not built yet fall back to the Leagues page. */
+/** The page a hash names: a league, series or team screen, the home, Create, or one tournament. */
 function route() {
   const [path, query] = decodeURIComponent(location.hash.slice(1)).split("?");
-  const dash = (name, prefix) => (path.startsWith(prefix) ? (typeof globalThis[name] === "function" ? globalThis[name](path.slice(prefix.length)) : leagues()) : null);
-  const page = path === "" ? home() : path === "create" ? create("tournament", query) : path.startsWith("create/") ? create(path.slice(7), query) : path === "leagues" ? leagues()
-    : dash("leagueDash", "league/") ?? dash("seriesDash", "series/") ?? dash("teamPage", "team/") ?? show(path);
+  const page = dashRoute() ?? (path === "" ? home() : path === "create" ? create("tournament", query) : path.startsWith("create/") ? create(path.slice(7), query) : path === "leagues" ? leagues() : show(path));
   scrollTo(0, 0);
   return page.catch(() => {});
 }
