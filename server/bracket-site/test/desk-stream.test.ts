@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { deskPage } from "../src/desk.ts";
-import { STREAM_LOGIC } from "../src/desk-stream.ts";
+import { LANGUAGE_NAMES, STREAM_LOGIC } from "../src/desk-stream.ts";
+import { OVERLAY_KINDS, overlayOptions, type OverlayKind } from "../src/overlay-page.ts";
+import { OVERLAY_LOCALES } from "../src/overlay-text.ts";
 
 type Act = (method: string, path: string, body?: object) => Promise<any>;
 
@@ -15,7 +17,7 @@ function logic(act: Act = async () => ({})) {
   const RANK: Record<string, number> = { open: 0, pending: 1, decided: 2 };
   const bySet = (a: any, b: any) => RANK[a.status]! - RANK[b.status]! || a.round - b.round || a.position - b.position;
   return new Function("act", "T", "bySet", `${STREAM_LOGIC}
-return { streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamSave, streamOnAir };`)(act, T, bySet);
+return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamSave, streamOnAir };`)(act, T, bySet);
 }
 
 const ORIGIN = "https://brackets.example";
@@ -35,7 +37,7 @@ test("overlay links leave defaults out and carry each option picked", () => {
   // Values outside the lists are dropped rather than passed on.
   assert.equal(streamLink(ORIGIN, "cup", "ticker", { theme: "neon", lang: "xx", scale: "9" }), `${ORIGIN}/overlay/cup/ticker`);
   // Scene switching and clips only on the scoreboard, so they fire once.
-  assert.equal(streamLink(ORIGIN, "cup", "scoreboard", { scenes: true, clip: true }), `${ORIGIN}/overlay/cup/scoreboard?scenes=1&clip=1`);
+  assert.equal(streamLink(ORIGIN, "cup", "scoreboard", { scenes: true, clip: true }), `${ORIGIN}/overlay/cup/scoreboard?scenes=1&live_scene=Game&break_scene=Intermission&clip=1`);
   assert.equal(streamLink(ORIGIN, "cup", "queue", { scenes: true, clip: true }), `${ORIGIN}/overlay/cup/queue`);
   // The dock takes the language only.
   assert.equal(streamLink(ORIGIN, "cup", "dock", { theme: "clean", lang: "ja", scale: "2", chroma: true, scenes: true }), `${ORIGIN}/overlay/cup/dock?lang=ja`);
@@ -106,4 +108,23 @@ test("the Stream tab draws the stream set, the queue, the casters and a link per
   assert.ok(html.includes('value="Dee &#60;3"'));
   for (const kind of ["scoreboard", "queue", "bracket", "podium", "ticker", "dock"]) assert.ok(html.includes(`value="${ORIGIN}/overlay/cup/${kind}"`), kind);
   assert.ok(!html.includes("/overlay/cup/standings"));
+});
+
+test("the desk's links are read back by the overlay pages as picked, in every overlay language", () => {
+  const { STREAM_LANGS, streamLink } = logic();
+  assert.deepEqual(STREAM_LANGS.map(([code]: [string]) => code).sort(), [...OVERLAY_LOCALES].sort());
+  for (const code of OVERLAY_LOCALES) assert.ok(LANGUAGE_NAMES[code], code);
+  const picked = { set: "r1-1-g1", theme: "clean", scale: "0.75", motion: true, chroma: true, scenes: true, clip: true };
+  for (const lang of OVERLAY_LOCALES) {
+    for (const kind of OVERLAY_KINDS) {
+      const url = new URL(streamLink(ORIGIN, "cup", kind, { ...picked, lang }));
+      const options = overlayOptions(url.pathname.split("/").at(-1) as OverlayKind, url.searchParams);
+      assert.deepEqual([options.kind, options.set, options.lang], [kind, "r1-1-g1", lang]);
+      if (kind === "dock") continue;
+      assert.deepEqual([options.theme, options.scale, options.still, options.chroma], ["clean", 0.75, true, true]);
+      // The scoreboard alone switches scenes, to the scenes the guide names.
+      const scoreboard = kind === "scoreboard";
+      assert.deepEqual([options.scenes, options.live_scene, options.break_scene, options.clip], scoreboard ? [true, "Game", "Intermission", true] : [false, null, null, false]);
+    }
+  }
 });

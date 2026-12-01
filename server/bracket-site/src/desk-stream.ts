@@ -3,6 +3,16 @@
 // with the overlay links for OBS, each copied with one click. Script only; it
 // runs inside the desk page, with its `act`, `esc`, `$`, `T`, `bySet` and
 // `current`. STREAM_LOGIC holds the parts that touch no page, so tests run them.
+import { OVERLAY_LOCALES } from "./overlay-text.ts";
+
+/** Each overlay language in its own words, for the desk's Language list. */
+export const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English", cs: "Čeština", de: "Deutsch", "es-ES": "Español (España)", "es-419": "Español (Latinoamérica)", fr: "Français", it: "Italiano",
+  nl: "Nederlands", pl: "Polski", "pt-BR": "Português (Brasil)", ru: "Русский", ja: "日本語", ko: "한국어", "zh-Hans": "简体中文",
+};
+/** The languages the overlay labels have, English first, in the desk's list form. */
+const LANGS = [...OVERLAY_LOCALES].sort((a, b) => Number(b === "en") - Number(a === "en")).map((code) => [code, LANGUAGE_NAMES[code] ?? code]);
+
 export const STREAM_LOGIC = `
 const STREAM_KINDS = [
   ["scoreboard", "Scoreboard", "Names, set score, round and the characters of the last game."],
@@ -12,13 +22,15 @@ const STREAM_KINDS = [
   ["podium", "Podium", "The top three once it is over."],
   ["ticker", "Ticker", "A lower third with the feed: results, upsets, streaks."],
 ];
-const STREAM_LANGS = [["en", "English"], ["cs", "Čeština"], ["de", "Deutsch"], ["es-ES", "Español (España)"], ["es-419", "Español (Latinoamérica)"], ["fr", "Français"], ["it", "Italiano"], ["nl", "Nederlands"], ["pl", "Polski"], ["pt-BR", "Português (Brasil)"], ["ru", "Русский"], ["ja", "日本語"], ["ko", "한국어"], ["zh-Hans", "简体中文"]];
+const STREAM_LANGS = ${JSON.stringify(LANGS)};
 const STREAM_THEMES = [["ember", "Ember"], ["clean", "Clean"]];
 const STREAM_SCALES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
 const STREAM_QUEUE_MAX = 8;
 const STREAM_CASTERS_MAX = 4;
 /** The link options a streamer picks; defaults are left out of the links so they stay short. */
 const STREAM_DEFAULTS = { theme: "ember", lang: "en", scale: "1", motion: false, chroma: false, scenes: false, clip: false };
+/** The OBS scenes the guide asks for: the overlay switches to the first when the set goes live, to the second when it ends. */
+const STREAM_SCENES = { live: "Game", break: "Intermission" };
 /** One overlay page's link. Scene switching and clips ride on the scoreboard only, so they fire once however many sources there are; the dock takes only the language. */
 function streamLink(origin, id, kind, options) {
   const o = { ...STREAM_DEFAULTS, ...options };
@@ -35,7 +47,7 @@ function streamLink(origin, id, kind, options) {
     if (o.chroma) add("chroma", "1");
   }
   if (kind === "scoreboard") {
-    if (o.scenes) add("scenes", "1");
+    if (o.scenes) { add("scenes", "1"); add("live_scene", STREAM_SCENES.live); add("break_scene", STREAM_SCENES.break); }
     if (o.clip) add("clip", "1");
   }
   return origin + "/overlay/" + encodeURIComponent(id) + "/" + kind + (q.length ? "?" + q.join("&") : "");
@@ -117,8 +129,8 @@ function streamGuide(t) {
     + '<p class="note">Every link is public and shows only what the public bracket page shows. Paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent.</p>'
     + '<div class="row">' + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
     + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + '</div>'
-    + '<div class="row">' + check("scenes", "Switch scenes: Intermission between sets, Game when one goes live") + check("clip", "Save the replay buffer on an upset or a perfect") + '</div>'
-    + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes Game and Intermission' : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
+    + '<div class="row">' + check("scenes", "Switch scenes: Intermission between sets, Game when one goes live") + check("clip", "Save the replay buffer on an upset") + '</div>'
+    + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes \' + STREAM_SCENES.live + \' and \' + STREAM_SCENES.break : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
     + '<ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
     + '<h3>Recommended layout</h3><ol class="note">'
     + '<li>Scene "Game": a Game Capture of SSFIV.exe on the stream PC, which watches the stream set in Ember as a spectator. Above it the Scoreboard and the Ticker.</li>'
