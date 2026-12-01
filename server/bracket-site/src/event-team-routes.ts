@@ -158,6 +158,7 @@ export function eventTeamRoutes(context: TeamContext): Route[] {
       return [{ set: set.id, round_label: setLabel(set, tournament.rounds, isDouble(tournament)), opponent: other?.name ?? "?", begun: tie.legs.length > 0, order: captain ? tie.orders[slot] : null, sent: !!tie.orders[slot], theirs_sent: !!tie.orders[1 - slot] }];
     });
     return {
+      me: viewer,
       size: tournament.team?.size ?? null,
       mode: tournament.team?.mode ?? null,
       state: tournament.state,

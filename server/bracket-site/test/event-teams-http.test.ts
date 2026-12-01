@@ -99,4 +99,7 @@ test("a player starts a team in the event, asks another, who accepts; the captai
   assert.equal((await as(4, "DELETE", `/tournaments/duo/teams/red/members/${discordId(4)}`)).status, 200, "a player leaves on their own");
   const attention = (await org("GET", "/tournaments/duo/attention")).body;
   assert.equal(attention.no_team.length, 2, "Four and Five are in no team");
+  const page = (await call("GET", "/t/duo")).body as string;
+  assert.match(page, /In no team yet: /);
+  assert.doesNotMatch(page, /enters it from the desk/, "players sign up as in a 1v1 event");
 });

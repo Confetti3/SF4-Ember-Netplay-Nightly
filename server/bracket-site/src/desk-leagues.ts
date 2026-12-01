@@ -2,6 +2,7 @@
 // and seasons, and the teams they captain (docs/design/LEAGUES_SEASONS_TEAMS.md
 // §7). Script only; it runs inside the desk page, with its `api`, `esc`, `$`
 // and `ME`.
+import { EVENT_TEAMS_DESK } from "./desk-event-teams.ts";
 import { DASH_COMMON, LEAGUE_DASH } from "./desk-league.ts";
 import { SERIES_DASH } from "./desk-series.ts";
 import { TEAM_BUILDER } from "./desk-team.ts";
@@ -52,8 +53,8 @@ async function leagues() {
   for (const f of document.querySelectorAll("[data-member]")) f.onsubmit = async (e) => { e.preventDefault(); await api("POST", "/teams/" + encodeURIComponent(f.dataset.member) + "/members", { discord: f.discord.value, name: f.name.value, role: f.role.value }); again(); };
 }`;
 
-/** The team parts of one tournament on the desk: the setting, entering a team, and beginning ties. */
-export const TEAM_DESK = `
+/** The team parts of one tournament on the desk: the setting, its teams (`desk-event-teams.ts`), and beginning ties. */
+export const TEAM_DESK = EVENT_TEAMS_DESK + `
 const FORMATS = [["single", "Single elimination"], ["double", "Double elimination"], ["swiss", "Swiss"], ["round_robin", "Round robin"]];
 const formatName = (t) => (FORMATS.find(([v]) => v === (t.format ?? "single")) ?? FORMATS[0])[1];
 // Swiss and round robin: the format, then rounds (Swiss), pools (round robin) and the top cut.
@@ -70,11 +71,6 @@ const TEAM_MODES = [["", "Singles"], ...[2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((n)
 const teamValue = (t) => (t.team ? t.team.size + ":" + t.team.mode : "");
 const teamSetting = (t) => t.entrants.length ? "" : '<label>Teams <select name="team">' + TEAM_MODES.map(([v, l]) => '<option value="' + v + '"' + (teamValue(t) === v ? " selected" : "") + '>' + l + '</option>').join("") + '</select></label>';
 const teamOf = (form) => (form.team ? (form.team.value ? { team: { size: Number(form.team.value.split(":")[0]), mode: form.team.value.split(":")[1] } } : { team: null }) : {});
-function teamEntrants(t) {
-  const names = new Map(t.entrants.map((e) => [e.discord, e]));
-  return (t.teams.length ? '<ul>' + t.teams.map((team) => '<li><strong>' + esc(team.name) + '</strong> ' + team.players.map((d) => esc(names.get(d)?.name ?? d) + (names.get(d)?.ember_id ? "" : " (no Ember ID)")).join(", ") + (EDITABLE.includes(t.state) ? ' <button class="danger" data-withdraw="' + esc(team.id) + '">Withdraw</button>' : "") + '</li>').join("") + '</ul>' : '<p class="note">No team has entered yet.</p>')
-    + (EDITABLE.includes(t.state) ? '<form id="enter-team" class="inline"><label>Team <select name="team" id="team-pick" required><option value="">Loading teams…</option></select></label><button class="primary">Enter team</button><a href="#team/new">New team</a></form>' : "");
-}
 function teamTies(t) {
   const teamName = (id) => esc(t.teams.find((x) => x.id === id)?.name ?? "TBD");
   const open = t.sets.filter((s) => s.status === "open");
@@ -87,6 +83,7 @@ function teamTies(t) {
   }).join("") + '</ul></section>';
 }
 function teamHandlers(t, again) {
+  eventTeamHandlers(t, again);
   if ($("enter-team")) {
     // A captain picks one of their teams; the event's organizers may enter any team. Teams of another size, or entered already, are left out.
     api("GET", "/teams").then(({ teams }) => {

@@ -1,12 +1,14 @@
 // The public pages: the home page's tournaments, one tournament (its sign-up,
 // bracket, players and news) and its after-report.
 import { champion, roundLabel, setLabel, status } from "./bracket.ts";
+import { withoutTeam } from "./event-teams.ts";
 import { groupSection } from "./group-page.ts";
 import { isDouble } from "./group.ts";
 import { playedSets } from "./league.ts";
 import { stats, type FeedItem } from "./live.ts";
 import type { Report } from "./report.ts";
 import { foot, head } from "./style.ts";
+import { TEAM_BOX, TEAM_BOX_CSS } from "./team-box.ts";
 import { beforeLive, type Tournament } from "./tournament.ts";
 
 export const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -89,7 +91,11 @@ const format = (t: Pick<Tournament, "format" | "games_to_win">) => `${FORMAT_NAM
 export const when = (iso: string, kind: "date" | "time" = "time") =>
   `<time datetime="${escape(iso)}" data-local="${kind}">${escape(kind === "date" ? iso.slice(0, 10) : `${iso.slice(0, 16).replace("T", " ")} UTC`)}</time>`;
 export const tag = (t: Tournament) => `<span class="tag ${t.state}">${LABELS[t.state]}</span>`;
-const players = (t: Tournament) => `${t.entrants.length}${t.cap ? ` / ${t.cap}` : ""} player${t.entrants.length === 1 && !t.cap ? "" : "s"}`;
+// A team event's cap counts teams, shown with them; its players are only counted.
+const players = (t: Tournament) => {
+  const cap = t.team ? null : t.cap;
+  return `${t.entrants.length}${cap ? ` / ${cap}` : ""} player${t.entrants.length === 1 && !cap ? "" : "s"}`;
+};
 
 /**
  * The home page: what is live, open for sign-ups and coming up, and the
@@ -196,6 +202,7 @@ ${tournament.description ? `<div class="rules"><h2>Rules</h2><p>${escape(tournam
 ${panel(tournament, viewer, signIn)}</div>
 ${tournament.group ? groupSection(tournament) : ""}
 ${seeded && (!tournament.group || tournament.rounds > 0) ? `<div class="group"><header><h2>${tournament.group ? "Top cut" : "Bracket"}</h2>${tournament.state === "live" ? '<span class="faint">Updates every 30 seconds</span>' : ""}</header>${bracket}</div>` : ""}
+${tournament.team && viewer && tournament.state !== "cancelled" ? teamBoxSection(tournament.id) : ""}
 ${tournament.team && tournament.ties?.length ? ties(tournament) : ""}
 ${seeded ? `<div class="split">${people}${news(tournament)}</div>` : people}
 <script>
@@ -267,7 +274,8 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
   const fine = '<p class="fine">You play your sets in Ember. Connect the same Discord account in the game (Settings, Online, Discord) so the bracket can place you.</p>';
   const said = '<p id="said" role="status" class="error"></p>';
   const leave = viewer ? button("Leave", "DELETE", `${path}/entrants/${viewer}`, "ghost") : "";
-  const full = tournament.cap !== null && tournament.entrants.length >= tournament.cap;
+  // A team event's cap counts teams; its players sign up on their own and form them (the team box).
+  const full = !tournament.team && tournament.cap !== null && tournament.entrants.length >= tournament.cap;
   let body: string;
   switch (tournament.state) {
     case "draft":
@@ -277,9 +285,7 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
     case "sign_ups":
     case "check_in": {
       const checking = tournament.state === "check_in";
-      if (tournament.team && !entrant)
-        body = `<h2>${checking ? "Check-in is open" : "Teams are signing up"}</h2><p>A team's captain enters it from the desk. Teams of ${tournament.team.size}, ${tournament.team.mode === "crew" ? "winner stays on" : "every pair plays"}.</p><a class="button primary big" href="/desk">Open the desk</a>`;
-      else if (!signIn) body = `<h2>${checking ? "Check-in is open" : "Sign-ups are open"}</h2>`;
+      if (!signIn) body = `<h2>${checking ? "Check-in is open" : "Sign-ups are open"}</h2>`;
       else if (!viewer) body = `<h2>${checking ? "Check-in is open" : "Join this tournament"}</h2><p>${checking ? "Sign in to check in." : full ? "It is full." : "Sign in to take your spot."}</p><a class="button primary big" href="/signin?back=${encodeURIComponent(`/t/${tournament.id}`)}">Sign in with Discord</a>${checking ? "" : fine}`;
       else if (!entrant)
         body = checking
@@ -324,6 +330,7 @@ function teamName(tournament: Tournament, id: string): string | undefined {
 /** A team event's teams, each with its players, the captain first. */
 function teams(tournament: Tournament, viewer: string | null): string {
   const list = tournament.teams ?? [];
+  const alone = beforeLive(tournament) ? withoutTeam(tournament) : [];
   const cards = list
     .map((team) => {
       const players = team.players
@@ -334,7 +341,7 @@ function teams(tournament: Tournament, viewer: string | null): string {
       return `<li${team.players.includes(viewer ?? "") ? ' class="me"' : ""}><span class="avatar small" aria-hidden="true">${escape(team.tag?.[0] ?? [...team.name][0]?.toUpperCase() ?? "?")}</span><span class="who"><b><a href="/team/${encodeURIComponent(team.id)}">${escape(teamName(tournament, team.id)!)}</a></b><span>${players}</span></span></li>`;
     })
     .join("");
-  return `<div class="group"><header><h2>Teams</h2><span class="faint">${list.length}${tournament.cap ? ` / ${tournament.cap}` : ""}</span></header>${cards ? `<ul class="players">${cards}</ul>` : '<p class="empty"><b>No team has entered yet</b>Captains enter from the desk.</p>'}</div>`;
+  return `<div class="group"><header><h2>Teams</h2><span class="faint">${list.length}${tournament.cap ? ` / ${tournament.cap}` : ""}</span></header>${cards ? `<ul class="players">${cards}</ul>` : '<p class="empty"><b>No team yet</b>Sign up, then start a team or accept a captain\'s request.</p>'}${alone.length ? `<p class="faint">In no team yet: ${alone.map((each) => escape(each.name)).join(", ")}</p>` : ""}</div>`;
 }
 
 /** Each tie's legs, in the order they were played. */
@@ -351,4 +358,11 @@ function ties(tournament: Tournament): string {
     })
     .join("");
   return `<div class="group"><header><h2>Ties</h2><span class="faint">${tournament.team!.mode === "crew" ? "Winner stays on" : "Order against order"}</span></header><div class="table"><table><tbody>${rows}</tbody></table></div></div>`;
+}
+
+/** The signed-in player's team in a team event (team-box.ts), filled in by its script. */
+function teamBoxSection(id: string): string {
+  return `<style>${TEAM_BOX_CSS}</style><div class="group" id="team-box" hidden></div><script>${TEAM_BOX}
+teamBox(document.getElementById("team-box"), ${JSON.stringify(id).replace(/</g, "\\u003c")});
+</script>`;
 }
