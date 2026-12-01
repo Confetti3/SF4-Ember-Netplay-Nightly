@@ -1,0 +1,44 @@
+// The overlay pages' look: small labels stay readable at the smaller sizes a
+// producer may pick, and plates keep clear of USF4's HUD and the screen's edges.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { OVERLAY_STYLE } from "../src/overlay-style.ts";
+
+/** The declarations of the rule whose selector is exactly `selector`. */
+function rule(selector: string): Record<string, string> {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const found = new RegExp(`(?:^|\\n|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`).exec(OVERLAY_STYLE);
+  assert.ok(found, `no rule ${selector}`);
+  return Object.fromEntries(
+    found[1]!
+      .split(";")
+      .map((each) => each.trim())
+      .filter(Boolean)
+      .map((each) => [each.slice(0, each.indexOf(":")).trim(), each.slice(each.indexOf(":") + 1).trim()]),
+  );
+}
+
+/** The size a font is drawn at on the stage, the plate scaled by `scale`. */
+function drawn(fontSize: string, scale: number): number {
+  const px = /^(\d+(?:\.\d+)?)px$/.exec(fontSize);
+  if (px) return Number(px[1]) * scale;
+  const clamped = /^max\((\d+(?:\.\d+)?)px, calc\((\d+(?:\.\d+)?)px \/ var\(--scale, 1\)\)\)$/.exec(fontSize);
+  assert.ok(clamped, `unread font-size ${fontSize}`);
+  return Math.max(Number(clamped[1]) * scale, Number(clamped[2]));
+}
+
+test("small labels on bracket cards and standings stay readable at every size", () => {
+  const smallest: [string, number, number][] = [
+    // selector, size at scale 1, the least it may be drawn at
+    [".card .tag .chip", 16, 14],
+    [".card .seed", 17, 14],
+    [".bracket .col h2", 20, 15],
+    [".standings th", 20, 15],
+  ];
+  for (const [selector, full, least] of smallest) {
+    const size = rule(selector)["font-size"]!;
+    assert.ok(drawn(size, 1) >= full, `${selector} at scale 1: ${size}`);
+    for (const scale of [0.5, 0.75, 1, 1.5, 2]) assert.ok(drawn(size, scale) >= least, `${selector} at scale ${scale}: ${drawn(size, scale)}px`);
+  }
+});

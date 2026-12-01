@@ -10,6 +10,8 @@
 const THEMES = `:root { --plate: rgba(15, 14, 13, .92); --plate-2: rgba(38, 34, 32, .96); --edge: #ff8738; --text: #f3ebdd; --muted: #d2c6b8; --accent: #ff8738; --accent-ink: #1b120b; --live: #ff5a48; --line: rgba(255, 135, 56, .35); }
 :root.clean { --plate: rgba(0, 0, 0, .86); --plate-2: rgba(30, 30, 30, .94); --edge: #ffffff; --text: #ffffff; --muted: #dddddd; --accent: #ffffff; --accent-ink: #000000; --live: #ff4b4b; --line: rgba(255, 255, 255, .35); }`;
 
+// A plate's small labels never draw below about 14px: under scale < 1 they grow
+// against the plate's scale (max(size, least / scale)).
 const BASE = `@font-face { font-family: "Inter"; font-weight: 400; src: url("/assets/inter-latin-400.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-weight: 600; src: url("/assets/inter-latin-600.woff2") format("woff2"); }
 * { box-sizing: border-box; }
@@ -73,7 +75,7 @@ const BRACKET = `.bracket { left: 60px; top: 50px; width: 1800px; height: 980px;
 .bracket .side { flex: 1; display: flex; gap: 14px; min-height: 0; }
 .bracket .side.losers { border-top: 2px dashed var(--line); padding-top: 12px; }
 .bracket .col { flex: 1 1 0; display: flex; flex-direction: column; min-width: 0; }
-.bracket .col h2 { margin: 0 0 6px; font-size: 18px; color: var(--accent); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bracket .col h2 { margin: 0 0 6px; font-size: max(20px, calc(15px / var(--scale, 1))); color: var(--accent); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bracket .sets { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; }
 .bracket .final { flex: 0 0 300px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
 .bracket .final .col { flex: none; }
@@ -81,14 +83,14 @@ const BRACKET = `.bracket { left: 60px; top: 50px; width: 1800px; height: 980px;
 .card.live { border-color: var(--live); }
 .card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .card .tag { display: flex; gap: 6px; padding: 2px 6px; background: rgba(0, 0, 0, .35); }
-.card .tag .chip { font-size: 13px; padding: 0 8px; border-width: 1px; }
+.card .tag .chip { font-size: max(16px, calc(14px / var(--scale, 1))); padding: 0 8px; border-width: 1px; }
 .card .p { display: flex; align-items: center; height: 34px; font-size: 21px; }
 .card .p + .p { border-top: 1px solid var(--line); }
 .card .p .fit { flex: 1; padding: 0 10px; }
 .card .p .s { flex: none; width: 40px; height: 100%; display: grid; place-items: center; background: rgba(0, 0, 0, .35); }
 .card .p.won .s { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
 .card .p.lost .fit { color: var(--muted); font-weight: 400; }
-.card .seed { color: var(--muted); font-size: 15px; margin-right: 6px; }
+.card .seed { color: var(--muted); font-size: max(17px, calc(14px / var(--scale, 1))); margin-right: 6px; }
 .bracket .more { font-size: 18px; color: var(--muted); font-weight: 400; }`;
 
 /** Swiss and round robin standings: one table, two columns past 16 players; a table per pool. */
@@ -99,7 +101,7 @@ const STANDINGS = `.standings { left: 50%; top: 70px; width: 1240px; margin-left
 .standings table { flex: 1; border-collapse: collapse; }
 .standings .tables.pools { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; }
 .standings caption { text-align: left; padding: 0 10px 4px; font-size: 22px; color: var(--accent); letter-spacing: .1em; text-transform: uppercase; }
-.standings th { font-size: 18px; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; text-align: right; padding: 4px 10px; }
+.standings th { font-size: max(20px, calc(15px / var(--scale, 1))); color: var(--accent); text-transform: uppercase; letter-spacing: .08em; text-align: right; padding: 4px 10px; }
 .standings th:nth-child(2) { text-align: left; }
 .standings td { font-size: 28px; padding: 7px 10px; text-align: right; border-top: 1px solid var(--line); }
 .standings td:nth-child(2) { text-align: left; max-width: 420px; }
