@@ -105,47 +105,69 @@ async function show(id) {
   const done = t.sets.filter((s) => s.status === "decided").length;
   const tabs = [["run", "Run"], ["settings", EDITABLE.includes(t.state) ? "Settings" : "Rules"], ["entrants", t.team ? "Teams (" + (t.teams || []).length + ")" : "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["stream", "Stream"], ["discord", "Discord"]];
   if (!tabs.some(([key]) => key === tab)) tab = "run";
-  let html = (foreign() ? '<p><a href="/admin#tournaments">← All tournaments</a></p>' : '<p><a href="#">← Your tournaments</a></p>') + '<div class="titlebar"><h1>' + esc(t.title) + '</h1>' + tag(t.state) + (t.official ? '<span class="tag official">Official</span>' : "") + '<a class="button" href="/t/' + esc(t.id) + '">Public page</a></div>'
-    + (foreign() ? '<div class="banner"><span class="tag admin">Admin</span><span class="note" style="flex: 1 1 300px">Not one of your tournaments. You can do everything its organizers can; each change asks for a reason they see.</span></div>' : "")
-    + '<div class="tabs" role="tablist">' + tabs.map(([key, label]) => '<button role="tab" data-tab="' + key + '" aria-selected="' + (key === tab) + '"' + (key === tab ? "" : ' tabindex="-1"') + '>' + label + '</button>').join("") + '</div>';
   const next = t.actions.filter((a) => NEXT.includes(a));
   const other = t.actions.filter((a) => !NEXT.includes(a));
-  const run = '<div class="stats"><div><b>' + t.entrants.length + '</b>entrants</div><div><b>' + t.entrants.filter((e) => e.checked_in).length + '</b>checked in</div><div><b>' + done + '/' + t.sets.length + '</b>matches done</div><div><b>' + ({ double: "Double", swiss: "Swiss", round_robin: "Round robin" }[t.format] ?? "Single") + '</b>first to ' + t.games_to_win + '</div></div>'
-    + (t.actions.includes("start") ? '<label>Seeding <select id="seeding"><option value="join">As listed under Entrants</option><option value="random">Random</option><option value="points">Season points</option></select></label>' : "")
-    + '<div id="attention"></div>'
-    + '<section><h3>Next step</h3><p class="note">' + (HINTS[t.state] ?? "") + '</p><div class="actions">' + next.map((a) => '<button class="primary big" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
+  const checked = t.entrants.filter((e) => e.checked_in).length;
+  // The head says what it is and when, and carries the move that takes it on; the tiles fill in as the attention list comes.
+  const about = [formatName(t) + ", first to " + t.games_to_win, t.team ? t.team.size + "v" + t.team.size + " teams" : "", t.starts_at ? shortDate(t.starts_at) : "no start time yet"].filter(Boolean).map(esc).join(" · ");
+  let html = '<div class="dash event-dash">' + (foreign() ? '<a href="/admin#tournaments">← All tournaments</a>' : '<a href="#">← Desk</a>')
+    + '<div class="head"><div><div class="kicker">' + tag(t.state) + (t.official ? '<span class="tag official">Official</span>' : "") + '<span class="note">' + about + '</span></div><h1>' + esc(t.title) + '</h1></div>'
+    + '<a class="button" href="/t/' + esc(t.id) + '">Public page</a>' + next.slice(0, 1).map((a) => '<button class="primary" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("") + '</div>'
+    + (foreign() ? '<div class="banner"><span class="tag admin">Admin</span><span class="note" style="flex: 1 1 300px">Not one of your tournaments. You can do everything its organizers can; each change asks for a reason they see.</span></div>' : "")
+    + '<div class="tiles"><div class="tile"><b>' + (t.team ? (t.teams || []).length : t.entrants.length) + (t.cap ? '<small> / ' + t.cap + '</small>' : "") + '</b><span>' + (t.team ? "teams" : "players") + '</span></div>'
+    + '<div class="tile"><b>' + (t.check_in ? checked : "-") + '</b><span>' + (t.check_in ? "checked in" : "no check-in") + '</span></div>'
+    + '<div class="tile"><b>' + done + '<small> / ' + t.sets.length + '</small></b><span>sets done</span>' + (t.sets.length ? '<span class="track" aria-hidden="true"><i style="width: ' + Math.round(100 * done / t.sets.length) + '%"></i></span>' : "") + '</div>'
+    + '<div class="tile" id="tile-review"><b>-</b><span>sets in review</span></div></div>'
+    + '<div class="tabs" role="tablist">' + tabs.map(([key, label]) => '<button role="tab" data-tab="' + key + '" aria-selected="' + (key === tab) + '"' + (key === tab ? "" : ' tabindex="-1"') + '>' + label + '</button>').join("") + '</div>';
+  const run = '<div class="cols"><div class="wide"><div id="attention"></div>'
+    + '<section class="panel hot"><h2>Next step</h2><p class="note">' + (HINTS[t.state] ?? "") + '</p>'
+    + (t.actions.includes("start") ? '<label class="stack">Seeding <select id="seeding"><option value="join">As listed under Entrants</option><option value="random">Random</option><option value="points">Season points</option></select></label>' : "")
+    + '<div class="actions">' + next.map((a) => '<button class="primary big" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
     + other.map((a) => '<button class="' + (UNDO.includes(a) ? "danger" : "") + '" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
-    + (t.state === "draft" ? '<button class="danger" id="delete">Delete</button>' : "") + '</div></section>' + (t.team ? teamTies(t) : "");
-  const rules = '<label style="flex-direction: column; align-items: stretch">Rules <span class="note">Shown on the public page: stages, timer, character or lag rules, what happens on a disconnect.</span><textarea name="description" rows="7" maxlength="4000">' + esc(t.description ?? "") + '</textarea></label>';
-  const settings = !EDITABLE.includes(t.state) ? '<section><h2>Rules</h2><p class="note">Fixed once the event is live, so players play by what they signed up for.</p>' + (t.description ? '<p style="white-space: pre-wrap">' + esc(t.description) + '</p>' : '<p class="faint">No rules text.</p>') + '</section>' : '<form id="settings">'
-    + '<label>Title <input name="title" required maxlength="100" value="' + esc(t.title) + '"></label>'
-    + formatSetting(t)
-    + '<label>First to <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"> games</label>'
-    + '<label>At most <input name="cap" type="number" min="2" max="1024" value="' + (t.cap ?? "") + '" placeholder="any"> entrants</label>'
-    + '<label>Starts <input name="starts_at" type="datetime-local" value="' + esc(localInput(t.starts_at)) + '"> <span class="note">your time, ' + esc(ZONE) + '; players see it in theirs</span></label>'
-    + '<label><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label>' + teamSetting(t) + rules + '<button class="primary">Save</button></form>';
+    + (t.state === "draft" ? '<button class="danger" id="delete">Delete</button>' : "") + '</div></section>' + (t.team ? teamTies(t) : "") + '</div>'
+    + '<aside class="side"><section class="panel"><span class="eyebrow">Summary</span><ul class="plain">'
+    + '<li>' + esc(formatName(t)) + ', first to ' + t.games_to_win + '</li>'
+    + '<li>' + (t.starts_at ? "Starts " + esc(shortDate(t.starts_at)) : "No start time yet") + '</li>'
+    + '<li>' + (t.cap ? "Up to " + t.cap + (t.team ? " teams" : " players") : "No cap on " + (t.team ? "teams" : "players")) + ', check-in ' + (t.check_in ? "on" : "off") + '</li>'
+    + '<li>' + (t.discord ? "Posts to your Discord channel" : "Posts only to the Ember server") + '</li>'
+    + '</ul></section></aside></div>';
+  const rules = '<label class="stack">Rules <span class="faint small">Shown on the public page: stages, timer, character or lag rules, what happens on a disconnect.</span><textarea name="description" rows="7" maxlength="4000">' + esc(t.description ?? "") + '</textarea></label>';
+  // The same groups as Create: labels above the fields, the save button in the side panel.
+  const settings = !EDITABLE.includes(t.state) ? '<section class="panel"><h2>Rules</h2><p class="note">Fixed once the event is live, so players play by what they signed up for.</p>' + (t.description ? '<p style="white-space: pre-wrap">' + esc(t.description) + '</p>' : '<p class="faint">No rules text.</p>') + '</section>' : '<form id="settings" class="create">'
+    + '<div class="parts"><section class="part wide">' + step(1, "Name and start") + '<div class="row wrap">'
+    + '<label class="stack" style="flex: 3 1 260px">Title <input name="title" required maxlength="100" value="' + esc(t.title) + '"></label>'
+    + '<label class="stack" style="flex: 2 1 220px">Starts <input name="starts_at" type="datetime-local" value="' + esc(localInput(t.starts_at)) + '"></label></div>'
+    + '<p class="faint small">Your time, ' + esc(ZONE) + '; players see it in theirs.</p></section>'
+    + '<section class="part">' + step(2, "Format") + formatSetting(t)
+    + '<label class="stack">First to (games) <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"></label></section>'
+    + '<section class="part">' + step(3, "Players") + '<label class="stack">At most (entrants) <input name="cap" type="number" min="2" max="1024" value="' + (t.cap ?? "") + '" placeholder="any"></label>'
+    + '<label class="check"><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label>' + teamSetting(t) + '</section>'
+    + '<section class="part wide">' + step(4, "Rules") + rules + '</section></div>'
+    + '<aside class="side"><section class="part"><span class="eyebrow">Save</span><p class="note">Players see the changes on the public page at once.</p><button class="primary">Save</button></section></aside></form>';
   const before = EDITABLE.includes(t.state);
   const entrantButtons = (e, i) => (before && i > 0 ? '<button data-up="' + i + '" aria-label="Seed ' + esc(e.name) + ' higher">↑</button>' : "")
     + (before && i < t.entrants.length - 1 ? '<button data-down="' + i + '" aria-label="Seed ' + esc(e.name) + ' lower">↓</button>' : "")
     + (t.state === "check_in" ? '<button data-checkin="' + esc(e.discord) + '" data-to="' + !e.checked_in + '">' + (e.checked_in ? "Check out" : "Check in") + '</button>' : "")
     + (before ? '<button class="danger" data-remove="' + esc(e.discord) + '" data-name="' + esc(e.name) + '">Remove</button>' : "")
     + (t.state === "live" && !e.out ? '<button class="danger" data-dq="' + esc(e.discord) + '" data-name="' + esc(e.name) + '">Disqualify</button>' : "");
-  const entrants = t.team ? teamEntrants(t) : (before ? '<form id="add" class="inline"><label style="flex: 1 1 220px; flex-direction: column; align-items: stretch">Discord user ID <input name="discord" required pattern="[0-9]{17,20}" inputmode="numeric" placeholder="In Discord: right-click them, Copy User ID"></label><label style="flex: 1 1 200px; flex-direction: column; align-items: stretch">Name <input name="name" required maxlength="64"></label><button class="primary" style="align-self: flex-end">Add player</button></form>' : "")
-    + (t.entrants.length ? (before ? '<p class="note">This order is the seeding when you start with "As listed under Entrants".</p>' : "") + '<ul>' + t.entrants.map((e, i) => '<li class="row"><span class="faint" style="width: 2ch; text-align: right">' + (i + 1) + '</span><span class="grow"><strong>' + esc(e.name) + '</strong> '
-    + (e.checked_in ? '<span class="tag live">Checked in</span> ' : "") + (e.ember_id ? "" : '<span class="tag cancelled">No Ember link</span> ') + (e.out ? '<span class="tag bad">' + (e.out.why === "dq" ? "Disqualified" : "Withdrew") + '</span>' : "") + '</span>' + entrantButtons(e, i) + '</li>').join("") + '</ul>' : '<p class="note">Nobody has signed up yet.</p>');
-  const sets = '<div class="table"><table style="display: table"><thead><tr><th>Round</th><th>Players</th><th>Score</th><th>Status</th><th></th></tr></thead><tbody>' + [...t.sets].sort(bySet).map((s) => '<tr><td>' + esc(s.round_label) + '</td><td>'
+  const entrants = t.team ? teamEntrants(t) : (before ? '<form id="add" class="inline panel"><h2 class="full">Add a player</h2><label class="stack" style="flex: 1 1 220px">Discord user ID <input name="discord" required pattern="[0-9]{17,20}" inputmode="numeric" placeholder="In Discord: right-click them, Copy User ID"></label><label class="stack" style="flex: 1 1 200px">Name <input name="name" required maxlength="64"></label><button class="primary" style="align-self: flex-end">Add player</button></form>' : "")
+    + (t.entrants.length ? '<section class="panel"><div class="bar"><h2>Players <span class="tag">' + t.entrants.length + '</span></h2>' + (before ? '<span class="small">This order is the seeding when you start with "As listed under Entrants".</span>' : "") + '</div><ul class="entrants">' + t.entrants.map((e, i) => '<li class="row"><span class="faint" style="width: 2ch; text-align: right">' + (i + 1) + '</span><span class="grow"><strong>' + esc(e.name) + '</strong> '
+    + (e.checked_in ? '<span class="tag sign_ups">Checked in</span> ' : "") + (e.ember_id ? "" : '<span class="tag cancelled">No Ember link</span> ') + (e.out ? '<span class="tag bad">' + (e.out.why === "dq" ? "Disqualified" : "Withdrew") + '</span>' : "") + '</span>' + entrantButtons(e, i) + '</li>').join("") + '</ul></section>' : '<p class="empty"><b>Nobody has signed up yet</b>Share the public page, or add players here.</p>');
+  const sets = '<section class="panel"><div class="bar"><h2>Sets <span class="tag">' + done + ' / ' + t.sets.length + ' done</span></h2></div><div class="table"><table style="display: table"><thead><tr><th>Round</th><th>Players</th><th>Score</th><th>Status</th><th></th></tr></thead><tbody>' + [...t.sets].sort(bySet).map((s) => '<tr><td>' + esc(s.round_label) + '</td><td>'
     + name(s.entries[0]) + '<br>' + name(s.entries[1]) + '</td><td>' + (s.scores ? s.scores.join(" - ") : s.forfeit ? FORFEIT[s.forfeit] : "") + '</td><td>' + esc(SET_STATUS[s.status] ?? s.status) + (s.held ? " (held)" : "") + (s.underway ? ' <span class="tag live">Playing</span>' : "") + '</td><td>'
     + (s.status === "open" ? '<button data-hold="' + esc(s.id) + '" data-held="' + !s.held + '">' + (s.held ? "Release" : "Hold") + '</button> <button data-call="' + esc(s.id) + '">Call again</button> ' : "")
     + (s.status === "open" && t.state === "live" ? '<button data-result="' + esc(s.id) + '">Enter result</button> <button data-noshow="' + esc(s.id) + '">No-show…</button> ' : "")
     + (s.status === "decided" && (t.state === "live" || t.state === "finished") ? '<button data-correct="' + esc(s.id) + '">Correct score</button> ' : "")
     + (s.status !== "decided" ? (t.stream?.set === s.id ? '<span class="tag live">On stream</span> ' : '<button data-stream-on="' + esc(s.id) + '">On stream</button> ') : "")
-    + (s.ember_match ? '<button data-games="' + esc(s.id) + '">Games</button>' : "") + '<div id="games-' + esc(s.id) + '"></div></td></tr>').join("") + '</tbody></table></div>';
-  const discord = '<form id="webhook"><p>' + (t.discord ? '<span class="tag live">Posting</span> Announcements go to your Discord channel.' : '<span class="tag">Off</span> Announcements go only to the Ember server.') + '</p>'
-    + '<p class="note">Posted: the announcement with its start time (in local time for every reader), sign-ups and check-in opening, a reminder 30 minutes before the start, each set going live, results, upsets and the podium. Players are pinged for check-in, the reminder and their own sets, never @everyone.</p>'
-    + '<p class="note">In Discord: Server Settings, Integrations, Webhooks, New Webhook, pick the channel, Copy Webhook URL.</p>'
-    + '<label>Channel webhook URL <input name="url" type="url" size="50" placeholder="https://discord.com/api/webhooks/..."></label><button class="primary">Set</button>' + (t.discord ? ' <button type="button" class="danger" id="unhook">Stop posting</button>' : "") + '</form>';
+    + (s.ember_match ? '<button data-games="' + esc(s.id) + '">Games</button>' : "") + '<div id="games-' + esc(s.id) + '"></div></td></tr>').join("") + '</tbody></table></div></section>';
+  const discord = '<div class="cols"><form id="webhook" class="panel wide"><h2>Discord channel</h2><p class="line"><span class="dot' + (t.discord ? " on" : "") + '"></span><span class="grow">' + (t.discord ? "Announcements go to your Discord channel." : "Announcements go only to the Ember server.") + '</span>' + (t.discord ? '<span class="tag live">Posting</span>' : '<span class="tag">Off</span>') + '</p>'
+    + '<label class="stack">Channel webhook URL <input name="url" type="url" size="50" placeholder="https://discord.com/api/webhooks/..."></label>'
+    + '<p class="small">In Discord: Server Settings, Integrations, Webhooks, New Webhook, pick the channel, Copy Webhook URL.</p>'
+    + '<div class="actions"><button class="primary">Set</button>' + (t.discord ? '<button type="button" class="danger" id="unhook">Stop posting</button>' : "") + '</div></form>'
+    + '<aside class="side"><section class="panel"><span class="eyebrow">What is posted</span><p class="note">The announcement with its start time (in local time for every reader), sign-ups and check-in opening, a reminder 30 minutes before the start, each set going live, results, upsets and the podium. Players are pinged for check-in, the reminder and their own sets, never @everyone.</p></section></aside></div>';
   const panels = { run, settings, entrants, sets, discord, stream: tab === "stream" ? streamPanel(t, name) : "" };
-  html += '<div role="tabpanel">' + panels[tab] + '</div>';
+  html += '<div role="tabpanel">' + panels[tab] + '</div></div>';
+  dashStyles();
   $("desk").innerHTML = html;
   const again = () => show(id);
   const strip = document.querySelectorAll("[data-tab]");
@@ -174,10 +196,12 @@ async function show(id) {
   for (const b of document.querySelectorAll("[data-action]")) b.onclick = async () => {
     const action = b.dataset.action;
     if (UNDO.includes(action) && !confirm(LABELS[action] + ": " + t.title + "?")) return;
+    // The seeding is picked on Run: the head's Start goes there first.
+    if (action === "start" && !$("seeding")) { tab = "run"; await again(); $("seeding").focus(); return; }
     await act("PUT", T(id) + "/state", action === "start" ? { action, seeding: $("seeding").value } : { action }); again();
   };
   setButtons(t, name);
-  if ($("attention")) attention(t, name).catch(() => {});
+  attention(t, name).catch(() => {});
   if (t.team) teamHandlers(t, again);
   streamHandlers(t, again);
   for (const b of document.querySelectorAll("[data-hold]")) b.onclick = async () => { await act("POST", T(id) + "/sets/" + b.dataset.hold + "/hold", { held: b.dataset.held === "true" }); again(); };
@@ -201,6 +225,8 @@ const WHY = {
 /** What needs the organizers now: games to decide, likely no-shows, held sets, and before the start who is not linked or checked in. */
 async function attention(t, name) {
   const a = await api("GET", T(t.id) + "/attention");
+  const review = a.sets.filter((s) => s.reason === "review").length;
+  if ($("tile-review")) { $("tile-review").innerHTML = '<b>' + review + '</b><span>sets in review</span>'; $("tile-review").classList.toggle("hot", review > 0); }
   const box = $("attention");
   if (!box) return;
   const line = (cls, label, what, note, buttons) => '<li class="row"><span class="tag ' + cls + '">' + label + '</span><span class="grow"><b>' + what + '</b> <span class="note">· ' + note + '</span></span>' + buttons + '</li>';
@@ -209,7 +235,7 @@ async function attention(t, name) {
   if (a.unlinked.length) rows.push(line("bad", "No Ember link", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Settings, Online, Discord) before you start", ""));
   if (a.not_checked_in.length) rows.push(line("planned", "Not checked in", esc(a.not_checked_in.join(", ")), "left out when you start; check them in under Entrants", ""));
   if (a.no_team && a.no_team.length) rows.push(line("planned", "No team", esc(a.no_team.length + (a.no_team.length === 1 ? " player" : " players") + " without a team: " + a.no_team.join(", ")), "left out when you start unless they join a team; put them in one under Teams", ""));
-  box.innerHTML = rows.length ? '<section><h3>Needs you</h3><ul>' + rows.join("") + '</ul></section>' : t.state === "live" ? '<p class="note">Nothing needs you right now. Games to decide and sets not started after ' + a.waiting_minutes + ' minutes show up here.</p>' : "";
+  box.innerHTML = rows.length ? '<section class="panel needs"><h2>Needs you <span class="tag ember">' + rows.length + '</span></h2><ul>' + rows.join("") + '</ul></section>' : t.state === "live" ? '<section class="panel"><h2>Needs you</h2><p class="note">Nothing right now. Games to decide and sets not started after ' + a.waiting_minutes + ' minutes show up here.</p></section>' : "";
   setButtons(t, name);
 }
 /** A set's result typed in: one played on stream, off Ember or held. */

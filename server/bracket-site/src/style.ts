@@ -28,6 +28,42 @@ const BRACKET = `.rounds { display: flex; overflow-x: auto; padding: 4px 0 10px;
 .champion p { width: 100%; padding: 14px 16px; border: 1px solid var(--ember); border-radius: 8px; background: linear-gradient(135deg, rgba(255, 135, 56, .22), rgba(255, 135, 56, .06)); color: var(--ember-light); font-size: 17px; font-weight: 600; box-shadow: 0 0 24px var(--ember-glow); }
 .won td { color: var(--ember-light); font-weight: 600; }`;
 
+/** The desk's dashboard language, for every page: cards with a titlebar, numbered groups, stat tiles, progress bars, labels above fields and 44 px touch targets. */
+const PARTS = `.button, button, input, select { min-height: 44px; }
+td button, li button { min-height: 36px; }
+@media (pointer: coarse) { td button, li button, .chips button { min-height: 44px; } }
+input[type=checkbox], input[type=radio] { min-height: 0; }
+label.stack { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; color: var(--muted); font-size: 13px; }
+label.stack > input, label.stack > select, label.stack > textarea { font-size: 15px; }
+label.check { min-height: 44px; color: var(--ivory); font-size: 14px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.panel > h2, .panel .bar > h2, .card-head h2 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.card-head h2 { flex: 1 1 auto; } .card-head .faint { font-size: 13px; }
+.boxed { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.boxed > ul > li, .boxed > ol > li { background: var(--deep); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tile b { font-size: 26px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; } .tile b small { font-size: 15px; color: var(--faint); font-weight: 400; }
+.tile > span { color: var(--muted); font-size: 13px; } .tile.hot { border-color: var(--ember); } .tile.hot b { color: var(--ember-light); }
+.tile .track { display: block; height: 6px; margin-top: 6px; background: var(--line); border-radius: 3px; overflow: hidden; } .tile .track i { display: block; height: 100%; background: var(--ember); border-radius: 3px; }
+.step { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--button); color: var(--ember-light); font-size: 12px; display: inline-grid; place-items: center; }
+.event-dash form.inline.panel { flex-direction: row; flex-wrap: wrap; align-items: flex-end; } .event-dash .panel h2.full { flex: 1 0 100%; }
+.event-dash ul { gap: 8px; } .event-dash .panel li { background: var(--deep); }
+.event-dash .entrants li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; }
+.event-dash .needs li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.event-dash .create .side { position: static; }
+.event-dash .cols > .wide { display: flex; flex-direction: column; gap: 16px; } #attention:empty { display: none; }
+.event-dash [role=tabpanel] table { border: 0; }
+.create .part > label:not(.check):not(.stack) { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; font-size: 13px; }
+.create .part > label > .note { font-size: 12px; color: var(--faint); }
+.create .part fieldset.choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.create .part fieldset.choice > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.create .part fieldset.choice label { min-height: 44px; padding: 9px 12px; font-size: 14px; flex-wrap: nowrap; }
+.create .part fieldset.choice label:has(input:checked) { background: var(--ember-glow); }
+.create .part:has(input[name=format][value=single]:checked) label:has([name^=group_]), .create .part:has(input[name=format][value=double]:checked) label:has([name^=group_]),
+.create .part:has(input[name=format][value=swiss]:checked) label:has([name=group_pools]), .create .part:has(input[name=format][value=round_robin]:checked) label:has([name=group_rounds]) { display: none; }`;
+
 const STYLE = `@font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("/assets/inter-latin-400.woff2") format("woff2"); }
 @font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("/assets/inter-latin-600.woff2") format("woff2"); }
 :root { --ink: #141312; --deep: #0f0e0d; --panel: #1e1b19; --panel-2: #262220; --line: #2e2924; --border: #443a31; --ivory: #f3ebdd; --muted: #b5a99b; --faint: #8a7f73;
@@ -133,6 +169,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(2px); } 
 .empty { border: 1px dashed var(--border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); background: rgba(0, 0, 0, .12); }
 .empty b { display: block; color: var(--ivory); font-size: 16px; margin-bottom: 4px; }
 ${BRACKET}
+${PARTS}
 @media (max-width: 720px) {
   .top .bar { gap: 8px; padding: 10px 14px; } .top nav { margin-left: 0; } .top nav a { padding: 6px 8px; }
   .sub, .brand, .me .name, .wide-only { display: none; } .top .button, .me .ghost { padding: 6px 10px; }
