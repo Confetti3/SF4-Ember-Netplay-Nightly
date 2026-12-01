@@ -23,7 +23,7 @@ export function adminPage(who: { name: string; admin: boolean } | null): string 
 <p class="actions" style="justify-content: flex-end"><button value="cancel" formnovalidate class="ghost">Cancel</button><button value="ok" class="primary" id="ask-ok">Confirm</button></p>
 </form></dialog>
 <script>${SCRIPT}</script>`;
-  return `${head("Ember admin", "Admin", "", { name: who?.name ?? null, signIn: true, here: "/admin", admin: !!who?.admin })}
+  return `${head("Ember admin", "", { name: who?.name ?? null, signIn: true, here: "/admin", admin: !!who?.admin })}
 ${body}
 ${foot}`;
 }

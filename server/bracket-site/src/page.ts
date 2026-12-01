@@ -87,9 +87,9 @@ const players = (t: Tournament) => `${t.entrants.length}${t.cap ? ` / ${t.cap}` 
 /**
  * The home page: what is live, open for sign-ups and coming up, and the
  * latest results. `viewer`: the signed-in Discord name; `signIn`: whether
- * the site signs people in at all.
+ * the site signs people in at all; `admin`: whether they are one, for its Admin link.
  */
-export function home(tournaments: Tournament[], viewer: string | null, signIn: boolean): string {
+export function home(tournaments: Tournament[], viewer: string | null, signIn: boolean, admin = false): string {
   const by = (states: Tournament["state"][]) =>
     tournaments.filter((each) => states.includes(each.state)).sort((a, b) => (a.starts_at ?? "~").localeCompare(b.starts_at ?? "~"));
   const live = by(["live"]);
@@ -108,7 +108,7 @@ export function home(tournaments: Tournament[], viewer: string | null, signIn: b
   const openEnd = (t: Tournament) => `<span>${t.state === "check_in" ? "Check-in is open" : t.cap ? `${Math.max(0, t.cap - t.entrants.length)} spots left` : "Open to everyone"}</span><span class="go">${t.state === "check_in" ? "Check in" : "Sign up"} →</span>`;
   const group = (title: string, list: Tournament[], draw: (t: Tournament) => string, empty: string) =>
     `<div class="group"><header><h2>${title}</h2>${list.length ? `<span class="faint">${list.length}</span>` : ""}</header>${list.length ? `<div class="cards">${list.map(draw).join("")}</div>` : `<p class="empty">${empty}</p>`}</div>`;
-  return `${head("Ember brackets", "Brackets", PUBLIC, { name: viewer, signIn, here: "/" })}
+  return `${head("Ember brackets", PUBLIC, { name: viewer, signIn, here: "/", admin })}
 <div class="intro"><div><span class="eyebrow">Ultra Street Fighter IV · Ember Netplay</span><h1>Tournaments you play right in the game</h1>
 <p>Sign up with Discord, play your sets in Ember with rollback, and the bracket fills itself in as games end.</p>
 <p class="actions">${open[0] ? `<a class="button primary big" href="/t/${encodeURIComponent(open[0].id)}">Join ${escape(open[0].title)}</a>` : ""}<a class="button big ghost" href="/desk">Run a tournament</a></p></div>
@@ -123,9 +123,9 @@ ${foot}`;
 /**
  * One tournament. `viewer`: the signed-in Discord user, who gets the sign-up
  * and check-in buttons; `signIn`: whether the site signs people in at all;
- * `viewerName`: their Discord name, for the top bar.
+ * `viewerName`: their Discord name, for the top bar; `admin`: whether they are one, for its Admin link.
  */
-export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null): string {
+export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false): string {
   const name = (id: string | null) => (id ? escape(tournament.entrants.find((each) => each.ember_id === id)?.name ?? id) : "<i>to be decided</i>");
   // Every position of every round gets a slot, a bye's empty, so each set sits
   // level with the sets it is fed by and CSS draws the lines between them.
@@ -175,7 +175,7 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
   ].filter((each): each is string[] => !!each);
   const shared = `${tournament.title}: ${format(tournament)}, ${players(tournament)}. ${LABELS[tournament.state]}.`;
   const meta = `\n<meta property="og:title" content="${escape(tournament.title)}"><meta property="og:description" content="${escape(shared)}"><meta name="description" content="${escape(shared)}">`;
-  return `${head(tournament.title, "Bracket", (tournament.state === "live" ? '\n<meta http-equiv="refresh" content="30">' : "") + meta + PUBLIC, { name: viewerName, signIn, here: `/t/${tournament.id}` })}
+  return `${head(tournament.title, (tournament.state === "live" ? '\n<meta http-equiv="refresh" content="30">' : "") + meta + PUBLIC, { name: viewerName, signIn, here: `/t/${tournament.id}`, admin })}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Brackets</a><span aria-hidden="true">/</span><span>${escape(tournament.title)}</span></nav>
 <div class="event"><div class="lead"><div class="tags">${tag(tournament)}${tournament.official ? '<span class="tag official">Official</span>' : ""}</div><h1>${escape(tournament.title)}</h1>
 <dl class="facts">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")}</dl>
@@ -217,7 +217,7 @@ export function reportPage(report: Report, id: string): string {
     report.perfects === null ? null : [String(report.perfects), "perfects"],
     report.time_outs === null ? null : [String(report.time_outs), "time-outs"],
   ].filter((each): each is string[] => !!each);
-  return `${head(`${report.title}: results`, "Results", `
+  return `${head(`${report.title}: results`, `
 <meta property="og:title" content="${escape(report.title)}: results">
 <meta property="og:description" content="${escape(report.podium.map((each) => `${["", "1st", "2nd", "3rd"][each.place] ?? each.place} ${each.name}`).join(" · "))}">${PUBLIC}`)}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Brackets</a><span aria-hidden="true">/</span><a href="/t/${encodeURIComponent(id)}">${escape(report.title)}</a><span aria-hidden="true">/</span><span>Results</span></nav>

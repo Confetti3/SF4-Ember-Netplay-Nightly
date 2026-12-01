@@ -17,7 +17,7 @@ export function deskPage(who: { name: string; organizer: boolean; admin?: boolea
 <p id="said" role="status" class="note"></p><p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
       : `<p class="error" id="error" role="alert"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
 ${DESK}</script>`;
-  return `${head("Ember desk", "Tournament desk", "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
+  return `${head("Ember desk", "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
 ${body}
 ${foot}`;
 }

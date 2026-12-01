@@ -684,7 +684,7 @@ export function bracketSite(options: Options): Server {
       }
       if (url.pathname === "/" && request.method === "GET") {
         const viewer = options.oauth?.session(request);
-        const shown = home(store.all(), viewer ? (viewer.name ?? viewer.discord) : null, !!options.oauth);
+        const shown = home(store.all(), viewer ? (viewer.name ?? viewer.discord) : null, !!options.oauth, !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord));
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
@@ -717,7 +717,8 @@ export function bracketSite(options: Options): Server {
       const html = /^\/(?:t\/([^/]+)|tournaments\/([^/]+)\/bracket)$/.exec(url.pathname);
       if (html && request.method === "GET") {
         const viewer = options.oauth?.session(request);
-        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null);
+        const admin = !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord);
+        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null, admin);
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }

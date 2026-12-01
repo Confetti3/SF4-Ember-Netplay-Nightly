@@ -149,14 +149,15 @@ export interface Nav {
 }
 
 /** The page's head and top bar, up to the opening of its main column. */
-export const head = (title: string, sub: string, extra = "", nav?: Nav) => {
+/** One subtitle on every page, so the menu never moves; the menu shows where the reader is. */
+export const head = (title: string, extra = "", nav?: Nav) => {
   const link = (path: string, label: string) => `<a href="${path}"${nav?.here === path ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="theme-color" content="#141312"><link rel="icon" href="/assets/ember-emblem.png">
 <link rel="preload" href="/assets/inter-latin-400.woff2" as="font" type="font/woff2" crossorigin>${extra}
 <style>${STYLE}</style></head><body>
-<header class="top"><div class="bar"><a class="home" href="/"><img src="/assets/ember-emblem.png" alt="" width="34" height="34"><span><span class="brand">EMBER</span><span class="sub">${escape(sub)}</span></span></a>
+<header class="top"><div class="bar"><a class="home" href="/"><img src="/assets/ember-emblem.png" alt="" width="34" height="34"><span><span class="brand">EMBER</span><span class="sub">Tournaments</span></span></a>
 <nav>${link("/", "Brackets")}${link("/desk", "Desk")}${nav?.admin ? link("/admin", "Admin") : ""}</nav>
 ${me(nav)}</div></header>
 <main>`;
