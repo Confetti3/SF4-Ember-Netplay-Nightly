@@ -126,3 +126,8 @@ test("the reminder comes once, half an hour before the start, and again if the s
   assert.equal(remind(tournament, "2026-12-05T20:35:00.000Z"), true, "the new start time");
   assert.equal(remind({ ...tournament, state: "live", reminded: undefined }, "2026-12-05T20:35:00.000Z"), false, "not once it is live");
 });
+
+test("a Swiss or round robin event is announced by its format's name", async () => {
+  const id = await event("Swiss night", [], { format: "swiss" }, []);
+  assert.ok((await feed(id)).some((item: any) => item.text === "Swiss night: Announced. Swiss, first to 2."));
+});

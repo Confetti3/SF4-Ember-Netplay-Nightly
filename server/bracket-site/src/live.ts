@@ -46,7 +46,7 @@ const STATE_TEXT: Partial<Record<State, string>> = {
   finished: "The tournament is over.",
   cancelled: "The tournament was cancelled.",
 };
-const FORMAT_TEXT: Record<string, string> = { single: "Single elimination", double: "Double elimination" };
+const FORMAT_TEXT: Record<string, string> = { single: "Single elimination", double: "Double elimination", swiss: "Swiss", round_robin: "Round robin" };
 const PLACES = ["1st", "2nd", "3rd"];
 /** How long before the start its players are reminded. */
 export const REMIND_MINUTES = 30;
