@@ -93,7 +93,7 @@ async function act(method, path, body) {
 }
 async function list() {
   const { tournaments: all } = await api("GET", "/tournaments");
-  const meta = (t) => (t.format === "double" ? "Double" : "Single") + " elimination · First to " + t.games_to_win + " · " + t.entrants.length + (t.cap ? " / " + t.cap : "") + " players";
+  const meta = (t) => formatName(t) + " · First to " + t.games_to_win + " · " + t.entrants.length + (t.cap ? " / " + t.cap : "") + " players";
   const done = (t) => t.sets.filter((s) => s.winner).length;
   $("desk").innerHTML = '<div class="titlebar"><div><span class="eyebrow">Tournament desk</span><h1>Your tournaments</h1></div><a class="button" href="#leagues">Leagues, series and teams</a></div>'
     + '<form id="new" class="inline"><label style="flex: 1 1 320px; flex-direction: column; align-items: stretch">New tournament <input name="title" required maxlength="100" placeholder="Ember Weekly #4"></label><button class="primary" style="align-self: flex-end">Create tournament</button></form>'
@@ -122,7 +122,7 @@ async function show(id) {
   const rules = '<label style="flex-direction: column; align-items: stretch">Rules <span class="note">Shown on the public page: stages, timer, character or lag rules, what happens on a disconnect.</span><textarea name="description" rows="7" maxlength="4000">' + esc(t.description ?? "") + '</textarea></label>';
   const settings = !EDITABLE.includes(t.state) ? '<form id="rules">' + rules + '<button class="primary">Save rules</button></form>' : '<form id="settings">'
     + '<label>Title <input name="title" required maxlength="100" value="' + esc(t.title) + '"></label>'
-    + '<fieldset class="choice"><legend>Format</legend><label><input type="radio" name="format" value="single"' + (t.format !== "double" ? " checked" : "") + '> Single elimination</label><label><input type="radio" name="format" value="double"' + (t.format === "double" ? " checked" : "") + '> Double elimination</label></fieldset>'
+    + formatSetting(t)
     + '<label>First to <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"> games</label>'
     + '<label>At most <input name="cap" type="number" min="2" max="1024" value="' + (t.cap ?? "") + '" placeholder="any"> entrants</label>'
     + '<label>Starts <input name="starts_at" type="datetime-local" value="' + esc(localInput(t.starts_at)) + '"> <span class="note">your time, ' + esc(ZONE) + '; players see it in theirs</span></label>'
@@ -155,7 +155,7 @@ async function show(id) {
     b.onkeydown = (e) => { const n = strip.length; const to = { ArrowRight: strip[(i + 1) % n], ArrowLeft: strip[(i + n - 1) % n], Home: strip[0], End: strip[n - 1] }[e.key]; if (to) { e.preventDefault(); tab = to.dataset.tab; again().then(() => document.querySelector('[data-tab="' + tab + '"]').focus()); } };
   });
   const form = $("settings");
-  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? new Date(form.starts_at.value).toISOString() : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked, description: form.description.value, ...teamOf(form) }); again(); };
+  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? new Date(form.starts_at.value).toISOString() : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked, description: form.description.value, ...groupOf(form), ...teamOf(form) }); again(); };
   if ($("rules")) $("rules").onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { description: e.target.description.value }); again(); };
   if ($("add")) $("add").onsubmit = async (e) => { e.preventDefault(); await act("POST", T(id) + "/entrants", { discord: e.target.discord.value.trim(), name: e.target.name.value }); again(); };
   const order = t.entrants.map((e) => e.discord);

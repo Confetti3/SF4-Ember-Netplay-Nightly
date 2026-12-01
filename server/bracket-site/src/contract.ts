@@ -2,7 +2,7 @@
 // http adapter") under /tournaments/<id>/ember.
 import type { IncomingMessage } from "node:http";
 
-import { Conflict, Invalid, report, roundLabel, status, type BracketSet, type Result } from "./bracket.ts";
+import { Conflict, Invalid, report, setLabel, status, type BracketSet, type Result } from "./bracket.ts";
 import { fail, Failure, readJson, type Json, type Route } from "./http.ts";
 import type { Store } from "./store.ts";
 import { tournamentAwards } from "./awards.ts";
@@ -159,7 +159,7 @@ function contractSet(tournament: Tournament, set: BracketSet): Json {
   return {
     id: set.id,
     round: set.round,
-    round_label: roundLabel(set.round, tournament.rounds, tournament.format === "double"),
+    round_label: setLabel(set, tournament.rounds, tournament.format === "double"),
     status: statusFor(set),
     entries: one && two ? [entry(one), entry(two)] : null,
     underway: set.underway,

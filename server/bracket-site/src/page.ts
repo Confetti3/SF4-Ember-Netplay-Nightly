@@ -1,6 +1,7 @@
 // The public pages: the home page's tournaments, one tournament (its sign-up,
 // bracket, players and news) and its after-report.
-import { champion, roundLabel, status } from "./bracket.ts";
+import { champion, roundLabel, setLabel, status } from "./bracket.ts";
+import { groupSection } from "./group-page.ts";
 import { playedSets } from "./league.ts";
 import { stats, type FeedItem } from "./live.ts";
 import type { Report } from "./report.ts";
@@ -81,7 +82,8 @@ export const PUBLIC = `<style>
 </style>`;
 
 const FORFEIT_SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD" } as const;
-const format = (t: Pick<Tournament, "format" | "games_to_win">) => `${t.format === "double" ? "Double" : "Single"} elimination · First to ${t.games_to_win}`;
+const FORMAT_NAMES = { single: "Single elimination", double: "Double elimination", swiss: "Swiss", round_robin: "Round robin" } as const;
+const format = (t: Pick<Tournament, "format" | "games_to_win">) => `${FORMAT_NAMES[t.format ?? "single"]} · First to ${t.games_to_win}`;
 /** A UTC time the page's script turns into the reader's own. */
 export const when = (iso: string, kind: "date" | "time" = "time") =>
   `<time datetime="${escape(iso)}" data-local="${kind}">${escape(kind === "date" ? iso.slice(0, 10) : `${iso.slice(0, 16).replace("T", " ")} UTC`)}</time>`;
@@ -138,7 +140,7 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
   const double = tournament.format === "double";
   const column = (round: number, count: number, straight: boolean) => {
     const slots = Array.from({ length: count }, (_, position) => {
-      const set = tournament.sets.find((each) => each.round === round && each.position === position);
+      const set = tournament.sets.find((each) => each.pool === undefined && each.round === round && each.position === position);
       if (!set) return '<div class="slot bye"></div>';
       const rows = set.entries.map((entry, i) => {
         // A walkover has no games: the winner's cell says W, the other's why they lost it.
@@ -151,7 +153,7 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
     return `<section class="round${straight ? " straight" : ""}"><h2>${roundLabel(round, rounds, double)}</h2><div class="slots">${slots.join("")}</div></section>`;
   };
   const top = Array.from({ length: rounds }, (_, i) => column(i + 1, 2 ** (rounds - i - 1), false));
-  for (const set of tournament.sets.filter((each) => each.round > rounds)) top.push(column(set.round, 1, false));
+  for (const set of tournament.sets.filter((each) => each.pool === undefined && each.round > rounds)) top.push(column(set.round, 1, false));
   const won = champion(tournament.sets, rounds);
   if (won) top.push(`<section class="round champion"><h2>Champion</h2><div class="slots"><div class="slot"><p>🏆 ${name(won)}</p></div></div></section>`);
   // A losers round's sets meet the next round's one to one after each odd round.
@@ -176,7 +178,7 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
   const people = tournament.team ? teams(tournament, viewer) : `<div class="group"><header><h2>Players</h2><span class="faint">${players(tournament)}</span></header>${entrants ? `<ul class="players">${entrants}</ul>` : '<p class="empty"><b>No one has signed up yet</b>Be the first.</p>'}</div>`;
   const facts = [
     tournament.starts_at ? ["Starts", when(tournament.starts_at)] : null,
-    ["Format", double ? "Double elimination" : "Single elimination"],
+    ["Format", FORMAT_NAMES[tournament.format ?? "single"]],
     ...(tournament.team ? [["Teams", `${tournament.team.size}v${tournament.team.size} ${tournament.team.mode === "crew" ? "crew battle" : "points"}`]] : []),
     ["Sets", `First to ${tournament.games_to_win}`],
     ["Players", players(tournament)],
@@ -191,7 +193,8 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
 ${tournament.state === "live" || tournament.state === "finished" ? summary(tournament) : ""}
 ${tournament.description ? `<div class="rules"><h2>Rules</h2><p>${escape(tournament.description)}</p></div>` : ""}</div>
 ${panel(tournament, viewer, signIn)}</div>
-${seeded ? `<div class="group"><header><h2>Bracket</h2>${tournament.state === "live" ? '<span class="faint">Updates every 30 seconds</span>' : ""}</header>${bracket}</div>` : ""}
+${tournament.group ? groupSection(tournament) : ""}
+${seeded && (!tournament.group || tournament.rounds > 0) ? `<div class="group"><header><h2>${tournament.group ? "Top cut" : "Bracket"}</h2>${tournament.state === "live" ? '<span class="faint">Updates every 30 seconds</span>' : ""}</header>${bracket}</div>` : ""}
 ${tournament.team && tournament.ties?.length ? ties(tournament) : ""}
 ${seeded ? `<div class="split">${people}${news(tournament)}</div>` : people}
 <script>
@@ -294,7 +297,7 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
       const opponent = mine ? mine.entries.find((each) => each !== entrant!.ember_id) : null;
       const name = opponent ? (tournament.entrants.find((each) => each.ember_id === opponent)?.name ?? "") : "";
       body = mine
-        ? `<h2>Your set is up</h2><p class="state">vs ${escape(name)}</p><p>${roundLabel(mine.round, tournament.rounds, tournament.format === "double")}. Open Ember and go to Online, Tournaments.</p>`
+        ? `<h2>Your set is up</h2><p class="state">vs ${escape(name)}</p><p>${setLabel(mine, tournament.rounds, tournament.format === "double")}. Open Ember and go to Online, Tournaments.</p>`
         : `<h2>In progress</h2><p>${entrant ? "You have no set to play right now." : "Follow the bracket below; it updates on its own."}</p>`;
       break;
     }

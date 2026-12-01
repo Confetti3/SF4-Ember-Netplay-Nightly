@@ -127,9 +127,8 @@ Standings: points, then the tiebreakers in order, then name. The keys:
 
 Name is the last key, so the order is always the same for the same results.
 Head-to-head is taken among exactly the players tied, as FIDE's "direct
-encounter". Buchholz and Sonneborn-Berger are left out: they need a round
-robin or Swiss, which the site does not run yet (`TOURNAMENT_CIRCUIT.md`
-§2 has them as formats).
+encounter". Buchholz is used inside a Swiss event's own standings (§9),
+not across a season: season events are of different sizes and formats.
 
 States of a season: `upcoming` (before `starts_at`), `running`, `ended`
 (after `ends_at`, not closed: results no longer count, the organizer
@@ -230,8 +229,6 @@ series, make the next event, close a season, add an adjustment.
   rating periods of a week, so inactivity widens the deviation; shown as a
   provisional number until the deviation is under 110. Used for seeding
   only, never for titles. Not built: the season table is the ladder for now.
-- **Round robin and Swiss** inside one tournament (league nights), with
-  Buchholz and Sonneborn-Berger as tiebreakers. `TOURNAMENT_CIRCUIT.md` §2.
 - **Team seasons.** Points to teams as well as players; a team table.
 - **Promotion and relegation** between divisions of one league, once a
   league has more than one division of players.
@@ -247,6 +244,53 @@ series, make the next event, close a season, add an adjustment.
 - The team tag beside the player's name on the versus screen and card.
 - A season title worn like any other award (`TOURNAMENT_CIRCUIT.md` §5).
 
+## 9. Swiss and round robin
+
+A tournament's `format` may be `swiss` or `round_robin` as well as `single`
+and `double`; its `group_rule { rounds, pools, cut }` is set before the
+start. Singles only: a team event stays single or double elimination.
+
+**Sets.** Group sets are ordinary 1v1 sets in `tournament.sets`, marked
+with `pool` (0 for Swiss, the pool for round robin) and a `label` ("Swiss
+round 2", "Pool B, round 1"). IDs are `s{round}-{n}` and
+`p{pool}-{round}-{n}`. So the connector, the desk, forfeits, no-shows,
+DQ, withdraw and the attention list work on them unchanged. A group set's
+result moves no one on; the site makes a pool's next round once every set
+of its last round is decided (`tidy`).
+
+**Swiss.** `rounds` defaults to ceil(log2(players)), never more than
+players minus one. Round 1 is seed 1 against the first seed of the lower
+half. Later rounds rank the players still in by the standings below and
+pair within each score group, top half against bottom half, never the
+same pair twice while another pairing exists (a full search with
+backtracking; only if none exists is a rematch allowed). With an odd
+count the bye goes to the lowest-ranked player who has had none, and
+counts as a match won with no games: start.gg gives each round's bye to a
+different player of the lowest score group and lets organizers set its
+points; Challonge counts a bye as a win by default. A player who withdrew
+or was disqualified is not paired again (start.gg does the same with a
+dropped entrant); their open set is a walkover, and the rounds already
+played stay in everyone's record, so opponents keep those wins.
+
+**Round robin.** Players are spread over `pools` by snake seeding (1 2 2
+1 ...), and each pool plays everyone once by the circle method: one fixed,
+the rest turn one place a round. An odd pool sits one player out each
+round; that bye is not a win. A player who leaves forfeits their sets
+left, one walkover each as its round comes.
+
+**Standings** (`GET /tournaments/{id}/standings`, and a table per pool on
+the page): match wins (a Swiss bye counts), then Buchholz in Swiss (the
+sum of the opponents' match wins) or head-to-head in round robin (sets
+won against players level on wins), then set difference, game difference
+and seed. A walkover is a set won and lost with no games.
+
+**Top cut.** With `cut`, once every round is played the best `cut`
+players still in play a single elimination bracket. Pool winners are
+seeded first by record, then each lower place in the winners' pool order,
+so no one meets a pool mate in its first round. Places: the cut's places
+first, then everyone else in overall standing; without a cut the
+standing is the place. A season counts those places like any event's.
+
 ## Built
 
 Season dates, tiers, minimum entrants, adjustments, configurable
@@ -254,5 +298,5 @@ tiebreakers, freeze on close and finals entry (`league.ts`, `season.ts`);
 series and the clock (`series.ts`); teams, team sign-up, blind orders, crew
 battle and points ties, legs through the connector (`team.ts`, `ties.ts`);
 routes (`league-routes.ts`, `team-routes.ts`); pages (`league-page.ts`)
-and the desk's Leagues tab. Not yet: ratings, round robin and Swiss, team
-seasons.
+and the desk's Leagues tab; Swiss and round robin with pools, byes and a
+top cut (`group.ts`, `group-page.ts`). Not yet: ratings, team seasons.

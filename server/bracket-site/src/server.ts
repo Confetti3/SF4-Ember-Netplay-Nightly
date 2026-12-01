@@ -7,7 +7,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import { BridgeError, type BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import { Admin, describe, note } from "./admin.ts";
 import { adminPage } from "./admin-page.ts";
-import { Conflict, correct, Invalid, roundLabel, status } from "./bracket.ts";
+import { Conflict, correct, Invalid, setLabel, status } from "./bracket.ts";
 import { contractRoutes, record } from "./contract.ts";
 import { deskPage } from "./desk.ts";
 import { DISCORD_ID, fail, Failure, readJson, send, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
@@ -15,7 +15,7 @@ import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
 import { seasonState, standings } from "./league.ts";
 import { seasonPage, seriesPage, teamPage } from "./league-page.ts";
-import { leagueRoutes, teamRule } from "./league-routes.ts";
+import { formatOf, groupRuleOf, leagueRoutes, teamRule } from "./league-routes.ts";
 import { teamRoutes } from "./team-routes.ts";
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
@@ -25,6 +25,7 @@ import type { Nav } from "./style.ts";
 import { manifest, setReplays, type Clip } from "./replays.ts";
 import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, shown as voteView, voidVote, type Category, type Nomination } from "./vote.ts";
 import type { Store } from "./store.ts";
+import { isGroup, table } from "./group.ts";
 import { shownTie } from "./team.ts";
 import { ACTIONS, actions, beforeLive, enter, move, settle, tidy, type Action, type Entrant, type Tournament } from "./tournament.ts";
 
@@ -260,6 +261,16 @@ export function bracketSite(options: Options): Server {
       },
     ],
     ["GET", /^\/tournaments\/([^/]+)\/stats$/, (_, [id]) => [200, stats(found(id!))]],
+    [
+      "GET",
+      /^\/tournaments\/([^/]+)\/standings$/,
+      (_, [id]) => {
+        // Swiss and round robin: each pool's table, and who had a bye in which round.
+        const tournament = found(id!);
+        if (!tournament.group) fail(404, "only a Swiss or round robin event has standings");
+        return [200, { pools: tournament.group.pools.map((_, pool) => table(tournament, pool)), byes: tournament.group.byes, cut: tournament.group.cut }];
+      },
+    ],
     [
       "GET",
       /^\/tournaments\/([^/]+)\/replays\/([^/]+)$/,
@@ -716,10 +727,8 @@ function settings(tournament: Tournament, body: Json, self: string | null): void
     if (typeof body.check_in !== "boolean") fail(400, "check_in is true or false");
     tournament.check_in = body.check_in;
   }
-  if (body.format !== undefined) {
-    if (body.format !== "single" && body.format !== "double") fail(400, "format is single or double");
-    tournament.format = body.format;
-  }
+  if (body.format !== undefined) tournament.format = formatOf(body.format);
+  if (body.group_rule !== undefined) tournament.group_rule = groupRuleOf(body.group_rule, tournament.group_rule);
   if (body.cap !== undefined) tournament.cap = body.cap === null ? null : whole(body.cap, 2, 1024, "cap is 2 to 1024, or null");
   if (body.starts_at !== undefined) {
     if (body.starts_at !== null && (typeof body.starts_at !== "string" || Number.isNaN(Date.parse(body.starts_at)))) fail(400, "starts_at is a date and time, or null");
@@ -750,6 +759,7 @@ function settings(tournament: Tournament, body: Json, self: string | null): void
       tournament.teams ??= [];
     }
   }
+  if (tournament.team && isGroup(tournament)) fail(400, "a team event is single or double elimination");
   if (body.season !== undefined) tournament.season = body.season === null ? null : text(body.season, SLUG, "season is 1 to 64 letters, digits, _ or -");
   if (body.organizers !== undefined) {
     const organizers = body.organizers;
@@ -779,7 +789,7 @@ function view(tournament: Tournament): Json {
     ...(ties ? { ties: ties.map(shownTie) } : {}),
     discord: !!webhook,
     actions: actions(tournament),
-    sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: roundLabel(set.round, tournament.rounds, tournament.format === "double") })),
+    sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: setLabel(set, tournament.rounds, tournament.format === "double") })),
   };
 }
 

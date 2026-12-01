@@ -84,7 +84,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 
 | Request | Who | |
 |---|---|---|
-| `POST /tournaments` | organizer | `{ "title", "format" ("single" or "double"), "games_to_win", "check_in", "cap", "starts_at", "season", "id" }`, all but `title` optional |
+| `POST /tournaments` | organizer | `{ "title", "format" ("single", "double", "swiss" or "round_robin"), "group_rule" ({ rounds, pools, cut }), "games_to_win", "check_in", "cap", "starts_at", "season", "id" }`, all but `title` optional |
 | `GET /tournaments` | signed in | the tournaments they manage |
 | `GET /tournaments/{id}` | anyone | the tournament, with the `actions` its state allows |
 | `PATCH /tournaments/{id}` | its organizers | settings, and `organizers`, before it is live |
@@ -106,6 +106,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `DELETE /tournaments/{id}` | its organizers | its live matches are cancelled |
 | `GET /tournaments/{id}/feed?after=<n>` | anyone | what happened since item `n`: moves, sets live and done, upsets, streaks |
 | `GET /tournaments/{id}/stats` | anyone | sets live and done, placements, per player games, rounds, perfects and characters, upsets, the longest set |
+| `GET /tournaments/{id}/standings` | anyone | a Swiss or round robin event: each pool's table (wins, Buchholz or head-to-head, set and game difference), byes, the top cut |
 | `GET /tournaments/{id}/report` | anyone | once finished: podium, every player's path, stats, upsets, longest and shortest set, characters, perfects, time-outs; `null` where no game's facts say (also as a page, `/t/{id}/report`) |
 | `GET /tournaments/{id}/replays/{set}` | anyone | a public event's set: its pack, each game's file and `ember://replay` link, and each round's link where the facts say its frames |
 | `POST /tournaments/{id}/clips` | its organizers | `{ "set", "crc", "from_frame", "to_frame", "title" }` |

@@ -2,12 +2,14 @@
 // §3). Each occurrence is an ordinary tournament made from the template; the
 // site's clock makes the next one and opens its sign-ups and check-in.
 import type { League } from "./league.ts";
+import type { GroupRule } from "./group.ts";
 import type { TeamRule } from "./team.ts";
 import { move, type Tournament } from "./tournament.ts";
 
 export interface Template {
   games_to_win: number;
-  format: "single" | "double";
+  format: "single" | "double" | "swiss" | "round_robin";
+  group_rule?: GroupRule;
   cap: number | null;
   check_in: boolean;
   tier?: string;

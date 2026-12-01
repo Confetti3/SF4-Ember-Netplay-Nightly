@@ -229,3 +229,49 @@ test("the public pages: a series, a season's table, a team, and a team event's t
   assert.equal((await call("GET", "/team/nobody")).status, 404);
   assert.equal((await call("GET", "/l/ember")).status, 404);
 });
+
+test("a Swiss event through the connector: labelled rounds, a withdrawn player's walkover, standings, a top cut and the page", async () => {
+  assert.equal((await organizer("POST", "/tournaments", { id: "sw", title: "Swiss Night", format: "swiss", group_rule: { cut: 1 } })).status, 400, "a cut of at least 2");
+  assert.equal((await organizer("POST", "/tournaments", { id: "sw", title: "Swiss Night", format: "swiss", team: { size: 2, mode: "crew" } })).status, 400, "no team Swiss");
+  assert.equal((await organizer("POST", "/series", { id: "swt", title: "S", every: "weekly", weekday: 2, time: "19:00", template: { format: "round_robin", team: { size: 2, mode: "points" } } })).status, 400);
+  const made = await organizer("POST", "/tournaments", { id: "sw", title: "Swiss Night", format: "swiss", group_rule: { rounds: 2, cut: 2 } });
+  assert.deepEqual([made.status, made.body.group_rule], [201, { rounds: 2, pools: 1, cut: 2 }]);
+  for (const action of ["plan", "open_sign_ups"]) await organizer("PUT", "/tournaments/sw/state", { action });
+  for (const n of [3, 4, 5, 6]) assert.equal((await bot(n, "POST", "/tournaments/sw/entrants", {})).status, 201);
+  assert.equal((await organizer("PUT", "/tournaments/sw/state", { action: "start" })).status, 200);
+
+  type Open = { id: string; round_label: string; entries: { id: string }[] };
+  const openSets = async (): Promise<Open[]> => (await connector("sw", "GET", "/sets?state=open")).body.sets;
+  const win = (set: Open, slot: 0 | 1) =>
+    connector("sw", "POST", `/sets/${set.id}/report`, { winner: set.entries[slot]!.id, scores: [{ entry: set.entries[slot]!.id, games: 2 }, { entry: set.entries[1 - slot]!.id, games: 1 }] }, `key-${set.id}`);
+  let open = await openSets();
+  assert.deepEqual(open.map((set) => [set.id, set.round_label, set.entries.map((entry) => entry.id)]), [
+    ["s1-1", "Swiss round 1", [emberId(3), emberId(5)]],
+    ["s1-2", "Swiss round 1", [emberId(4), emberId(6)]],
+  ]);
+  for (const set of open) assert.equal((await win(set, 0)).status, 200);
+  open = await openSets();
+  assert.deepEqual(open.map((set) => set.id), ["s2-1", "s2-2"], "the next round, made by the site");
+  // Six leaves: their round 2 set is Five's walkover, and Six plays no more.
+  assert.equal((await bot(6, "DELETE", `/tournaments/sw/entrants/${discordId(6)}`)).status, 204);
+  open = await openSets();
+  assert.deepEqual(open.map((set) => set.entries.map((entry) => entry.id)), [[emberId(3), emberId(4)]]);
+  assert.equal((await win(open[0]!, 0)).status, 200);
+
+  const table = (await call("GET", "/tournaments/sw/standings")).body;
+  assert.deepEqual(table.pools[0].map((row: { discord: string; wins: number; losses: number; buchholz: number; out: boolean }) => [row.discord, row.wins, row.losses, row.buchholz, row.out]), [
+    [discordId(3), 2, 0, 2, false],
+    [discordId(4), 1, 1, 2, false],
+    [discordId(5), 1, 1, 2, false],
+    [discordId(6), 0, 2, 2, true],
+  ]);
+  // The top two play the cut's final.
+  open = await openSets();
+  assert.deepEqual(open.map((set) => [set.id, set.round_label]), [["r1-1", "Final"]]);
+  assert.equal((await win(open[0]!, 1)).status, 200);
+  const done = (await call("GET", "/tournaments/sw")).body;
+  assert.equal(done.state, "finished");
+  const html = (await call("GET", "/t/sw")).body as string;
+  for (const text of ["Swiss standings", "Buchholz", "Top cut", "Swiss · First to"]) assert.ok(html.includes(text), text);
+  assert.equal((await call("GET", "/tournaments/crew/standings")).status, 404);
+});

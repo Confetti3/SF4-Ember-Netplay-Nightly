@@ -3,6 +3,7 @@
 // §4). Pure functions; standings are worked out from the season's finished
 // tournaments, and frozen into the season only when it is closed.
 import { champion, outPlace, type BracketSet } from "./bracket.ts";
+import { groupPlaces } from "./group.ts";
 import type { FeedItem } from "./live.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -105,6 +106,15 @@ export function finishedAt(tournament: Tournament): string | null {
  * leg gets its place.
  */
 export function placements(tournament: Tournament): Map<string, number> {
+  if (tournament.group) {
+    // Swiss and round robin: the cut's places, then the group standings (`group.ts`).
+    const places = new Map<string, number>();
+    for (const [ember, place] of groupPlaces(tournament)) {
+      const who = tournament.entrants.find((entrant) => entrant.ember_id === ember)?.discord;
+      if (who) places.set(who, place);
+    }
+    return places;
+  }
   const byEntry = new Map<string, number>();
   for (const set of tournament.sets) {
     if (!set.winner) continue;

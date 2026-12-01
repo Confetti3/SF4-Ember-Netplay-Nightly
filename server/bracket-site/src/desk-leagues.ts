@@ -49,6 +49,17 @@ async function leagues() {
 
 /** The team parts of one tournament on the desk: the setting, entering a team, and beginning ties. */
 export const TEAM_DESK = `
+const FORMATS = [["single", "Single elimination"], ["double", "Double elimination"], ["swiss", "Swiss"], ["round_robin", "Round robin"]];
+const formatName = (t) => (FORMATS.find(([v]) => v === (t.format ?? "single")) ?? FORMATS[0])[1];
+// Swiss and round robin: the format, then rounds (Swiss), pools (round robin) and the top cut.
+const formatSetting = (t) => {
+  const rule = t.group_rule ?? { rounds: null, pools: 1, cut: null };
+  return '<fieldset class="choice"><legend>Format</legend>' + FORMATS.map(([v, l]) => '<label><input type="radio" name="format" value="' + v + '"' + ((t.format ?? "single") === v ? " checked" : "") + '> ' + l + '</label>').join("") + '</fieldset>'
+    + '<label>Swiss rounds <input name="group_rounds" type="number" min="1" max="20" value="' + (rule.rounds ?? "") + '" placeholder="auto"> <span class="note">empty: enough to find one unbeaten player</span></label>'
+    + '<label>Round robin pools <input name="group_pools" type="number" min="1" max="16" value="' + rule.pools + '"></label>'
+    + '<label>Top cut <input name="group_cut" type="number" min="2" max="64" value="' + (rule.cut ?? "") + '" placeholder="none"> <span class="note">the best this many play single elimination after</span></label>';
+};
+const groupOf = (form) => ({ group_rule: { rounds: form.group_rounds.value ? Number(form.group_rounds.value) : null, pools: Number(form.group_pools.value || 1), cut: form.group_cut.value ? Number(form.group_cut.value) : null } });
 const TEAM_MODES = [["", "Singles"], ...[2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((n) => [[n + ":points", n + "v" + n + ", every pair plays"], [n + ":crew", n + "v" + n + " crew battle"]])];
 const teamValue = (t) => (t.team ? t.team.size + ":" + t.team.mode : "");
 const teamSetting = (t) => t.entrants.length ? "" : '<label>Teams <select name="team">' + TEAM_MODES.map(([v, l]) => '<option value="' + v + '"' + (teamValue(t) === v ? " selected" : "") + '>' + l + '</option>').join("") + '</select></label>';

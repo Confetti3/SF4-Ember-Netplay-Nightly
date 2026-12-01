@@ -135,7 +135,7 @@ async function tournaments(params) {
   const q = new URLSearchParams(params);
   const o = await api("GET", "/admin/tournaments?" + q);
   const state = q.get("state") || "";
-  const row = (t) => '<tr><td><a href="/desk#' + esc(t.id) + '"><b>' + esc(t.title) + '</b></a><br><span class="note">' + (t.format === "double" ? "Double" : "Single") + ' elim · FT' + t.games_to_win + '</span> ' + (t.official ? tag("official", "Official") : "") + '</td>'
+  const row = (t) => '<tr><td><a href="/desk#' + esc(t.id) + '"><b>' + esc(t.title) + '</b></a><br><span class="note">' + ({ double: "Double elim", swiss: "Swiss", round_robin: "Round robin" }[t.format] ?? "Single elim") + ' · FT' + t.games_to_win + '</span> ' + (t.official ? tag("official", "Official") : "") + '</td>'
     + '<td>' + t.organizers.map(who).join(", ") + '</td>'
     + '<td>' + tag(t.state, STATES[t.state] || t.state) + (t.stale ? " " + tag("", "Stale") : "") + '</td>'
     + '<td>' + t.entrants + (t.cap ? " / " + t.cap : "") + '</td><td>' + (t.sets.all ? t.sets.done + " / " + t.sets.all : '<span class="note">-</span>') + '</td>'

@@ -6,6 +6,7 @@ import { push, setForfeited, stateChanged, type FeedItem } from "./live.ts";
 import type { Clip } from "./replays.ts";
 import type { Vote } from "./vote.ts";
 import { buildReport, type Report } from "./report.ts";
+import { groupOver, isGroup, startGroup, step, type Group, type GroupRule } from "./group.ts";
 import { seedTeams, tidyLegs, type TeamEntry, type TeamRule, type Tie } from "./team.ts";
 
 export type State = "draft" | "planned" | "sign_ups" | "check_in" | "live" | "finished" | "archived" | "cancelled";
@@ -45,7 +46,11 @@ export interface Tournament {
   title: string;
   games_to_win: number;
   /** Single elimination when absent. */
-  format?: "single" | "double";
+  format?: "single" | "double" | "swiss" | "round_robin";
+  /** Swiss and round robin: its rounds, pools and top cut, set before the start (`group.ts`). */
+  group_rule?: GroupRule;
+  /** Swiss and round robin as they run. */
+  group?: Group;
   /** Whether entrants check in before the bracket is made. */
   check_in: boolean;
   /** At most this many entrants, or any number. */
@@ -154,7 +159,8 @@ export function move(tournament: Tournament, action: Action, by: string, at: str
   } else if (action === "start") {
     const { playing, dropped } = seed(tournament);
     if (playing.length < 2) throw new Conflict("a bracket needs at least two entrants who can play");
-    Object.assign(tournament, generate(playing.map((entrant) => entrant.ember_id!), tournament.format === "double"));
+    if (isGroup(tournament)) startGroup(tournament, playing.map((entrant) => entrant.ember_id!));
+    else Object.assign(tournament, generate(playing.map((entrant) => entrant.ember_id!), tournament.format === "double"));
     tournament.entrants = playing;
     if (dropped.length) {
       note = `dropped ${dropped.map((entrant) => entrant.name).join(", ")}`;
@@ -169,6 +175,7 @@ export function move(tournament: Tournament, action: Action, by: string, at: str
     tournament.rounds = 0;
     tournament.sets = [];
     if (tournament.team) tournament.ties = [];
+    delete tournament.group;
   }
   tournament.state = to;
   tournament.log.push({ at, by, from, to, ...(note ? { note } : {}) });
@@ -207,7 +214,8 @@ export function tidy(tournament: Tournament, at: string): void {
   }
   const out = (entry: string | null) => (entry ? tournament.entrants.find((each) => each.ember_id === entry)?.out : undefined);
   for (let moved = true; moved; ) {
-    moved = false;
+    // Swiss and round robin: the next round once the last is decided, then the cut.
+    moved = !!tournament.group && step(tournament);
     for (const set of tournament.sets) {
       if (status(set) !== "open") continue;
       set.open_since ??= at;
@@ -237,7 +245,8 @@ export function withdraw(tournament: Tournament, discord: string, out: Out): Ent
 
 /** Marks the tournament finished once its final is decided. */
 export function settle(tournament: Tournament, at: string): void {
-  if (tournament.state === "live" && decided(tournament.sets, tournament.rounds)) {
+  const over = tournament.group ? groupOver(tournament) : decided(tournament.sets, tournament.rounds);
+  if (tournament.state === "live" && over) {
     tournament.state = "finished";
     tournament.log.push({ at, by: "site", from: "live", to: "finished" });
     stateChanged(tournament, at);

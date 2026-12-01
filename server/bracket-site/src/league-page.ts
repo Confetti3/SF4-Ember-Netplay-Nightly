@@ -38,7 +38,7 @@ export function seriesPage(series: Series, events: Tournament[], season: { leagu
     `<a class="tcard" href="/t/${encodeURIComponent(t.id)}"><span class="top-row">${tag(t)}${t.starts_at ? when(t.starts_at, "date") : ""}</span><strong>${escape(t.title)}</strong><span class="meta">${t.team ? `${(t.teams ?? []).length} teams` : `${t.entrants.length} players`}</span><span class="end">${winner(t) ? `<span class="trophy">🏆 ${escape(winner(t))}</span>` : "<span></span>"}<span class="go">Open →</span></span></a>`;
   const rules = [
     ["Schedule", `${schedule}, ${escape(series.time)} UTC`],
-    ["Sets", `First to ${series.template.games_to_win}, ${series.template.format === "double" ? "double" : "single"} elimination`],
+    ["Sets", `First to ${series.template.games_to_win}, ${{ single: "single elimination", double: "double elimination", swiss: "Swiss", round_robin: "round robin" }[series.template.format]}`],
     ...(series.template.team ? [["Teams", `${series.template.team.size}v${series.template.team.size} ${series.template.team.mode === "crew" ? "crew battle" : "points"}`] as [string, string]] : []),
     ["Sign-ups", `${series.sign_ups_hours} hours before`],
     ...(season ? [["Counts for", `<a href="/l/${encodeURIComponent(season.league.id)}/${encodeURIComponent(season.season.id)}">${escape(season.season.title)}</a>`] as [string, string]] : []),

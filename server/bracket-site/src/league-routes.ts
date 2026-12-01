@@ -9,6 +9,7 @@ import { DEFAULT_MIN_ENTRANTS, DEFAULT_POINTS, seasonState, standings, TIEBREAKE
 import { push } from "./live.ts";
 import { advance, dueStarts, spawn, seasonFor, type Series, type Template } from "./series.ts";
 import type { Store } from "./store.ts";
+import { DEFAULT_RULE, type GroupRule } from "./group.ts";
 import { MAX_SIZE } from "./team.ts";
 import { beforeLive, enter, type Tournament } from "./tournament.ts";
 
@@ -391,10 +392,8 @@ function templateOf(value: unknown, was: Template): Template {
   const body = value as Json;
   const template: Template = { ...was };
   if (body.games_to_win !== undefined) template.games_to_win = whole(body.games_to_win, 1, 10, "games_to_win is 1 to 10");
-  if (body.format !== undefined) {
-    if (body.format !== "single" && body.format !== "double") fail(400, "format is single or double");
-    template.format = body.format;
-  }
+  if (body.format !== undefined) template.format = formatOf(body.format);
+  if (body.group_rule !== undefined) template.group_rule = groupRuleOf(body.group_rule, template.group_rule);
   if (body.cap !== undefined) template.cap = body.cap === null ? null : whole(body.cap, 2, 1024, "cap is 2 to 1024, or null");
   if (body.check_in !== undefined) {
     if (typeof body.check_in !== "boolean") fail(400, "check_in is true or false");
@@ -408,6 +407,7 @@ function templateOf(value: unknown, was: Template): Template {
     if (body.team === null) delete template.team;
     else template.team = teamRule(body.team);
   }
+  if (template.team && (template.format === "swiss" || template.format === "round_robin")) fail(400, "a team event is single or double elimination");
   if (body.discord_webhook !== undefined) {
     if (body.discord_webhook !== null && (typeof body.discord_webhook !== "string" || !WEBHOOK.test(body.discord_webhook))) fail(400, "discord_webhook is a Discord channel webhook, or null");
     template.discord_webhook = body.discord_webhook as string | null;
@@ -420,4 +420,22 @@ export function teamRule(value: unknown): NonNullable<Template["team"]> {
   const rule = value as Json;
   if (typeof rule !== "object" || rule === null || (rule.mode !== "crew" && rule.mode !== "points")) fail(400, 'team is { size: 2 to 10, mode: "crew" or "points" }');
   return { size: whole(rule.size, 2, MAX_SIZE, `team.size is 2 to ${MAX_SIZE}`), mode: rule.mode };
+}
+
+export const FORMATS = ["single", "double", "swiss", "round_robin"] as const;
+
+export function formatOf(value: unknown): (typeof FORMATS)[number] {
+  if (!FORMATS.includes(value as (typeof FORMATS)[number])) fail(400, `format is ${FORMATS.join(", ")}`);
+  return value as (typeof FORMATS)[number];
+}
+
+/** Swiss and round robin settings: `{ rounds: 1 to 20 or null, pools: 1 to 16, cut: 2 to 64 or null }`, each optional. */
+export function groupRuleOf(value: unknown, was: GroupRule = DEFAULT_RULE): GroupRule {
+  const body = value as Json;
+  if (typeof body !== "object" || body === null || Array.isArray(body)) fail(400, "group_rule is { rounds, pools, cut }");
+  const rule = { ...was };
+  if (body.rounds !== undefined) rule.rounds = body.rounds === null ? null : whole(body.rounds, 1, 20, "group_rule.rounds is 1 to 20, or null");
+  if (body.pools !== undefined) rule.pools = whole(body.pools, 1, 16, "group_rule.pools is 1 to 16");
+  if (body.cut !== undefined) rule.cut = body.cut === null ? null : whole(body.cut, 2, 64, "group_rule.cut is 2 to 64, or null");
+  return rule;
 }
