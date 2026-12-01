@@ -115,7 +115,7 @@ async function show(id) {
     + other.map((a) => '<button class="' + (UNDO.includes(a) ? "danger" : "") + '" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
     + (t.state === "draft" ? '<button class="danger" id="delete">Delete</button>' : "") + '</div></section>' + (t.team ? teamTies(t) : "");
   const rules = '<label style="flex-direction: column; align-items: stretch">Rules <span class="note">Shown on the public page: stages, timer, character or lag rules, what happens on a disconnect.</span><textarea name="description" rows="7" maxlength="4000">' + esc(t.description ?? "") + '</textarea></label>';
-  const settings = !EDITABLE.includes(t.state) ? '<form id="rules">' + rules + '<button class="primary">Save rules</button></form>' : '<form id="settings">'
+  const settings = !EDITABLE.includes(t.state) ? '<section><h2>Rules</h2><p class="note">Fixed once the event is live, so players play by what they signed up for.</p>' + (t.description ? '<p style="white-space: pre-wrap">' + esc(t.description) + '</p>' : '<p class="faint">No rules text.</p>') + '</section>' : '<form id="settings">'
     + '<label>Title <input name="title" required maxlength="100" value="' + esc(t.title) + '"></label>'
     + formatSetting(t)
     + '<label>First to <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"> games</label>'
@@ -153,7 +153,6 @@ async function show(id) {
   });
   const form = $("settings");
   if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? new Date(form.starts_at.value).toISOString() : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked, description: form.description.value, ...groupOf(form), ...teamOf(form) }); again(); };
-  if ($("rules")) $("rules").onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { description: e.target.description.value }); again(); };
   if ($("add")) $("add").onsubmit = async (e) => { e.preventDefault(); await act("POST", T(id) + "/entrants", { discord: e.target.discord.value.trim(), name: e.target.name.value }); again(); };
   const order = t.entrants.map((e) => e.discord);
   const swap = async (i, j) => { [order[i], order[j]] = [order[j], order[i]]; await act("PUT", T(id) + "/entrants/order", { order }); again(); };

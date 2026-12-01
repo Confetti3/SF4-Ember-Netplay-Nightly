@@ -421,8 +421,8 @@ export function bracketSite(options: Options): Server {
         const body = await readJson(request);
         const who = signedIn(request);
         return [200, view(change(id!, request, (tournament) => {
-          // Its Discord channel may change any time; the rest is fixed once it is live.
-          if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook" && key !== "description")) throw new Conflict(`its settings are fixed while ${tournament.state}`);
+          // Its Discord channel may change any time; the rest, rules text included, is fixed once it is live, so players play by what they signed up for.
+          if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook")) throw new Conflict(`its settings and rules are fixed while ${tournament.state}`);
           settings(tournament, body, who.operator ? null : who.discord);
           if (tournament.season && !store.leagueOf(tournament.season)) throw new Invalid(`no season ${tournament.season}`);
         }))];

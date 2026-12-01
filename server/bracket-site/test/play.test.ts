@@ -181,11 +181,14 @@ test("players with no Ember account are named before the start, and in the feed 
   assert.ok((await feed(id)).includes("Not in the bracket, no Ember account linked to their Discord: Player 9."));
 });
 
-test("the rules text: set before or during the event, shown on its page, and kept short", async () => {
-  const id = await event("Rules", [2, 3], {}, ["start"]);
+test("the rules text: set before the event, shown on its page, kept short, and fixed once it is live", async () => {
+  const id = await event("Rules", [2, 3], {}, []);
   assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { description: "x".repeat(4001) }))[0], 400);
   assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { description: "  FT2, random stage.\nNo Akuma.  " }))[0], 200);
+  await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" });
+  assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { description: "Akuma allowed." }))[0], 409, "players play by the rules they signed up for");
   assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { title: "Renamed" }))[0], 409, "the rest is fixed once live");
+  assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { discord_webhook: null }))[0], 200, "its Discord channel may still change");
   const html = await (await fetch(`${base}/t/${id}`)).text();
   assert.match(html, /FT2, random stage\.\nNo Akuma\./);
 });
