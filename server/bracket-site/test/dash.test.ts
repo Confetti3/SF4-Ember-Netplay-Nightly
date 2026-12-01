@@ -186,7 +186,7 @@ test("the desk's script holds the new screens and parses", async () => {
   const { deskPage } = await import("../src/desk.ts");
   const scripts = deskPage({ name: "Org", organizer: true, discord: discordId(1) }).split("<script>").slice(1).map((part) => part.split("</script>")[0]!);
   const desk = scripts.find((script) => script.includes("function dashRoute"))!;
-  for (const name of ["leagueDash", "seriesDash", "teamPage", "newTeam"]) assert.match(desk, new RegExp(`async function ${name}\\(`));
+  for (const name of ["leagueDash", "seriesDash", "teamPage"]) assert.match(desk, new RegExp(`async function ${name}\\(`));
   assert.doesNotThrow(() => new Function(desk));
   assert.doesNotMatch(desk, /function leagues\(/, "the old Leagues page is gone; every form has a screen of its own");
 });

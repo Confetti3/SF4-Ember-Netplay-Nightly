@@ -2,12 +2,14 @@
 // signed-in player sees of their team, starting one, asking players to join
 // and answering, roles, leaving, the default order, and an organizer placing
 // players. A tie's own order stays `PUT /tournaments/{id}/ties/{set}/order`.
+import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
 import { setLabel, status } from "./bracket.ts";
-import { answer, cancelRequest, leave, place, requestJoin, setDefaultOrder, setRole, startTeam, teamIn, withoutTeam } from "./event-teams.ts";
+import { answer, cancelRequest, keepTeam, leave, place, requestJoin, setDefaultOrder, setRole, startTeam, teamIn, withoutTeam } from "./event-teams.ts";
 import { isDouble } from "./group.ts";
 import { DISCORD_ID, fail, readJson, text, type Json, type Route } from "./http.ts";
+import type { Team } from "./team.ts";
 import type { TeamContext } from "./team-routes.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -67,10 +69,29 @@ export function eventTeamRoutes(context: TeamContext): Route[] {
     [
       "POST",
       /^\/tournaments\/([^/]+)\/teams\/([^/]+)\/accept$/,
-      (request, [id, teamId]) => {
+      async (request, [id, teamId]) => {
+        // A standing team's member who has not signed up is signed up by accepting, with their Ember ID.
         const discord = me(request);
-        context.change(id!, null, (tournament) => answer(tournament, teamId!, discord, true));
+        const signed = tournamentOf(id!).entrants.some((each) => each.discord === discord);
+        const ember = signed ? null : ((await context.lookup([discord])).get(discord) ?? null);
+        context.change(id!, null, (tournament) => answer(tournament, teamId!, discord, true, ember));
         return done(request, id!);
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/teams\/([^/]+)\/keep$/,
+      (request, [id, teamId]) => {
+        // After the event, the captain keeps the team as a standing team, to enter it again later.
+        leads(request, id!, teamId!);
+        const base = teamId!;
+        let made: Team | undefined;
+        context.change(id!, null, (tournament) => {
+          const newId = store.team(base) ? `${base}-${randomBytes(3).toString("hex")}` : base;
+          made = keepTeam(tournament, teamId!, newId, now());
+        });
+        if (!store.putTeam(made!, true)) fail(409, `team ${made!.id} exists`);
+        return [201, made!];
       },
     ],
     [

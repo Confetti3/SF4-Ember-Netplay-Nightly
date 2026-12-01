@@ -29,7 +29,7 @@ function teamEntrants(t) {
     };
     const pending = asked.filter((r) => r.team === team.id).map((r) => esc(person.get(r.discord)?.name ?? r.discord));
     return '<section class="tbox panel" style="padding: 14px; border: 1px solid var(--line); border-radius: var(--radius)"><div class="tb-head"><span class="tb-av" style="width: 36px; height: 36px">' + esc((team.tag || [...team.name][0] || "?").toUpperCase()) + '</span><h2 style="font-size: 18px">' + esc(team.tag ? "[" + team.tag + "] " + team.name : team.name) + '</h2>' + state
-      + (before ? '<button class="danger" data-withdraw="' + esc(team.id) + '">' + (team.formed ? "Break up" : "Withdraw") + '</button>' : "") + '</div>'
+      + (before ? '<button class="danger" data-withdraw="' + esc(team.id) + '">' + "Break up" + '</button>' : "") + '</div>'
       + '<span class="tb-sub">' + players.length + ' of ' + size + ' players, ' + (team.players.length - players.length) + ' subs, ' + linked + ' linked' + (pending.length ? '; asked: ' + pending.join(", ") : "") + '</span>'
       + '<ul class="tb-list">' + team.players.map(member).join("") + '</ul>'
       + (before && alone.length ? '<form class="inline" data-team-place="' + esc(team.id) + '"><label style="flex: 1 1 200px">Put in this team <select name="who">' + alone.map(option).join("") + '</select></label><button>Put in</button></form>' : "") + '</section>';
@@ -42,7 +42,7 @@ function teamEntrants(t) {
   return '<div class="tbox"><div id="desk-team-box" hidden></div>'
     + '<div class="tb-head"><h2>Teams</h2><span class="tb-sub">' + t.teams.length + (t.cap ? " of " + t.cap : "") + ' teams of ' + size + ', up to ' + (size + 5) + ' with subs · ' + t.entrants.length + ' signed up</span></div>' + teams
     + '<div class="tb-head"><h2>In no team</h2><span class="tb-sub">' + alone.length + (before ? ", left out at the start unless they join a team" : "") + '</span></div>' + lonely + make
-    + (before ? '<h3>Enter a standing team</h3><form id="enter-team" class="inline"><label>Team <select name="team" id="team-pick" required><option value="">Loading teams…</option></select></label><button>Enter team</button><a href="#team/new">New standing team</a></form>' : "") + '</div>';
+    + (before ? '<h3>Enter a standing team</h3><form id="enter-team" class="inline"><label>Team <select name="team" id="team-pick" required><option value="">Loading teams…</option></select></label><button>Enter team</button></form>' : "") + '</div>';
 }
 function eventTeamHandlers(t, again) {
   const box = $("desk-team-box");

@@ -190,6 +190,10 @@ test("a crew battle: captains enter teams, orders stay blind, the connector play
   assert.equal((await player("POST", "/tournaments/crew/teams", { team: "beta" })).status, 403, "only its captain enters it");
   assert.equal((await bot(3, "POST", "/tournaments/crew/teams", { team: "beta" })).status, 201);
   assert.equal((await organizer("POST", "/tournaments/crew/teams", { team: "alpha" })).status, 201);
+  // Entered, a standing team's other members are asked, and each accepts to play.
+  assert.deepEqual((await call("GET", "/tournaments/crew")).body.entrants.map((each: { discord: string }) => each.discord), [discordId(3), discordId(1)], "only the captains so far");
+  assert.equal((await bot(4, "POST", "/tournaments/crew/teams/beta/accept")).status, 200);
+  assert.equal((await player("POST", "/tournaments/crew/teams/alpha/accept")).status, 200);
   // A player signs up on their own; in no team at the start, they are left out and the feed says so.
   assert.equal((await bot(5, "POST", "/tournaments/crew/entrants", {})).status, 201);
   const live = await organizer("PUT", "/tournaments/crew/state", { action: "start" });

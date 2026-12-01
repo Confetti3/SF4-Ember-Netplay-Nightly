@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { teamAwards } from "../src/awards.ts";
 import { placements, standings } from "../src/league.ts";
 import { enterTeam, reportLeg, seedTeams, shownTie, submitOrder, begin, withdrawTeam, addMember, removeMember, type Team } from "../src/team.ts";
-import { enter, move, settle, withdraw, type Tournament } from "../src/tournament.ts";
+import { answer } from "../src/event-teams.ts";
+import { move, settle, withdraw, type Tournament } from "../src/tournament.ts";
 
 const AT = "2026-12-01T20:00:00.000Z";
 
@@ -18,10 +19,16 @@ function event(mode: "crew" | "points", size: number): Tournament {
   return { id: "t", title: "Teams", games_to_win: 2, check_in: false, cap: null, starts_at: null, season: "s1", organizers: [], state: "sign_ups", entrants: [], rounds: 0, sets: [], log: [], team: { size, mode }, teams: [] };
 }
 
+/** Enters a standing team and every member accepts. */
+function enterAll(t: Tournament, each: Team): void {
+  enterTeam(t, each, false, AT);
+  for (const request of t.requests!.filter((one) => one.team === each.id)) answer(t, each.id, request.discord, true);
+}
+
 /** Enters the teams, links every player, and starts the bracket. */
 function started(mode: "crew" | "points", size: number, teams: Team[]): Tournament {
   const t = event(mode, size);
-  for (const each of teams) enterTeam(t, each, false);
+  for (const each of teams) enterAll(t, each);
   for (const entrant of t.entrants) entrant.ember_id = `e${entrant.discord}`;
   move(t, "start", "o", AT);
   return t;
@@ -43,24 +50,32 @@ test("rosters: members once, at most 15 (10 players and 5 substitutes), the capt
   assert.throws(() => addMember(a, { discord: "a16", name: "A16", role: "sub" }), /at most 15/);
 });
 
-test("team sign-up: the roster is copied in, players once, a player on their own stays, withdraw before live", () => {
+test("a standing team enters: its captain is in, each other member is asked and plays only after accepting", () => {
   const t = event("crew", 3);
   const a = team("a", 3, 1);
-  enterTeam(t, a, false);
+  enterTeam(t, a, false, AT);
+  assert.deepEqual([t.teams![0]!.players, t.entrants.map((each) => each.discord)], [["a1"], ["a1"]], "only the captain at first");
+  assert.deepEqual(t.requests!.map((each) => [each.discord, !!each.sub]), [["a2", false], ["a3", false], ["a4", true]]);
+  assert.deepEqual(t.feed!.at(-1)!.mentions, ["a2", "a3", "a4"]);
+  assert.match(t.feed!.at(-1)!.text, /^Team A entered Teams\. A2, A3, A4: accept on the tournament's page/);
+  // Accepting signs a member up and puts them in; a substitute joins as one.
+  answer(t, "a", "a2", true, "ea2");
+  answer(t, "a", "a4", true, null);
+  answer(t, "a", "a3", false);
+  assert.deepEqual([t.teams![0]!.players, t.teams![0]!.subs, t.entrants.find((each) => each.discord === "a2")!.ember_id], [["a1", "a2", "a4"], ["a4"], "ea2"]);
   a.members.push({ discord: "a9", name: "A9", role: "starter" });
-  assert.deepEqual(t.teams![0]!.players, ["a1", "a2", "a3", "a4"], "a later roster change does not reach the entry");
-  assert.throws(() => enterTeam(t, a, false), /already entered/);
-  assert.throws(() => enterTeam(t, { ...team("b", 3), members: [...team("b", 2).members, { discord: "a2", name: "A2", role: "starter" }] }, false), /A2 is already entered/);
-  assert.throws(() => enterTeam(t, team("c", 2), false), /at least 3/);
-  // Players also sign up on their own and form teams in the event (event-teams.test.ts).
-  enter(t, { discord: "x", name: "X", ember_id: "ex", checked_in: false }, false);
+  assert.equal(t.requests!.length, 0, "a later roster change does not reach the entry");
+  assert.throws(() => enterTeam(t, a, false, AT), /already entered/);
+  assert.throws(() => enterTeam(t, { ...team("b", 3), captain: "a2", members: [...team("b", 2).members, { discord: "a2", name: "A2", role: "starter" }] }, false, AT), /A2 is already entered/);
+  assert.throws(() => enterTeam(t, team("c", 2), false, AT), /at least 3/);
+  // Withdrawn, the team breaks up and its players stay signed up.
   withdrawTeam(t, "a");
-  assert.deepEqual([t.teams, t.entrants.map((each) => each.discord)], [[], ["x"]], "a standing team's entry leaves with its players");
+  assert.deepEqual([t.teams, t.entrants.map((each) => [each.discord, each.team ?? null])], [[], [["a1", null], ["a2", null], ["a4", null]]]);
 });
 
 test("the start drops a team without enough linked players and brackets the rest", () => {
   const t = event("points", 2);
-  for (const each of [team("a", 2), team("b", 2), team("c", 2)]) enterTeam(t, each, false);
+  for (const each of [team("a", 2), team("b", 2), team("c", 2)]) enterAll(t, each);
   for (const entrant of t.entrants) entrant.ember_id = entrant.discord === "c2" ? null : `e${entrant.discord}`;
   assert.deepEqual(seedTeams(t).dropped.map((each) => each.id), ["c"]);
   move(t, "start", "o", AT);

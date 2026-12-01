@@ -6,7 +6,7 @@
 // functions; the routes are in event-team-routes.ts.
 import { Conflict, Invalid, status } from "./bracket.ts";
 import { push } from "./live.ts";
-import { tieOf, type TeamEntry } from "./team.ts";
+import { tieOf, type Member, type Team, type TeamEntry } from "./team.ts";
 import type { Entrant, Tournament } from "./tournament.ts";
 
 /** A captain's request to a player to join their team. */
@@ -15,6 +15,10 @@ export interface JoinRequest {
   /** The player asked, a Discord user ID. */
   discord: string;
   at: string;
+  /** A standing team's member, asked when it entered: their name, as they may not have signed up yet. */
+  name?: string;
+  /** They are a substitute in the standing team, and join as one. */
+  sub?: true;
 }
 
 const BEFORE = ["draft", "planned", "sign_ups", "check_in"];
@@ -62,7 +66,7 @@ export function startTeam(tournament: Tournament, captain: string, name: string,
   const teams = (tournament.teams ??= []);
   if (tournament.cap !== null && teams.length >= tournament.cap) throw new Conflict(`the tournament is full: ${tournament.cap} teams`);
   if (teams.some((each) => each.name.toLowerCase() === name.toLowerCase())) throw new Conflict(`a team is already called ${name}`);
-  const team: TeamEntry = { id: newId(tournament, name), name, ...(tag ? { tag } : {}), captain, players: [], formed: true };
+  const team: TeamEntry = { id: newId(tournament, name), name, ...(tag ? { tag } : {}), captain, players: [] };
   teams.push(team);
   join(tournament, team, entrant);
   return team;
@@ -90,12 +94,36 @@ export function cancelRequest(tournament: Tournament, teamId: string, discord: s
   if (tournament.requests.length === before) throw new Invalid("no such request");
 }
 
-/** The player asked says yes, and is in the team, or no. */
-export function answer(tournament: Tournament, teamId: string, discord: string, accept: boolean): void {
+/**
+ * The player asked says yes, and is in the team, or no. A standing team's
+ * member who has not signed up is signed up by saying yes (`ember_id`: what
+ * the bridge found for them).
+ */
+export function answer(tournament: Tournament, teamId: string, discord: string, accept: boolean, ember_id: string | null = null): void {
   changing(tournament, true);
-  if (!(tournament.requests ?? []).some((each) => each.team === teamId && each.discord === discord)) throw new Conflict("that request is no longer open");
-  if (accept) join(tournament, teamIn(tournament, teamId), entrantOf(tournament, discord));
-  else cancelRequest(tournament, teamId, discord);
+  const request = (tournament.requests ?? []).find((each) => each.team === teamId && each.discord === discord) ?? fail(new Conflict("that request is no longer open"));
+  if (!accept) return cancelRequest(tournament, teamId, discord);
+  if (!tournament.entrants.some((each) => each.discord === discord)) {
+    if (!request.name) throw new Invalid(`${discord} has not signed up`);
+    tournament.entrants.push({ discord, name: request.name, ember_id, checked_in: false });
+  }
+  const team = teamIn(tournament, teamId);
+  join(tournament, team, entrantOf(tournament, discord));
+  if (request.sub) team.subs = team.players.filter((each) => each === discord || team.subs?.includes(each));
+}
+
+/**
+ * After the event, its captain keeps a team as a standing team: its name,
+ * tag and roster, players and substitutes, all joined, as they played
+ * together. `id` is the new team's ID; the entry remembers it.
+ */
+export function keepTeam(tournament: Tournament, teamId: string, id: string, at: string): Team {
+  if (tournament.state !== "finished" && tournament.state !== "archived") throw new Conflict("a team is kept once the event is over");
+  const entry = teamIn(tournament, teamId);
+  if (entry.standing || entry.kept) throw new Conflict(`${entry.name} is a standing team already`);
+  const members = entry.players.map((discord): Member => ({ discord, name: tournament.entrants.find((each) => each.discord === discord)?.name ?? discord, role: entry.subs?.includes(discord) ? "sub" : "starter" }));
+  entry.kept = id;
+  return { id, name: entry.name, ...(entry.tag ? { tag: entry.tag } : {}), captain: entry.captain, members, created_at: at, size: tournament.team!.size };
 }
 
 /** An organizer puts a player in a team, out of their own team first. */

@@ -4,8 +4,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { answer, callOrders, leave, place, requestJoin, setDefaultOrder, setRole, startTeam, withoutTeam } from "../src/event-teams.ts";
-import { begin, submitOrder } from "../src/team.ts";
+import { answer, callOrders, keepTeam, leave, place, requestJoin, setDefaultOrder, setRole, startTeam, withoutTeam } from "../src/event-teams.ts";
+import { begin, enterTeam, submitOrder } from "../src/team.ts";
 import { enter, move, type Tournament } from "../src/tournament.ts";
 
 const AT = "2026-12-01T20:00:00.000Z";
@@ -107,4 +107,23 @@ test("a captain swaps a substitute in for one tie", () => {
   submitOrder(t, "r1-1", "b", ["p5", "p4"]);
   assert.deepEqual(t.ties![0]!.legs.map((leg) => leg.entries), [["ep3", "ep5"], ["ep1", "ep4"]], "P3 plays this tie, P2 sits out");
   assert.deepEqual(t.teams!.find((each) => each.id === "a")!.subs, ["p3"], "the roles stay for the next tie");
+});
+
+test("after the event a captain keeps the team as a standing team, once; entered again, its members are asked", () => {
+  const t = event(2, 4);
+  startTeam(t, "p1", "Red", "RED", false);
+  for (const each of ["p2", "p3"]) place(t, "red", each);
+  setRole(t, "red", "p3", "sub");
+  assert.throws(() => keepTeam(t, "red", "red", AT), /once the event is over/);
+  t.state = "finished";
+  const kept = keepTeam(t, "red", "red", AT);
+  assert.deepEqual([kept.name, kept.tag, kept.captain, kept.size, kept.members.map((each) => [each.discord, each.name, each.role, !!each.invited])], ["Red", "RED", "p1", 2, [["p1", "P1", "starter", false], ["p2", "P2", "starter", false], ["p3", "P3", "sub", false]]]);
+  assert.equal(t.teams![0]!.kept, "red");
+  assert.throws(() => keepTeam(t, "red", "red-2", AT), /standing team already/);
+
+  const next = event(2, 0);
+  enterTeam(next, kept, false, AT);
+  assert.deepEqual([next.teams![0]!.players, next.requests!.map((each) => each.discord)], [["p1"], ["p2", "p3"]]);
+  next.state = "finished";
+  assert.throws(() => keepTeam(next, "red", "red-3", AT), /standing team already/, "an entered standing team is one already");
 });

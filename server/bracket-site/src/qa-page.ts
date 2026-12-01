@@ -172,10 +172,12 @@ const TESTS = [
   ["Adjust a player's points with a reason.", "The table and the adjustments list change."] ] },
  { id: 7, stage: "Sign-ups", title: "A 2v2 team event", who: "Organiser plus 4 players", tag: "Partly ready", steps: [
   ["Create a tournament with 2v2 players, crew battle.", "The summary says 2v2 teams."],
-  ["Players sign up alone; one becomes captain and starts a team.", "The team shows on the event page."],
-  ["The captain invites another player; that player accepts.", "Invited players count only after they join."],
-  ["Try the invite link from another account.", "It opens a join page; it stops working when the team is full."],
-  ["Start the event.", "Teams play; a player without a team is listed in Needs you."] ] },
+  ["Players sign up alone; one starts a team (name and tag) on the event page.", "They are its captain; the team shows on the event page."],
+  ["The captain presses Ask to join beside another player; that player accepts on the event page.", "Discord pings the player asked; once they accept they are in the team, and other teams' requests to them are gone."],
+  ["Before the start, open the event on the Desk.", "Needs you lists the players without a team."],
+  ["Start the event.", "Teams play; a team short of players drops and the feed says why."],
+  ["Finish the event; the captain presses Keep as a standing team on the event page.", "A standing team with the same name, tag and roster appears under the captain's teams; the button is gone."],
+  ["Enter that standing team in a new 2v2 event (its Teams tab, Enter a standing team).", "Only the captain is in at first; each member gets a Discord ping and plays only after accepting."] ] },
  { id: 8, stage: "Announce", title: "Discord announcements", who: "Organiser with a test channel", steps: [
   ["Paste your channel's webhook into an event's Rules and Discord group.", "The summary says it also posts in your channel."],
   ["Announce an event starting in about 40 minutes.", "Your channel gets the announcement with the time shown in each reader's own time."],

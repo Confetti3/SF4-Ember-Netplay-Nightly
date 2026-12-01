@@ -1,4 +1,4 @@
-// The desk's standing team (`#team/new`, `#team/{id}`): name, tag and size,
+// The desk's standing team (`#team/{id}`; `#team/new` says where they come from): name, tag and size,
 // the roster with who joined and who has Ember linked, what is missing
 // before an event, and entering one. Most teams form inside an event
 // instead (its Teams tab, `desk-event-teams.ts`). Script only, run inside the desk page with `DASH_COMMON`
@@ -26,8 +26,7 @@ async function teamPage(id) {
   html += '<section class="panel"><form id="who" class="bar" style="flex-wrap: wrap; align-items: flex-end; gap: 12px; background: none; border: 0; padding: 0"><span class="logo" aria-hidden="true">' + esc(team.tag ?? [...team.name][0] ?? "?") + '</span>'
     + '<label style="flex: 3 1 240px; flex-direction: column; align-items: stretch">Team name <input name="name" required maxlength="40" value="' + esc(team.name) + '"></label><label style="flex: 1 1 100px; flex-direction: column; align-items: stretch">Tag <input name="tag" maxlength="5" pattern="[A-Za-z0-9]{1,5}" value="' + esc(team.tag ?? "") + '"></label><button>Save</button></form>' + sizeChips(size) + '</section>';
   html += '<section class="panel"><div class="bar"><h2>Roster</h2><span class="small">' + (size ? joinedPlayers + " of " + size + " players" : plural(joinedPlayers, "player")) + ' · ' + plural(subs, "sub") + '</span></div>' + team.members.map(slot).join("")
-    + '<form id="add" class="bar" style="flex-wrap: wrap; align-items: flex-end; gap: 12px; background: none; border: 0; padding: 0"><label style="flex: 2 1 200px; flex-direction: column; align-items: stretch">Discord user ID <input name="discord" required pattern="[0-9]{17,20}" inputmode="numeric"></label><label style="flex: 1 1 140px; flex-direction: column; align-items: stretch">Name <input name="name" required maxlength="64"></label><button>Add player</button></form>'
-    + '<p class="note">A player you add is invited and joins from the team page. Most teams now form inside an event instead, from its page, with no IDs to type.</p></section></div>';
+    + '<p class="note">A standing team is kept from an event: after it, the captain presses Keep as a standing team on the event page. Entered in an event, its members are asked again and each accepts.</p></section></div>';
   html += '<aside class="side">';
   const todo = [
     "Everyone who plays needs Ember linked to Discord",
@@ -37,12 +36,11 @@ async function teamPage(id) {
   ];
   html += '<section class="panel"><h2>Before an event</h2><ul class="plain">' + todo.map((x) => '<li>' + x + '</li>').join("") + '</ul></section>';
   html += '<section class="panel"><h2>Enter an event</h2>' + (d.events.length ? d.events.map((e, i) => '<div class="line"><span class="grow"><b>' + esc(e.title) + '</b><br><span class="small">' + e.size + 'v' + e.size + ' ' + (e.mode === "crew" ? "crew battle" : "points") + (e.starts_at ? ' · ' + esc(day(e.starts_at)) : "") + ' · ' + e.teams + (e.cap ? " of " + e.cap : "") + ' teams</span></span><button class="' + (i ? "" : "primary") + '" data-enter="' + esc(e.id) + '">Enter</button></div>').join("") : '<p class="note">No team event ' + (size ? "for " + size + " a side " : "") + 'has sign-ups open right now.</p>')
-    + '<span class="small">Only events ' + (size ? "for " + size + " a side " : "") + 'with sign-ups open are listed. The roster is copied in when you enter.</span>'
+    + '<span class="small">Only events ' + (size ? "for " + size + " a side " : "") + 'with sign-ups open are listed. When you enter, each member is asked and plays once they accept.</span>'
     + (d.entered.length ? '<h2 style="margin-top: 8px">Entered</h2>' + d.entered.map((e) => '<div class="line">' + tag(e.state) + '<span class="grow">' + esc(e.title) + '</span><a href="/t/' + encodeURIComponent(e.id) + '">Open</a></div>').join("") : "") + '</section></aside></div></div>';
   $("desk").innerHTML = html;
 
   const again = () => teamPage(id);
-  $("add").onsubmit = async (e) => { e.preventDefault(); await api("POST", T_ + "/members", { discord: e.target.discord.value, name: e.target.name.value, role: size && joinedPlayers >= size ? "sub" : "starter" }); again(); };
   $("who").onsubmit = async (e) => { e.preventDefault(); await api("PATCH", T_, { name: e.target.name.value, tag: e.target.tag.value || null }); again(); };
   for (const b of document.querySelectorAll("[data-size]")) b.onclick = async () => { await api("PATCH", T_, { size: Number(b.dataset.size) }); again(); };
   $("size-other").onchange = async (e) => { if (e.target.value) { await api("PATCH", T_, { size: Number(e.target.value) }); again(); } };
@@ -50,24 +48,9 @@ async function teamPage(id) {
   for (const b of document.querySelectorAll("[data-remove]")) b.onclick = async () => { await api("DELETE", T_ + "/members/" + b.dataset.remove); again(); };
   for (const b of document.querySelectorAll("[data-enter]")) b.onclick = async () => { await api("POST", T(b.dataset.enter) + "/teams", { team: id }); again(); };
 }
-async function newTeam() {
-  let size = 3;
-  $("desk").innerHTML = '<div class="dash"><a href="#">← Desk</a><h1 style="margin: 0; font-size: 30px">New team</h1><div class="cols"><div class="wide"><section class="panel"><form id="make" style="display: flex; flex-direction: column; gap: 12px; background: none; border: 0; padding: 0">'
-    + '<div class="bar" style="flex-wrap: wrap; align-items: flex-end; gap: 12px"><span class="logo" id="logo" aria-hidden="true">?</span><label style="flex: 3 1 240px; flex-direction: column; align-items: stretch">Team name <input name="name" required maxlength="40" placeholder="Ember Squad"></label><label style="flex: 1 1 100px; flex-direction: column; align-items: stretch">Tag <input name="tag" maxlength="5" pattern="[A-Za-z0-9]{1,5}" placeholder="EMB"></label></div>'
-    + '<div id="chips">' + sizeChips(size) + '</div><p class="note">You are its captain. Next you add its players, then enter it in a team event.</p><button class="primary">Create team</button></form></section></div></div></div>';
-  const form = $("make");
-  const logo = () => { $("logo").textContent = form.tag.value || [...form.name.value][0] || "?"; };
-  form.name.oninput = logo; form.tag.oninput = logo;
-  const chips = () => {
-    $("chips").innerHTML = sizeChips(size);
-    for (const b of document.querySelectorAll("[data-size]")) b.onclick = () => { size = Number(b.dataset.size); chips(); };
-    $("size-other").onchange = (e) => { if (e.target.value) { size = Number(e.target.value); chips(); } };
-  };
-  chips();
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    const team = await api("POST", "/teams", { name: form.name.value, ...(form.tag.value ? { tag: form.tag.value } : {}), size });
-    location.hash = "team/" + encodeURIComponent(team.id);
-  };
+/** Standing teams are kept from an event, so the desk makes none from nothing. */
+function newTeam() {
+  $("desk").innerHTML = '<div class="dash"><a href="#">← Desk</a><h1 style="margin: 0; font-size: 30px">Standing teams</h1><section class="panel"><p>A standing team comes from an event: play a team event together, then its captain presses <b>Keep as a standing team</b> on the event page. It keeps the name, tag and roster.</p><p class="note">Entered in a later event, its members are asked again and each one accepts before playing.</p></section></div>';
+  return Promise.resolve();
 }
 `;

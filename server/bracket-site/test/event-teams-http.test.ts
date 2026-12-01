@@ -108,3 +108,24 @@ test("a player starts a team in the event, asks another, who accepts; the captai
   assert.match(desk, /a\.no_team\.length/);
   assert.match(desk, /t\.team \? "Teams \("/);
 });
+
+test("the captain keeps the team after the event; entered in the next, a member who never signed up accepts and is in", async () => {
+  // A finished 2v2 with Red: captain Two, with Three.
+  const at = "2026-11-30T20:00:00.000Z";
+  store.add({ id: "old", title: "Old Duos", games_to_win: 2, check_in: false, cap: null, starts_at: at, season: null, organizers: [discordId(1)], state: "finished", rounds: 0, sets: [], log: [], team: { size: 2, mode: "points" },
+    entrants: [2, 3].map((n) => ({ discord: discordId(n), name: `P${n}`, ember_id: emberId(n), checked_in: false, team: "red" })), teams: [{ id: "red", name: "Red", tag: "RED", captain: discordId(2), players: [discordId(2), discordId(3)] }] });
+  assert.equal((await as(3, "POST", "/tournaments/old/teams/red/keep")).status, 403, "the captain's");
+  assert.equal((await as(2, "POST", "/tournaments/duo/teams/red/keep")).status, 409, "only once the event is over");
+  const kept = await as(2, "POST", "/tournaments/old/teams/red/keep");
+  assert.equal(kept.status, 201);
+  const id = kept.body.id as string;
+  assert.equal((await as(2, "POST", "/tournaments/old/teams/red/keep")).status, 409, "once");
+  assert.deepEqual((await call("GET", `/teams/${id}`)).body.members.map((each: { name: string }) => each.name), ["P2", "P3"]);
+
+  assert.equal((await org("POST", "/tournaments", { id: "next", title: "Next Duos", team: { size: 2, mode: "points" } })).status, 201);
+  for (const action of ["plan", "open_sign_ups"]) await org("PUT", "/tournaments/next/state", { action });
+  assert.equal((await as(2, "POST", "/tournaments/next/teams", { team: id })).status, 201);
+  assert.deepEqual((await as(3, "GET", "/tournaments/next/my-team")).body.asked.map((each: { team: string }) => each.team), [id], "asked before signing up");
+  const mine = (await as(3, "POST", `/tournaments/next/teams/${id}/accept`)).body;
+  assert.deepEqual(mine.team.members.map((each: { discord: string; linked: boolean }) => [each.discord, each.linked]), [[discordId(2), true], [discordId(3), true]]);
+});

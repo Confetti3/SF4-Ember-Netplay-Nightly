@@ -152,10 +152,10 @@ export function teamRoutes(context: TeamContext): Route[] {
         const organizer = context.manages(who, tournamentOf(id!));
         if (!organizer) captains(request, team);
         // Refused before the bridge is asked, then entered with each member's Ember ID.
-        refused(() => enterTeam(structuredClone(tournamentOf(id!)), team, organizer));
+        refused(() => enterTeam(structuredClone(tournamentOf(id!)), team, organizer, now()));
         const linked = await context.lookup(team.members.map((each) => each.discord));
         const tournament = context.change(id!, null, (tournament) => {
-          for (const entrant of enterTeam(tournament, team, organizer)) entrant.ember_id = linked.get(entrant.discord) ?? null;
+          for (const entrant of enterTeam(tournament, team, organizer, now())) entrant.ember_id = linked.get(entrant.discord) ?? null;
         });
         return [201, tournament.teams!.find((each) => each.id === team.id)!];
       },

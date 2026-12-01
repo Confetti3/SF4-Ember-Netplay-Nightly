@@ -40,7 +40,8 @@ async function teamBox(root, id) {
   const T = "/tournaments/" + encodeURIComponent(id);
   let d;
   try { d = await tbCall("GET", T + "/my-team"); } catch { root.hidden = true; return; }
-  if (!d.signed_up) { root.hidden = true; return; }
+  // A standing team's member is asked before signing up: accepting signs them up.
+  if (!d.signed_up && !d.asked.length) { root.hidden = true; return; }
   root.hidden = false;
   root.classList.add("tbox");
   const open = d.state === "sign_ups" || d.state === "check_in";
@@ -56,7 +57,7 @@ async function teamBox(root, id) {
     const asked = d.asked.map((a) => '<li class="tb-row"><span class="tb-who"><span class="tb-av">' + tbInitial(a.tag || a.name) + '</span><span><b>' + tbEsc(a.tag ? "[" + a.tag + "] " + a.name : a.name) + '</b><br><span class="tb-sub">' + tbEsc(a.captain ?? "") + ' asks you to join</span></span></span><button class="primary" data-accept="' + tbEsc(a.team) + '">Accept</button><button data-decline="' + tbEsc(a.team) + '">Decline</button></li>').join("");
     root.innerHTML = '<div class="tb-head"><h2>Your team</h2><span class="tb-sub">' + d.size + 'v' + d.size + ', up to ' + (d.size + 5) + ' with substitutes</span></div>'
       + (asked ? '<ul class="tb-list" aria-label="Requests to join">' + asked + '</ul>' : '<p class="tb-sub">You are signed up and in no team yet. Start one, or wait for a captain to ask you.' + (before ? " Players in no team at the start are left out." : "") + '</p>')
-      + (open ? (asked ? '<h3>Or start your own team</h3>' : "") + '<form id="tb-start"><label>Team name <input name="name" required maxlength="40" placeholder="Ember Squad"></label><label style="flex: 0 1 110px">Tag <input name="tag" maxlength="5" pattern="[A-Za-z0-9]{1,5}" placeholder="EMB"></label><button class="primary">Start a team</button></form>' : "") + said;
+      + (open && d.signed_up ? (asked ? '<h3>Or start your own team</h3>' : "") + '<form id="tb-start"><label>Team name <input name="name" required maxlength="40" placeholder="Ember Squad"></label><label style="flex: 0 1 110px">Tag <input name="tag" maxlength="5" pattern="[A-Za-z0-9]{1,5}" placeholder="EMB"></label><button class="primary">Start a team</button></form>' : "") + said;
     for (const b of root.querySelectorAll("[data-accept]")) b.onclick = () => act(b, "POST", T + "/teams/" + encodeURIComponent(b.dataset.accept) + "/accept");
     for (const b of root.querySelectorAll("[data-decline]")) b.onclick = () => act(b, "DELETE", T + "/teams/" + encodeURIComponent(b.dataset.decline) + "/requests/" + d.me);
     const start = root.querySelector("#tb-start");
@@ -99,7 +100,12 @@ async function teamBox(root, id) {
     const order = tbDrafts[id + key] ?? team.members.map((m) => m.discord);
     html += '<h3>Default order</h3><p class="tb-sub">Your team plays in this order in every tie you send no order for: the first ' + d.size + ' who can play, subs last.</p>' + tbOrder(team, order, key, null) + '<div class="actions"><button class="primary" data-save-order="' + key + '">Save default order</button></div>';
   }
+  if (d.state === "finished" || d.state === "archived") {
+    html += team.kept ? '<p class="tb-sub">Kept as a standing team: <a href="/team/' + encodeURIComponent(team.kept) + '">its page</a>. Enter it in a later event from the desk; each member accepts again.</p>'
+      : lead && !team.standing ? '<h3>Play together again?</h3><p class="tb-sub">Keep this team, with its name, tag and roster, to enter it in later events. Each member still accepts every event.</p><div class="actions"><button class="primary" data-keep>Keep as a standing team</button></div>' : "";
+  }
   root.innerHTML = html + said;
+  for (const b of root.querySelectorAll("[data-keep]")) b.onclick = () => act(b, "POST", TB + "/keep");
 
   for (const b of root.querySelectorAll("[data-move]")) b.onclick = () => {
     const [key, from, by] = b.dataset.move.split(":");

@@ -48,8 +48,10 @@ export interface TeamEntry {
   players: string[];
   /** Members who sit out unless the captain swaps them in for a tie. */
   subs?: string[];
-  /** Formed in this event by its players (`event-teams.ts`), not entered from a standing team. */
-  formed?: true;
+  /** Entered from the standing team of the same ID, whose members are asked to join it. */
+  standing?: true;
+  /** After the event, its captain kept it as this standing team (`keepTeam`). */
+  kept?: string;
 }
 
 /** A set of the team bracket, played as legs. */
@@ -83,10 +85,13 @@ export function removeMember(team: Team, discord: string): void {
 }
 
 /**
- * Enters a team: its roster is copied in (later roster changes do not reach
- * it), and each member becomes an entrant waiting for their Ember ID.
+ * Enters a standing team: its captain is in the event at once, signed up
+ * if they were not, and every other member who joined the team is asked to
+ * join this entry and plays only after accepting (`event-teams.ts`); later
+ * roster changes do not reach it. Returns the captain's entrant when it is
+ * new, for the caller to find their Ember ID.
  */
-export function enterTeam(tournament: Tournament, team: Team, organizer: boolean): Entrant[] {
+export function enterTeam(tournament: Tournament, team: Team, organizer: boolean, at = new Date().toISOString()): Entrant[] {
   const rule = tournament.team ?? fail(new Conflict("not a team event"));
   const open = organizer ? ["draft", "planned", "sign_ups", "check_in"].includes(tournament.state) : tournament.state === "sign_ups";
   if (!open) throw new Conflict(`sign-ups are not open while ${tournament.state}`);
@@ -96,20 +101,20 @@ export function enterTeam(tournament: Tournament, team: Team, organizer: boolean
   // Only members who joined play: an invited player has not said yes.
   const members = joined(team);
   if (members.length < rule.size) throw new Conflict(`a team needs at least ${rule.size} members who joined`);
-  // A member who signed up on their own and is in no team yet comes along; one in another team cannot.
-  const taken = members.find((member) => tournament.entrants.some((entrant) => entrant.discord === member.discord && entrant.team));
-  if (taken) throw new Conflict(`${taken.name} is already entered with another team`);
-  const ordered = [...members].sort((a, b) => (a.role === b.role ? 0 : a.role === "starter" ? -1 : 1));
-  const subs = ordered.filter((member) => member.role === "sub").map((member) => member.discord);
-  teams.push({ id: team.id, name: team.name, ...(team.tag ? { tag: team.tag } : {}), captain: team.captain, players: ordered.map((member) => member.discord), ...(subs.length ? { subs } : {}) });
+  const captain = members.find((member) => member.discord === team.captain) ?? fail(new Conflict("the captain has not joined the team"));
+  const inTeam = (discord: string) => tournament.entrants.find((entrant) => entrant.discord === discord && entrant.team);
+  if (inTeam(captain.discord)) throw new Conflict(`${captain.name} is already entered with another team`);
+  teams.push({ id: team.id, name: team.name, ...(team.tag ? { tag: team.tag } : {}), captain: captain.discord, players: [captain.discord], ...(captain.role === "sub" ? { subs: [captain.discord] } : {}), standing: true });
   const added: Entrant[] = [];
-  for (const member of ordered) {
-    const signed = tournament.entrants.find((entrant) => entrant.discord === member.discord);
-    if (signed) signed.team = team.id;
-    else added.push({ discord: member.discord, name: member.name, ember_id: null, checked_in: false, team: team.id });
-  }
+  const signed = tournament.entrants.find((entrant) => entrant.discord === captain.discord);
+  if (signed) signed.team = team.id;
+  else added.push({ discord: captain.discord, name: captain.name, ember_id: null, checked_in: false, team: team.id });
   tournament.entrants.push(...added);
-  tournament.requests = tournament.requests?.filter((request) => !ordered.some((member) => member.discord === request.discord));
+  tournament.requests = (tournament.requests ?? []).filter((request) => request.discord !== captain.discord);
+  // The others are asked, as a captain asks a player; one already in a team here is left out.
+  const asked = members.filter((member) => member !== captain && !inTeam(member.discord));
+  for (const member of asked) tournament.requests.push({ team: team.id, discord: member.discord, name: member.name, at, ...(member.role === "sub" ? { sub: true as const } : {}) });
+  if (asked.length) push(tournament, { at, kind: "call", text: `${team.tag ? `[${team.tag}] ` : ""}${team.name} entered ${tournament.title}. ${asked.map((member) => member.name).join(", ")}: accept on the tournament's page to play with them.`, mentions: asked.map((member) => member.discord), link: true });
   return added;
 }
 
@@ -117,11 +122,10 @@ export function withdrawTeam(tournament: Tournament, id: string): void {
   if (!["draft", "planned", "sign_ups", "check_in"].includes(tournament.state)) throw new Conflict(`the bracket is ${tournament.state}`);
   const at = (tournament.teams ?? []).findIndex((each) => each.id === id);
   if (at < 0) throw new Invalid(`team ${id} is not entered`);
-  const [team] = tournament.teams!.splice(at, 1);
+  tournament.teams!.splice(at, 1);
   tournament.requests = tournament.requests?.filter((request) => request.team !== id);
-  // A team formed here breaks up and its players stay signed up; a standing team's entry leaves with its players.
-  if (!team!.formed) tournament.entrants = tournament.entrants.filter((entrant) => entrant.team !== id);
-  else for (const entrant of tournament.entrants) if (entrant.team === id) delete entrant.team;
+  // The team breaks up; its players stay signed up, in no team, and may leave on their own.
+  for (const entrant of tournament.entrants) if (entrant.team === id) delete entrant.team;
 }
 
 /** A team's players in its default order, those who play before the substitutes. */
