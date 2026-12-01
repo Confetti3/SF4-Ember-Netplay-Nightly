@@ -58,6 +58,9 @@ export interface League {
   feed?: FeedItem[];
 }
 
+/** A new season's smallest event that gives points (`Season.min_entrants`); a season made before it has none. */
+export const DEFAULT_MIN_ENTRANTS = 4;
+
 export const DEFAULT_POINTS: Record<string, number> = { "1": 100, "2": 70, "3": 50, "5": 30, "9": 15, "*": 5 };
 
 export interface Standing {

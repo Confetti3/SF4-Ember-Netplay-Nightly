@@ -69,6 +69,7 @@ export function seasonPage(league: League, season: Season, state: SeasonState, r
     ...(season.starts_at || season.ends_at ? [["Dates", `${season.starts_at ? when(season.starts_at, "date") : "…"} to ${season.ends_at ? when(season.ends_at, "date") : "…"}`] as [string, string]] : []),
     ["Points", escape(points)],
     ["Counts", season.best_of ? `Best ${season.best_of} results` : "Every result"],
+    ["Smallest event", season.min_entrants ? `${season.min_entrants} players; smaller events give no points` : "Any size"],
     ["Ties", `Then ${(season.tiebreakers ?? TIEBREAKERS).map((key) => KEYS[key]).join(", then ")}`],
     ...(season.finals ? [["Finals", `Top ${qualify} <a href="/t/${encodeURIComponent(season.finals.tournament)}">qualify</a>`] as [string, string]] : []),
   ];

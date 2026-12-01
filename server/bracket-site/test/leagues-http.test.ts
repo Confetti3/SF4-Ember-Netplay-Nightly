@@ -135,6 +135,12 @@ test("a season: settings, a public adjustment, then the close locks, freezes, aw
   store.add(finished("w1", "q4", [3, 4, 5, 6], "2026-11-06T21:00:00.000Z"));
   store.add({ ...finished("w2", "q4", [4, 3], "2026-11-13T21:00:00.000Z"), tier: "major" });
   store.add(finished("w0", "q4", [6, 5], "2026-09-13T21:00:00.000Z"));
+  // New seasons count only events of 4 or more: w2 (2 players) gives nothing.
+  assert.equal(made.body.min_entrants, 4);
+  const small = await call("GET", "/leagues/ember/seasons/q4/standings");
+  assert.deepEqual(small.body.standings.map((row: { name: string; points: number }) => [row.name, row.points]), [["P3", 100], ["P4", 70], ["P5", 50], ["P6", 50]]);
+  assert.match((await call("GET", "/l/ember/q4")).body, /4 players; smaller events give no points/);
+  assert.equal((await organizer("PATCH", "/leagues/ember/seasons/q4", { min_entrants: 2 })).status, 200);
   assert.equal((await player("POST", "/leagues/ember/seasons/q4/adjustments", { discord: discordId(5), name: "P5", points: 5, reason: "hosting" })).status, 403);
   const adjusted = await organizer("POST", "/leagues/ember/seasons/q4/adjustments", { discord: discordId(5), name: "P5", points: 5, reason: "ran the stream" });
   assert.equal(adjusted.status, 201);

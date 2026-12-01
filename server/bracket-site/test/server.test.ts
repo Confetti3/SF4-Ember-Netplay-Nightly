@@ -332,7 +332,7 @@ test("organizers make leagues and seasons, and a tournament counts for a season 
 });
 
 test("a closed season's awards are news its league's followers read", async () => {
-  await organizer("POST", "/leagues/ember/seasons", { id: "s2", title: "Season 2" });
+  await organizer("POST", "/leagues/ember/seasons", { id: "s2", title: "Season 2", min_entrants: null });
   // A finished event of the season, played out without the site's routes.
   const t: Tournament = { id: "s2cup", title: "S2 Cup", games_to_win: 2, check_in: false, cap: null, starts_at: null, season: "s2", organizers: [], state: "sign_ups", entrants: [], rounds: 0, sets: [], log: [] };
   for (const n of [1, 2]) enter(t, { discord: discordId(n), name: `Player ${n}`, ember_id: emberId(n), checked_in: false }, false);

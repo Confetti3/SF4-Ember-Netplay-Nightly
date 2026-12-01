@@ -39,7 +39,7 @@ interface Season {                       // exists; new fields marked +
   id; title; points: Record<string, number>; best_of: number | null; closed_at?;
   + starts_at?: string; ends_at?: string;  // an event counts if it finished inside
   + tiers?: Record<string, Record<string, number>>; // a tier's own table ("major": {...})
-  + min_entrants?: number;                 // smaller events give no points
+  + min_entrants?: number;                 // smaller events give no points; 4 for a new season
   + tiebreakers?: Tiebreaker[];            // after points; default below
   + adjustments?: { discord; name; points; reason; by; at; tournament? }[];
   + finals?: { tournament: string; qualify: number };
@@ -104,7 +104,10 @@ has events; it is paused.
 
 Points: a finished (or archived) event of the season adds each player's
 placement points from the table of its `tier` (or `points`), `*` for any
-other finisher. Events with fewer than `min_entrants` players give none.
+other finisher. Events with fewer than `min_entrants` players give none: a
+new season starts with 4, so a bracket among a few friends earns nothing
+(null turns it off; seasons made before keep what they had). The season's
+page states the rule.
 Only the best `best_of` results count. Adjustments add or take away points
 after that, each listed publicly with its reason.
 

@@ -5,7 +5,7 @@ import type { IncomingMessage } from "node:http";
 import { seasonAwards } from "./awards.ts";
 import { Conflict } from "./bracket.ts";
 import { DISCORD_ID, fail, readJson, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
-import { DEFAULT_POINTS, seasonState, standings, TIEBREAKERS, type Adjustment, type League, type Season, type Tiebreaker } from "./league.ts";
+import { DEFAULT_MIN_ENTRANTS, DEFAULT_POINTS, seasonState, standings, TIEBREAKERS, type Adjustment, type League, type Season, type Tiebreaker } from "./league.ts";
 import { push } from "./live.ts";
 import { advance, dueStarts, spawn, seasonFor, type Series, type Template } from "./series.ts";
 import type { Store } from "./store.ts";
@@ -81,6 +81,8 @@ export function leagueRoutes(context: Context): Route[] {
           title: text(body.title, /^.{1,100}$/u, "title is 1 to 100 characters"),
           points: DEFAULT_POINTS,
           best_of: null,
+          // A new season counts only events of 4 or more, so a bracket among a few friends earns nothing.
+          min_entrants: DEFAULT_MIN_ENTRANTS,
         };
         seasonSettings(season, body);
         if (store.leagueOf(season.id)) fail(409, `season ${season.id} exists`);
