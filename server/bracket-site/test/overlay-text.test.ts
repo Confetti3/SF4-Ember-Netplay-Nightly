@@ -24,7 +24,7 @@ test("every locale has every key, none empty", () => {
 test("placeholders survive translation", () => {
   for (const [lang, table] of Object.entries(OVERLAY_TEXT)) {
     for (const key of OVERLAY_KEYS) {
-      const wants = key === "overlay.round" || key === "overlay.first_to";
+      const wants = key === "overlay.round" || key === "overlay.first_to" || key === "overlay.pool";
       assert.equal(table[key].includes("{n}"), wants, `${lang} ${key}`);
       assert.deepEqual(table[key].match(/\{[^}]*\}/g) ?? [], wants ? ["{n}"] : [], `${lang} ${key}`);
     }

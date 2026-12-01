@@ -212,7 +212,8 @@ test("every value from the JSON is escaped", () => {
 
 test("round labels are worded in the page's language", () => {
   const word = (label: string) => runtime.word(label, T);
-  assert.equal(word("Pool B, round 1"), "Pools B · Round 1");
+  assert.equal(word("Pool B, round 1"), "Pool B · Round 1");
+  assert.equal(runtime.word("Pool B, round 1", textFor("de")), "Gruppe B · Runde 1");
   assert.equal(word("Swiss round 2"), "Round 2");
   assert.equal(word("Round robin, round 3"), "Round 3");
   assert.equal(word("Quarterfinals"), "Quarterfinal");

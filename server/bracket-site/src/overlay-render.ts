@@ -23,7 +23,7 @@ function word(label, T) {
   m = /^(?:swiss|round robin,) round (\d+)$/i.exec(l);
   if (m) return fill(T["overlay.round"], m[1]);
   m = /^pool ([a-z]), round (\d+)$/i.exec(l);
-  if (m) return T["overlay.pools"] + " " + m[1].toUpperCase() + DOT + fill(T["overlay.round"], m[2]);
+  if (m) return fill(T["overlay.pool"], m[1].toUpperCase()) + DOT + fill(T["overlay.round"], m[2]);
   return l;
 }
 
