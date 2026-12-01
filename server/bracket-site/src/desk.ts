@@ -101,7 +101,7 @@ async function show(id) {
   const names = new Map(t.entrants.map((e) => [e.ember_id, e.name]));
   const name = (entry) => entry ? esc(names.get(entry) ?? entry) : '<span class="note">TBD</span>';
   const done = t.sets.filter((s) => s.status === "decided").length;
-  const tabs = [["run", "Run"], ["settings", EDITABLE.includes(t.state) ? "Settings" : "Rules"], ["entrants", "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["discord", "Discord"]];
+  const tabs = [["run", "Run"], ["settings", EDITABLE.includes(t.state) ? "Settings" : "Rules"], ["entrants", t.team ? "Teams (" + (t.teams || []).length + ")" : "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["discord", "Discord"]];
   if (!tabs.some(([key]) => key === tab)) tab = "run";
   let html = (foreign() ? '<p><a href="/admin#tournaments">← All tournaments</a></p>' : '<p><a href="#">← Your tournaments</a></p>') + '<div class="titlebar"><h1>' + esc(t.title) + '</h1>' + tag(t.state) + (t.official ? '<span class="tag official">Official</span>' : "") + '<a class="button" href="/t/' + esc(t.id) + '">Public page</a></div>'
     + (foreign() ? '<div class="banner"><span class="tag admin">Admin</span><span class="note" style="flex: 1 1 300px">Not one of your tournaments. You can do everything its organizers can; each change asks for a reason they see.</span></div>' : "")
@@ -204,6 +204,7 @@ async function attention(t, name) {
     s.reason === "held" ? '<button data-release="' + esc(s.set) + '">Release</button>' : s.reason === "review" ? '<button class="primary" data-goto="' + esc(s.set) + '">Open games</button>' : '<button data-call="' + esc(s.set) + '">Call again</button><button data-noshow="' + esc(s.set) + '">No-show…</button>'));
   if (a.unlinked.length) rows.push(line("bad", "No Ember link", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Settings, Online, Discord) before you start", ""));
   if (a.not_checked_in.length) rows.push(line("planned", "Not checked in", esc(a.not_checked_in.join(", ")), "left out when you start; check them in under Entrants", ""));
+  if (a.no_team && a.no_team.length) rows.push(line("planned", "No team", esc(a.no_team.length + (a.no_team.length === 1 ? " player" : " players") + " without a team: " + a.no_team.join(", ")), "left out when you start unless they join a team; put them in one under Teams", ""));
   box.innerHTML = rows.length ? '<section><h3>Needs you</h3><ul>' + rows.join("") + '</ul></section>' : t.state === "live" ? '<p class="note">Nothing needs you right now. Games to decide and sets not started after ' + a.waiting_minutes + ' minutes show up here.</p>' : "";
   setButtons(t, name);
 }

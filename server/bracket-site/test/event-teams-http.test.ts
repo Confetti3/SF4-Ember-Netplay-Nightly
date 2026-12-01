@@ -102,4 +102,9 @@ test("a player starts a team in the event, asks another, who accepts; the captai
   const page = (await call("GET", "/t/duo")).body as string;
   assert.match(page, /In no team yet: /);
   assert.doesNotMatch(page, /enters it from the desk/, "players sign up as in a 1v1 event");
+  // The desk shows the players in no team among what needs the organizers, and calls the tab Teams.
+  const { deskPage } = await import("../src/desk.ts");
+  const desk = deskPage({ name: "Org", organizer: true, discord: discordId(1) });
+  assert.match(desk, /a\.no_team\.length/);
+  assert.match(desk, /t\.team \? "Teams \("/);
 });
