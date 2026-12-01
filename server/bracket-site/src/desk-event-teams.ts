@@ -18,12 +18,13 @@ function teamEntrants(t) {
   const card = (team) => {
     const subs = new Set(team.subs || []);
     const players = team.players.filter((d) => !subs.has(d));
-    const linked = team.players.filter((d) => person.get(d)?.ember_id).length;
+    // With test players on, an unlinked player still plays.
+    const linked = t.test_players ? size : team.players.filter((d) => person.get(d)?.ember_id).length;
     const state = players.length < size ? '<span class="tag planned">' + (size - players.length) + ' short</span>' : linked < size ? '<span class="tag bad">' + (size - linked) + ' not linked</span>' : '<span class="tag sign_ups">Full</span>';
     const member = (d) => {
       const e = person.get(d) || { name: d };
       return '<li class="tb-row"><span class="tb-who"><span class="tb-av">' + esc(([...e.name][0] || "?").toUpperCase()) + '</span><span><b>' + esc(e.name) + '</b>' + (d === team.captain ? ' <span class="tag official">Captain</span>' : "") + '</span></span>'
-        + (e.ember_id ? '<span class="tag sign_ups">Ember linked</span>' : '<span class="tag bad">No Ember link</span>')
+        + (e.test ? '<span class="tag planned">Test player</span>' : e.ember_id ? '<span class="tag sign_ups">Ember linked</span>' : t.test_players ? '<span class="tag planned">Test player at the start</span>' : '<span class="tag bad">No Ember link</span>')
         + '<select data-team-role="' + esc(team.id) + '/' + esc(d) + '" aria-label="Role of ' + esc(e.name) + '"><option value="player"' + (subs.has(d) ? "" : " selected") + '>Player</option><option value="sub"' + (subs.has(d) ? " selected" : "") + '>Sub</option></select>'
         + (before ? '<button data-team-out="' + esc(team.id) + '/' + esc(d) + '" aria-label="Take ' + esc(e.name) + ' out of the team">✕</button>' : "") + '</li>';
     };

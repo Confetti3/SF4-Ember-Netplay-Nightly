@@ -24,6 +24,8 @@ export interface PlayContext {
   view: (tournament: Tournament) => Json;
   bridge: Pick<BridgeClient, "getMatch">;
   now: () => string;
+  /** Unlinked players join as test players at the start (staging). */
+  testPlayers?: boolean;
 }
 
 /** A reason an organizer gives, which the feed shows: up to 300 characters, or none. */
@@ -64,7 +66,7 @@ export function playRoutes(ctx: PlayContext): Route[] {
         const absent = tournament.state === "check_in" ? tournament.entrants.filter((each) => !each.checked_in).map((each) => each.name) : [];
         // A team event: signed-up players in no team are left out at the start.
         const alone = beforeLive(tournament) ? withoutTeam(tournament).map((each) => each.name) : [];
-        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held], unlinked, not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES }];
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held], unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES }];
       },
     ],
     [

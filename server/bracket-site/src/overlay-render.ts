@@ -42,13 +42,15 @@ function chips(s, d, T) {
   return out;
 }
 
+/** A test player's small tag (staging). */
+const testTag = (p) => (p.test ? '<span class="tp">Test</span>' : "");
 function scoreboard(d, T) {
   const s = d.set;
   if (!s) return "";
   const side = (i) => {
     const p = player(s, i, T);
     const seed = p.seed == null ? "" : '<span class="seed">' + esc(p.seed) + "</span>";
-    return '<div class="side p' + (i + 1) + (p.winner ? " won" : "") + '">' + seed + '<span class="name fit' + (p.winner ? " won-mark" : "") + '" title="' + esc(p.name) + '">' + esc(p.name) + '</span><span class="score">' + esc(p.score || 0) + "</span></div>";
+    return '<div class="side p' + (i + 1) + (p.winner ? " won" : "") + '">' + seed + '<span class="name fit' + (p.winner ? " won-mark" : "") + '" title="' + esc(p.name) + '">' + esc(p.name) + testTag(p) + '</span><span class="score">' + esc(p.score || 0) + "</span></div>";
   };
   const chars = (i) => {
     const name = latest(player(s, i, T));
@@ -82,7 +84,7 @@ function card(s, d, T) {
     const p = player(s, i, T);
     const state = s.state === "done" ? (p.winner ? " won" : " lost") : "";
     const seed = p.seed == null ? "" : '<span class="seed">' + esc(p.seed) + "</span>";
-    return '<div class="p' + state + '"><span class="fit' + (p.winner ? " won-mark" : "") + '">' + seed + esc(p.name) + '</span><span class="s">' + (scored(s) ? esc(p.score || 0) : "") + "</span></div>";
+    return '<div class="p' + state + '"><span class="fit' + (p.winner ? " won-mark" : "") + '">' + seed + esc(p.name) + testTag(p) + '</span><span class="s">' + (scored(s) ? esc(p.score || 0) : "") + "</span></div>";
   };
   return '<div class="card' + (live ? " live" : "") + (on ? " on" : "") + '" data-set="' + esc(s.id) + '">' + tag + row(0) + row(1) + "</div>";
 }
@@ -167,7 +169,7 @@ function dock(d, T) {
   // A narrow panel: names keep their size and end in an ellipsis instead of shrinking.
   const p = (i) => {
     const x = player(s, i, T);
-    return '<div class="p' + (x.winner ? " won" : "") + '"><span class="cut' + (x.winner ? " won-mark" : "") + '" title="' + esc(x.name) + '">' + (x.seed == null ? "" : '<span class="sub">' + esc(x.seed) + "</span> ") + esc(x.name) + '</span><span class="s">' + esc(x.score || 0) + "</span></div>";
+    return '<div class="p' + (x.winner ? " won" : "") + '"><span class="cut' + (x.winner ? " won-mark" : "") + '" title="' + esc(x.name) + '">' + (x.seed == null ? "" : '<span class="sub">' + esc(x.seed) + "</span> ") + esc(x.name) + testTag(x) + '</span><span class="s">' + esc(x.score || 0) + "</span></div>";
   };
   const chars = s ? [latest(player(s, 0, T)), latest(player(s, 1, T))] : [];
   const now = s

@@ -17,6 +17,8 @@ export interface PlayerView {
   /** The fighter codes of the games played, latest last. */
   characters: string[];
   winner: boolean;
+  /** A test player (staging), shown with a small tag. */
+  test?: true;
 }
 
 export interface SetView {
@@ -162,6 +164,7 @@ function setView(tournament: Tournament, set: BracketSet): SetView {
       score: set.winner ? (set.scores?.[slot] ?? 0) : live[slot]!,
       characters: games.map((game) => game.characters[slot]).filter((each): each is string => each !== null),
       winner: !!set.winner && set.winner === entry,
+      ...(entry && tournament.entrants.some((each) => each.test && each.ember_id === entry) ? { test: true as const } : {}),
     };
   };
   const underway = legs.length ? legs.some((leg) => leg.underway || leg.winner) : set.underway;

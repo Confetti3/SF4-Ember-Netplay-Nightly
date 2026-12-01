@@ -98,6 +98,7 @@ const BRACKET = `.bracket { left: 60px; top: 50px; width: 1800px; height: 980px;
 .card .p.won .s { background: var(--accent); color: var(--accent-ink); text-shadow: none; }
 .card .p.lost .fit { color: var(--muted); font-weight: 400; }
 .card .seed { color: var(--muted); font-size: max(17px, calc(14px / var(--scale, 1))); margin-right: 6px; }
+.tp { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid currentColor; border-radius: 4px; font-size: 0.55em; line-height: 1.4; vertical-align: middle; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.04em; }
 .bracket .more { font-size: 18px; color: var(--muted); font-weight: 400; }`;
 
 /** Swiss and round robin standings: one table, two columns past 16 players; a table per pool. */

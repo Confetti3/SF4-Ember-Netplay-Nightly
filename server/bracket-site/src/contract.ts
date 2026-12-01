@@ -8,7 +8,7 @@ import { fail, Failure, readJson, type Json, type Route } from "./http.ts";
 import type { Store } from "./store.ts";
 import { tournamentAwards } from "./awards.ts";
 import { push, setDone, setLive, type GameFacts } from "./live.ts";
-import { beforeLive, tidy, type Tournament } from "./tournament.ts";
+import { beforeLive, byHand, tidy, type Tournament } from "./tournament.ts";
 import { playedSets } from "./league.ts";
 import { reportLeg } from "./team.ts";
 import { teamAwards } from "./awards.ts";
@@ -46,7 +46,8 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
         const tournament = played(request, id!);
         const state = url.searchParams.get("state");
         // A team event's connector plays its legs: the 1v1 sets of its ties.
-        const sets = (tournament ? playedSets(tournament) : []).filter((set) => !state || statusFor(set) === state);
+        // A test player's sets are reported by hand on the desk: the connector never sees them.
+        const sets = (tournament ? playedSets(tournament) : []).filter((set) => !byHand(set) && (!state || statusFor(set) === state));
         return [200, { sets: sets.map((set) => contractSet(tournament!, set)) }];
       },
     ],
@@ -55,7 +56,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
       /^\/tournaments\/([^/]+)\/ember\/sets\/([^/]+)$/,
       (request, [id, setId]) => {
         const tournament = played(request, id!);
-        const set = tournament && playedSets(tournament).find((each) => each.id === setId);
+        const set = tournament && playedSets(tournament).find((each) => each.id === setId && !byHand(each));
         return [200, { set: set ? contractSet(tournament!, set) : null }];
       },
     ],
@@ -74,7 +75,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
       async (request, [id, setId]) => {
         const tournament = played(request, id!) ?? fail(404, `no tournament ${id}`);
         const { ember_match } = gamesOf(await readJson(request));
-        const set = playedSets(tournament).find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+        const set = playedSets(tournament).find((each) => each.id === setId && !byHand(each)) ?? fail(404, `no set ${setId}`);
         if (!set.underway) setLive(tournament, set, new Date().toISOString());
         set.underway = true;
         // Each attempt's match, for the organizer to void or draw its games.
@@ -93,6 +94,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
         const body = await readJson(request);
         const scores = Array.isArray(body.scores) ? (body.scores as { entry?: unknown; games?: unknown }[]) : [];
         if (typeof body.winner !== "string" || scores.length !== 2) fail(400, "not a report");
+        if (playedSets(tournament).some((each) => each.id === setId && byHand(each))) fail(404, `no set ${setId}`);
         const byEntry = Object.fromEntries(scores.map((score) => [String(score.entry), score.games as number]));
         record(store, tournament, setId!, { winner: body.winner, scores: byEntry, key }, gamesOf(body));
         return [200, {}];

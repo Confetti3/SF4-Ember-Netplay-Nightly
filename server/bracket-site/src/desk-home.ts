@@ -29,7 +29,8 @@ async function home() {
     if (!a) continue;
     for (const s of a.sets) needs.push([WHY[s.reason][0], WHY[s.reason][1], esc(t.title), esc(s.round_label) + ": " + esc(s.players.join(" vs ")) + (s.reason === "waiting" && s.since ? ", waiting " + ago(s.since) : WHY[s.reason][2] ? ", " + WHY[s.reason][2] : ""), "#" + encodeURIComponent(t.id), WHY[s.reason][3]]);
     if (a.not_checked_in.length) needs.push(["planned", "Not checked in", esc(t.title), a.not_checked_in.length + " of " + t.entrants.length + " players", "#" + encodeURIComponent(t.id), "Entrants"]);
-    if (a.unlinked.length) needs.push(["bad", "No Ember link", esc(t.title), esc(a.unlinked.join(", ")) + " would be left out at the start", "#" + encodeURIComponent(t.id), "Entrants"]);
+    if (a.no_team?.length) needs.push(["planned", "No team", esc(t.title), a.no_team.length + " players without a team", "#" + encodeURIComponent(t.id), "Teams"]);
+    if (a.unlinked.length) needs.push([a.test_players ? "planned" : "bad", "No Ember link", esc(t.title), esc(a.unlinked.join(", ")) + (a.test_players ? " joins as a test player" : " would be left out at the start"), "#" + encodeURIComponent(t.id), "Entrants"]);
   }
   for (const l of myLeagues) for (const s of l.seasons) if (!s.closed_at && s.ends_at && Date.parse(s.ends_at) < at) {
     needs.push(["", "Season over", esc(l.title) + " · " + esc(s.title), "ended " + new Date(s.ends_at).toLocaleDateString() + "; close it to freeze the table and fill the finals", "#league/" + encodeURIComponent(l.id), "Close season"]);

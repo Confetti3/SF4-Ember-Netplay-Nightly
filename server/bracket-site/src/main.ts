@@ -65,7 +65,10 @@ const server = bracketSite({
   connectorToken: secret("BRACKET_SITE_CONNECTOR_TOKEN_FILE"),
   ...(process.env.BRACKET_SITE_BOT_TOKEN_FILE ? { botToken: secret("BRACKET_SITE_BOT_TOKEN_FILE") } : {}),
   bridge,
+  // Staging only: players without an Ember link play as test players (README, "Test players").
+  ...(process.env.BRACKET_SITE_TEST_PLAYERS === "1" ? { testPlayers: true } : {}),
 });
+if (process.env.BRACKET_SITE_TEST_PLAYERS === "1") console.log("test players are on: unlinked players join brackets and their sets are reported by hand");
 // The series clock: each series' next event, and its sign-ups and check-in on time.
 setInterval(() => {
   try {

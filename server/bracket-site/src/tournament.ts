@@ -24,6 +24,23 @@ export interface Entrant {
   team?: string;
   /** Out of a live tournament: every set left to them is a walkover for the other player. */
   out?: Out;
+  /**
+   * A test player (staging only, `BRACKET_SITE_TEST_PLAYERS`): no Ember link
+   * at the start, so they play under a stand-in ID (`standIn`) and their
+   * sets are reported by hand on the desk.
+   */
+  test?: true;
+}
+
+/** A test player's stand-in for an Ember ID: never a real one (`ember_…`, base32), and never sent to the connector or the bridge. */
+export const standIn = (discord: string) => `test:${discord}`;
+export const isStandIn = (id: string | null | undefined) => !!id && id.startsWith("test:");
+/** A set with a test player waits for its organizers to report it by hand. */
+export const byHand = (set: { entries: (string | null)[] }) => set.entries.some(isStandIn);
+
+/** At the start, with test players on: every entrant still without an Ember link plays as a test player. */
+export function makeTestPlayers(tournament: Tournament): void {
+  for (const entrant of tournament.entrants) if (entrant.ember_id === null) Object.assign(entrant, { ember_id: standIn(entrant.discord), test: true });
 }
 
 export interface Out {

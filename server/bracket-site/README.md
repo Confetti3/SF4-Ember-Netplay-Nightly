@@ -224,6 +224,24 @@ the bracket stays the organizer's. In a team event `sets` is the bracket of
 teams and the connector plays the ties' legs (`{set}-g{n}`), each an ordinary
 1v1 set; a decided tie moves its team on.
 
+## Test players (staging only)
+
+`BRACKET_SITE_TEST_PLAYERS=1` lets a player without an Ember link play, so
+organizers can test with helpers who only sign in with Discord. Only the
+staging `.env` sets it; it is off unless set, and the live site must never
+set it. With it on:
+
+- At the start, each entrant still without an Ember link joins as a test
+  player under a stand-in ID, `test:<discord id>`, which no Ember ID can
+  match. The public page, the desk and the overlays tag them "Test player".
+- A set with a test player, on either side, is never given to the connector
+  (`/ember/sets` leaves it out and refuses its reports) and never reaches the
+  bridge. The organizers report it by hand on the desk.
+- Needs you says an unlinked player "joins as a test player". Test players
+  play in teams and count for league points and awards like anyone else.
+
+Without it, a player without an Ember link is left out at the start.
+
 ## Admins
 
 `BRACKET_SITE_ADMINS` names the admins by Discord user ID, comma separated

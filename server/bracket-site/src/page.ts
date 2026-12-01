@@ -138,7 +138,7 @@ ${foot}`;
  * and check-in buttons; `signIn`: whether the site signs people in at all;
  * `viewerName`: their Discord name, for the top bar; `admin`: whether they are one, for its Admin link.
  */
-export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false): string {
+export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false, testPlayers = false): string {
   // A team event's bracket holds team IDs.
   const name = (id: string | null) => (id ? escape(teamName(tournament, id) ?? tournament.entrants.find((each) => each.ember_id === id)?.name ?? id) : "<i>to be decided</i>");
   // Every position of every round gets a slot, a bye's empty, so each set sits
@@ -174,8 +174,12 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
     .map((entrant, index) => {
       const detail = entrant.out
         ? `<span class="warn">${entrant.out.why === "dq" ? "Disqualified" : "Withdrew"}</span>`
+        : entrant.test
+        ? '<span class="tag planned">Test player</span>'
         : !entrant.ember_id
-        ? '<span class="warn">Waiting for Discord to be connected in Ember</span>'
+        ? testPlayers
+          ? "Joins as a test player at the start"
+          : '<span class="warn">Waiting for Discord to be connected in Ember</span>'
         : tournament.check_in && tournament.state === "check_in"
           ? `<span>${entrant.checked_in ? "Checked in" : "Not checked in yet"}</span>`
           : "";
@@ -336,7 +340,7 @@ function teams(tournament: Tournament, viewer: string | null): string {
       const players = team.players
         .map((discord) => tournament.entrants.find((each) => each.discord === discord))
         .filter((each) => !!each)
-        .map((each) => `<span${each.ember_id ? "" : ' class="warn"'}>${escape(each.name)}${each.discord === team.captain ? " (captain)" : ""}</span>`)
+        .map((each) => `<span${each.ember_id ? "" : ' class="warn"'}>${escape(each.name)}${each.discord === team.captain ? " (captain)" : ""}${each.test ? ' <span class="tag planned">Test player</span>' : ""}</span>`)
         .join(", ");
       return `<li${team.players.includes(viewer ?? "") ? ' class="me"' : ""}><span class="avatar small" aria-hidden="true">${escape(team.tag?.[0] ?? [...team.name][0]?.toUpperCase() ?? "?")}</span><span class="who"><b><a href="/team/${encodeURIComponent(team.id)}">${escape(teamName(tournament, team.id)!)}</a></b><span>${players}</span></span></li>`;
     })

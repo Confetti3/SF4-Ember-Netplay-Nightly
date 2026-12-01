@@ -33,7 +33,7 @@ import type { Store } from "./store.ts";
 import { DEFAULT_RULE, isDouble, isGroup, table } from "./group.ts";
 import { shownTie } from "./team.ts";
 import { teamManageRoutes } from "./team-manage-routes.ts";
-import { ACTIONS, actions, beforeLive, enter, move, settle, tidy, type Action, type Entrant, type Tournament } from "./tournament.ts";
+import { ACTIONS, actions, beforeLive, enter, makeTestPlayers, move, settle, tidy, type Action, type Entrant, type Tournament } from "./tournament.ts";
 
 export { DISCORD_ID, WEBHOOK };
 /** The most Discord IDs one bridge lookup takes. */
@@ -81,6 +81,11 @@ export interface Options {
    */
   bridge: Pick<BridgeClient, "lookupPlayers" | "getMatch" | "recordGame" | "voidGame">;
   now?: () => Date;
+  /**
+   * Staging only (`BRACKET_SITE_TEST_PLAYERS=1`): an entrant without an Ember
+   * link still plays, as a test player whose sets the organizers report by hand.
+   */
+  testPlayers?: boolean;
 }
 
 /** The pages' font and emblem (the bridge desk's own files, assets/OFL.txt), read once. */
@@ -92,6 +97,7 @@ export function bracketSite(options: Options): Server {
   const { store } = options;
   const now = () => (options.now?.() ?? new Date()).toISOString();
   const found = (id: string) => store.get(id) ?? fail(404, `no tournament ${id}`);
+  const view = (tournament: Tournament) => viewOf(tournament, !!options.testPlayers);
 
   /** Who is asking; an organizer also when the site made them one (`ember.ts`). */
   function actor(request: IncomingMessage): Actor | undefined {
@@ -171,7 +177,7 @@ export function bracketSite(options: Options): Server {
     return tournament;
   }
 
-  const play: PlayContext = { found, change, manager, signedIn, by, view, bridge: options.bridge, now };
+  const play: PlayContext = { found, change, manager, signedIn, by, view, bridge: options.bridge, now, testPlayers: !!options.testPlayers };
 
   const contract = contractRoutes(store, (request, tournament) => {
     const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1] ?? "";
@@ -454,16 +460,26 @@ export function bracketSite(options: Options): Server {
         if (seeding !== "join" && seeding !== "random" && seeding !== "points") fail(400, 'seeding is "join", "random" or "points"');
         manager(request, found(id!));
         // Entrants still waiting for their Discord link are looked up once more, and dropped at the start if still not linked.
+        // A test player from an earlier start who has linked since plays under their Ember ID.
         if (action === "start") {
-          const linked = await lookup(found(id!).entrants.filter((entrant) => !entrant.ember_id).map((entrant) => entrant.discord));
+          const linked = await lookup(found(id!).entrants.filter((entrant) => !entrant.ember_id || entrant.test).map((entrant) => entrant.discord));
           change(id!, null, (tournament) => {
-            for (const entrant of tournament.entrants) entrant.ember_id ??= linked.get(entrant.discord) ?? null;
+            for (const entrant of tournament.entrants) {
+              const ember = linked.get(entrant.discord);
+              if (entrant.test && ember) {
+                entrant.ember_id = ember;
+                delete entrant.test;
+              } else entrant.ember_id ??= ember ?? null;
+            }
           });
         }
         return [200, view(change(id!, request, (tournament) => {
           if (action === "start" && seeding === "random") shuffle(tournament.entrants);
           if (action === "start" && seeding === "points") byPoints(tournament);
+          if (action === "start" && options.testPlayers) makeTestPlayers(tournament);
           move(tournament, action, by(request), now());
+          const tested = action === "start" ? tournament.entrants.filter((entrant) => entrant.test).map((entrant) => entrant.name) : [];
+          if (tested.length) push(tournament, { at: now(), kind: "state", text: `Playing as test players, their sets reported by hand: ${tested.join(", ")}.` });
         }))];
       },
     ],
@@ -719,7 +735,7 @@ export function bracketSite(options: Options): Server {
       if (html && request.method === "GET") {
         const viewer = options.oauth?.session(request);
         const admin = !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord);
-        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null, admin);
+        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null, admin, !!options.testPlayers);
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
@@ -811,8 +827,8 @@ function shuffle<T>(items: T[]): void {
   }
 }
 
-/** The tournament as anyone may see it, with the actions its state allows. */
-function view(tournament: Tournament): Json {
+/** The tournament as anyone may see it, with the actions its state allows; `test_players` when unlinked players join as test players. */
+function viewOf(tournament: Tournament, testPlayers: boolean): Json {
   // The feed, report, clips and vote have routes of their own; a vote's ballots are never shown.
   const { feed: _, report: __, clips: ___, vote: ____, discord_webhook: webhook, ties, ...shown } = tournament;
   return {
@@ -820,6 +836,7 @@ function view(tournament: Tournament): Json {
     // A tie's orders stay hidden until both are in.
     ...(ties ? { ties: ties.map(shownTie) } : {}),
     discord: !!webhook,
+    ...(testPlayers ? { test_players: true } : {}),
     actions: actions(tournament),
     sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)) })),
   };
