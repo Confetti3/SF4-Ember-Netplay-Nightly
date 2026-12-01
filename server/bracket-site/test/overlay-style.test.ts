@@ -49,3 +49,9 @@ test("the queue stays below USF4's life bars and timer, so it can sit beside a m
   assert.ok(Number.parseInt(queue.top!, 10) >= 210, `queue top ${queue.top}`);
   assert.equal(queue["transform-origin"], "0 0", "a smaller queue keeps its top left corner");
 });
+
+test("safe=1 keeps the scoreboard's strips 2.5% in from the top and bottom edges", () => {
+  // 2.5% of 1080 is 27px; a capture or TV that crops that much cuts nothing.
+  assert.ok(Number.parseInt(rule(":root.safe .sb")["top"]!, 10) >= 27);
+  assert.ok(Number.parseInt(rule(":root.safe .sb-line")["bottom"]!, 10) >= 27);
+});

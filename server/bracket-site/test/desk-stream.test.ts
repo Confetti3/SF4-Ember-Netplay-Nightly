@@ -39,6 +39,9 @@ test("overlay links leave defaults out and carry each option picked", () => {
   // Scene switching and clips only on the scoreboard, so they fire once.
   assert.equal(streamLink(ORIGIN, "cup", "scoreboard", { scenes: true, clip: true }), `${ORIGIN}/overlay/cup/scoreboard?scenes=1&live_scene=Game&break_scene=Intermission&clip=1`);
   assert.equal(streamLink(ORIGIN, "cup", "queue", { scenes: true, clip: true }), `${ORIGIN}/overlay/cup/queue`);
+  // A safe area for a TV or capture that crops the edges.
+  assert.equal(streamLink(ORIGIN, "cup", "scoreboard", { safe: true }), `${ORIGIN}/overlay/cup/scoreboard?safe=1`);
+  assert.equal(streamLink(ORIGIN, "cup", "dock", { safe: true }), `${ORIGIN}/overlay/cup/dock`);
   // The dock takes the language only.
   assert.equal(streamLink(ORIGIN, "cup", "dock", { theme: "clean", lang: "ja", scale: "2", chroma: true, scenes: true }), `${ORIGIN}/overlay/cup/dock?lang=ja`);
 });

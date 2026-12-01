@@ -207,6 +207,7 @@ nothing but the site's own font.
 | `scale` | 0.5 to 2, the plates' size |
 | `motion=reduce` | no animation; the viewer's `prefers-reduced-motion` is honoured too |
 | `chroma=1` | a green background instead of a transparent one |
+| `safe=1` | the scoreboard's strips 2.5% in from the top and bottom edges, for a TV or capture that crops them; they then cover the top of the K.O. sign and the bottom of the gauges a little |
 | `scenes=1`, `live_scene`, `break_scene` | OBS switches to `live_scene` when the set goes live and to `break_scene` when it ends. Needs the source's page permissions at "Advanced access" |
 | `clip=1` | OBS saves its replay buffer on an upset in the feed. Needs "Basic access" |
 

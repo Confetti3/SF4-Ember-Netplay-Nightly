@@ -38,7 +38,11 @@ body { color: var(--text); font: 600 24px/1.2 "Inter", "Segoe UI", "Noto Sans", 
 :root.still *, :root.still *::before { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }`;
 
-/** Scoreboard: names and scores in the top band, the round and characters under the gauges. */
+/**
+ * Scoreboard: names and scores in the top band, the round and characters under the gauges.
+ * With safe=1 both strips sit 27px (2.5%) in from the edge, over the top of the K.O. sign
+ * and the bottom of the gauges, for a TV or capture that crops the edges.
+ */
 const SCOREBOARD = `.sb { top: 3px; left: 50%; width: 1260px; margin-left: -630px; height: 56px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; transform-origin: 50% 0; overflow: hidden; }
 .sb .side { display: flex; align-items: center; gap: 12px; padding: 0 0 0 14px; min-width: 0; }
 .sb .p2 { flex-direction: row-reverse; padding: 0 14px 0 0; }
@@ -53,7 +57,9 @@ const SCOREBOARD = `.sb { top: 3px; left: 50%; width: 1260px; margin-left: -630p
 .sb-line .round { font-size: 26px; text-align: center; display: flex; align-items: center; gap: 14px; }
 .sb-line .chars { font-size: 24px; color: var(--muted); }
 .sb-line .chars b { color: var(--text); }
-.sb-line .c2 { text-align: right; }`;
+.sb-line .c2 { text-align: right; }
+:root.safe .sb { top: 27px; }
+:root.safe .sb-line { bottom: 27px; }`;
 
 /** Up next: the stream set and the sets after it, a column from under the life bars (y 201) down to the ticker's band (y 856). */
 const QUEUE = `.queue { left: 80px; top: 230px; width: 820px; padding: 22px 26px 26px; display: flex; flex-direction: column; gap: 14px; transform-origin: 0 0; }

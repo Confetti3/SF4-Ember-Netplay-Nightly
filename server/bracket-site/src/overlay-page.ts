@@ -39,6 +39,8 @@ export interface OverlayOptions {
   break_scene: string | null;
   /** OBS: save the replay buffer on an upset. */
   clip: boolean;
+  /** The scoreboard's strips 2.5% in from the top and bottom edges, for a TV or capture that crops them. */
+  safe: boolean;
 }
 
 /** An OBS scene name: up to 64 characters on one line. */
@@ -65,6 +67,7 @@ export function overlayOptions(kind: OverlayKind, query: URLSearchParams): Overl
     live_scene: scene("live_scene"),
     break_scene: scene("break_scene"),
     clip: query.get("clip") === "1",
+    safe: query.get("safe") === "1",
   };
 }
 
@@ -150,7 +153,7 @@ poll();`;
 
 /** The page for one tournament and kind. `id` is a tournament the site has. */
 export function overlayPage(id: string, options: OverlayOptions): string {
-  const classes = [options.theme === "clean" ? "clean" : "", options.still ? "still" : "", options.chroma ? "chroma" : "", options.kind === "dock" ? "dock" : ""].filter(Boolean).join(" ");
+  const classes = [options.theme === "clean" ? "clean" : "", options.still ? "still" : "", options.chroma ? "chroma" : "", options.safe ? "safe" : "", options.kind === "dock" ? "dock" : ""].filter(Boolean).join(" ");
   const settings = { ...options, id };
   return `<!doctype html>
 <html lang="${options.lang}" class="${classes}" style="--scale: ${options.scale}">

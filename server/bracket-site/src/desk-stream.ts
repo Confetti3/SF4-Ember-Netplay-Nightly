@@ -28,7 +28,7 @@ const STREAM_SCALES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
 const STREAM_QUEUE_MAX = 8;
 const STREAM_CASTERS_MAX = 4;
 /** The link options a streamer picks; defaults are left out of the links so they stay short. */
-const STREAM_DEFAULTS = { theme: "ember", lang: "en", scale: "1", motion: false, chroma: false, scenes: false, clip: false };
+const STREAM_DEFAULTS = { theme: "ember", lang: "en", scale: "1", motion: false, chroma: false, scenes: false, clip: false, safe: false };
 /** The OBS scenes the guide asks for: the overlay switches to the first when the set goes live, to the second when it ends. */
 const STREAM_SCENES = { live: "Game", break: "Intermission" };
 /** One overlay page's link. Scene switching and clips ride on the scoreboard only, so they fire once however many sources there are; the dock takes only the language. */
@@ -45,6 +45,7 @@ function streamLink(origin, id, kind, options) {
     if (String(o.scale) !== STREAM_DEFAULTS.scale && STREAM_SCALES.includes(String(o.scale))) add("scale", String(o.scale));
     if (o.motion) add("motion", "reduce");
     if (o.chroma) add("chroma", "1");
+    if (o.safe) add("safe", "1");
   }
   if (kind === "scoreboard") {
     if (o.scenes) { add("scenes", "1"); add("live_scene", STREAM_SCENES.live); add("break_scene", STREAM_SCENES.break); }
@@ -128,7 +129,7 @@ function streamGuide(t) {
   return '<section id="stream-guide"><h3>Set up OBS</h3>'
     + '<p class="note">Every link is public and shows only what the public bracket page shows. Paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent.</p>'
     + '<div class="row">' + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
-    + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + '</div>'
+    + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + check("safe", "Keep the scoreboard 2.5% in from the edges (for a TV or capture that crops them)") + '</div>'
     + '<div class="row">' + check("scenes", "Switch scenes: Intermission between sets, Game when one goes live") + check("clip", "Save the replay buffer on an upset") + '</div>'
     + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes \' + STREAM_SCENES.live + \' and \' + STREAM_SCENES.break : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
     + '<ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'

@@ -83,12 +83,14 @@ test("each page's script parses, loads nothing from elsewhere and polls the over
 test("the query's options reach the page, and wrong ones fall back", () => {
   const html = page("scoreboard", "set=w2-1&theme=clean&lang=en&scale=1.5&motion=reduce&chroma=1&scenes=1&clip=1&live_scene=Game%20cam&break_scene=Break");
   assert.match(html, /<html lang="en" class="clean still chroma" style="--scale: 1.5">/);
-  assert.deepEqual(optionsOf(html), { kind: "scoreboard", set: "w2-1", theme: "clean", lang: "en", scale: 1.5, still: true, chroma: true, scenes: true, live_scene: "Game cam", break_scene: "Break", clip: true, id: "cup" });
+  assert.deepEqual(optionsOf(html), { kind: "scoreboard", set: "w2-1", theme: "clean", lang: "en", scale: 1.5, still: true, chroma: true, scenes: true, live_scene: "Game cam", break_scene: "Break", clip: true, safe: false, id: "cup" });
   const plain = optionsOf(page("dock", "set=%3Cscript%3E&theme=pink&lang=xx&scale=9&live_scene=a%0Ab"));
   assert.deepEqual([plain.set, plain.theme, plain.lang, plain.scale, plain.still, plain.chroma, plain.scenes, plain.clip, plain.live_scene], ["stream", "ember", "en", 2, false, false, false, false, null]);
   assert.equal(optionsOf(page("ticker", "scale=0.1")).scale, 0.5);
   assert.equal(optionsOf(page("ticker", "scale=abc")).scale, 1);
   assert.match(page("dock"), /<html lang="en" class="dock"/);
+  assert.match(page("scoreboard", "safe=1"), /<html lang="en" class="safe"/);
+  assert.equal(optionsOf(page("scoreboard", "safe=1")).safe, true);
 });
 
 test("the page's data cannot close its script", () => {
