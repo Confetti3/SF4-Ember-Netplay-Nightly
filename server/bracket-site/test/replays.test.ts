@@ -27,7 +27,7 @@ test("a set's replays link its pack, each game and each round; organizers mark c
     asked.push(url);
     return new Response(JSON.stringify({ games: [{ crc: "0a0b0c0d", saved_at: 1, size: 9 }, { crc: "0e0f1011", saved_at: 2, size: 9 }] }), { status: 200 });
   }) as typeof fetch;
-  const server = bracketSite({ store, operatorToken: "operator", connectorToken: "connector", bridge: { lookupPlayers: async () => [] }, bridgeOrigin: BRIDGE, fetch: bridge });
+  const server = bracketSite({ store, operatorToken: "operator", connectorToken: "connector", bridge: { lookupPlayers: async () => [], getMatch: async () => ({}) as never, recordGame: async () => ({}) as never, voidGame: async () => ({}) as never }, bridgeOrigin: BRIDGE, fetch: bridge });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   const call = async (method: string, path: string, body?: unknown) => {

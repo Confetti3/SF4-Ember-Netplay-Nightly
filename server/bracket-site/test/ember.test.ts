@@ -48,7 +48,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), "bracket-site-ember-"));
   store = new Store(join(dir, "site.sqlite3"));
   const ember = new EmberSignIn({ db: store.db, origin: ORIGIN, bridgeId: BRIDGE, bridge });
-  const server = bracketSite({ store, operatorToken: OPERATOR, connectorToken: "connector", ember, bridge: { lookupPlayers: async () => [] } });
+  const server = bracketSite({ store, operatorToken: OPERATOR, connectorToken: "connector", ember, bridge: { lookupPlayers: async () => [], getMatch: async () => ({}) as never, recordGame: async () => ({}) as never, voidGame: async () => ({}) as never } });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   close = () => server.close();
@@ -123,7 +123,7 @@ test("challenges are limited by Ember ID and by how many wait at once", async ()
   const limitedDir = mkdtempSync(join(tmpdir(), "bracket-site-limits-"));
   const limitedStore = new Store(join(limitedDir, "site.sqlite3"));
   const ember = new EmberSignIn({ db: limitedStore.db, origin: ORIGIN, bridgeId: BRIDGE, bridge, limits: { perEmberId: 3, live: 5 } });
-  const server = bracketSite({ store: limitedStore, operatorToken: OPERATOR, connectorToken: "connector", ember, bridge: { lookupPlayers: async () => [] } });
+  const server = bracketSite({ store: limitedStore, operatorToken: OPERATOR, connectorToken: "connector", ember, bridge: { lookupPlayers: async () => [], getMatch: async () => ({}) as never, recordGame: async () => ({}) as never, voidGame: async () => ({}) as never } });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1/auth/challenges`;
   const ask = async (seed: Uint8Array): Promise<number> => {

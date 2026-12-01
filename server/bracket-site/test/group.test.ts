@@ -147,7 +147,7 @@ test("correcting a group set changes the standings only: no later set is touched
   const t = started(4, "swiss", { rounds: 2, pools: 1, cut: null });
   playRound(t);
   const round2 = JSON.stringify(t.sets.filter((set) => set.round === 2));
-  correct(t.sets, "s1-1", { winner: "e3", scores: { e1: 0, e3: 2 } }, t.rounds);
+  correct(t.sets, "s1-1", { winner: "e3", scores: { e1: 0, e3: 2 }, key: null }, t.rounds);
   assert.equal(JSON.stringify(t.sets.filter((set) => set.round === 2)), round2);
   assert.deepEqual(table(t, 0).find((row) => row.ember === "e3")!.wins, 1);
 });

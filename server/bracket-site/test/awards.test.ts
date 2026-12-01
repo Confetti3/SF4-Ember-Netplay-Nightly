@@ -43,11 +43,12 @@ test("placements, stats and characters give their awards; nothing is given witho
   assert.ok(given.every(([, kind]) => !["top_8", "one_trick"].includes(kind!)));
   assert.equal(t.report!.players.find((player) => player.name === "P4")!.characters!.BLR, 2);
 
+  const rest = { best: 1, sets_won: 0, sets_lost: 0, games_won: 0, games_lost: 0 };
   const rows = [
-    { discord: "d4", name: "P4", points: 100, events: 1, won: 1 },
-    { discord: "d2", name: "P2", points: 70, events: 1, won: 0 },
-    { discord: "d1", name: "P1", points: 50, events: 1, won: 0 },
-    { discord: "d3", name: "P3", points: 50, events: 1, won: 0 },
+    { discord: "d4", name: "P4", points: 100, events: 1, won: 1, ...rest },
+    { discord: "d2", name: "P2", points: 70, events: 1, won: 0, ...rest },
+    { discord: "d1", name: "P1", points: 50, events: 1, won: 0, ...rest },
+    { discord: "d3", name: "P3", points: 50, events: 1, won: 0, ...rest },
   ];
   const season = seasonAwards({ id: "s1", title: "Season 1", points: {}, best_of: null }, rows, AT);
   assert.deepEqual(season.map((award) => [award.name, award.kind, award.of]), [["P4", "season_champion", "Season 1"], ["P2", "season_top_3", "Season 1"], ["P1", "season_top_3", "Season 1"]]);

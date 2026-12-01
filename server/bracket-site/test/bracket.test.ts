@@ -139,6 +139,6 @@ test("double elimination: the losers side winning the grand final forces a reset
   const reset = t.sets.find((set) => set.round === t.rounds + 2)!;
   assert.equal(roundLabel(reset.round, t.rounds, true), "Grand final reset");
   assert.equal(champion(t.sets, t.rounds), "p2");
-  const places = new Map(t.sets.map((set) => [set.entries.find((entry) => entry !== set.winner), outPlace(set, t.rounds, true)]).filter(([, place]) => place !== null));
+  const places = new Map(t.sets.map((set) => [set.entries.find((entry) => entry !== set.winner), outPlace(set, t.rounds, true)] as const).filter(([, place]) => place !== null));
   assert.deepEqual(Object.fromEntries(places), { p4: 4, p3: 3, p1: 2 });
 });

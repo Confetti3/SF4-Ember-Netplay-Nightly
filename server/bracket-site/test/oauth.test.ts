@@ -56,7 +56,7 @@ before(async () => {
     }),
   );
   const oauth = new OAuth({ db: store.db, origin: ORIGIN, discord: { clientId: "1546980049692135514", clientSecret: "discord-test-secret", apiBase: `${discord}/api`, authorizeUrl: `${discord}/oauth2/authorize` }, clients: [BRIDGE] });
-  const lookups = { lookupPlayers: async () => [] };
+  const lookups = { lookupPlayers: async () => [], getMatch: async () => ({}) as never, recordGame: async () => ({}) as never, voidGame: async () => ({}) as never };
   // Only the site's organizers come from here: the invites the desk test redeems.
   const ember = new EmberSignIn({ db: store.db, origin: ORIGIN, bridgeId: "brg_test", bridge: { prover: async () => assert.fail("no game signs in here") } });
   site = await listen(bracketSite({ store, operatorToken: "operator", connectorToken: "connector", oauth, ember, origin: ORIGIN, bridge: lookups }));
