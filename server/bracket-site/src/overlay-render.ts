@@ -48,28 +48,29 @@ function scoreboard(d, T) {
   const side = (i) => {
     const p = player(s, i, T);
     const seed = p.seed == null ? "" : '<span class="seed">' + esc(p.seed) + "</span>";
-    return '<div class="side p' + (i + 1) + (p.winner ? " won" : "") + '">' + seed + '<span class="name fit' + (p.winner ? " won-mark" : "") + '">' + esc(p.name) + '</span><span class="score">' + esc(p.score || 0) + "</span></div>";
+    return '<div class="side p' + (i + 1) + (p.winner ? " won" : "") + '">' + seed + '<span class="name fit' + (p.winner ? " won-mark" : "") + '" title="' + esc(p.name) + '">' + esc(p.name) + '</span><span class="score">' + esc(p.score || 0) + "</span></div>";
   };
   const chars = (i) => {
     const name = latest(player(s, i, T));
     return '<span class="chars c' + (i + 1) + ' fit">' + (name ? "<b>" + esc(name) + "</b>" : "") + "</span>";
   };
   const review = inReview(s) ? '<span class="chip review">' + esc(T["overlay.in_review"]) + "</span>" : "";
-  return '<div class="panel sb" data-set="' + esc(s.id) + '">' + side(0) + '<div class="mid">' + esc(T["overlay.vs"]) + "</div>" + side(1) + "</div>" +
+  return '<div class="panel sb even" data-set="' + esc(s.id) + '">' + side(0) + '<div class="mid">' + esc(T["overlay.vs"]) + "</div>" + side(1) + "</div>" +
     '<div class="panel sb-line">' + chars(0) + '<span class="round"><span>' + esc(word(s.round_label, T)) + DOT + esc(firstTo(s, d, T)) + "</span>" + review + "</span>" + chars(1) + "</div>";
 }
 
 function versus(s, T, cls) {
   const a = player(s, 0, T), b = player(s, 1, T);
   const n = (p) => (scored(s) ? '<span class="n">' + esc(p.score || 0) + "</span>" : "");
-  return '<div class="' + cls + '"><span class="fit p1' + (a.winner ? " won-mark" : "") + '">' + esc(a.name) + "</span>" + n(a) + '<span class="vs">' + esc(T["overlay.vs"]) + "</span>" + n(b) + '<span class="fit p2' + (b.winner ? " won-mark" : "") + '">' + esc(b.name) + "</span></div>";
+  const name = (p, i) => '<span class="fit p' + i + (p.winner ? " won-mark" : "") + '" title="' + esc(p.name) + '">' + esc(p.name) + "</span>";
+  return '<div class="' + cls + '">' + name(a, 1) + n(a) + '<span class="vs">' + esc(T["overlay.vs"]) + "</span>" + n(b) + name(b, 2) + "</div>";
 }
 
 function queue(d, T) {
   // Six rows fit between the life bars and the ticker.
   const rows = (d.set ? [d.set] : []).concat(d.queue || []).slice(0, 6);
   if (!rows.length) return "";
-  const row = (s) => '<div class="row' + (d.set && s.id === d.set.id ? " on" : "") + '"><div class="what"><span class="fit">' + esc(word(s.round_label, T)) + "</span><span>" + chips(s, d, T) + "</span></div>" + versus(s, T, "who") + "</div>";
+  const row = (s) => '<div class="row' + (d.set && s.id === d.set.id ? " on" : "") + '"><div class="what"><span class="fit">' + esc(word(s.round_label, T)) + "</span><span>" + chips(s, d, T) + "</span></div>" + versus(s, T, "who even") + "</div>";
   return '<div class="panel queue"><span class="eyebrow">' + esc(T["overlay.up_next"]) + "</span>" + rows.map(row).join("") + "</div>";
 }
 
@@ -166,7 +167,7 @@ function dock(d, T) {
   // A narrow panel: names keep their size and end in an ellipsis instead of shrinking.
   const p = (i) => {
     const x = player(s, i, T);
-    return '<div class="p' + (x.winner ? " won" : "") + '"><span class="cut' + (x.winner ? " won-mark" : "") + '">' + (x.seed == null ? "" : '<span class="sub">' + esc(x.seed) + "</span> ") + esc(x.name) + '</span><span class="s">' + esc(x.score || 0) + "</span></div>";
+    return '<div class="p' + (x.winner ? " won" : "") + '"><span class="cut' + (x.winner ? " won-mark" : "") + '" title="' + esc(x.name) + '">' + (x.seed == null ? "" : '<span class="sub">' + esc(x.seed) + "</span> ") + esc(x.name) + '</span><span class="s">' + esc(x.score || 0) + "</span></div>";
   };
   const chars = s ? [latest(player(s, 0, T)), latest(player(s, 1, T))] : [];
   const now = s

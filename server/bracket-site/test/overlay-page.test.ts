@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 
 import { FIGHTERS } from "../src/fighters.ts";
-import { OVERLAY_KINDS, overlayOptions, overlayPage, type OverlayKind } from "../src/overlay-page.ts";
+import { FIT, OVERLAY_KINDS, overlayOptions, overlayPage, type OverlayKind } from "../src/overlay-page.ts";
 import { RENDER } from "../src/overlay-render.ts";
 import { textFor } from "../src/overlay-text.ts";
 import { bracketSite } from "../src/server.ts";
@@ -113,14 +113,14 @@ test("the scoreboard shows names, seeds, the score without games in review, the 
 test("a finished set marks its winner by shape and text, not by colour alone", () => {
   const data = finishedFixture();
   const html = draw("scoreboard", data);
-  assert.match(html, /<div class="side p1 won">.*?<span class="name fit won-mark">Daigo Fan/);
+  assert.match(html, /<div class="side p1 won">.*?<span class="name fit won-mark"[^>]*>Daigo Fan/);
   assert.doesNotMatch(html, /p2 won/);
 });
 
 test("the queue lists the stream set first, then the sets after it", () => {
   const html = draw("queue", singleFixture());
   assert.ok(html.includes("Up next"));
-  const order = [...html.matchAll(/<span class="fit p1[^"]*">([^<]+)</g)].map((each) => each[1]);
+  const order = [...html.matchAll(/<span class="fit p1[^"]*"[^>]*>([^<]+)</g)].map((each) => each[1]);
   assert.deepEqual(order, ["Daigo Fan", "Momochi Jr", "Tokido Lite"]);
   assert.match(html, /class="row on".*On stream/);
   assert.ok(html.includes(">TBD<"));
@@ -129,6 +129,30 @@ test("the queue lists the stream set first, then the sets after it", () => {
   const full = singleFixture();
   full.queue = Array.from({ length: 6 }, (_, i) => ({ ...full.queue[0]!, id: `q${i}` }));
   assert.equal([...draw("queue", full).matchAll(/<div class="row/g)].length, 6);
+});
+
+test("both names of a pair are fitted to one size, and a cut name keeps its full name as a title", () => {
+  const long = "Infiltration with a Very Long Sponsor Name";
+  const data = singleFixture();
+  data.set.players[1]!.name = long;
+  data.queue[0]!.players[1]!.name = long;
+  for (const kind of ["scoreboard", "queue", "dock"] as const) assert.ok(draw(kind, data).includes(`title="${long}"`), kind);
+  assert.match(draw("queue", data), /class="who even"/);
+  assert.match(draw("scoreboard", data), /class="panel sb even"/);
+  // A stand-in layout: text as wide as its size, a short name in a box it fits and a long one that must shrink.
+  type El = { style: { fontSize: string }; base: number; text: number; clientWidth: number; scrollWidth: number };
+  const el = (text: number): El => ({
+    style: { fontSize: "" }, base: 32, text, clientWidth: 400,
+    get scrollWidth() { return (this.text * parseFloat(this.style.fontSize || "32")) / 32; },
+  });
+  const short = el(200), cut = el(500), alone = el(500);
+  const pair = { querySelectorAll: (q: string) => (q === ".fit" ? [short, cut] : []) };
+  const root = { querySelectorAll: (q: string) => (q === ".fit" ? [short, cut, alone] : q === ".even" ? [pair] : []) };
+  const fitText = new Function("getComputedStyle", `${FIT}\nreturn fitText;`)((each: El) => ({ fontSize: each.style.fontSize || `${each.base}px` })) as (root: unknown) => void;
+  fitText(root);
+  assert.equal(cut.style.fontSize, "25px");
+  assert.equal(short.style.fontSize, cut.style.fontSize, "the pair shares the smaller size");
+  assert.equal(alone.style.fontSize, "25px");
 });
 
 test("the bracket puts winners above losers and the grand final and its reset beside them, the stream set marked", () => {

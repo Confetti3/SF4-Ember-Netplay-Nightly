@@ -71,6 +71,26 @@ export function overlayOptions(kind: OverlayKind, query: URLSearchParams): Overl
 /** Data put into an inline script: no "</script>" can end it early. */
 const inline = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
+/**
+ * Shrinks each name that does not fit, to 60% at least; then the names of a
+ * pair (an ".even" box: the scoreboard's, a queued set's) share the smaller
+ * size, so neither player looks less important.
+ */
+export const FIT = `function fitText(root) {
+  for (const el of root.querySelectorAll(".fit")) {
+    el.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const least = size * 0.6;
+    while (el.scrollWidth > el.clientWidth + 1 && size > least) { size -= 1; el.style.fontSize = size + "px"; }
+  }
+  for (const pair of root.querySelectorAll(".even")) {
+    const names = [...pair.querySelectorAll(".fit")];
+    if (names.length < 2) continue;
+    const least = Math.min(...names.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+    for (const el of names) el.style.fontSize = least + "px";
+  }
+}`;
+
 /** The page's own loop: fetch, draw, fit names, cycle the ticker, and the OBS cues. */
 const LOOP = `const stage = document.getElementById("stage");
 let etag = null, data = null, memo = null, failing = false, drawn = false, last = null;
@@ -79,14 +99,6 @@ function obs(name, arg) {
     const studio = window.obsstudio;
     if (studio && typeof studio[name] === "function") studio[name](arg);
   } catch (e) { /* a source without the permission: nothing happens */ }
-}
-function fitText() {
-  for (const el of stage.querySelectorAll(".fit")) {
-    el.style.fontSize = "";
-    let size = parseFloat(getComputedStyle(el).fontSize);
-    const least = size * 0.6;
-    while (el.scrollWidth > el.clientWidth + 1 && size > least) { size -= 1; el.style.fontSize = size + "px"; }
-  }
 }
 function size() {
   if (O.kind === "dock") return;
@@ -102,7 +114,7 @@ function draw() {
   stage.innerHTML = render(O.kind, data, T) + (O.kind === "dock" ? '<p id="state" class="state"></p>' : "");
   if (!drawn && !O.still && stage.firstElementChild) stage.firstElementChild.classList.add("fade");
   drawn = true;
-  fitText();
+  fitText(stage);
 }
 async function poll() {
   try {
@@ -149,6 +161,7 @@ export function overlayPage(id: string, options: OverlayOptions): string {
 const T = ${inline(textFor(options.lang))};
 const FIGHTERS = ${inline(FIGHTERS)};
 ${RENDER}
+${FIT}
 ${LOOP}</script>
 </body></html>`;
 }
