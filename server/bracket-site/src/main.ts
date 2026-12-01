@@ -5,6 +5,7 @@ import { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import { Admin } from "./admin.ts";
 import { EmberSignIn } from "./ember.ts";
 import { seriesClock } from "./league-routes.ts";
+import { remind } from "./live.ts";
 import { OAuth } from "./oauth.ts";
 import { bracketSite } from "./server.ts";
 import { Store } from "./store.ts";
@@ -69,6 +70,9 @@ const server = bracketSite({
 setInterval(() => {
   try {
     for (const line of seriesClock(store, new Date())) console.log(`series: ${line}`);
+    // Each tournament's reminder before its start, which the notifier posts.
+    const at = new Date().toISOString();
+    for (const tournament of store.all()) if (remind(tournament, at)) store.save(tournament);
   } catch (error) {
     console.error(`series clock: ${error instanceof Error ? error.message : error}`);
   }

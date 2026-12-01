@@ -36,7 +36,7 @@ test("the feed tells each move, set and upset, and the stats count games, charac
       ["set_done", "Semifinals: P3 beats P2 2-1."],
       ["upset", "Upset: seed 3 P3 knocks out seed 2."],
       ["set_done", "Final: P1 beats P3 2-0."],
-      ["state", "Weekly: The tournament is over."],
+      ["state", "Weekly: The tournament is over. 1st P1, 2nd P3, 3rd P2."],
     ],
   );
   assert.deepEqual(t.feed!.map((item) => item.n), [1, 2, 3, 4, 5, 6]);

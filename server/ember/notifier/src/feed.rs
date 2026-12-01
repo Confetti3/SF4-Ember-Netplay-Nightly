@@ -4,6 +4,12 @@
 //! message a minute. A league's news (a closed season's awards) is listed
 //! the same way, with its own feed path. What was posted is kept in its
 //! database, so a restart posts nothing twice.
+//!
+//! An item may name the players it is for (`mentions`, Discord user IDs),
+//! who are pinged and no one else; a start time (`starts_at`), shown in each
+//! reader's own time zone; and `link`, its tournament's page. News more than
+//! an hour old when the notifier first sees it (after a long stop, or the
+//! first run on an old site) is passed over, not posted late.
 use std::time::Duration;
 
 use serde::Deserialize;
@@ -18,6 +24,10 @@ use crate::{
 
 /// Discord takes 2000 characters a message.
 const MAX_MESSAGE: usize = 1900;
+/// Discord pings at most 100 users a message.
+const MAX_MENTIONS: usize = 100;
+/// News older than this is not posted.
+const STALE_SECS: i64 = 3600;
 
 #[derive(Deserialize)]
 struct Live {
@@ -45,6 +55,50 @@ struct Feed {
 struct Item {
     n: u64,
     text: String,
+    #[serde(default)]
+    at: Option<String>,
+    #[serde(default)]
+    mentions: Vec<String>,
+    #[serde(default)]
+    starts_at: Option<String>,
+    #[serde(default)]
+    link: bool,
+}
+
+/// What a round posts to one channel: its lines and the players it pings.
+#[derive(Default)]
+struct Post {
+    lines: Vec<String>,
+    users: Vec<String>,
+}
+
+impl Post {
+    /// An item as a line: its text, its start time in the reader's own
+    /// time zone, its page, and the players it calls. Old news is left out.
+    fn add(&mut self, item: &Item, page: Option<&str>, now: i64) {
+        if item
+            .at
+            .as_deref()
+            .and_then(unix)
+            .is_some_and(|at| at < now - STALE_SECS)
+        {
+            return;
+        }
+        let mut line = escape_markdown(&item.text);
+        if let Some(at) = item.starts_at.as_deref().and_then(unix) {
+            line.push_str(&format!(" Starts <t:{at}:F> (<t:{at}:R>)."));
+        }
+        if let (true, Some(page)) = (item.link, page) {
+            line.push_str(&format!(" <{page}>"));
+        }
+        for user in item.mentions.iter().filter(|user| is_user(user)) {
+            line.push_str(&format!(" <@{user}>"));
+            if !self.users.contains(user) && self.users.len() < MAX_MENTIONS {
+                self.users.push(user.clone());
+            }
+        }
+        self.lines.push(line);
+    }
 }
 
 impl Notifier {
@@ -86,6 +140,7 @@ impl Notifier {
         }) else {
             return;
         };
+        let now = self.0.clock.now() as i64;
         // Each tournament with a channel of its own gets its news there too,
         // kept apart from what the shared channel was sent.
         for tournament in &live.tournaments {
@@ -115,16 +170,16 @@ impl Notifier {
             let Some(last) = feed.items.last().map(|item| item.n) else {
                 continue;
             };
-            let lines: Vec<_> = feed
-                .items
-                .iter()
-                .map(|item| escape_markdown(&item.text))
-                .collect();
-            if let Sent::Done = self.post_to(&url, &message(&lines)).await {
+            let page = format!("{base}/t/{}", tournament.id);
+            let mut post = Post::default();
+            for item in &feed.items {
+                post.add(item, Some(&page), now);
+            }
+            if post.lines.is_empty() || matches!(self.post_to(&url, &post).await, Sent::Done) {
                 self.set_posted(&key, last);
             }
         }
-        let mut lines = Vec::new();
+        let mut post = Post::default();
         let mut seen = Vec::new();
         for tournament in live.tournaments {
             let after = self.posted(&tournament.id);
@@ -149,35 +204,29 @@ impl Notifier {
             if let Some(last) = feed.items.last() {
                 seen.push((tournament.id.clone(), last.n));
             }
-            lines.extend(
-                feed.items
-                    .into_iter()
-                    .map(|item| escape_markdown(&item.text)),
-            );
-        }
-        if lines.is_empty() {
-            return;
+            let page = (tournament.feed.is_none()).then(|| format!("{base}/t/{}", tournament.id));
+            for item in &feed.items {
+                post.add(item, page.as_deref(), now);
+            }
         }
         let Some(url) = self.0.discord_url.clone() else {
             return;
         };
-        if let Sent::Done = self.post_to(url.as_str(), &message(&lines)).await {
+        if post.lines.is_empty() || matches!(self.post_to(url.as_str(), &post).await, Sent::Done) {
             for (id, n) in seen {
                 self.set_posted(&id, n);
             }
         }
     }
 
-    async fn post_to(&self, url: &str, text: &str) -> Sent {
+    async fn post_to(&self, url: &str, post: &Post) -> Sent {
         let username = self
             .0
             .config
             .discord
             .as_ref()
             .map_or("Ember", |config| config.username.as_str());
-        // News never pings anyone.
-        let body =
-            json!({ "username": username, "content": text, "allowed_mentions": { "parse": [] } });
+        let body = json!({ "username": username, "content": message(&post.lines), "allowed_mentions": allowed(&post.users) });
         classify(
             self.0.http.post(url).json(&body).send().await,
             Reset::After("x-ratelimit-reset-after"),
@@ -227,6 +276,53 @@ fn message(lines: &[String]) -> String {
     text.trim_end().to_owned()
 }
 
+/// News pings only the players its items name, never roles or everyone.
+fn allowed(users: &[String]) -> serde_json::Value {
+    if users.is_empty() {
+        json!({ "parse": [] })
+    } else {
+        json!({ "parse": [], "users": users })
+    }
+}
+
+/// A Discord user ID: 17 to 20 digits.
+fn is_user(id: &str) -> bool {
+    (17..=20).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+/// Unix seconds of a UTC time as the site writes it (`2026-12-05T18:00:00.000Z`).
+pub(crate) fn unix(iso: &str) -> Option<i64> {
+    let b = iso.as_bytes();
+    if b.len() < 20
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || b[10] != b'T'
+        || b[13] != b':'
+        || b[16] != b':'
+        || !iso.ends_with('Z')
+    {
+        return None;
+    }
+    let n = |from: usize, to: usize| iso.get(from..to)?.parse::<i64>().ok();
+    let (year, month, day) = (n(0, 4)?, n(5, 7)?, n(8, 10)?);
+    let (hour, minute, second) = (n(11, 13)?, n(14, 16)?, n(17, 19)?);
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 23
+        || minute > 59
+        || second > 60
+    {
+        return None;
+    }
+    // Days from 1970-01-01 to the date (Howard Hinnant's days_from_civil).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    Some((era * 146_097 + doe - 719_468) * 86_400 + hour * 3600 + minute * 60 + second)
+}
+
 /// A tournament's own channel, posted to under `base`: only a Discord
 /// webhook's ID and token are taken from what the site lists, so no other
 /// address is ever called.
@@ -267,4 +363,53 @@ mod tests {
             assert_eq!(own_channel(base, url), None, "{url}");
         }
     }
+}
+
+#[test]
+fn a_site_time_is_unix_seconds() {
+    assert_eq!(unix("1970-01-01T00:00:00Z"), Some(0));
+    assert_eq!(unix("2026-12-05T18:00:00.000Z"), Some(1_796_493_600));
+    assert_eq!(unix("2024-02-29T12:30:15Z"), Some(1_709_209_815));
+    assert_eq!(unix("2026-12-05 18:00"), None);
+    assert_eq!(unix("2026-13-05T18:00:00Z"), None);
+}
+
+#[test]
+fn an_item_shows_its_time_page_and_players_and_old_news_is_left_out() {
+    let item = |at: &str| Item {
+        n: 1,
+        text: "Weekly: check-in is open.".into(),
+        at: Some(at.into()),
+        mentions: vec!["340636398203961346".into(), "@everyone".into()],
+        starts_at: Some("2026-12-05T18:00:00.000Z".into()),
+        link: true,
+    };
+    let now = unix("2026-12-05T17:30:00Z").unwrap();
+    let mut post = Post::default();
+    post.add(
+        &item("2026-12-05T17:29:00Z"),
+        Some("https://brackets.example/t/weekly"),
+        now,
+    );
+    post.add(
+        &item("2026-12-05T16:00:00Z"),
+        Some("https://brackets.example/t/weekly"),
+        now,
+    );
+    assert_eq!(
+        post.lines,
+        [
+            "Weekly: check-in is open. Starts <t:1796493600:F> (<t:1796493600:R>). <https://brackets.example/t/weekly> <@340636398203961346>"
+        ]
+    );
+    assert_eq!(post.users, ["340636398203961346"]);
+}
+
+#[test]
+fn only_the_named_players_may_be_pinged() {
+    assert_eq!(allowed(&[]), json!({ "parse": [] }));
+    assert_eq!(
+        allowed(&["340636398203961346".to_owned()]),
+        json!({ "parse": [], "users": ["340636398203961346"] })
+    );
 }

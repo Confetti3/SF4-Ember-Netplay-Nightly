@@ -56,6 +56,8 @@ export interface Tournament {
   /** At most this many entrants, or any number. */
   cap: number | null;
   starts_at: string | null;
+  /** The start time its players were last reminded of (`live.ts` remind). */
+  reminded?: string;
   /** The league season it counts for. */
   season: string | null;
   /** Which of the season's points tables it gives (`Season.tiers`); the season's own when absent. */

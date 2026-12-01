@@ -388,9 +388,9 @@ export function bracketSite(options: Options): Server {
       (request) => {
         // The bot's notifier also gets each tournament's own channel.
         const bot = !!options.botToken && same(/^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1] ?? "", options.botToken);
-        // Live, or over within the hour, so a follower sees how it ended.
+        // Announced and still to come, live, or over within the hour, so a follower sees how it ended.
         const recent = (tournament: Tournament) => Date.parse(tournament.log.at(-1)?.at ?? "") > Date.parse(now()) - 3600_000;
-        const shown = store.all().filter((tournament) => tournament.state === "live" || (["finished", "cancelled"].includes(tournament.state) && recent(tournament)));
+        const shown = store.all().filter((tournament) => ["planned", "sign_ups", "check_in", "live"].includes(tournament.state) || (["finished", "cancelled"].includes(tournament.state) && recent(tournament)));
         // A league with news within the hour, such as a closed season's awards.
         const leagues = store.leagues().filter((league) => Date.parse(league.feed?.at(-1)?.at ?? "") > Date.parse(now()) - 3600_000);
         return [

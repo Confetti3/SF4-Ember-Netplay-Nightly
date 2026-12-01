@@ -142,8 +142,10 @@ async function show(id) {
     + (s.status === "open" && t.state === "live" ? '<button data-result="' + esc(s.id) + '">Enter result</button> <button data-noshow="' + esc(s.id) + '">No-show…</button> ' : "")
     + (s.status === "decided" && (t.state === "live" || t.state === "finished") ? '<button data-correct="' + esc(s.id) + '">Correct score</button> ' : "")
     + (s.ember_match ? '<button data-games="' + esc(s.id) + '">Games</button>' : "") + '<div id="games-' + esc(s.id) + '"></div></td></tr>').join("") + '</tbody></table></div>';
-  const discord = '<form id="webhook"><p class="note">' + (t.discord ? "Posting news to a Discord channel." : "Not posting to Discord.") + '</p>'
-    + '<label>Channel webhook URL <input name="url" type="url" size="50"></label><button class="primary">Set</button>' + (t.discord ? ' <button type="button" class="danger" id="unhook">Stop posting</button>' : "") + '</form>';
+  const discord = '<form id="webhook"><p>' + (t.discord ? '<span class="tag live">Posting</span> Announcements go to your Discord channel.' : '<span class="tag">Off</span> Announcements go only to the Ember server.') + '</p>'
+    + '<p class="note">Posted: the announcement with its start time (in local time for every reader), sign-ups and check-in opening, a reminder 30 minutes before the start, each set going live, results, upsets and the podium. Players are pinged for check-in, the reminder and their own sets, never @everyone.</p>'
+    + '<p class="note">In Discord: Server Settings, Integrations, Webhooks, New Webhook, pick the channel, Copy Webhook URL.</p>'
+    + '<label>Channel webhook URL <input name="url" type="url" size="50" placeholder="https://discord.com/api/webhooks/..."></label><button class="primary">Set</button>' + (t.discord ? ' <button type="button" class="danger" id="unhook">Stop posting</button>' : "") + '</form>';
   const panels = { run, settings, entrants, sets, discord };
   html += '<div role="tabpanel">' + panels[tab] + '</div>';
   $("desk").innerHTML = html;

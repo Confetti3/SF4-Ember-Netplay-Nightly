@@ -15,11 +15,17 @@ export interface FeedItem {
   /** From 1, in order: a reader asks for those after the last it saw. */
   n: number;
   at: string;
-  kind: "state" | "set_live" | "set_done" | "upset" | "streak" | "award" | "call";
+  kind: "state" | "set_live" | "set_done" | "upset" | "streak" | "award" | "call" | "reminder";
   /** The set it is about, if any. */
   set?: string;
   /** In words, names and all, as Discord and the page show it. */
   text: string;
+  /** The players it calls, by Discord user ID: Discord pings them and no one else. */
+  mentions?: string[];
+  /** When the tournament starts, which Discord shows in each reader's own time zone. */
+  starts_at?: string;
+  /** Discord adds the tournament's page. */
+  link?: boolean;
 }
 
 /** The most items a tournament keeps; older ones fall off. */
@@ -33,17 +39,61 @@ export function push(owner: { feed?: FeedItem[] }, item: Omit<FeedItem, "n">): v
 }
 
 const STATE_TEXT: Partial<Record<State, string>> = {
+  planned: "Announced.",
   sign_ups: "Sign-ups are open.",
-  check_in: "Check-in is open.",
+  check_in: "Check-in is open. Check in on its page or with /tournament check-in.",
   live: "The bracket has started.",
   finished: "The tournament is over.",
   cancelled: "The tournament was cancelled.",
 };
+const FORMAT_TEXT: Record<string, string> = { single: "Single elimination", double: "Double elimination" };
+const PLACES = ["1st", "2nd", "3rd"];
+/** How long before the start its players are reminded. */
+export const REMIND_MINUTES = 30;
+
+/** Discord user IDs of the entrants still to act: all of them, or those not checked in yet. */
+const toCall = (tournament: Tournament, uncheckedOnly: boolean) =>
+  tournament.entrants.filter((each) => !each.out && !(uncheckedOnly && each.checked_in)).map((each) => each.discord);
+/** Before the start, an announcement carries the time and the page. */
+const ahead = (tournament: Tournament) => ({ link: true, ...(tournament.starts_at ? { starts_at: tournament.starts_at } : {}) });
 
 export function stateChanged(tournament: Tournament, at: string): void {
-  const text = STATE_TEXT[tournament.state];
-  if (text) push(tournament, { at, kind: "state", text: `${tournament.title}: ${text}` });
+  const said = STATE_TEXT[tournament.state];
+  if (!said) return;
+  let text = `${tournament.title}: ${said}`;
+  if (tournament.state === "planned") text += ` ${FORMAT_TEXT[tournament.format ?? "single"] ?? tournament.format}, first to ${tournament.games_to_win}.`;
+  if (tournament.state === "finished" && !tournament.team) {
+    const top = [...placements(tournament)].sort((a, b) => a[1] - b[1]).slice(0, 3);
+    if (top.length) text += ` ${top.map(([who, place]) => `${PLACES[place - 1] ?? `${place}th`} ${tournament.entrants.find((each) => each.discord === who)?.name ?? "?"}`).join(", ")}.`;
+  }
+  const extra =
+    tournament.state === "planned" || tournament.state === "sign_ups"
+      ? ahead(tournament)
+      : tournament.state === "check_in"
+        ? { ...ahead(tournament), mentions: toCall(tournament, true) }
+        : { link: true };
+  push(tournament, { at, kind: "state", text, ...extra });
 }
+
+/**
+ * The reminder REMIND_MINUTES before the start, once per start time: those
+ * signed up, or when checking in those not checked in yet, are pinged.
+ * True when it was added, so the caller saves the tournament.
+ */
+export function remind(tournament: Tournament, at: string): boolean {
+  if (!["planned", "sign_ups", "check_in"].includes(tournament.state) || !tournament.starts_at || tournament.reminded === tournament.starts_at) return false;
+  const left = Date.parse(tournament.starts_at) - Date.parse(at);
+  if (left > REMIND_MINUTES * 60_000 || left < 0) return false;
+  tournament.reminded = tournament.starts_at;
+  const checking = tournament.state === "check_in";
+  const mentions = toCall(tournament, checking);
+  push(tournament, { at, kind: "reminder", text: `${tournament.title} starts soon.${checking && mentions.length ? " Not checked in yet:" : ""}`, ...ahead(tournament), mentions });
+  return true;
+}
+
+/** Both players of a set, or in a team event both teams, to ping. */
+const playersOf = (tournament: Tournament, set: BracketSet) =>
+  set.entries.flatMap((entry) => tournament.entrants.filter((each) => entry !== null && !each.out && (tournament.team ? each.team === entry : each.ember_id === entry)).map((each) => each.discord));
 
 const nameOf = (tournament: Tournament, ember: string | null) => tournament.entrants.find((each) => each.ember_id === ember)?.name ?? "?";
 /** Seeds follow the entrants' order at the start, from 1. */
@@ -51,13 +101,13 @@ const seedOf = (tournament: Tournament, ember: string | null) => tournament.entr
 
 export function setLive(tournament: Tournament, set: BracketSet, at: string): void {
   const [a, b] = set.entries;
-  push(tournament, { at, kind: "set_live", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} vs ${nameOf(tournament, b)} is live.` });
+  push(tournament, { at, kind: "set_live", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} vs ${nameOf(tournament, b)} is live.`, mentions: playersOf(tournament, set) });
 }
 
 /** Its organizers call a set's players again. */
 export function setCalled(tournament: Tournament, set: BracketSet, at: string): void {
   const [a, b] = set.entries;
-  push(tournament, { at, kind: "call", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, you're up.` });
+  push(tournament, { at, kind: "call", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, you're up.`, mentions: playersOf(tournament, set) });
 }
 
 const FORFEITED = { no_show: "did not show", dq: "is disqualified", withdrew: "withdrew" } as const;

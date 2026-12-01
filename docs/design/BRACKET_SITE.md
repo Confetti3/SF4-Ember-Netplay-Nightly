@@ -267,6 +267,16 @@ placements (everyone out is placed at once, §4), and the characters played.
   to Discord by the notifier, which reads the same feed (§5). A Discord
   post is one message per set done, edited for an upset or a perfect; no
   more than one post a minute per channel, the rest folded into the next.
+- **Announcements**: the feed starts when a tournament is announced, not
+  when it goes live. Announcing, sign-ups and check-in opening carry the
+  start time, which Discord shows in each reader's own time zone
+  (`<t:unix:F>`), and the page link. The site adds a reminder 30 minutes
+  before the start. Check-in and the reminder ping the players who still
+  have to act, and a set going live or called again pings its two players
+  (in a team event, both teams). Discord may ping only those users
+  (`allowed_mentions.users`), never roles or everyone. The notifier passes
+  over news more than an hour old, so a long stop or a first run never
+  posts old announcements late.
 
 ## 13. After-report
 

@@ -15,6 +15,7 @@ use crate::{
     Notifier,
     bot::BUSY,
     config::resolve,
+    feed::unix,
     format::escape_markdown,
     interactions::{CommandData, Interaction, json_response},
 };
@@ -246,8 +247,15 @@ fn shown(tournament: &Value, id: &str, link: &str) -> Value {
         "cancelled" => "cancelled",
         _ => "finished",
     };
+    // The start time in each reader's own time zone, while it is still to come.
+    let starts = match (state, tournament["starts_at"].as_str().and_then(unix)) {
+        ("draft" | "planned" | "sign_ups" | "check_in", Some(at)) => {
+            format!(" Starts <t:{at}:F> (<t:{at}:R>).")
+        }
+        _ => String::new(),
+    };
     let content = format!(
-        "**{}**: {said}. First to {}, {} signed up. {link}",
+        "**{}**: {said}. First to {}, {} signed up.{starts} {link}",
         escape_markdown(tournament["title"].as_str().unwrap_or("Tournament")),
         tournament["games_to_win"].as_u64().unwrap_or(2),
         tournament["entrants"].as_array().map_or(0, Vec::len),
@@ -419,6 +427,21 @@ mod tests {
         assert_eq!(
             shown(&tournament("live"), "weekly", "")["components"],
             json!([])
+        );
+    }
+
+    #[test]
+    fn a_tournament_still_to_come_shows_its_start_in_the_readers_time() {
+        let at = |state: &str| json!({ "title": "Weekly", "state": state, "games_to_win": 2, "entrants": [], "starts_at": "2026-12-05T18:00:00.000Z" });
+        assert_eq!(
+            shown(&at("sign_ups"), "weekly", "https://b/t/weekly")["content"],
+            "**Weekly**: sign-ups are open. First to 2, 0 signed up. Starts <t:1796493600:F> (<t:1796493600:R>). https://b/t/weekly"
+        );
+        assert!(
+            !shown(&at("live"), "weekly", "")["content"]
+                .as_str()
+                .unwrap()
+                .contains("<t:")
         );
     }
 }
