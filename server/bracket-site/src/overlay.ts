@@ -141,26 +141,37 @@ function podium(tournament: Tournament): Overlay["podium"] {
 }
 
 function setView(tournament: Tournament, set: BracketSet): SetView {
-  const games = gamesOf(set);
+  const legs = tournament.ties?.find((tie) => tie.set === set.id)?.legs ?? [];
+  // A tie's games are its legs' games: a leg's first entry plays for the tie's first team.
+  const games = legs.length ? legs.flatMap(gamesOf) : gamesOf(set);
   const counted = games.filter((game) => !game.review);
+  const live = legs.length ? tieScore(tournament, legs) : ([0, 1] as const).map((slot) => counted.filter((game) => game.winner === slot).length);
   const player = (slot: 0 | 1): PlayerView => {
     const entry = set.entries[slot];
     return {
       name: entry ? nameOf(tournament, entry) : "TBD",
       seed: entry ? seedOf(tournament, entry) : null,
-      score: set.winner ? (set.scores?.[slot] ?? 0) : counted.filter((game) => game.winner === slot).length,
+      score: set.winner ? (set.scores?.[slot] ?? 0) : live[slot]!,
       characters: games.map((game) => game.characters[slot]).filter((each): each is string => each !== null),
       winner: !!set.winner && set.winner === entry,
     };
   };
+  const underway = legs.length ? legs.some((leg) => leg.underway || leg.winner) : set.underway;
   return {
     id: set.id,
     round_label: setLabel(set, tournament.rounds, isDouble(tournament)),
-    state: set.winner ? "done" : games.some((game) => game.review) ? "review" : set.underway ? "live" : "waiting",
+    state: set.winner ? "done" : games.some((game) => game.review) ? "review" : underway ? "live" : "waiting",
     games_to_win: tournament.games_to_win,
     players: [player(0), player(1)],
     games,
   };
+}
+
+/** A tie's score so far as `settleTie` counts it: players left standing (crew) or legs won (points). */
+function tieScore(tournament: Tournament, legs: BracketSet[]): number[] {
+  const won = [0, 1].map((slot) => legs.filter((leg) => leg.winner && leg.winner === leg.entries[slot]).length);
+  const size = tournament.team?.size ?? 0;
+  return tournament.team?.mode === "crew" ? [size - won[1]!, size - won[0]!] : won;
 }
 
 /** A decided set's games as reported, else those the bridge gave while it was played. */

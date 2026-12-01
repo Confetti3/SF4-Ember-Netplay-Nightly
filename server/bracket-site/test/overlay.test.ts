@@ -246,3 +246,34 @@ test("a team event: ties by team name until their legs begin, a leg on stream, t
   [, body] = await overlay(id);
   assert.deepEqual([body.tournament.state, body.set, body.podium], ["finished", null, [{ place: 1, name: "[ALP] Alpha" }, { place: 2, name: "Beta" }]]);
 });
+
+test("a tie on stream scores from its legs: players left standing in a crew battle", async () => {
+  assert.equal((await call("org", "POST", "/teams", { id: "ov-gamma", name: "Gamma", members: [{ discord: discordId(6), name: "Six" }, { discord: discordId(9), name: "Nine" }] }))[0], 201);
+  assert.equal((await call("p7", "POST", "/teams", { id: "ov-delta", name: "Delta" }))[0], 201);
+  assert.equal((await call("p7", "POST", "/teams/ov-delta/members", { discord: discordId(8), name: "Eight" }))[0], 201);
+  const [, made] = await call("org", "POST", "/tournaments", { title: "Crew tie", team: { size: 2, mode: "crew" } });
+  const id = made.id as string;
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", `/tournaments/${id}/state`, { action });
+  assert.equal((await call("p7", "POST", `/tournaments/${id}/teams`, { team: "ov-delta" }))[0], 201);
+  assert.equal((await call("org", "POST", `/tournaments/${id}/teams`, { team: "ov-gamma" }))[0], 201);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
+  assert.equal((await call("p7", "PUT", `/tournaments/${id}/ties/r1-1/order`, { order: [discordId(8), discordId(7)] }))[0], 200);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/ties/r1-1/order`, { order: [discordId(6), discordId(9)] }))[0], 200);
+  // What the desk sends: the tie itself, not a leg.
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/stream`, { set: "r1-1" }))[0], 200);
+  const shown = async () => {
+    const [, body] = await overlay(id);
+    return [body.set.id, body.set.state, body.set.players.map((one: { name: string; score: number }) => [one.name, one.score])];
+  };
+  assert.deepEqual(await shown(), ["r1-1", "waiting", [["Delta", 2], ["Gamma", 2]]], "both crews whole before a leg starts");
+  assert.equal((await connector(id, "/sets/r1-1-g1/underway", { ember_match: "emt_tie1" }))[0], 204);
+  assert.deepEqual(await shown(), ["r1-1", "live", [["Delta", 2], ["Gamma", 2]]]);
+  const leg = (legId: string, winner: number, loser: number) =>
+    connector(id, `/sets/${legId}/report`, { winner: emberId(winner), scores: [{ entry: emberId(winner), games: 2 }, { entry: emberId(loser), games: 1 }] }, `ov-${legId}`);
+  assert.equal((await leg("r1-1-g1", 6, 8))[0], 200);
+  assert.deepEqual(await shown(), ["r1-1", "live", [["Delta", 1], ["Gamma", 2]]], "Delta lost a player");
+  assert.equal((await leg("r1-1-g2", 6, 7))[0], 200);
+  const [, body] = await overlay(id, "?set=r1-1");
+  assert.equal(body.set.state, "done");
+  assert.deepEqual(body.set.players.map((one: { score: number; winner: boolean }) => [one.score, one.winner]), [[0, false], [2, true]]);
+});
