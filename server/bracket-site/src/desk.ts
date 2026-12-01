@@ -56,6 +56,16 @@ const LABELS = { plan: "Plan it", open_sign_ups: "Open sign-ups", close_sign_ups
 const NEXT = ["plan", "open_sign_ups", "open_check_in", "start", "archive"];
 const UNDO = ["reset", "cancel"];
 const REASON = "Decided at the tournament desk";
+/** The organizer's own clock: the desk shows and takes times in it, the site keeps UTC. */
+const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const two = (n) => String(n).padStart(2, "0");
+const localInput = (iso) => { if (!iso) return ""; const d = new Date(iso); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()) + "T" + two(d.getHours()) + ":" + two(d.getMinutes()); };
+const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; };
+const FORFEIT = { no_show: "No-show", dq: "DQ", withdrew: "Withdrew" };
+const SET_STATUS = { open: "Ready to play", pending: "Waiting for players", decided: "Done" };
+/** Sets to act on first, then those still to come, then those done, each in bracket order. */
+const RANK = { open: 0, pending: 1, decided: 2 };
+const bySet = (a, b) => RANK[a.status] - RANK[b.status] || (a.round < 0 ? 100 - a.round : a.round) - (b.round < 0 ? 100 - b.round : b.round) || a.position - b.position;
 const T = (id) => "/tournaments/" + encodeURIComponent(id);
 const tag = (state) => '<span class="tag ' + esc(state) + '">' + esc(STATES[state] ?? state) + '</span>';
 let tab = "run";
@@ -93,7 +103,7 @@ async function show(id) {
   const names = new Map(t.entrants.map((e) => [e.ember_id, e.name]));
   const name = (entry) => entry ? esc(names.get(entry) ?? entry) : '<span class="note">TBD</span>';
   const done = t.sets.filter((s) => s.status === "decided").length;
-  const tabs = [["run", "Run"], ...(EDITABLE.includes(t.state) ? [["settings", "Settings"]] : []), ["entrants", "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["discord", "Discord"]];
+  const tabs = [["run", "Run"], ["settings", EDITABLE.includes(t.state) ? "Settings" : "Rules"], ["entrants", "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["discord", "Discord"]];
   if (!tabs.some(([key]) => key === tab)) tab = "run";
   let html = (foreign() ? '<p><a href="/admin#tournaments">← All tournaments</a></p>' : '<p><a href="#">← Your tournaments</a></p>') + '<div class="titlebar"><h1>' + esc(t.title) + '</h1>' + tag(t.state) + (t.official ? '<span class="tag official">Official</span>' : "") + '<a class="button" href="/t/' + esc(t.id) + '">Public page</a></div>'
     + (foreign() ? '<div class="banner"><span class="tag admin">Admin</span><span class="note" style="flex: 1 1 300px">Not one of your tournaments. You can do everything its organizers can; each change asks for a reason they see.</span></div>' : "")
@@ -101,24 +111,34 @@ async function show(id) {
   const next = t.actions.filter((a) => NEXT.includes(a));
   const other = t.actions.filter((a) => !NEXT.includes(a));
   const run = '<div class="stats"><div><b>' + t.entrants.length + '</b>entrants</div><div><b>' + t.entrants.filter((e) => e.checked_in).length + '</b>checked in</div><div><b>' + done + '/' + t.sets.length + '</b>matches done</div><div><b>' + (t.format === "double" ? "Double" : "Single") + '</b>first to ' + t.games_to_win + '</div></div>'
-    + (t.actions.includes("start") ? '<label>Seeding <select id="seeding"><option value="join">Order of joining</option><option value="random">Random</option><option value="points">Season points</option></select></label>' : "")
+    + (t.actions.includes("start") ? '<label>Seeding <select id="seeding"><option value="join">As listed under Entrants</option><option value="random">Random</option><option value="points">Season points</option></select></label>' : "")
+    + '<div id="attention"></div>'
     + '<section><h3>Next step</h3><p class="note">' + (HINTS[t.state] ?? "") + '</p><div class="actions">' + next.map((a) => '<button class="primary big" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
     + other.map((a) => '<button class="' + (UNDO.includes(a) ? "danger" : "") + '" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("")
     + (t.state === "draft" ? '<button class="danger" id="delete">Delete</button>' : "") + '</div></section>';
-  const settings = '<form id="settings">'
+  const rules = '<label style="flex-direction: column; align-items: stretch">Rules <span class="note">Shown on the public page: stages, timer, character or lag rules, what happens on a disconnect.</span><textarea name="description" rows="7" maxlength="4000">' + esc(t.description ?? "") + '</textarea></label>';
+  const settings = !EDITABLE.includes(t.state) ? '<form id="rules">' + rules + '<button class="primary">Save rules</button></form>' : '<form id="settings">'
     + '<label>Title <input name="title" required maxlength="100" value="' + esc(t.title) + '"></label>'
     + '<fieldset class="choice"><legend>Format</legend><label><input type="radio" name="format" value="single"' + (t.format !== "double" ? " checked" : "") + '> Single elimination</label><label><input type="radio" name="format" value="double"' + (t.format === "double" ? " checked" : "") + '> Double elimination</label></fieldset>'
     + '<label>First to <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"> games</label>'
     + '<label>At most <input name="cap" type="number" min="2" max="1024" value="' + (t.cap ?? "") + '" placeholder="any"> entrants</label>'
-    + '<label>Starts <input name="starts_at" type="datetime-local" value="' + esc(t.starts_at ? t.starts_at.slice(0, 16) : "") + '"> <span class="note">UTC</span></label>'
-    + '<label><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label><button class="primary">Save</button></form>';
-  const entrants = t.entrants.length ? '<ul>' + t.entrants.map((e) => '<li><strong>' + esc(e.name) + '</strong> '
-    + (e.checked_in ? '<span class="tag live">Checked in</span>' : "") + (e.ember_id ? "" : ' <span class="tag cancelled">No Ember ID yet</span>') + '</li>').join("") + '</ul>' : '<p class="note">Nobody has signed up yet.</p>';
-  const sets = '<table><tr><th>Round</th><th>Players</th><th>Score</th><th>Status</th><th></th></tr>' + t.sets.map((s) => '<tr><td>' + esc(s.round_label) + '</td><td>'
-    + name(s.entries[0]) + '<br>' + name(s.entries[1]) + '</td><td>' + (s.scores ? s.scores.join(" - ") : "") + '</td><td>' + esc(s.status) + (s.held ? " (held)" : "") + (s.underway ? ' <span class="tag live">Playing</span>' : "") + '</td><td>'
+    + '<label>Starts <input name="starts_at" type="datetime-local" value="' + esc(localInput(t.starts_at)) + '"> <span class="note">your time, ' + esc(ZONE) + '; players see it in theirs</span></label>'
+    + '<label><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label>' + rules + '<button class="primary">Save</button></form>';
+  const before = EDITABLE.includes(t.state);
+  const entrantButtons = (e, i) => (before && i > 0 ? '<button data-up="' + i + '" aria-label="Seed ' + esc(e.name) + ' higher">↑</button>' : "")
+    + (before && i < t.entrants.length - 1 ? '<button data-down="' + i + '" aria-label="Seed ' + esc(e.name) + ' lower">↓</button>' : "")
+    + (t.state === "check_in" ? '<button data-checkin="' + esc(e.discord) + '" data-to="' + !e.checked_in + '">' + (e.checked_in ? "Check out" : "Check in") + '</button>' : "")
+    + (before ? '<button class="danger" data-remove="' + esc(e.discord) + '" data-name="' + esc(e.name) + '">Remove</button>' : "")
+    + (t.state === "live" && !e.out ? '<button class="danger" data-dq="' + esc(e.discord) + '" data-name="' + esc(e.name) + '">Disqualify</button>' : "");
+  const entrants = (before ? '<form id="add" class="inline"><label style="flex: 1 1 220px; flex-direction: column; align-items: stretch">Discord user ID <input name="discord" required pattern="[0-9]{17,20}" inputmode="numeric" placeholder="In Discord: right-click them, Copy User ID"></label><label style="flex: 1 1 200px; flex-direction: column; align-items: stretch">Name <input name="name" required maxlength="64"></label><button class="primary" style="align-self: flex-end">Add player</button></form>' : "")
+    + (t.entrants.length ? (before ? '<p class="note">This order is the seeding when you start with "As listed under Entrants".</p>' : "") + '<ul>' + t.entrants.map((e, i) => '<li class="row"><span class="faint" style="width: 2ch; text-align: right">' + (i + 1) + '</span><span class="grow"><strong>' + esc(e.name) + '</strong> '
+    + (e.checked_in ? '<span class="tag live">Checked in</span> ' : "") + (e.ember_id ? "" : '<span class="tag cancelled">No Ember link</span> ') + (e.out ? '<span class="tag bad">' + (e.out.why === "dq" ? "Disqualified" : "Withdrew") + '</span>' : "") + '</span>' + entrantButtons(e, i) + '</li>').join("") + '</ul>' : '<p class="note">Nobody has signed up yet.</p>');
+  const sets = '<div class="table"><table style="display: table"><thead><tr><th>Round</th><th>Players</th><th>Score</th><th>Status</th><th></th></tr></thead><tbody>' + [...t.sets].sort(bySet).map((s) => '<tr><td>' + esc(s.round_label) + '</td><td>'
+    + name(s.entries[0]) + '<br>' + name(s.entries[1]) + '</td><td>' + (s.scores ? s.scores.join(" - ") : s.forfeit ? FORFEIT[s.forfeit] : "") + '</td><td>' + esc(SET_STATUS[s.status] ?? s.status) + (s.held ? " (held)" : "") + (s.underway ? ' <span class="tag live">Playing</span>' : "") + '</td><td>'
     + (s.status === "open" ? '<button data-hold="' + esc(s.id) + '" data-held="' + !s.held + '">' + (s.held ? "Release" : "Hold") + '</button> <button data-call="' + esc(s.id) + '">Call again</button> ' : "")
+    + (s.status === "open" && t.state === "live" ? '<button data-result="' + esc(s.id) + '">Enter result</button> <button data-noshow="' + esc(s.id) + '">No-show…</button> ' : "")
     + (s.status === "decided" && (t.state === "live" || t.state === "finished") ? '<button data-correct="' + esc(s.id) + '">Correct score</button> ' : "")
-    + (s.ember_match ? '<button data-games="' + esc(s.id) + '">Games</button>' : "") + '<div id="games-' + esc(s.id) + '"></div></td></tr>').join("") + '</table>';
+    + (s.ember_match ? '<button data-games="' + esc(s.id) + '">Games</button>' : "") + '<div id="games-' + esc(s.id) + '"></div></td></tr>').join("") + '</tbody></table></div>';
   const discord = '<form id="webhook"><p class="note">' + (t.discord ? "Posting news to a Discord channel." : "Not posting to Discord.") + '</p>'
     + '<label>Channel webhook URL <input name="url" type="url" size="50"></label><button class="primary">Set</button>' + (t.discord ? ' <button type="button" class="danger" id="unhook">Stop posting</button>' : "") + '</form>';
   const panels = { run, settings, entrants, sets, discord };
@@ -132,7 +152,20 @@ async function show(id) {
     b.onkeydown = (e) => { const n = strip.length; const to = { ArrowRight: strip[(i + 1) % n], ArrowLeft: strip[(i + n - 1) % n], Home: strip[0], End: strip[n - 1] }[e.key]; if (to) { e.preventDefault(); tab = to.dataset.tab; again().then(() => document.querySelector('[data-tab="' + tab + '"]').focus()); } };
   });
   const form = $("settings");
-  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? form.starts_at.value + ":00Z" : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked }); again(); };
+  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? new Date(form.starts_at.value).toISOString() : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked, description: form.description.value }); again(); };
+  if ($("rules")) $("rules").onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { description: e.target.description.value }); again(); };
+  if ($("add")) $("add").onsubmit = async (e) => { e.preventDefault(); await act("POST", T(id) + "/entrants", { discord: e.target.discord.value.trim(), name: e.target.name.value }); again(); };
+  const order = t.entrants.map((e) => e.discord);
+  const swap = async (i, j) => { [order[i], order[j]] = [order[j], order[i]]; await act("PUT", T(id) + "/entrants/order", { order }); again(); };
+  for (const b of document.querySelectorAll("[data-up]")) b.onclick = () => swap(Number(b.dataset.up), Number(b.dataset.up) - 1);
+  for (const b of document.querySelectorAll("[data-down]")) b.onclick = () => swap(Number(b.dataset.down), Number(b.dataset.down) + 1);
+  for (const b of document.querySelectorAll("[data-checkin]")) b.onclick = async () => { await act("POST", T(id) + "/check-in", { discord: b.dataset.checkin, checked_in: b.dataset.to === "true" }); again(); };
+  for (const b of document.querySelectorAll("[data-remove]")) b.onclick = async () => { if (confirm("Remove " + b.dataset.name + "?")) { await act("DELETE", T(id) + "/entrants/" + b.dataset.remove); again(); } };
+  for (const b of document.querySelectorAll("[data-dq]")) b.onclick = async () => {
+    const why = await ask("Disqualify " + b.dataset.name + "?", "Every set left to them goes to their opponent, and they earn no season points from this event. The feed shows your reason.", true, "Disqualify");
+    if (why === null) return;
+    await act("POST", T(id) + "/entrants/" + b.dataset.dq + "/dq", { reason: why }); again();
+  };
   if ($("webhook")) $("webhook").onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { discord_webhook: e.target.url.value }); again(); };
   if ($("unhook")) $("unhook").onclick = async () => { await act("PATCH", T(id), { discord_webhook: null }); again(); };
   if ($("delete")) $("delete").onclick = async () => { if (confirm("Delete " + t.title + "?")) { await act("DELETE", T(id)); location.hash = ""; } };
@@ -141,10 +174,61 @@ async function show(id) {
     if (UNDO.includes(action) && !confirm(LABELS[action] + ": " + t.title + "?")) return;
     await act("PUT", T(id) + "/state", action === "start" ? { action, seeding: $("seeding").value } : { action }); again();
   };
+  setButtons(t, name);
+  if ($("attention")) attention(t, name).catch(() => {});
   for (const b of document.querySelectorAll("[data-hold]")) b.onclick = async () => { await act("POST", T(id) + "/sets/" + b.dataset.hold + "/hold", { held: b.dataset.held === "true" }); again(); };
-  for (const b of document.querySelectorAll("[data-call]")) b.onclick = async () => { await act("POST", T(id) + "/sets/" + b.dataset.call + "/call", {}); b.textContent = "Called"; };
   for (const b of document.querySelectorAll("[data-games]")) b.onclick = () => games(t, t.sets.find((s) => s.id === b.dataset.games), name);
   for (const b of document.querySelectorAll("[data-correct]")) b.onclick = () => correct(t, t.sets.find((s) => s.id === b.dataset.correct), name).catch(() => {});
+}
+/** The buttons a set row or a "Needs you" line carries; bound again whenever either is drawn. */
+function setButtons(t, name) {
+  const set = (id) => t.sets.find((s) => s.id === id);
+  for (const b of document.querySelectorAll("[data-call]")) b.onclick = async () => { await act("POST", T(t.id) + "/sets/" + b.dataset.call + "/call", {}); b.textContent = "Called"; };
+  for (const b of document.querySelectorAll("[data-result]")) b.onclick = () => result(t, set(b.dataset.result), name).catch(() => {});
+  for (const b of document.querySelectorAll("[data-noshow]")) b.onclick = () => noshow(t, set(b.dataset.noshow), name).catch(() => {});
+  for (const b of document.querySelectorAll("[data-release]")) b.onclick = async () => { await act("POST", T(t.id) + "/sets/" + b.dataset.release + "/hold", { held: false }); show(t.id); };
+  for (const b of document.querySelectorAll("[data-goto]")) b.onclick = async () => { tab = "sets"; await show(t.id); games(current, current.sets.find((s) => s.id === b.dataset.goto), name); };
+}
+const WHY = {
+  review: ["bad", "Needs review", "a game ended in a disconnect or the two games disagreed; decide it under Games"],
+  waiting: ["planned", "Not started", "both players are known but nobody started it"],
+  held: ["", "Held", "you are holding it"],
+};
+/** What needs the organizers now: games to decide, likely no-shows, held sets, and before the start who is not linked or checked in. */
+async function attention(t, name) {
+  const a = await api("GET", T(t.id) + "/attention");
+  const box = $("attention");
+  if (!box) return;
+  const line = (cls, label, what, note, buttons) => '<li class="row"><span class="tag ' + cls + '">' + label + '</span><span class="grow"><b>' + what + '</b> <span class="note">· ' + note + '</span></span>' + buttons + '</li>';
+  const rows = a.sets.map((s) => line(WHY[s.reason][0], WHY[s.reason][1], esc(s.round_label) + ': ' + esc(s.players.join(" vs ")), WHY[s.reason][2] + (s.reason === "waiting" && s.since ? " for " + ago(s.since) : ""),
+    s.reason === "held" ? '<button data-release="' + esc(s.set) + '">Release</button>' : s.reason === "review" ? '<button class="primary" data-goto="' + esc(s.set) + '">Open games</button>' : '<button data-call="' + esc(s.set) + '">Call again</button><button data-noshow="' + esc(s.set) + '">No-show…</button>'));
+  if (a.unlinked.length) rows.push(line("bad", "No Ember link", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Settings, Online, Discord) before you start", ""));
+  if (a.not_checked_in.length) rows.push(line("planned", "Not checked in", esc(a.not_checked_in.join(", ")), "left out when you start; check them in under Entrants", ""));
+  box.innerHTML = rows.length ? '<section><h3>Needs you</h3><ul>' + rows.join("") + '</ul></section>' : t.state === "live" ? '<p class="note">Nothing needs you right now. Games to decide and sets not started after ' + a.waiting_minutes + ' minutes show up here.</p>' : "";
+  setButtons(t, name);
+}
+/** A set's result typed in: one played on stream, off Ember or held. */
+async function result(t, set, name) {
+  const [a, b] = set.entries;
+  const field = (i, entry) => '<label>' + name(entry) + ' <input id="score-' + i + '" type="number" min="0" max="20" value="0" style="width: 5em"></label>';
+  const ok = await ask("Result of " + set.round_label, "Games each player won, first to " + t.games_to_win + ". The reason is optional.", false, "Save result", '<div class="row">' + field(0, a) + field(1, b) + '</div>');
+  if (ok === null) return;
+  const s0 = Number($("score-0").value), s1 = Number($("score-1").value);
+  if (s0 === s1) { $("error").textContent = "A set needs a winner: the scores cannot be equal."; return; }
+  const scores = {}; scores[a] = s0; scores[b] = s1;
+  await act("POST", T(t.id) + "/sets/" + set.id + "/result", { winner: s0 > s1 ? a : b, scores });
+  show(t.id);
+}
+/** A set given to the player who showed up; the other is out of this set, or of the event when disqualified. */
+async function noshow(t, set, name) {
+  const [a, b] = set.entries;
+  const pick = (entry) => '<label><input type="radio" name="absent" value="' + esc(entry) + '"> ' + name(entry) + ' did not show</label>';
+  const why = await ask("No-show in " + set.round_label, "The player who showed goes on. A no-show loses this set only; disqualifying takes them out of the event.", false, "Give the set away", '<fieldset class="choice" style="margin-bottom: 10px">' + pick(a) + pick(b) + '</fieldset><label><input type="checkbox" id="dq"> Disqualify them from the event</label>');
+  if (why === null) return;
+  const absent = document.querySelector("input[name=absent]:checked");
+  if (!absent) { $("error").textContent = "Choose who did not show."; return; }
+  await act("POST", T(t.id) + "/sets/" + set.id + "/forfeit", { winner: absent.value === a ? b : a, why: $("dq").checked ? "dq" : "no_show", ...(why ? { reason: why } : {}) });
+  show(t.id);
 }
 /** A decided set's winner and games, changed with a reason; another winner only while their next sets have not started. */
 async function correct(t, set, name) {

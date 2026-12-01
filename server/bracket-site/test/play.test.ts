@@ -1,0 +1,191 @@
+// Running a live tournament from the desk: no-shows, disqualification and
+// withdrawal as walkovers, check-in by an organizer, the seed order, what
+// needs the organizers now, and the rules text.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+
+import { bracketSite, type Actor } from "../src/server.ts";
+import { Store } from "../src/store.ts";
+
+const discordId = (n: number) => `30000000000000000${String(n).padStart(2, "0")}`;
+const emberId = (n: number) => `emb1_${"abcdefghij"[n - 1]!.repeat(51)}a`;
+/** 1 organizes; 2 to 9 play; 9 has no Ember account linked. */
+const TOKENS: Record<string, Actor> = {
+  org: { discord: discordId(1), operator: false, organizer: true, name: "Organizer" },
+  ...Object.fromEntries([2, 3, 4, 5, 6, 7, 8, 9].map((n) => [`p${n}`, { discord: discordId(n), operator: false, organizer: false, name: `Player ${n}` }])),
+};
+let clock = Date.parse("2026-12-05T18:00:00Z");
+/** The bridge's matches, by ID: what `getMatch` answers. */
+const matches = new Map<string, object>();
+const bridge = {
+  async lookupPlayers(ids: string[]) {
+    return ids.map((id) => Number(id.slice(-2))).filter((n) => n >= 2 && n <= 8).map((n) => ({ discord_user_id: discordId(n), ember_id: emberId(n), participant_id: `prt_${n}` }));
+  },
+  async getMatch(id: string) {
+    return matches.get(id) ?? {};
+  },
+  async recordGame() {
+    return {};
+  },
+  async voidGame() {
+    return {};
+  },
+};
+
+let dir: string;
+let store: Store;
+let base: string;
+let close: () => void;
+
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), "bracket-site-play-"));
+  store = new Store(join(dir, "site.sqlite3"));
+  const server = bracketSite({ store, operatorToken: "operator", connectorToken: "connector", tokens: (token) => TOKENS[token], bridge: bridge as never, now: () => new Date(clock) });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  close = () => server.close();
+});
+
+after(() => {
+  close();
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+async function call(token: string, method: string, path: string, body?: object, headers: Record<string, string> = {}): Promise<[number, any]> {
+  const response = await fetch(base + path, {
+    method,
+    headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}), ...headers },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await response.text();
+  return [response.status, text ? JSON.parse(text) : null];
+}
+
+/** A tournament of players `players`, signed up in that order, up to `to` (a list of actions). */
+async function event(title: string, players: number[], extra: object, to: string[]): Promise<string> {
+  const [, made] = await call("org", "POST", "/tournaments", { title, games_to_win: 2, ...extra });
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", `/tournaments/${made.id}/state`, { action });
+  for (const n of players) assert.equal((await call(`p${n}`, "POST", `/tournaments/${made.id}/entrants`, {}))[0], 201);
+  for (const action of to) {
+    const [status, body] = await call("org", "PUT", `/tournaments/${made.id}/state`, { action });
+    assert.equal(status, 200, JSON.stringify(body));
+  }
+  return made.id;
+}
+const setOf = (t: any, round: number, position: number) => t.sets.find((s: any) => s.round === round && s.position === position);
+const feed = async (id: string) => (await call("org", "GET", `/tournaments/${id}/feed`))[1].items.map((item: { text: string }) => item.text);
+
+test("a no-show gives the set away unplayed and only that set; the feed says why", async () => {
+  const id = await event("No-show", [2, 3, 4, 5], {}, ["start"]);
+  const [, live] = await call("org", "GET", `/tournaments/${id}`);
+  const first = setOf(live, 1, 0);
+  const [a, b] = first.entries;
+  assert.equal((await call("p2", "POST", `/tournaments/${id}/sets/${first.id}/forfeit`, { winner: a, why: "no_show" }))[0], 403, "players may not");
+  assert.equal((await call("org", "POST", `/tournaments/${id}/sets/${first.id}/forfeit`, { winner: a, why: "late" }))[0], 400);
+  const [status, after] = await call("org", "POST", `/tournaments/${id}/sets/${first.id}/forfeit`, { winner: a, why: "no_show" });
+  assert.equal(status, 200, JSON.stringify(after));
+  const done = setOf(after, 1, 0);
+  assert.deepEqual([done.winner, done.scores, done.forfeit], [a, null, "no_show"]);
+  assert.equal(setOf(after, 2, 0).entries[0], a, "the winner goes on");
+  assert.equal(after.entrants.find((e: any) => e.ember_id === b).out, undefined, "a no-show is out of this set only, not the event");
+  assert.ok((await feed(id)).some((line: string) => line.endsWith(`did not show.`)));
+});
+
+test("a disqualified player's sets left are walkovers, down the losers side too, and the event still finishes", async () => {
+  const id = await event("DQ", [2, 3, 4, 5], { format: "double" }, ["start"]);
+  let [, t] = await call("org", "GET", `/tournaments/${id}`);
+  const first = setOf(t, 1, 0);
+  const [a, b] = first.entries;
+  const discordOf = (ember: string) => t.entrants.find((e: any) => e.ember_id === ember).discord;
+  // b is disqualified while their first set is open: it goes to a, and b's losers set is a walkover when it opens.
+  const [status, after] = await call("org", "POST", `/tournaments/${id}/entrants/${discordOf(b)}/dq`, { reason: "slurs in chat" });
+  assert.equal(status, 200, JSON.stringify(after));
+  t = after;
+  assert.deepEqual([setOf(t, 1, 0).winner, setOf(t, 1, 0).forfeit], [a, "dq"]);
+  assert.equal(t.entrants.find((e: any) => e.ember_id === b).out.note, "slurs in chat");
+  // Play the rest; every set b would reach is given away without them.
+  for (let guard = 0; guard < 10 && t.state === "live"; guard++) {
+    const open = t.sets.find((s: any) => s.status === "open");
+    const [x, y] = open.entries;
+    [, t] = await call("org", "POST", `/tournaments/${id}/sets/${open.id}/result`, { winner: x, scores: { [x]: 2, [y]: 0 } });
+  }
+  assert.equal(t.state, "finished");
+  assert.ok(t.sets.every((s: any) => !s.entries.includes(b) || s.winner !== b), "b won nothing");
+  assert.ok((await feed(id)).some((line: string) => line.includes("is disqualified: slurs in chat.")));
+});
+
+test("a player who leaves a live event withdraws: their open set is a walkover", async () => {
+  const id = await event("Withdraw", [2, 3, 4, 5], {}, ["start"]);
+  const [, t] = await call("org", "GET", `/tournaments/${id}`);
+  const mine = t.sets.find((s: any) => s.entries.includes(emberId(3)));
+  assert.equal((await call("p3", "DELETE", `/tournaments/${id}/entrants/${discordId(3)}`))[0], 204);
+  const [, after] = await call("org", "GET", `/tournaments/${id}`);
+  const set = after.sets.find((s: any) => s.id === mine.id);
+  assert.deepEqual([set.forfeit, set.winner !== emberId(3)], ["withdrew", true]);
+  assert.equal(after.entrants.find((e: any) => e.discord === discordId(3)).out.why, "withdrew");
+  assert.equal((await call("p4", "DELETE", `/tournaments/${id}/entrants/${discordId(2)}`))[0], 403, "not someone else");
+});
+
+test("organizers check players in and out; a player only themself", async () => {
+  const id = await event("Check-in", [2, 3, 4], { check_in: true }, ["open_check_in"]);
+  assert.equal((await call("p2", "POST", `/tournaments/${id}/check-in`, { discord: discordId(3) }))[0], 403);
+  assert.equal((await call("p2", "POST", `/tournaments/${id}/check-in`, {}))[0], 200);
+  assert.equal((await call("org", "POST", `/tournaments/${id}/check-in`, { discord: discordId(3) }))[0], 200);
+  assert.equal((await call("org", "POST", `/tournaments/${id}/check-in`, { discord: discordId(2), checked_in: false }))[0], 200);
+  const [, t] = await call("org", "GET", `/tournaments/${id}`);
+  assert.deepEqual(t.entrants.map((e: any) => e.checked_in), [false, true, false]);
+  const [, attention] = await call("org", "GET", `/tournaments/${id}/attention`);
+  assert.deepEqual(attention.not_checked_in, ["Player 2", "Player 4"]);
+});
+
+test("the organizers' order is the seeding", async () => {
+  const id = await event("Seeds", [2, 3, 4, 5], {}, []);
+  const order = [5, 4, 3, 2].map(discordId);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/entrants/order`, { order: order.slice(1) }))[0], 422, "every entrant once");
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/entrants/order`, { order }))[0], 200);
+  const [, t] = await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" });
+  // Seed 1 (player 5) meets seed 4 (player 2) first.
+  assert.deepEqual(setOf(t, 1, 0).entries, [emberId(5), emberId(2)]);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/entrants/order`, { order }))[0], 409, "fixed once live");
+});
+
+test("what needs the organizers: a game in review, a set nobody started, a held set", async () => {
+  const id = await event("Attention", [2, 3, 4, 5], {}, ["start"]);
+  let [, t] = await call("org", "GET", `/tournaments/${id}`);
+  const [first, second] = [setOf(t, 1, 0), setOf(t, 1, 1)];
+  // The connector started the first set's match; one of its games waits for a decision.
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${first.id}/underway`, { ember_match: "emt_review" });
+  matches.set("emt_review", { attempts: [{ attempt_id: "a1", seq: 1, state: "review" }] });
+  let [, attention] = await call("org", "GET", `/tournaments/${id}/attention`);
+  assert.deepEqual(attention.sets.map((each: any) => [each.set, each.reason]), [[first.id, "review"]]);
+  // Eleven minutes on, the second set has not started: most likely a no-show.
+  clock += 11 * 60_000;
+  [, attention] = await call("org", "GET", `/tournaments/${id}/attention`);
+  assert.deepEqual(attention.sets.map((each: any) => [each.set, each.reason]), [[first.id, "review"], [second.id, "waiting"]]);
+  await call("org", "POST", `/tournaments/${id}/sets/${second.id}/hold`, { held: true });
+  [, attention] = await call("org", "GET", `/tournaments/${id}/attention`);
+  assert.deepEqual(attention.sets.map((each: any) => each.reason), ["review", "held"]);
+  assert.equal((await call("p2", "GET", `/tournaments/${id}/attention`))[0], 403);
+});
+
+test("players with no Ember account are named before the start, and in the feed when the bracket leaves them out", async () => {
+  const id = await event("Unlinked", [2, 3, 9], {}, []);
+  const [, attention] = await call("org", "GET", `/tournaments/${id}/attention`);
+  assert.deepEqual(attention.unlinked, ["Player 9"]);
+  await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" });
+  assert.ok((await feed(id)).includes("Not in the bracket, no Ember account linked to their Discord: Player 9."));
+});
+
+test("the rules text: set before or during the event, shown on its page, and kept short", async () => {
+  const id = await event("Rules", [2, 3], {}, ["start"]);
+  assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { description: "x".repeat(4001) }))[0], 400);
+  assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { description: "  FT2, random stage.\nNo Akuma.  " }))[0], 200);
+  assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { title: "Renamed" }))[0], 409, "the rest is fixed once live");
+  const html = await (await fetch(`${base}/t/${id}`)).text();
+  assert.match(html, /FT2, random stage\.\nNo Akuma\./);
+});

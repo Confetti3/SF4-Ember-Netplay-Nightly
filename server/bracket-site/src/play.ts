@@ -1,0 +1,134 @@
+// Running a live tournament from the desk: what needs its organizers now, a
+// set given away unplayed, a player out, check-in by an organizer and the
+// seed order. The tournament rules are in tournament.ts and bracket.ts.
+import type { IncomingMessage } from "node:http";
+
+import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
+import { roundLabel, status, walkover, type BracketSet } from "./bracket.ts";
+import { fail, readJson, text, type Json, type Route } from "./http.ts";
+import { setForfeited } from "./live.ts";
+import { beforeLive, checkIn, reorder, tidy, withdraw, type Entrant, type Tournament } from "./tournament.ts";
+
+/** A set nobody has started this long after both players were known needs its organizers: a no-show, most likely. */
+export const WAITING_MINUTES = 10;
+
+export interface PlayContext {
+  found: (id: string) => Tournament;
+  /** The tournament changed and saved, refused unless the request may manage it (null: no check). */
+  change: (id: string, request: IncomingMessage | null, change: (tournament: Tournament) => void) => Tournament;
+  manager: (request: IncomingMessage, tournament: Tournament) => Tournament;
+  signedIn: (request: IncomingMessage) => { discord: string | null };
+  by: (request: IncomingMessage) => string;
+  view: (tournament: Tournament) => Json;
+  bridge: Pick<BridgeClient, "getMatch">;
+  now: () => string;
+}
+
+/** A reason an organizer gives, which the feed shows: up to 300 characters, or none. */
+const reasonOf = (value: unknown) => (value === undefined || value === "" ? undefined : text(value, /^[^\n]{1,300}$/u, "reason is 1 to 300 characters on one line"));
+
+export function playRoutes(ctx: PlayContext): Route[] {
+  const { change, by, now } = ctx;
+  return [
+    [
+      "GET",
+      /^\/tournaments\/([^/]+)\/attention$/,
+      async (request, [id]) => {
+        // What the organizers should look at now, most urgent first.
+        const tournament = ctx.manager(request, ctx.found(id!));
+        const name = (entry: string | null) => tournament.entrants.find((each) => each.ember_id === entry)?.name ?? "?";
+        const item = (set: BracketSet, reason: string, since: string | null) => ({
+          set: set.id,
+          round_label: roundLabel(set.round, tournament.rounds, tournament.format === "double"),
+          players: [name(set.entries[0]), name(set.entries[1])],
+          reason,
+          since,
+        });
+        const open = tournament.state === "live" ? tournament.sets.filter((set) => status(set) === "open") : [];
+        // A game the players' clients disagreed on, or that a disconnect cut short, waits in the bridge for a decision.
+        const review = await Promise.all(
+          open
+            .filter((set) => set.ember_match)
+            .map(async (set) => {
+              const match = await ctx.bridge.getMatch(set.ember_match!).catch(() => null);
+              const attempts = ((match?.attempts as Json[] | undefined) ?? []).filter((attempt) => attempt.state === "review");
+              return attempts.length ? item(set, "review", null) : null;
+            }),
+        );
+        const late = Date.parse(now()) - WAITING_MINUTES * 60_000;
+        const waiting = open.filter((set) => !set.underway && !set.held && set.open_since && Date.parse(set.open_since) < late).map((set) => item(set, "waiting", set.open_since!));
+        const held = open.filter((set) => set.held).map((set) => item(set, "held", set.open_since ?? null));
+        const unlinked = beforeLive(tournament) ? tournament.entrants.filter((each) => !each.ember_id).map((each) => each.name) : [];
+        const absent = tournament.state === "check_in" ? tournament.entrants.filter((each) => !each.checked_in).map((each) => each.name) : [];
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held], unlinked, not_checked_in: absent, waiting_minutes: WAITING_MINUTES }];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/forfeit$/,
+      async (request, [id, setId]) => {
+        // An open set given to `winner`: the other did not show (this set only), or is disqualified from the tournament.
+        const body = await readJson(request);
+        if (body.why !== "no_show" && body.why !== "dq") fail(400, 'why is "no_show" or "dq"');
+        if (typeof body.winner !== "string") fail(400, "winner is the Ember ID that goes on");
+        const reason = reasonOf(body.reason);
+        const tournament = change(id!, request, (tournament) => {
+          if (tournament.state !== "live") fail(409, `the tournament is ${tournament.state}`);
+          const set = tournament.sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+          if (status(set) !== "open") fail(409, "only a set waiting for its result");
+          if (!set.entries.includes(body.winner as string)) fail(422, `${body.winner} is not in set ${setId}`);
+          const loser = tournament.entrants.find((each) => each.ember_id === set.entries.find((entry) => entry !== body.winner))!;
+          const at = now();
+          if (body.why === "dq") withdraw(tournament, loser.discord, { why: "dq", at, by: by(request), ...(reason ? { note: reason } : {}) });
+          else {
+            walkover(tournament.sets, set.id, body.winner as string, "no_show", tournament.rounds, tournament.format === "double");
+            setForfeited(tournament, set, at);
+            tidy(tournament, at);
+          }
+        });
+        return [200, ctx.view(tournament)];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/entrants\/([^/]+)\/dq$/,
+      async (request, [id, discord]) => {
+        const reason = reasonOf((await readJson(request)).reason);
+        const tournament = change(id!, request, (tournament) => {
+          withdraw(tournament, discord!, { why: "dq", at: now(), by: by(request), ...(reason ? { note: reason } : {}) });
+        });
+        return [200, ctx.view(tournament)];
+      },
+    ],
+    [
+      "PUT",
+      /^\/tournaments\/([^/]+)\/entrants\/order$/,
+      async (request, [id]) => {
+        const { order } = await readJson(request);
+        if (!Array.isArray(order) || !order.every((each) => typeof each === "string")) fail(400, "order is a list of Discord user IDs");
+        return [200, ctx.view(change(id!, request, (tournament) => reorder(tournament, order as string[])))];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/check-in$/,
+      async (request, [id]) => {
+        // A player checks themself in; an organizer checks anyone in, or out again.
+        const body = await readJson(request);
+        const self = ctx.signedIn(request).discord;
+        const discord = body.discord === undefined ? (self ?? fail(400, "who? (X-Discord-User)")) : text(body.discord, /^\d{17,20}$/, "discord is a Discord user ID");
+        if (body.checked_in !== undefined && typeof body.checked_in !== "boolean") fail(400, "checked_in is true or false");
+        let entrant: Entrant | undefined;
+        change(id!, discord === self ? null : request, (tournament) => (entrant = checkIn(tournament, discord, body.checked_in !== false)));
+        return [200, entrant!];
+      },
+    ],
+  ];
+}
+
+/** A player leaving a live tournament: they withdraw, and their sets left are walkovers. */
+export function leave(ctx: PlayContext, request: IncomingMessage, id: string, discord: string): void {
+  ctx.change(id, discord === ctx.signedIn(request).discord ? null : request, (tournament) => {
+    withdraw(tournament, discord, { why: discord === ctx.signedIn(request).discord ? "withdrew" : "dq", at: ctx.now(), by: ctx.by(request) });
+  });
+}

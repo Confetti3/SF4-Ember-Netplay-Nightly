@@ -7,7 +7,7 @@ import { fail, Failure, readJson, type Json, type Route } from "./http.ts";
 import type { Store } from "./store.ts";
 import { tournamentAwards } from "./awards.ts";
 import { push, setDone, setLive, type GameFacts } from "./live.ts";
-import { beforeLive, settle, type Tournament } from "./tournament.ts";
+import { beforeLive, tidy, type Tournament } from "./tournament.ts";
 
 export const CONTRACT = "1";
 
@@ -110,7 +110,7 @@ export function record(store: Store, tournament: Tournament, setId: string, resu
   const set = tournament.sets.find((each) => each.id === setId)!;
   Object.assign(set, games);
   setDone(tournament, set, at);
-  settle(tournament, at);
+  tidy(tournament, at);
   // Awards and the tournament are one write: a crash between them must not
   // leave awards given whose announcements a redelivery then never posts.
   store.transaction(() => {

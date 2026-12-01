@@ -60,6 +60,13 @@ export function setCalled(tournament: Tournament, set: BracketSet, at: string): 
   push(tournament, { at, kind: "call", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, you're up.` });
 }
 
+const FORFEITED = { no_show: "did not show", dq: "is disqualified", withdrew: "withdrew" } as const;
+/** A set given away unplayed. */
+export function setForfeited(tournament: Tournament, set: BracketSet, at: string): void {
+  const loser = set.entries.find((entry) => entry !== set.winner) ?? null;
+  push(tournament, { at, kind: "set_done", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, set.winner)} goes on, ${nameOf(tournament, loser)} ${FORFEITED[set.forfeit ?? "no_show"]}.` });
+}
+
 /** A set's result, and the upset or streak it makes. */
 export function setDone(tournament: Tournament, set: BracketSet, at: string): void {
   const loser = set.entries.find((entry) => entry !== set.winner) ?? null;

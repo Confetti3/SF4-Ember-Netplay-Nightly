@@ -18,10 +18,11 @@ import { DEFAULT_POINTS, standings, type League, type Season } from "./league.ts
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { home, page, reportPage } from "./page.ts";
+import { leave, playRoutes, type PlayContext } from "./play.ts";
 import { manifest, setReplays, type Clip } from "./replays.ts";
 import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, shown as voteView, voidVote, type Category, type Nomination } from "./vote.ts";
 import type { Store } from "./store.ts";
-import { ACTIONS, actions, beforeLive, checkIn, enter, move, settle, type Action, type Entrant, type Tournament } from "./tournament.ts";
+import { ACTIONS, actions, beforeLive, enter, move, settle, tidy, type Action, type Entrant, type Tournament } from "./tournament.ts";
 
 const SLUG = /^[A-Za-z0-9_-]{1,64}$/;
 export const DISCORD_ID = /^\d{17,20}$/;
@@ -152,6 +153,7 @@ export function bracketSite(options: Options): Server {
     if (request) manager(request, tournament);
     try {
       change(tournament);
+      tidy(tournament, now());
     } catch (error) {
       if (error instanceof Conflict) fail(409, error.message);
       if (error instanceof Invalid) fail(422, error.message);
@@ -160,6 +162,8 @@ export function bracketSite(options: Options): Server {
     store.save(tournament);
     return tournament;
   }
+
+  const play: PlayContext = { found, change, manager, signedIn, by, view, bridge: options.bridge, now };
 
   const contract = contractRoutes(store, (request, tournament) => {
     const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1] ?? "";
@@ -174,6 +178,7 @@ export function bracketSite(options: Options): Server {
   const routes: Route[] = [
     ...(options.ember?.routes(signedIn, operator) ?? []),
     ...(options.admin?.routes(signedIn) ?? []),
+    ...playRoutes(play),
     [
       "POST",
       /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/correction$/,
@@ -398,7 +403,7 @@ export function bracketSite(options: Options): Server {
         const who = signedIn(request);
         return [200, view(change(id!, request, (tournament) => {
           // Its Discord channel may change any time; the rest is fixed once it is live.
-          if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook")) throw new Conflict(`its settings are fixed while ${tournament.state}`);
+          if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook" && key !== "description")) throw new Conflict(`its settings are fixed while ${tournament.state}`);
           settings(tournament, body, who.operator ? null : who.discord);
           if (tournament.season && !store.leagueOf(tournament.season)) throw new Invalid(`no season ${tournament.season}`);
         }))];
@@ -461,6 +466,11 @@ export function bracketSite(options: Options): Server {
       /^\/tournaments\/([^/]+)\/entrants\/([^/]+)$/,
       (request, [id, discord]) => {
         if (discord !== signedIn(request).discord) manager(request, found(id!));
+        // Once it is live, leaving is withdrawing: the sets left to them are walkovers.
+        if (found(id!).state === "live") {
+          leave(play, request, id!, discord!);
+          return [204];
+        }
         change(id!, null, (tournament) => {
           if (!beforeLive(tournament)) throw new Conflict(`entrants are fixed while ${tournament.state}`);
           const before = tournament.entrants.length;
@@ -468,16 +478,6 @@ export function bracketSite(options: Options): Server {
           if (tournament.entrants.length === before) throw new Invalid(`${discord} has not signed up`);
         });
         return [204];
-      },
-    ],
-    [
-      "POST",
-      /^\/tournaments\/([^/]+)\/check-in$/,
-      (request, [id]) => {
-        const discord = player(request);
-        let entrant: Entrant | undefined;
-        change(id!, null, (tournament) => (entrant = checkIn(tournament, discord)));
-        return [200, entrant!];
       },
     ],
     [
@@ -770,6 +770,10 @@ function settings(tournament: Tournament, body: Json, self: string | null): void
       fail(400, "discord_webhook is a Discord channel webhook (https://discord.com/api/webhooks/...), or null");
     }
     tournament.discord_webhook = body.discord_webhook as string | null;
+  }
+  if (body.description !== undefined) {
+    if (body.description !== null && (typeof body.description !== "string" || [...body.description].length > 4000)) fail(400, "description is up to 4000 characters, or null");
+    tournament.description = (body.description as string | null)?.trim() || null;
   }
   if (body.season !== undefined) tournament.season = body.season === null ? null : text(body.season, SLUG, "season is 1 to 64 letters, digits, _ or -");
   if (body.organizers !== undefined) {

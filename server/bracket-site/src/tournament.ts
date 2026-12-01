@@ -1,8 +1,8 @@
 // A tournament's states, entrants and the moves between them
 // (docs/design/BRACKET_SITE.md, "States"). Pure functions; the store keeps
 // each tournament whole.
-import { Conflict, decided, generate, Invalid, type BracketSet } from "./bracket.ts";
-import { stateChanged, type FeedItem } from "./live.ts";
+import { Conflict, decided, generate, Invalid, status, walkover, type BracketSet } from "./bracket.ts";
+import { push, setForfeited, stateChanged, type FeedItem } from "./live.ts";
 import type { Clip } from "./replays.ts";
 import type { Vote } from "./vote.ts";
 import { buildReport, type Report } from "./report.ts";
@@ -16,6 +16,16 @@ export interface Entrant {
   /** The Ember ID connected to that Discord account, once the bridge finds one. */
   ember_id: string | null;
   checked_in: boolean;
+  /** Out of a live tournament: every set left to them is a walkover for the other player. */
+  out?: Out;
+}
+
+export interface Out {
+  why: "withdrew" | "dq";
+  at: string;
+  /** A Discord user ID, or `operator`. */
+  by: string;
+  note?: string;
 }
 
 export interface Change {
@@ -58,6 +68,8 @@ export interface Tournament {
   vote?: Vote;
   /** Its organizers' Discord channel, which the notifier posts its feed to too. Never shown. */
   discord_webhook?: string | null;
+  /** What players read before signing up: rules, stages, timer, lag rules. Plain text. */
+  description?: string | null;
   /** Set by an admin (docs/design/TOURNAMENT_CIRCUIT.md): who made it official, when and why. Absent or null: a community event. */
   official?: Official | null;
 }
@@ -125,7 +137,13 @@ export function move(tournament: Tournament, action: Action, by: string, at: str
     if (playing.length < 2) throw new Conflict("a bracket needs at least two entrants who can play");
     Object.assign(tournament, generate(playing.map((entrant) => entrant.ember_id!), tournament.format === "double"));
     tournament.entrants = playing;
-    if (dropped.length) note = `dropped ${dropped.map((entrant) => entrant.name).join(", ")}`;
+    if (dropped.length) {
+      note = `dropped ${dropped.map((entrant) => entrant.name).join(", ")}`;
+      const unlinked = dropped.filter((entrant) => !entrant.ember_id).map((entrant) => entrant.name);
+      const absent = dropped.filter((entrant) => entrant.ember_id && !entrant.checked_in).map((entrant) => entrant.name);
+      if (unlinked.length) push(tournament, { at, kind: "state", text: `Not in the bracket, no Ember account linked to their Discord: ${unlinked.join(", ")}.` });
+      if (absent.length && tournament.check_in) push(tournament, { at, kind: "state", text: `Not in the bracket, did not check in: ${absent.join(", ")}.` });
+    }
   }
   if (action === "reset") {
     if (tournament.check_in) to = "check_in";
@@ -153,6 +171,44 @@ export function seed(tournament: Tournament): { playing: Entrant[]; dropped: Ent
   return { playing, dropped };
 }
 
+/**
+ * Keeps a live bracket moving after any change: each set that has both
+ * players is stamped with when it opened, a set with a player who is out is
+ * a walkover for the other, and the tournament finishes once its final is
+ * decided. Repeats until nothing changes, as a walkover opens the next set.
+ */
+export function tidy(tournament: Tournament, at: string): void {
+  if (tournament.state !== "live") return;
+  const out = (entry: string | null) => (entry ? tournament.entrants.find((each) => each.ember_id === entry)?.out : undefined);
+  for (let moved = true; moved; ) {
+    moved = false;
+    for (const set of tournament.sets) {
+      if (status(set) !== "open") continue;
+      set.open_since ??= at;
+      const [a, b] = [out(set.entries[0]), out(set.entries[1])];
+      if (!a && !b) continue;
+      // Both out: the first slot goes on, to be walked over in turn.
+      const winner = a && !b ? set.entries[1]! : set.entries[0]!;
+      const loser = (winner === set.entries[0] ? b : a) ?? a!;
+      walkover(tournament.sets, set.id, winner, loser.why, tournament.rounds, tournament.format === "double");
+      setForfeited(tournament, set, at);
+      moved = true;
+    }
+  }
+  settle(tournament, at);
+}
+
+/** Takes a player out of a live tournament: withdrawn on their own, or disqualified by its organizers. */
+export function withdraw(tournament: Tournament, discord: string, out: Out): Entrant {
+  if (tournament.state !== "live") throw new Conflict(`only a live tournament's players withdraw; it is ${tournament.state}`);
+  const entrant = tournament.entrants.find((each) => each.discord === discord) ?? fail(`${discord} is not in it`);
+  if (entrant.out) throw new Conflict(`${entrant.name} is already out`);
+  entrant.out = out;
+  push(tournament, { at: out.at, kind: "state", text: `${entrant.name} ${out.why === "dq" ? "is disqualified" : "withdrew"}${out.note ? `: ${out.note}` : ""}.` });
+  tidy(tournament, out.at);
+  return entrant;
+}
+
 /** Marks the tournament finished once its final is decided. */
 export function settle(tournament: Tournament, at: string): void {
   if (tournament.state === "live" && decided(tournament.sets, tournament.rounds)) {
@@ -172,11 +228,22 @@ export function enter(tournament: Tournament, entrant: Entrant, organizer: boole
   tournament.entrants.push(entrant);
 }
 
-export function checkIn(tournament: Tournament, discord: string): Entrant {
+/** Checks a player in, or out again (`checked` false: an organizer's undo). */
+export function checkIn(tournament: Tournament, discord: string, checked = true): Entrant {
   if (tournament.state !== "check_in") throw new Conflict(`check-in is not open while ${tournament.state}`);
   const entrant = tournament.entrants.find((each) => each.discord === discord) ?? fail(`${discord} has not signed up`);
-  entrant.checked_in = true;
+  entrant.checked_in = checked;
   return entrant;
+}
+
+/** Puts the entrants in the organizers' order, which is the seeding when the bracket is made in that order. */
+export function reorder(tournament: Tournament, order: string[]): void {
+  if (!beforeLive(tournament)) throw new Conflict(`the seeding is fixed while ${tournament.state}`);
+  const byDiscord = new Map(tournament.entrants.map((each) => [each.discord, each]));
+  if (order.length !== byDiscord.size || new Set(order).size !== order.length || !order.every((each) => byDiscord.has(each))) {
+    fail("order lists every entrant's Discord user ID once");
+  }
+  tournament.entrants = order.map((each) => byDiscord.get(each)!);
 }
 
 function fail(message: string): never {

@@ -69,7 +69,10 @@ export function standings(season: Season, tournaments: Tournament[]): Standing[]
   for (const tournament of tournaments) {
     if (tournament.season !== season.id || !["finished", "archived"].includes(tournament.state)) continue;
     for (const [discord, place] of placements(tournament)) {
-      const name = tournament.entrants.find((entrant) => entrant.discord === discord)!.name;
+      const entrant = tournament.entrants.find((each) => each.discord === discord)!;
+      // A disqualified player earns nothing from the event; one who withdrew keeps the place they reached.
+      if (entrant.out?.why === "dq") continue;
+      const name = entrant.name;
       const row = earned.get(discord) ?? { name, scores: [], won: 0 };
       row.name = name;
       row.scores.push(season.points[String(place)] ?? season.points["*"] ?? 0);

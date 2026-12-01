@@ -63,6 +63,8 @@ const PUBLIC = `<style>
 .bracket-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 4px 8px; }
 .bracket-wrap + .bracket-wrap { margin-top: 4px; }
 .bracket-wrap > .label { padding: 0 16px 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.rules { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; } .rules h2 { margin: 0 0 8px; font-size: 15px; }
+.rules p { white-space: pre-wrap; color: var(--muted); font-size: 14px; }
 .podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: end; }
 .podium li { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; text-align: left; }
 .podium .place { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
@@ -77,6 +79,7 @@ const PUBLIC = `<style>
 @media (max-width: 900px) { .intro, .event, .split { grid-template-columns: 1fr; } .join { position: static; } .intro h1 { font-size: 30px; } }
 </style>`;
 
+const FORFEIT_SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD" } as const;
 const format = (t: Pick<Tournament, "format" | "games_to_win">) => `${t.format === "double" ? "Double" : "Single"} elimination · First to ${t.games_to_win}`;
 /** A UTC time the page's script turns into the reader's own. */
 const when = (iso: string, kind: "date" | "time" = "time") =>
@@ -136,7 +139,8 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
       const set = tournament.sets.find((each) => each.round === round && each.position === position);
       if (!set) return '<div class="slot bye"></div>';
       const rows = set.entries.map((entry, i) => {
-        const score = set.scores ? String(set.scores[i]) : "";
+        // A walkover has no games: the winner's cell says W, the other's why they lost it.
+        const score = set.scores ? String(set.scores[i]) : set.forfeit ? (set.winner === entry ? "W" : FORFEIT_SHORT[set.forfeit]) : "";
         const won = set.winner ? (set.winner === entry ? ' class="won"' : ' class="lost"') : "";
         return `<tr${won}><td>${name(entry)}</td><td>${score}</td></tr>`;
       });
@@ -157,7 +161,9 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
   const seeded = !beforeLive(tournament);
   const entrants = tournament.entrants
     .map((entrant, index) => {
-      const detail = !entrant.ember_id
+      const detail = entrant.out
+        ? `<span class="warn">${entrant.out.why === "dq" ? "Disqualified" : "Withdrew"}</span>`
+        : !entrant.ember_id
         ? '<span class="warn">Waiting for Discord to be connected in Ember</span>'
         : tournament.check_in && tournament.state === "check_in"
           ? `<span>${entrant.checked_in ? "Checked in" : "Not checked in yet"}</span>`
@@ -179,7 +185,8 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Brackets</a><span aria-hidden="true">/</span><span>${escape(tournament.title)}</span></nav>
 <div class="event"><div class="lead"><div class="tags">${tag(tournament)}${tournament.official ? '<span class="tag official">Official</span>' : ""}</div><h1>${escape(tournament.title)}</h1>
 <dl class="facts">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")}</dl>
-${tournament.state === "live" || tournament.state === "finished" ? summary(tournament) : ""}</div>
+${tournament.state === "live" || tournament.state === "finished" ? summary(tournament) : ""}
+${tournament.description ? `<div class="rules"><h2>Rules</h2><p>${escape(tournament.description)}</p></div>` : ""}</div>
 ${panel(tournament, viewer, signIn)}</div>
 ${seeded ? `<div class="group"><header><h2>Bracket</h2>${tournament.state === "live" ? '<span class="faint">Updates every 30 seconds</span>' : ""}</header>${bracket}</div>` : ""}
 ${seeded ? `<div class="split">${people}${news(tournament)}</div>` : people}

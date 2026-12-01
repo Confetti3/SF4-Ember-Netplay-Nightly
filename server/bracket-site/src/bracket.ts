@@ -19,6 +19,10 @@ export interface BracketSet {
   underway: boolean;
   /** Its organizers hold it: the connector waits to start its match. */
   held?: boolean;
+  /** When both players were known, so a set waiting long for a no-show stands out. */
+  open_since?: string;
+  /** Decided without being played: the loser did not show, was disqualified or withdrew. Its `scores` are null. */
+  forfeit?: Forfeit;
   /** The Idempotency-Key the result came with; null when an organizer entered it. */
   key: string | null;
   /** From the connector's report: each game's winning entry in order, its facts, and the Ember match. */
@@ -28,6 +32,8 @@ export interface BracketSet {
 }
 
 export type Status = "pending" | "open" | "decided";
+export type Forfeit = "no_show" | "dq" | "withdrew";
+export const FORFEITS: Forfeit[] = ["no_show", "dq", "withdrew"];
 
 export function status(set: Pick<BracketSet, "winner" | "entries">): Status {
   if (set.winner) return "decided";
@@ -161,13 +167,33 @@ export function report(sets: BracketSet[], setId: string, result: Result, rounds
   set.winner = result.winner;
   set.scores = [scores[0]!, scores[1]!];
   set.key = result.key;
+  advance(sets, set, rounds, double);
+  return "recorded";
+}
+
+/** An open set given to `winner` unplayed: the other did not show, was disqualified or withdrew. */
+export function walkover(sets: BracketSet[], setId: string, winner: string, why: Forfeit, rounds = 0, double = false): void {
+  const set = sets.find((set) => set.id === setId);
+  if (!set) throw new Invalid(`no set ${setId}`);
+  if (set.winner) throw new Conflict(`set ${setId} already has a result`);
+  if (status(set) !== "open") throw new Conflict(`set ${setId} does not have both players yet`);
+  if (!set.entries.includes(winner)) throw new Invalid(`${winner} is not in set ${setId}`);
+  set.winner = winner;
+  set.scores = null;
+  set.key = null;
+  set.forfeit = why;
+  advance(sets, set, rounds, double);
+}
+
+/** Moves a decided set's winner on, and in double elimination its loser down. */
+function advance(sets: BracketSet[], set: BracketSet, rounds: number, double: boolean): void {
+  const result = { winner: set.winner! };
   const next = winnerTo(rounds || set.round + 1, double, set.round, set.position);
   if (next) put(sets, rounds, double, next, result.winner);
   const loser = set.entries.find((entry) => entry !== result.winner)!;
   if (double && set.round > 0 && set.round <= rounds) put(sets, rounds, double, loserTo(rounds, set.round, set.position), loser);
   // The losers side won the grand final: both have lost once, so they play again.
   if (double && set.round === rounds + 1 && result.winner === set.entries[1]) sets.push(blank(rounds + 2, 0, [...set.entries]));
-  return "recorded";
 }
 
 /** The set and slot a player put in `slot` lands in: through sets never made, as `put` goes. */
@@ -221,6 +247,7 @@ export function correct(sets: BracketSet[], setId: string, result: Result, round
   set.winner = result.winner;
   set.scores = [scores[0]!, scores[1]!];
   set.key = null;
+  delete set.forfeit;
 }
 
 /** The set that ends the bracket, or will: the final, or the grand final or its reset. */

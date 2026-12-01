@@ -88,13 +88,18 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `GET /tournaments` | signed in | the tournaments they manage |
 | `GET /tournaments/{id}` | anyone | the tournament, with the `actions` its state allows |
 | `PATCH /tournaments/{id}` | its organizers | settings, and `organizers`, before it is live |
+| `PATCH /tournaments/{id}` `{ "description" }` | its organizers | its rules, up to 4000 characters of plain text shown on its page, or null; changeable while live too |
 | `PATCH /tournaments/{id}` `{ "discord_webhook" }` | its organizers | its own Discord channel (a Discord webhook, or null), changeable while live too; never shown back (`discord`: true or false), only listed in `/live` to the bot, whose notifier posts the feed there too |
-| `PUT /tournaments/{id}/state` | its organizers | `{ "action": "<action>" }`; `start` takes `"seeding": "join"`, `"random"` or `"points"` (its season's standings) |
+| `PUT /tournaments/{id}/state` | its organizers | `{ "action": "<action>" }`; `start` takes `"seeding": "join"` (the entrants' order, which organizers may change), `"random"` or `"points"` (its season's standings); entrants left out at the start are named in the feed |
 | `POST /tournaments/{id}/entrants` | a player, or its organizers for anyone | `{ "name" }`; an organizer adds `"discord"` |
-| `DELETE /tournaments/{id}/entrants/{discord}` | that player, or its organizers | before it is live |
-| `POST /tournaments/{id}/check-in` | a player | while checking in |
+| `DELETE /tournaments/{id}/entrants/{discord}` | that player, or its organizers | before it is live. Once it is live, leaving is withdrawing: every set left to them is a walkover |
+| `POST /tournaments/{id}/check-in` | a player, or its organizers | while checking in. `{}` checks the caller in; organizers send `{ "discord", "checked_in" }` to check anyone in or out |
 | `POST /tournaments/{id}/sets/{set}/result` | its organizers | `{ "winner": "<ember id>", "scores": { "<ember id>": 2, "<ember id>": 1 } }` |
 | `POST /tournaments/{id}/sets/{set}/hold` | its organizers | `{ "held" }`: a held set waits for the connector (shown to it as `pending`); not once its match is made |
+| `POST /tournaments/{id}/sets/{set}/forfeit` | its organizers | `{ "winner", "why", "reason"? }` for an open set: `no_show` gives this set to `winner`; `dq` disqualifies the other player from the event. Its `scores` stay null and `forfeit` says why |
+| `POST /tournaments/{id}/entrants/{discord}/dq` | its organizers | `{ "reason"? }`: out of the live event; every set left to them is a walkover, and they earn no season points from it |
+| `PUT /tournaments/{id}/entrants/order` | its organizers | `{ "order": [<discord>, ...] }` before it is live, every entrant once: the seeding when the bracket is made in listed order |
+| `GET /tournaments/{id}/attention` | its organizers | what needs them now: sets with a game in review (asked of the bridge), sets not started 10 minutes after both players were known, held sets; before the start, who has no Ember account linked or has not checked in |
 | `POST /tournaments/{id}/sets/{set}/call` | its organizers | calls its players again, in the feed Discord shows |
 | `GET /tournaments/{id}/sets/{set}/games` | its organizers | the set's Ember match on the bridge: `{ "revision", "games": [{ "attempt_id", "seq", "outcome", "state" }] }`; `409` before the connector started it |
 | `POST /tournaments/{id}/sets/{set}/adjudications` | its organizers | the bridge's adjudication body (`kind` `game_result` with `winner_slot` or `draw: true`, and `attempt_id` for a played game waiting; or `void_game` with `attempt_id`; `reason`, `expected_revision`), sent to the bridge for the set's match; its refusal comes back as it is. The site's bridge credential needs the organizer role on the connector's connection |
