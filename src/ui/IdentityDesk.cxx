@@ -319,7 +319,7 @@ void IdentityPanel::DraftRows(const ShellView& v, std::vector<MenuEntry>& rows, 
     if (!day.empty()) in("tm.draft.when", Value("dk-d-time", loc::T("desk.draft.time"), LocalTime(e->startsAt, "%H:%M"), loc::T("desk.draft.time_detail"), can));
     auto format = Value("dk-d-format", loc::T("tm.draft.format"), FormatText(e->doubleElimination),
         loc::T(e->doubleElimination ? "tm.format.double_detail" : "tm.format.single_detail"), can);
-    format.segments = {FormatText(false), FormatText(true)};
+    format.segments = {{"single", FormatText(false)}, {"double", FormatText(true)}};
     in("tm.draft.format", std::move(format));
     in("tm.draft.format", Value("dk-d-ft", loc::T("desk.draft.first_to"), loc::Tf("desk.draft.ft", e->gamesToWin), loc::T("desk.draft.first_to_detail"), can));
     in("tm.draft.players", Value("dk-d-cap", loc::T("tm.draft.cap"), CapText(e->cap), loc::T("tm.draft.cap_detail"), can));
