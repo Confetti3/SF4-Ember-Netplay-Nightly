@@ -2,7 +2,12 @@
 // and seasons, and the teams they captain (docs/design/LEAGUES_SEASONS_TEAMS.md
 // §7). Script only; it runs inside the desk page, with its `api`, `esc`, `$`
 // and `ME`.
-export const LEAGUE_DESK = `
+import { DASH_COMMON, LEAGUE_DASH } from "./desk-league.ts";
+import { SERIES_DASH } from "./desk-series.ts";
+import { TEAM_BUILDER } from "./desk-team.ts";
+
+/** The new league, series and team screens (`dashRoute()` routes their hashes), then the old Leagues view. */
+export const LEAGUE_DESK = DASH_COMMON + LEAGUE_DASH + SERIES_DASH + TEAM_BUILDER + `
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const mine = (x) => ME.admin || (x.organizers || []).includes(ME.discord);
 const field = (label, input) => '<label style="flex-direction: column; align-items: stretch">' + label + ' ' + input + '</label>';
@@ -68,7 +73,7 @@ const teamOf = (form) => (form.team ? (form.team.value ? { team: { size: Number(
 function teamEntrants(t) {
   const names = new Map(t.entrants.map((e) => [e.discord, e]));
   return (t.teams.length ? '<ul>' + t.teams.map((team) => '<li><strong>' + esc(team.name) + '</strong> ' + team.players.map((d) => esc(names.get(d)?.name ?? d) + (names.get(d)?.ember_id ? "" : " (no Ember ID)")).join(", ") + (EDITABLE.includes(t.state) ? ' <button class="danger" data-withdraw="' + esc(team.id) + '">Withdraw</button>' : "") + '</li>').join("") + '</ul>' : '<p class="note">No team has entered yet.</p>')
-    + (EDITABLE.includes(t.state) ? '<form id="enter-team" class="inline"><label>Team ID <input name="team" required pattern="[A-Za-z0-9_-]{1,64}"></label><button class="primary">Enter team</button></form>' : "");
+    + (EDITABLE.includes(t.state) ? '<form id="enter-team" class="inline"><label>Team <select name="team" id="team-pick" required><option value="">Loading teams…</option></select></label><button class="primary">Enter team</button><a href="#team/new">New team</a></form>' : "");
 }
 function teamTies(t) {
   const teamName = (id) => esc(t.teams.find((x) => x.id === id)?.name ?? "TBD");
@@ -82,7 +87,16 @@ function teamTies(t) {
   }).join("") + '</ul></section>';
 }
 function teamHandlers(t, again) {
-  if ($("enter-team")) $("enter-team").onsubmit = async (e) => { e.preventDefault(); await act("POST", T(t.id) + "/teams", { team: e.target.team.value }); again(); };
+  if ($("enter-team")) {
+    // A captain picks one of their teams; the event's organizers may enter any team. Teams of another size, or entered already, are left out.
+    api("GET", "/teams").then(({ teams }) => {
+      const organizer = ME.admin || t.organizers.includes(ME.discord);
+      const fits = teams.filter((x) => (organizer || x.captain === ME.discord) && (!x.size || x.size === t.team.size) && !t.teams.some((e) => e.id === x.id));
+      fits.sort((a, b) => (b.captain === ME.discord) - (a.captain === ME.discord) || a.name.localeCompare(b.name));
+      $("team-pick").innerHTML = fits.length ? fits.map((x) => '<option value="' + esc(x.id) + '">' + esc((x.tag ? "[" + x.tag + "] " : "") + x.name) + (x.captain === ME.discord ? " (yours)" : "") + '</option>').join("") : '<option value="">No team fits: make one first</option>';
+    }).catch(() => {});
+    $("enter-team").onsubmit = async (e) => { e.preventDefault(); await act("POST", T(t.id) + "/teams", { team: e.target.team.value }); again(); };
+  }
   for (const b of document.querySelectorAll("[data-withdraw]")) b.onclick = async () => { await act("DELETE", T(t.id) + "/teams/" + encodeURIComponent(b.dataset.withdraw)); again(); };
   for (const b of document.querySelectorAll("[data-begin]")) b.onclick = async () => { await act("POST", T(t.id) + "/ties/" + b.dataset.begin + "/begin", {}); again(); };
 }`;

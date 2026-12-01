@@ -226,3 +226,11 @@ test("the invite link: off until the captain turns it on, a player signs in and 
   assert.match((await as(6, "GET", "/team/two")).body as string, /Join the team/);
   assert.doesNotMatch((await as(5, "GET", "/team/two")).body as string, /Join the team/);
 });
+
+test("the desk's script holds the new screens and parses", async () => {
+  const { deskPage } = await import("../src/desk.ts");
+  const scripts = deskPage({ name: "Org", organizer: true, discord: discordId(1) }).split("<script>").slice(1).map((part) => part.split("</script>")[0]!);
+  const desk = scripts.find((script) => script.includes("function dashRoute"))!;
+  for (const name of ["leagueDash", "seriesDash", "teamPage", "newTeam"]) assert.match(desk, new RegExp(`async function ${name}\\(`));
+  assert.doesNotThrow(() => new Function(desk));
+});
