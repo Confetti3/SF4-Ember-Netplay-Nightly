@@ -107,6 +107,8 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `GET /tournaments/{id}/feed?after=<n>` | anyone | what happened since item `n`: the announcement, moves, sets live and done, upsets, streaks, the reminder 30 minutes before the start and the podium. An item may carry `mentions` (Discord user IDs the notifier pings: check-in, the reminder, a set's players), `starts_at` (shown in each reader's time zone) and `link` (its page). `/live` lists tournaments from announced to over within the hour |
 | `GET /tournaments/{id}/stats` | anyone | sets live and done, placements, per player games, rounds, perfects and characters, upsets, the longest set |
 | `GET /tournaments/{id}/standings` | anyone | a Swiss or round robin event: each pool's table (wins, Buchholz or head-to-head, set and game difference), byes, the top cut |
+| `GET /tournaments/{id}/overlay?set=stream` (or `set=<set>`) | anyone | what a stream's OBS overlays read: `version` (also the `ETag`; `If-None-Match` answers `304`), the tournament, `casters`, the `set` (the stream set, else the first set being played), the `queue` (the stream queue, then sets about to start; up to 6), Swiss and round robin `standings`, the elimination `bracket`, the `podium` once finished and the last 10 feed items. Each set has its round label, state (`waiting`, `live`, `review`, `done`), both players' names, seeds, scores and fighters, and its games. Names only: no Discord or Ember IDs |
+| `PUT /tournaments/{id}/stream` | its organizers | `{ "set"?: <set> or null, "queue"?: [<set>, ...] (up to 8), "casters"?: [<name>, ...] (up to 4, 1 to 40 characters) }`, each left out unchanged; answers `{ set, queue, casters }`. An unknown set is `400`, a decided one `409`. A decided stream set gives way to the first queued one |
 | `GET /tournaments/{id}/report` | anyone | once finished: podium, every player's path, stats, upsets, longest and shortest set, characters, perfects, time-outs; `null` where no game's facts say (also as a page, `/t/{id}/report`) |
 | `GET /tournaments/{id}/replays/{set}` | anyone | a public event's set: its pack, each game's file and `ember://replay` link, and each round's link where the facts say its frames |
 | `POST /tournaments/{id}/clips` | its organizers | `{ "set", "crc", "from_frame", "to_frame", "title" }` |
@@ -165,6 +167,20 @@ Seeding follows the join order (or a shuffle) of those who can play: linked,
 and checked in when check-in is on. The bracket is the next power of two;
 the top seeds get the byes, and a bye is not a set. Set IDs are
 `r<round>-<position>`, and the last round is the final.
+
+## Streams
+
+An organizer marks the set on stream, the sets after it and the casters
+(`PUT /tournaments/{id}/stream`); OBS browser sources poll
+`/tournaments/{id}/overlay` every few seconds. While a set it shows is being
+played, the site reads that set's Ember match from the bridge
+(`GET /v1/matches/{id}`, with its own bridge credential, as for the sets in
+review on `/attention`), at most every 2 seconds per set however many
+overlays ask, and keeps each game on the set: its winner, both fighters
+where both fighters' reports agreed, and whether it waits in review. A game
+in review counts for no one until an organizer decides it. Nothing new is
+needed from the bridge or the connector; the connector's report at the set's
+end stays the result.
 
 ## Series, seasons and teams
 
