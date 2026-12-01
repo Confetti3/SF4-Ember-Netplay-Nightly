@@ -1,6 +1,8 @@
 // The organizers' desk: their tournaments run from a browser signed in with
 // Discord, on the site's own routes (the session cookie; writes carry the
 // site's Origin). One page; its script draws the list and one tournament.
+import { CREATE_DESK, CREATE_STYLE } from "./desk-create.ts";
+import { HOME_DESK, HOME_STYLE } from "./desk-home.ts";
 import { LEAGUE_DESK, TEAM_DESK } from "./desk-leagues.ts";
 import { escape } from "./page.ts";
 import { foot, head } from "./style.ts";
@@ -18,7 +20,7 @@ export function deskPage(who: { name: string; organizer: boolean; admin?: boolea
 <p id="said" role="status" class="note"></p><p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
       : `<p class="error" id="error" role="alert"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
 ${DESK}</script>`;
-  return `${head("Ember desk", "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
+  return `${head("Ember desk", who?.organizer ? `<style>${HOME_STYLE}${CREATE_STYLE}</style>` : "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
 ${body}
 ${foot}`;
 }
@@ -52,6 +54,8 @@ const ASK_DIALOG = `<dialog id="ask"><form method="dialog" style="display: flex;
 const DESK = `${API}
 ${LEAGUE_DESK}
 ${TEAM_DESK}
+${HOME_DESK}
+${CREATE_DESK}
 const EDITABLE = ["draft", "planned", "sign_ups", "check_in"];
 const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups open", check_in: "Check-in open", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };
 const LABELS = { plan: "Plan it", open_sign_ups: "Open sign-ups", close_sign_ups: "Close sign-ups", open_check_in: "Open check-in", reopen_sign_ups: "Reopen sign-ups", start: "Start the bracket", reset: "Reset bracket", archive: "Archive", cancel: "Cancel event" };
@@ -90,15 +94,6 @@ async function act(method, path, body) {
   const why = await ask("Why this change?", "You are changing " + current.title + " as an admin. Its organizers see your reason, and it goes in the admin log.", true, "Change it");
   if (why === null) throw new Error("cancelled");
   return api(method, path, body, why);
-}
-async function list() {
-  const { tournaments: all } = await api("GET", "/tournaments");
-  const meta = (t) => formatName(t) + " · First to " + t.games_to_win + " · " + t.entrants.length + (t.cap ? " / " + t.cap : "") + " players";
-  const done = (t) => t.sets.filter((s) => s.winner).length;
-  $("desk").innerHTML = '<div class="titlebar"><div><span class="eyebrow">Tournament desk</span><h1>Your tournaments</h1></div><a class="button" href="#leagues">Leagues, series and teams</a></div>'
-    + '<form id="new" class="inline"><label style="flex: 1 1 320px; flex-direction: column; align-items: stretch">New tournament <input name="title" required maxlength="100" placeholder="Ember Weekly #4"></label><button class="primary" style="align-self: flex-end">Create tournament</button></form>'
-    + (all.length ? '<div class="cards">' + all.map((t) => '<a class="card" style="flex-direction: column; align-items: stretch; gap: 8px" href="#' + esc(t.id) + '"><span class="row" style="justify-content: space-between">' + tag(t.state) + (t.starts_at ? '<span class="faint" style="font-size: 13px">' + esc(new Date(t.starts_at).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) + '</span>' : "") + '</span><strong style="font-size: 17px">' + esc(t.title) + '</strong><span class="note" style="font-size: 13px">' + meta(t) + '</span>' + (t.sets.length ? '<span class="faint" style="font-size: 13px">' + done(t) + ' of ' + t.sets.length + ' sets done</span>' : "") + '</a>').join("") + '</div>' : '<div class="empty"><b>No tournaments yet</b>Give your first one a name above; you set the format, date and sign-ups next.</div>');
-  $("new").onsubmit = async (e) => { e.preventDefault(); const t = await api("POST", "/tournaments", { title: e.target.title.value }); tab = "settings"; location.hash = t.id; };
 }
 async function show(id) {
   const t = await api("GET", T(id));
@@ -263,6 +258,14 @@ async function games(t, set, name) {
     show(t.id);
   };
 }
-const route = () => (location.hash === "#leagues" ? leagues() : location.hash.length > 1 ? show(decodeURIComponent(location.hash.slice(1))) : list()).catch(() => {});
+/** The page a hash names: the home, Create, a league, series or team, or one tournament. Dashboards not built yet fall back to the Leagues page. */
+function route() {
+  const [path, query] = decodeURIComponent(location.hash.slice(1)).split("?");
+  const dash = (name, prefix) => (path.startsWith(prefix) ? (typeof globalThis[name] === "function" ? globalThis[name](path.slice(prefix.length)) : leagues()) : null);
+  const page = path === "" ? home() : path === "create" ? create("tournament", query) : path.startsWith("create/") ? create(path.slice(7), query) : path === "leagues" ? leagues()
+    : dash("leagueDash", "league/") ?? dash("seriesDash", "series/") ?? dash("teamPage", "team/") ?? show(path);
+  scrollTo(0, 0);
+  return page.catch(() => {});
+}
 onhashchange = route;
 route();`;
