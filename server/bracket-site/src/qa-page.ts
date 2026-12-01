@@ -183,7 +183,7 @@ const TESTS = [
   ["Announce an event starting in about 40 minutes.", "Your channel gets the announcement with the time shown in each reader's own time."],
   ["Wait until 30 minutes before the start.", "A reminder arrives."],
   ["Start it and play or report a set.", "Sets going live and results are posted; players are pinged when their set is called."] ] },
- { id: 9, stage: "Live", title: "Play the sets in the game", who: "2 players with the test build", tag: "Needs the test build", steps: [
+ { id: 9, stage: "Live", title: "Play the sets in the game", who: "2 players with the test build", tag: "Next round, skip for now", steps: [
   ["Both players start Ember (test build) and sign in.", "Their set shows as theirs in the game's tournament screen."],
   ["Play the set to the end.", "The result arrives on the site by itself, with the score."],
   ["Disconnect one player in the middle of a game once.", "Tell us exactly what you saw on both sides and on the site."] ] },
