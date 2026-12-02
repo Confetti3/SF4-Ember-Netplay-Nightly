@@ -16,7 +16,8 @@ export interface FeedItem {
   /** From 1, in order: a reader asks for those after the last it saw. */
   n: number;
   at: string;
-  kind: "state" | "set_live" | "set_done" | "upset" | "streak" | "award" | "call" | "reminder";
+  /** `rematch`: a set's new attempt, which its players hear of privately; the channel news leaves it out. */
+  kind: "state" | "set_live" | "set_done" | "upset" | "streak" | "award" | "call" | "reminder" | "rematch";
   /** The set it is about, if any. */
   set?: string;
   /** In words, names and all, as Discord and the page show it. */
@@ -142,10 +143,14 @@ export function setCalled(tournament: Tournament, set: BracketSet, at: string): 
   push(tournament, { at, kind: "call", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, you're up.`, mentions: playersOf(tournament, set), ...dmOf(tournament, set) });
 }
 
-/** A set already being played got a new Ember match (a new attempt): its players are called to it. */
+/**
+ * A set already being played got a new Ember match (a new attempt): its
+ * players hear of it in a private message only, so it pings no one and the
+ * channel news leaves it out.
+ */
 export function setRematched(tournament: Tournament, set: BracketSet, at: string): void {
   const [a, b] = set.entries;
-  push(tournament, { at, kind: "call", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, your new match is ready.`, mentions: playersOf(tournament, set), ...dmOf(tournament, set) });
+  push(tournament, { at, kind: "rematch", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, your new match is ready.`, ...dmOf(tournament, set) });
 }
 
 const FORFEITED = { no_show: "did not show", dq: "is disqualified", withdrew: "withdrew" } as const;

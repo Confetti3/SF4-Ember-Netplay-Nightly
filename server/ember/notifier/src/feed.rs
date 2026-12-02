@@ -84,6 +84,10 @@ impl Post {
     /// An item as a line: its text, its start time in the reader's own
     /// time zone, its page, and the players it calls. Old news is left out.
     fn add(&mut self, item: &Item, page: Option<&str>, now: i64) {
+        // A set's new attempt is for its players' private messages alone.
+        if item.kind == "rematch" {
+            return;
+        }
         if item
             .at
             .as_deref()
@@ -425,6 +429,25 @@ fn an_item_shows_its_time_page_and_players_and_old_news_is_left_out() {
         ]
     );
     assert_eq!(post.users, ["340636398203961346"]);
+}
+
+#[test]
+fn a_new_attempt_is_not_channel_news() {
+    let item = |kind: &str| Item {
+        n: 1,
+        text: "Semifinals: Ann and Bob, your new match is ready.".into(),
+        at: None,
+        mentions: vec!["340636398203961346".into()],
+        starts_at: None,
+        link: false,
+        kind: kind.into(),
+        dm: None,
+    };
+    let mut post = Post::default();
+    post.add(&item("rematch"), None, 0);
+    assert!(post.lines.is_empty() && post.users.is_empty());
+    post.add(&item("call"), None, 0);
+    assert_eq!(post.lines.len(), 1, "an organizer's call is");
 }
 
 #[test]

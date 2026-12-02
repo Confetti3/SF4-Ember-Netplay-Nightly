@@ -323,13 +323,19 @@ async fn a_call_and_a_new_attempt_each_send_again() {
         .push(item(2, "call", "emt_one", &both));
     notifier.dm_round().await;
     assert_eq!(messaged(&discord).len(), 4);
-    // A new attempt's match.
+    // A new attempt's match, then the same item again under a new number: once.
     items
         .lock()
         .unwrap()
-        .push(item(3, "call", "emt_two", &both));
+        .push(item(3, "rematch", "emt_two", &both));
     notifier.dm_round().await;
     assert_eq!(messaged(&discord).len(), 6);
+    items
+        .lock()
+        .unwrap()
+        .push(item(4, "rematch", "emt_two", &both));
+    notifier.dm_round().await;
+    assert_eq!(messaged(&discord).len(), 6, "keyed by its match");
     let last = discord
         .requests()
         .into_iter()
@@ -343,7 +349,7 @@ async fn a_call_and_a_new_attempt_each_send_again() {
             .contains("/m#brg_test/emt_two\n")
     );
     // An item read late is passed over.
-    let mut late = item(4, "call", "emt_two", &both);
+    let mut late = item(5, "call", "emt_two", &both);
     late["at"] = json!("2026-12-05T17:40:00.000Z");
     items.lock().unwrap().push(late);
     notifier.dm_round().await;

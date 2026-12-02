@@ -1306,7 +1306,8 @@ Private match messages are off unless `brackets.dms` is `true`. They need
 site's matches are on, `brg_...`, for the play link); the notifier refuses
 to start without them. When a set goes live with its Ember match, a new
 attempt gets a new match, or an organizer calls the set, each player gets
-one private message from the bot:
+one private message from the bot. A new attempt is posted nowhere else: its
+feed item (`rematch`) pings no one and the channel news leaves it out.
 
 ```
 Your set in **Friday Cup** is ready: **Semifinals**

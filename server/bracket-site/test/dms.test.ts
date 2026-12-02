@@ -1,6 +1,6 @@
 // Private match messages (docs/design/BRACKET_SITE.md, "Private match
 // messages"): a set called with its Ember match carries `dm` in the feed for
-// the bot's notifier alone, a new attempt calls its players again, and the
+// the bot's notifier alone, a new attempt tells its players privately, and the
 // notifier's report of a player it could not reach shows on the desk.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -100,7 +100,7 @@ function liveDuo(s: Awaited<ReturnType<typeof site>>): string {
   return leg.id;
 }
 
-test("a live set's feed item carries its match for the bot alone, and a new attempt calls its players again", async () => {
+test("a live set's feed item carries its match for the bot alone, and a new attempt tells its players privately", async () => {
   const s = await site();
   const { linked } = await liveCup(s);
   assert.equal((await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_first" })).status, 204);
@@ -116,13 +116,14 @@ test("a live set's feed item carries its match for the bot alone, and a new atte
   assert.equal((await feed(s)).at(-1).dm, undefined);
   assert.equal((await feed(s, "org")).at(-1).dm, undefined);
 
-  // The same match again adds nothing; a new attempt's match is a call to it.
+  // The same match again adds nothing; a new attempt's match is a private message only.
   const before = (await feed(s, BOT)).length;
   await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_first" });
   assert.equal((await feed(s, BOT)).length, before);
   await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_second" });
   const again = (await feed(s, BOT)).at(-1);
-  assert.equal(again.kind, "call");
+  assert.equal(again.kind, "rematch", "the channel news leaves it out");
+  assert.equal(again.mentions, undefined, "it pings no one in public");
   assert.match(again.text, /, your new match is ready\.$/);
   assert.equal(again.dm.ember_match, "emt_second");
 

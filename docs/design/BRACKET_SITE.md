@@ -131,7 +131,9 @@ guild.
 - **Private match messages.** With `brackets.dms` on, the notifier sends
   each player of a set a private message with the event, the round, the
   opponent and the match link when the set goes live, when a new attempt
-  gets a new match, and when an organizer calls it. The site's feed item
+  gets a new match, and when an organizer calls it. A new attempt is a
+  `rematch` feed item with no mentions, which the channel news leaves out,
+  so it reaches its players privately only. The site's feed item
   carries `dm` (the set, its match, the event, the round and both players)
   for the bot token only, on a set with an Ember match; a set reported by
   hand has none, and a test player is marked and gets nothing. The

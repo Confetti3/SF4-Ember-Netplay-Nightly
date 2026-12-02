@@ -6,10 +6,10 @@
 //! sender then messages each player through Discord's API as the bot, at
 //! most five a second, and reports how it went back to the site.
 //!
-//! A row's key makes it once: a set going live is keyed by its Ember match,
-//! so a restart or a feed read again sends nothing twice and a new
-//! attempt's match is a new message; an organizer's call is keyed by its
-//! feed item, a deliberate second message. A test player gets none.
+//! A row's key makes it once: a set going live or a new attempt
+//! (`rematch`) is keyed by its Ember match, so a restart or a feed read
+//! again sends nothing twice and a new attempt's match is a new message; an
+//! organizer's call is keyed by its feed item, a deliberate second message. A test player gets none.
 //! Discord's refusal (400, 401, 403, 404: no shared server, or messages
 //! closed) is final; a 429 or a 5xx waits and tries again, until the row is
 //! ten minutes old and a late "you're up" would be wrong (`stale`).
@@ -377,7 +377,7 @@ impl Notifier {
     }
 }
 
-/// A row's key: a set going live by its match, an organizer's call by its item.
+/// A row's key: a set going live or a new attempt by its match, an organizer's call by its item.
 fn key(tournament: &str, item: &Item, ember_match: &str, user: &str) -> String {
     if item.kind == "call" {
         format!("{tournament}:n{}:{user}", item.n)
@@ -469,13 +469,17 @@ mod tests {
     }
 
     #[test]
-    fn a_set_going_live_is_keyed_by_its_match_and_a_call_by_its_item() {
+    fn a_set_going_live_or_a_new_attempt_is_keyed_by_its_match_and_a_call_by_its_item() {
         let at = "2026-12-05T18:00:00.000Z";
         assert_eq!(
             key("cup", &item(4, "set_live", at), "emt_1", "42"),
             "cup:emt_1:42"
         );
         assert_eq!(key("cup", &item(9, "call", at), "emt_1", "42"), "cup:n9:42");
+        assert_eq!(
+            key("cup", &item(12, "rematch", at), "emt_2", "42"),
+            "cup:emt_2:42"
+        );
     }
 
     #[test]
