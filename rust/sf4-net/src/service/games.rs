@@ -251,16 +251,15 @@ impl Actor {
                     let auth = slot.auth.clone();
                     let generation = auth.key.generation;
                     slot.task = Some(self.tasks.spawn(async move {
-                        Completion::GameCandidate(
-                            epoch,
-                            peer,
-                            generation,
-                            candidate,
-                            transport::accept_game_stream_with_until(
-                                connection, auth, send, recv, deadline,
-                            )
-                            .await,
+                        let result = transport::accept_game_stream_with_until(
+                            connection, auth, send, recv, deadline,
                         )
+                        .await;
+                        if let Ok(game) = &result {
+                            let wait = transport::DIRECT_PATH_WAIT;
+                            transport::wait_for_direct(&game.connection, wait).await;
+                        }
+                        Completion::GameCandidate(epoch, peer, generation, candidate, result)
                     }));
                 } else {
                     connection.close(1u32.into(), b"gameplay not authorized");
@@ -514,6 +513,10 @@ impl Actor {
                 .unwrap_or_else(|| EndpointAddr::new(peer));
             slot.task = Some(self.tasks.spawn(async move {
                 let result = transport::connect_game(&endpoint, address, auth).await;
+                if let Ok(game) = &result {
+                    let wait = transport::DIRECT_PATH_WAIT;
+                    transport::wait_for_direct(&game.connection, wait).await;
+                }
                 Completion::Game(epoch, peer, generation, result)
             }));
         }

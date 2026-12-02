@@ -461,6 +461,68 @@ async fn game_datagrams_queued_faster_than_sent_keep_only_the_newest() {
     .unwrap();
 }
 
+#[test]
+fn only_a_direct_route_ends_the_wait_for_one() {
+    assert!(!waits_for_direct("direct"));
+    assert!(waits_for_direct("relay:eu"));
+    assert!(waits_for_direct("unavailable"));
+}
+
+#[tokio::test]
+async fn a_direct_game_connection_starts_without_waiting() {
+    timeout(Duration::from_secs(20), async {
+        let a = local_endpoint().await;
+        let b = local_endpoint().await;
+        let (game_a, game_b) = game_pair(&a, &b, 1).await;
+        let started = Instant::now();
+        assert!(wait_for_direct(&game_a.connection, DIRECT_PATH_WAIT).await);
+        assert!(wait_for_direct(&game_b.connection, DIRECT_PATH_WAIT).await);
+        assert!(started.elapsed() < Duration::from_secs(1));
+        game_a.close();
+        // A closed connection has no path to wait for.
+        let started = Instant::now();
+        assert!(!wait_for_direct(&game_a.connection, DIRECT_PATH_WAIT).await);
+        assert!(started.elapsed() < Duration::from_secs(1));
+    })
+    .await
+    .unwrap();
+}
+
+/// Two endpoints with no IP transport can only meet on the relay: the wait
+/// gives up at its bound and the game starts there.
+#[tokio::test]
+async fn a_relayed_game_connection_waits_only_until_the_bound() {
+    use iroh::{test_utils::run_relay_server, tls::CaTlsConfig};
+    timeout(Duration::from_secs(30), async {
+        let (relay_map, relay_url, _relay) = run_relay_server().await.unwrap();
+        let bind = || async {
+            primary_builder(Endpoint::builder(presets::Minimal))
+                .relay_mode(RelayMode::Custom(relay_map.clone()))
+                .ca_tls_config(CaTlsConfig::insecure_skip_verify())
+                .clear_ip_transports()
+                .bind()
+                .await
+                .unwrap()
+        };
+        let (a, b) = (bind().await, bind().await);
+        b.online().await;
+        let target = EndpointAddr::new(b.id()).with_relay_url(relay_url);
+        let (dialed, accepted) = tokio::join!(a.connect(target, GAME_ALPN), async {
+            b.accept().await.unwrap().await.unwrap()
+        });
+        let dialed = dialed.unwrap();
+        assert!(crate::probe::route(&dialed).starts_with("relay"));
+        let wait = Duration::from_millis(400);
+        let started = Instant::now();
+        assert!(!wait_for_direct(&dialed, wait).await);
+        let waited = started.elapsed();
+        assert!(waited >= wait && waited < wait * 4, "{waited:?}");
+        drop(accepted);
+    })
+    .await
+    .unwrap();
+}
+
 #[tokio::test]
 async fn raw_udp_survives_control_close_and_filters_stale_remote_and_local_packets() {
     timeout(Duration::from_secs(20), async {
