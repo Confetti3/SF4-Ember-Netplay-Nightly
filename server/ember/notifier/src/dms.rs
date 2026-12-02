@@ -10,10 +10,16 @@
 //! (`rematch`) is keyed by its Ember match, so a restart or a feed read
 //! again sends nothing twice and a new attempt's match is a new message; an
 //! organizer's call is keyed by its feed item, a deliberate second message. A test player gets none.
-//! Discord's refusal (400, 401, 403, 404: no shared server, or messages
-//! closed) is final; a 429 or a 5xx waits and tries again, until the row is
-//! ten minutes old and a late "you're up" would be wrong (`stale`).
-use std::time::Duration;
+//! Discord's refusal of the player (400, 403, 404: no shared server, or
+//! messages closed) is final; a 429 or a 5xx waits and tries again, until
+//! the row is ten minutes old and a late "you're up" would be wrong
+//! (`stale`). A failure on the bot's side (a 401, a token that does not
+//! resolve) is no player's refusal: every message waits as for a 5xx, and
+//! the log says so once.
+use std::{
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
 
 use reqwest::Method;
 use serde::Deserialize;
@@ -60,6 +66,14 @@ enum Outcome {
     Delivered,
     Refused(String),
     Retry(String, u64),
+    /// The bot cannot send at all: its token is wrong or does not resolve.
+    Bot(String),
+}
+
+/// What the log already said, so a failure that lasts is said once.
+#[derive(Default)]
+pub(crate) struct Warned {
+    bot: AtomicBool,
 }
 
 impl Notifier {
@@ -227,30 +241,51 @@ impl Notifier {
                 tokio::time::sleep(SEND_GAP).await;
             }
             sent_one = true;
-            match self.send_dm(&user, &body).await {
-                Outcome::Delivered => self.settle(&key, "delivered", None),
-                Outcome::Refused(why) => self.settle(&key, "refused", Some(&why)),
-                Outcome::Retry(why, after) => {
-                    let wait = if after > 0 {
-                        after
-                    } else {
-                        (5 << attempts.min(3)).min(60)
-                    };
-                    // Discord is busy or away: the others wait as long.
-                    if let Ok(db) = self.0.db.lock() {
-                        let _ = db.execute(
-                            "UPDATE dms SET attempts = attempts + 1, last_error = ?2 WHERE key = ?1",
-                            rusqlite::params![key, why],
-                        );
-                        let _ = db.execute(
-                            "UPDATE dms SET next_at = MAX(next_at, ?1) WHERE state = 'pending'",
-                            [now + wait],
+            let (why, after) = match self.send_dm(&user, &body).await {
+                Outcome::Delivered => {
+                    self.bot_sends();
+                    self.settle(&key, "delivered", None);
+                    continue;
+                }
+                Outcome::Refused(why) => {
+                    self.bot_sends();
+                    self.settle(&key, "refused", Some(&why));
+                    continue;
+                }
+                Outcome::Retry(why, after) => (why, after),
+                Outcome::Bot(why) => {
+                    if !self.0.dms_warned.bot.swap(true, Ordering::Relaxed) {
+                        eprintln!(
+                            "ember-notifier: private match messages wait, the bot cannot send: {why}"
                         );
                     }
-                    return;
+                    (why, 0)
                 }
+            };
+            let wait = if after > 0 {
+                after
+            } else {
+                (5 << attempts.min(3)).min(60)
+            };
+            // Discord is busy or away, or the bot cannot send: the others wait as long.
+            if let Ok(db) = self.0.db.lock() {
+                let _ = db.execute(
+                    "UPDATE dms SET attempts = attempts + 1, last_error = ?2 WHERE key = ?1",
+                    rusqlite::params![key, why],
+                );
+                let _ = db.execute(
+                    "UPDATE dms SET next_at = MAX(next_at, ?1) WHERE state = 'pending'",
+                    [now + wait],
+                );
             }
+            return;
         }
+    }
+
+    /// Discord answered about a player: the bot's token works, and a later
+    /// failure of it is logged again.
+    fn bot_sends(&self) {
+        self.0.dms_warned.bot.store(false, Ordering::Relaxed);
     }
 
     /// The two calls a private message takes: open the player's DM channel,
@@ -258,7 +293,7 @@ impl Notifier {
     async fn send_dm(&self, user: &str, body: &str) -> Outcome {
         let opened = match self.bot_request(Method::POST, "/users/@me/channels") {
             Ok(request) => request.json(&json!({ "recipient_id": user })).send().await,
-            Err(why) => return Outcome::Refused(why),
+            Err(why) => return Outcome::Bot(why),
         };
         let channel = match self.dm_answer(opened).await {
             Ok(answer) => match answer["id"].as_str() {
@@ -275,7 +310,7 @@ impl Notifier {
                     .send()
                     .await
             }
-            Err(why) => return Outcome::Refused(why),
+            Err(why) => return Outcome::Bot(why),
         };
         match self.dm_answer(sent).await {
             Ok(_) => Outcome::Delivered,
@@ -284,7 +319,8 @@ impl Notifier {
     }
 
     /// Discord's answer as JSON, or what to do about it: a refusal keeps
-    /// Discord's own code (50007: the player takes no messages from the bot).
+    /// Discord's own code (50007: the player takes no messages from the bot);
+    /// a 401 is the bot's token, not the player.
     async fn dm_answer(&self, sent: reqwest::Result<reqwest::Response>) -> Result<Value, Outcome> {
         let Ok(response) = sent else {
             return Err(Outcome::Retry("unreachable".into(), 0));
@@ -298,7 +334,8 @@ impl Notifier {
         let body = response.json::<Value>().await.unwrap_or(Value::Null);
         match status {
             200..=299 => Ok(body),
-            400 | 401 | 403 | 404 => Err(Outcome::Refused(match body["code"].as_u64() {
+            401 => Err(Outcome::Bot(format!("status {status}"))),
+            400 | 403 | 404 => Err(Outcome::Refused(match body["code"].as_u64() {
                 Some(code) => format!("status {status}, code {code}"),
                 None => format!("status {status}"),
             })),

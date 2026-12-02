@@ -63,6 +63,8 @@ struct Inner {
     bridge: Option<BridgeClient>,
     /// The application's public key, when `/room` is served.
     interaction_key: Option<VerifyingKey>,
+    /// What the private match messages already logged (`dms.rs`).
+    dms_warned: dms::Warned,
 }
 
 #[derive(Clone)]
@@ -140,12 +142,12 @@ impl Notifier {
             return Err("brackets.roles needs discord.interactions.bot_token".into());
         }
         if let Some(brackets) = config.brackets.as_ref().filter(|brackets| brackets.dms) {
-            if interactions
-                .and_then(|interactions| interactions.bot_token.as_ref())
-                .is_none()
-            {
+            let Some(bot_token) =
+                interactions.and_then(|interactions| interactions.bot_token.as_ref())
+            else {
                 return Err("brackets.dms needs discord.interactions.bot_token".into());
-            }
+            };
+            resolve(bot_token)?;
             if brackets.bridge_id.as_deref().is_none_or(str::is_empty) {
                 return Err("brackets.dms needs brackets.bridge_id".into());
             }
@@ -171,6 +173,7 @@ impl Notifier {
             http: http_client()?,
             bridge,
             interaction_key,
+            dms_warned: dms::Warned::default(),
         })))
     }
 

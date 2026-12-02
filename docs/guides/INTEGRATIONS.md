@@ -1321,8 +1321,11 @@ The notifier reads each live tournament's feed with its own cursor, apart
 from the channel's, and keeps each message in its database: a restart or a
 feed read again sends nothing twice. A test player gets none. Discord lets
 a bot message only someone who shares a server with it and takes messages
-from it; a refusal (400, 401, 403, 404, such as code 50007) is kept and not
-tried again. A 429 or a 5xx waits its `Retry-After` and holds the other
+from it; a refusal (400, 403, 404, such as code 50007) is kept and not
+tried again. A 401 or a bot token that does not resolve is the bot's
+fault, not the player's: every message waits as for a 5xx and the log
+says so once. The notifier also refuses to start with an `env:` bot token
+that is not set. A 429 or a 5xx waits its `Retry-After` and holds the other
 messages as long, at most five a second. Each message carries a nonce that
 Discord enforces, so a retry after a lost answer posts it once. A message not sent within ten
 minutes is dropped, since a late "you're up" is wrong, and so is one read

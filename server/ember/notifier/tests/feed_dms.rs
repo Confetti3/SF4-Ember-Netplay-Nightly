@@ -258,6 +258,53 @@ async fn a_refusal_is_kept_once_never_retried_and_reported() {
 }
 
 #[tokio::test]
+async fn a_bot_token_discord_refuses_is_no_players_refusal() {
+    let items = Arc::new(Mutex::new(vec![item(
+        1,
+        "set_live",
+        "emt_one",
+        &[(ANN, "Ann", false), (BOB, "Bob", false)],
+    )]));
+    let site = site(items).await;
+    let tries = Arc::new(AtomicUsize::new(0));
+    let counted = tries.clone();
+    let discord = discord(move |user| {
+        if counted.fetch_add(1, Ordering::SeqCst) == 0 {
+            (
+                401,
+                json!({ "code": 0, "message": "401: Unauthorized" }).to_string(),
+                vec![],
+            )
+        } else {
+            delivered(user)
+        }
+    })
+    .await;
+    let config = config("dms-401", &site, &discord);
+    let clock = Clock::frozen(NOW);
+    let notifier = Notifier::new(config.clone(), clock.clone()).unwrap();
+    notifier.dm_round().await;
+    assert_eq!(messaged(&discord), [ANN], "the others wait too");
+    assert!(reports(&site).is_empty(), "nobody refused");
+    clock.advance(6);
+    notifier.dm_round().await;
+    assert_eq!(messaged(&discord), [ANN, ANN, BOB]);
+    assert_eq!(
+        sorted_report(&reports(&site)[0]),
+        json!({ "ember_match": "emt_one", "players": [{ "discord": ANN, "state": "delivered" }, { "discord": BOB, "state": "delivered" }] })
+    );
+    let db = rusqlite::Connection::open(&config.database).unwrap();
+    let states: Vec<String> = db
+        .prepare("SELECT state FROM dms ORDER BY user")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(states, ["delivered", "delivered"]);
+}
+
+#[tokio::test]
 async fn a_rate_limit_waits_its_retry_after() {
     let items = Arc::new(Mutex::new(vec![item(
         1,
@@ -453,6 +500,19 @@ async fn dms_without_a_bot_token_or_a_bridge_is_refused_at_load() {
     assert_eq!(
         Notifier::new(no_bot, Clock::default()).err().as_deref(),
         Some("brackets.dms needs discord.interactions.bot_token")
+    );
+    let mut unresolved = config("dms-env-bot", &site, &discord);
+    unresolved
+        .discord
+        .as_mut()
+        .unwrap()
+        .interactions
+        .as_mut()
+        .unwrap()
+        .bot_token = Some("env:EMBER_NOTIFIER_TEST_NO_SUCH_BOT_TOKEN".into());
+    assert_eq!(
+        Notifier::new(unresolved, Clock::default()).err().as_deref(),
+        Some("environment variable EMBER_NOTIFIER_TEST_NO_SUCH_BOT_TOKEN is not set")
     );
     let mut no_bridge = config("dms-no-bridge", &site, &discord);
     no_bridge.brackets.as_mut().unwrap().bridge_id = None;
