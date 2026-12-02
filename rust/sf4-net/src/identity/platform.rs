@@ -327,7 +327,11 @@ mod tests {
         if std::env::var_os("WINEPREFIX").is_none() {
             assert!(!running_under_wine());
         }
-        assert!(default_directory().unwrap().ends_with(r"Ember\Identity\v1"));
+        assert!(
+            default_directory()
+                .unwrap()
+                .ends_with(Path::new(EMBER_FOLDER).join(r"Identity\v1"))
+        );
     }
 
     #[cfg(all(windows, feature = "selftest"))]
