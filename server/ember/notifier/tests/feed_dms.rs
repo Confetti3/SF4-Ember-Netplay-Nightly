@@ -49,6 +49,31 @@ async fn site(items: Arc<Mutex<Vec<Value>>>) -> Mock {
     .await
 }
 
+/// A site like `site` whose first `refused` reports are answered 401.
+async fn site_refusing(items: Arc<Mutex<Vec<Value>>>, refused: usize) -> Mock {
+    let reports = Arc::new(AtomicUsize::new(0));
+    Mock::start(move |request| {
+        let items = items.lock().unwrap();
+        match (request.method.as_str(), request.path.as_str()) {
+            ("GET", "/live") => (
+                200,
+                json!({ "tournaments": [{ "id": "cup", "state": "live", "last": items.len() }] })
+                    .to_string(),
+            ),
+            ("GET", "/tournaments/cup/feed") => (200, json!({ "items": *items }).to_string()),
+            ("POST", "/tournaments/cup/sets/r1-1/dms") => {
+                if reports.fetch_add(1, Ordering::SeqCst) < refused {
+                    (401, json!({ "error": "unauthorized" }).to_string())
+                } else {
+                    (204, String::new())
+                }
+            }
+            _ => (404, "{}".into()),
+        }
+    })
+    .await
+}
+
 /// A Discord API whose DM channel for a user has the user's ID, and whose
 /// message posts answer from `messages`.
 async fn discord(messages: impl Fn(&str) -> Reply + Send + Sync + 'static) -> Mock {
@@ -302,6 +327,35 @@ async fn a_bot_token_discord_refuses_is_no_players_refusal() {
         .collect::<Result<_, _>>()
         .unwrap();
     assert_eq!(states, ["delivered", "delivered"]);
+}
+
+#[tokio::test]
+async fn a_report_the_site_refuses_as_unauthorized_is_sent_again() {
+    let items = Arc::new(Mutex::new(vec![item(
+        1,
+        "set_live",
+        "emt_one",
+        &[(ANN, "Ann", false), (BOB, "Bob", false)],
+    )]));
+    let site = site_refusing(items, 1).await;
+    let discord = discord(delivered).await;
+    let notifier = Notifier::new(
+        config("dms-report-401", &site, &discord),
+        Clock::frozen(NOW),
+    )
+    .unwrap();
+    notifier.dm_round().await;
+    assert_eq!(reports(&site).len(), 1, "refused once");
+    notifier.dm_round().await;
+    let sent = reports(&site);
+    assert_eq!(sent.len(), 2, "the second round sends it again");
+    assert_eq!(
+        sorted_report(&sent[1]),
+        json!({ "ember_match": "emt_one", "players": [{ "discord": ANN, "state": "delivered" }, { "discord": BOB, "state": "delivered" }] })
+    );
+    notifier.dm_round().await;
+    assert_eq!(reports(&site).len(), 2, "taken: not again");
+    assert_eq!(messaged(&discord), [ANN, BOB]);
 }
 
 #[tokio::test]

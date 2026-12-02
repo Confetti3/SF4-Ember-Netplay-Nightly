@@ -74,6 +74,7 @@ enum Outcome {
 #[derive(Default)]
 pub(crate) struct Warned {
     bot: AtomicBool,
+    site: AtomicBool,
 }
 
 impl Notifier {
@@ -408,11 +409,24 @@ impl Notifier {
                 .json(&json!({ "ember_match": ember_match, "players": players }))
                 .send()
                 .await;
-            // The site took it, or will never take it (a tournament gone).
-            let settled = sent.is_ok_and(|response| {
-                let status = response.status();
-                status.is_success() || (status.is_client_error() && status.as_u16() != 429)
-            });
+            // The site took it, or will never take it (a tournament or set
+            // gone, a report it cannot read). The rest is sent again next
+            // round: a 401 or 403 is the notifier's token, which an operator
+            // fixes, so the results are kept until then.
+            let status = sent.map_or(0, |response| response.status().as_u16());
+            if matches!(status, 401 | 403) {
+                if !self.0.dms_warned.site.swap(true, Ordering::Relaxed) {
+                    eprintln!(
+                        "ember-notifier: the bracket site refused the private message report (status {status}); check brackets.token"
+                    );
+                }
+                // It refuses the others as well: they wait for the next round.
+                return;
+            } else if (200..300).contains(&status) {
+                self.0.dms_warned.site.store(false, Ordering::Relaxed);
+            }
+            let settled = (200..300).contains(&status)
+                || ((400..500).contains(&status) && !matches!(status, 401 | 403 | 408 | 429));
             if settled && let Ok(db) = self.0.db.lock() {
                 for row in group {
                     let _ = db.execute("UPDATE dms SET reported = 1 WHERE key = ?1", [&row.0]);

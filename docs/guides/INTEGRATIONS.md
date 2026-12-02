@@ -1331,7 +1331,9 @@ Discord enforces, so a retry after a lost answer posts it once. A message not se
 minutes is dropped, since a late "you're up" is wrong, and so is one read
 more than 15 minutes after its feed item. The notifier tells the site how
 each went (`POST /tournaments/<id>/sets/<set>/dms`), and the desk lists a
-player it did not reach.
+player it did not reach. A report the site refuses with 401 or 403
+(`brackets.token` is not the site's bot token) or a 5xx is kept and sent
+again; the log says so once.
 
 ### Twitch `!room`
 
