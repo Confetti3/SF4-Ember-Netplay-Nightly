@@ -255,10 +255,7 @@ impl Actor {
                             connection, auth, send, recv, deadline,
                         )
                         .await;
-                        if let Ok(game) = &result {
-                            let wait = transport::DIRECT_PATH_WAIT;
-                            transport::wait_for_direct(&game.connection, wait).await;
-                        }
+                        linked(&result, peer, generation, "accepted").await;
                         Completion::GameCandidate(epoch, peer, generation, candidate, result)
                     }));
                 } else {
@@ -317,6 +314,10 @@ impl Actor {
                     let failure = bridge.run(stop).await.err();
                     Completion::BridgeEnded(epoch, peer, generation, failure)
                 }));
+                crate::helper_log!(
+                    "{}: game_ready route={route} fixed_port={fixed_port}",
+                    tag(peer, generation)
+                );
                 self.emit(Event::GameReady {
                     epoch,
                     peer,
@@ -335,6 +336,7 @@ impl Actor {
                     )
                 });
                 let reason = detail.unwrap_or_else(|| error.to_string());
+                crate::helper_log!("{}: link failed: {reason}", tag(peer, generation));
                 self.emit(Event::Error {
                     request_id: 0,
                     epoch: self.epoch,
@@ -373,6 +375,23 @@ impl Actor {
                 .as_ref()
                 .map(selected_probe_route)
                 .unwrap_or_else(|| "unavailable".into());
+            let close = slot
+                .route_connection
+                .as_ref()
+                .and_then(Connection::close_reason)
+                .map_or_else(|| "none".into(), |error| error.to_string());
+            crate::helper_log!(
+                "{}: ended failure={failure:?} route={route} close={close}{}",
+                tag(peer, generation),
+                slot.stats.as_ref().map_or_else(String::new, |stats| format!(
+                    " sent={} received={} send_pressure={} local_drops={} rejected={}",
+                    stats.sent_packets.load(Ordering::Relaxed),
+                    stats.received_packets.load(Ordering::Relaxed),
+                    stats.congestion_events.load(Ordering::Relaxed),
+                    stats.local_drops.load(Ordering::Relaxed),
+                    stats.rejected_packets.load(Ordering::Relaxed),
+                ))
+            );
             if let Some(stats) = slot.stats.as_ref() {
                 self.emit(statistics_event(
                     epoch,
@@ -513,14 +532,16 @@ impl Actor {
                 .unwrap_or_else(|| EndpointAddr::new(peer));
             slot.task = Some(self.tasks.spawn(async move {
                 let result = transport::connect_game(&endpoint, address, auth).await;
-                if let Ok(game) = &result {
-                    let wait = transport::DIRECT_PATH_WAIT;
-                    transport::wait_for_direct(&game.connection, wait).await;
-                }
+                linked(&result, peer, generation, "dialed").await;
                 Completion::Game(epoch, peer, generation, result)
             }));
         }
         self.games.insert(peer, slot);
+        crate::helper_log!(
+            "{}: prepared, {}",
+            tag(peer, generation),
+            if dial { "dialing" } else { "waiting for the peer" }
+        );
         // Preparation already suspends latency (`Unavailable(InMatch)`).
         self.latency_games_changed();
         self.emit(Event::GameWaiting {
@@ -551,6 +572,11 @@ impl Actor {
                 connection.close(0u32.into(), b"match ended during admission");
                 task.abort();
             }
+            crate::helper_log!(
+                "{}: match ended{}",
+                tag(peer, generation),
+                if slot.stats.is_none() { " before the link" } else { "" }
+            );
             self.emit(Event::GameClosed {
                 epoch,
                 peer,
@@ -600,4 +626,31 @@ impl Actor {
         })?;
         Ok(())
     }
+}
+
+/// How the helper log names a game link: its generation and the peer's short id.
+fn tag(peer: EndpointId, generation: u64) -> String {
+    format!("game {generation} peer {}", peer.fmt_short())
+}
+
+/// A gameplay handshake ended: on success, watch the new connection's paths
+/// and give it `DIRECT_PATH_WAIT` to go direct; either way, log it.
+async fn linked(result: &io::Result<GameConnection>, peer: EndpointId, generation: u64, how: &str) {
+    let tag = tag(peer, generation);
+    let game = match result {
+        Ok(game) => game,
+        Err(error) => {
+            crate::helper_log!("{tag}: not {how}: {error}");
+            return;
+        }
+    };
+    crate::helper_log::watch_paths(&game.connection, tag.clone());
+    let first = selected_probe_route(&game.connection);
+    let started = tokio::time::Instant::now();
+    let direct = transport::wait_for_direct(&game.connection, transport::DIRECT_PATH_WAIT).await;
+    crate::helper_log!(
+        "{tag}: {how}, first route {first}, {} after {} ms",
+        if direct { "direct" } else { "still not direct" },
+        started.elapsed().as_millis()
+    );
 }
