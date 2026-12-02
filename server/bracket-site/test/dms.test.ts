@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
+import { deskPage } from "../src/desk.ts";
 import { dmOf } from "../src/live.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
@@ -156,4 +157,10 @@ test("the bot reports how its messages went, and a player it did not reach shows
   await s.call("POST", path, BOT, { ember_match: "emt_second", players: [{ discord: one.discord, state: "stale" }, { discord: two.discord, state: "delivered" }] });
   const now = (await s.org("GET", "/tournaments/cup/attention")).body.sets.filter((each: { reason: string }) => each.reason === "not_reached");
   assert.deepEqual(now.map((each: { not_reached: string[] }) => each.not_reached), [[one.name]]);
+});
+
+test("the desk has words for a player the bot did not reach", () => {
+  const desk = deskPage({ name: "Organizer", organizer: true, discord: discordId(1) });
+  const why = /const WHY = \{([\s\S]*?)\n\};/.exec(desk)?.[1] ?? "";
+  for (const reason of ["review", "waiting", "held", "not_reached"]) assert.match(why, new RegExp(`\\b${reason}: \\[`), reason);
 });

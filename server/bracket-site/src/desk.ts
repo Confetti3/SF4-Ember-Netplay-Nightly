@@ -221,6 +221,7 @@ const WHY = {
   review: ["bad", "Needs review", "a game ended in a disconnect or the two games disagreed; decide it under Games"],
   waiting: ["planned", "Not started", "both players are known but nobody started it"],
   held: ["", "Held", "you are holding it"],
+  not_reached: ["planned", "Not messaged", "the bot could not send the match link privately to"],
 };
 /** What needs the organizers now: games to decide, likely no-shows, held sets, and before the start who is not linked or checked in. */
 async function attention(t, name) {
@@ -230,7 +231,7 @@ async function attention(t, name) {
   const box = $("attention");
   if (!box) return;
   const line = (cls, label, what, note, buttons) => '<li class="row"><span class="tag ' + cls + '">' + label + '</span><span class="grow"><b>' + what + '</b> <span class="note">· ' + note + '</span></span>' + buttons + '</li>';
-  const rows = a.sets.map((s) => line(WHY[s.reason][0], WHY[s.reason][1], esc(s.round_label) + ': ' + esc(s.players.join(" vs ")), WHY[s.reason][2] + (s.reason === "waiting" && s.since ? " for " + ago(s.since) : ""),
+  const rows = a.sets.map((s) => line(WHY[s.reason][0], WHY[s.reason][1], esc(s.round_label) + ': ' + esc(s.players.join(" vs ")), WHY[s.reason][2] + (s.reason === "waiting" && s.since ? " for " + ago(s.since) : "") + (s.reason === "not_reached" ? " " + esc(s.not_reached.join(", ")) + "; they still see it in Ember under Tournaments, My matches" : ""),
     s.reason === "held" ? '<button data-release="' + esc(s.set) + '">Release</button>' : s.reason === "review" ? '<button class="primary" data-goto="' + esc(s.set) + '">Open games</button>' : '<button data-call="' + esc(s.set) + '">Call again</button><button data-noshow="' + esc(s.set) + '">No-show…</button>'));
   if (a.unlinked.length) rows.push(a.test_players ? line("planned", "No Ember link", esc(a.unlinked.join(", ")), "joins as a test player: you report their sets by hand here", "")
     : line("bad", "No Ember link", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Settings, Online, Discord) before you start", ""));
