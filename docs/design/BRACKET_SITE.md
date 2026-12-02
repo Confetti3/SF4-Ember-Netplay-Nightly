@@ -128,10 +128,21 @@ guild.
   set's call with both players pinged and the match link, and the score
   with `post_results`. The site sets the event's `discord_webhook` from the
   desk as today.
-- **Private match links.** The notifier DMs each player their match link
-  and a reminder when a set waits on them; a player who closed DMs gets the
-  channel ping only. Needs the bot to read the bridge's match events (it
-  has the room events already).
+- **Private match messages.** With `brackets.dms` on, the notifier sends
+  each player of a set a private message with the event, the round, the
+  opponent and the match link when the set goes live, when a new attempt
+  gets a new match, and when an organizer calls it. The site's feed item
+  carries `dm` (the set, its match, the event, the round and both players)
+  for the bot token only, on a set with an Ember match; a set reported by
+  hand has none, and a test player is marked and gets nothing. The
+  notifier keeps one row per player keyed by tournament, match and player
+  (by feed item for a call), so nothing is sent twice. Discord's refusal is
+  final; the notifier reports each message's end (`delivered`, `refused`,
+  `stale`) on `POST /tournaments/<id>/sets/<set>/dms` with the bot token,
+  the site keeps the latest match's on the set (not in the public view),
+  and the desk's attention list shows `not_reached` with the players'
+  names. A player who shares no server with the bot gets the channel ping
+  only.
 - **Organizer control.** `/tournament call|hold|dq|report` for organizers
   of the event (by Discord ID on the site), the same API calls as the desk.
 

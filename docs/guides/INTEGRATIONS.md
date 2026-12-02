@@ -1301,6 +1301,33 @@ someone not in the server is skipped. It keeps the roles it made in its
 database, never edits or removes a role, and touches no role it did not
 make; a role someone deleted is made again.
 
+Private match messages are off unless `brackets.dms` is `true`. They need
+`discord.interactions.bot_token` and `brackets.bridge_id` (the bridge the
+site's matches are on, `brg_...`, for the play link); the notifier refuses
+to start without them. When a set goes live with its Ember match, a new
+attempt gets a new match, or an organizer calls the set, each player gets
+one private message from the bot:
+
+```
+Your set in **Friday Cup** is ready: **Semifinals**
+**Ann** vs **Bob**
+Play in Ember: https://embernetplay.link/m#brg_.../emt_...
+Or in Ember: Tournaments > My matches > Play.
+Tournament page: <https://brackets.example/t/friday-cup>
+```
+
+The notifier reads each live tournament's feed with its own cursor, apart
+from the channel's, and keeps each message in its database: a restart or a
+feed read again sends nothing twice. A test player gets none. Discord lets
+a bot message only someone who shares a server with it and takes messages
+from it; a refusal (400, 401, 403, 404, such as code 50007) is kept and not
+tried again. A 429 or a 5xx waits its `Retry-After` and holds the other
+messages as long, at most five a second. A message not sent within ten
+minutes is dropped, since a late "you're up" is wrong, and so is one read
+more than 15 minutes after its feed item. The notifier tells the site how
+each went (`POST /tournaments/<id>/sets/<set>/dms`), and the desk lists a
+player it did not reach.
+
 ### Twitch `!room`
 
 With `twitch.room_creator` (the streamer's linked player on the connection)
