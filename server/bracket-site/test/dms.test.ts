@@ -192,6 +192,19 @@ test("a team event's leg: its message results stay off the public view", async (
   assert.equal(shown.ties[0].legs[0].dms, undefined, "who was not reached is for the desk");
 });
 
+test("a team event's leg not reached shows on the desk without the bracket set's buttons", async () => {
+  const s = await site();
+  const leg = liveDuo(s);
+  await s.connector(`/tournaments/duo/ember/sets/${leg}/underway`, { ember_match: "emt_leg" });
+  await s.call("POST", `/tournaments/duo/sets/${leg}/dms`, BOT, { ember_match: "emt_leg", players: [{ discord: discordId(4), state: "refused" }] });
+  const missed = (await s.org("GET", "/tournaments/duo/attention")).body.sets.filter((each: { reason: string }) => each.reason === "not_reached");
+  assert.deepEqual(missed.map((each: { set: string; not_reached: string[]; leg?: boolean }) => [each.set, each.not_reached, each.leg]), [[leg, ["P4"], true]]);
+  // Call again and No-show act on the bracket's sets: a leg has neither.
+  assert.equal((await s.org("POST", `/tournaments/duo/sets/${leg}/call`, {})).status, 404);
+  const desk = deskPage({ name: "Organizer", organizer: true, discord: discordId(1) });
+  assert.match(desk, /s\.leg \? "" : s\.reason === "held"/, "a leg's row has no buttons");
+});
+
 test("the desk has words for a player the bot did not reach", () => {
   const desk = deskPage({ name: "Organizer", organizer: true, discord: discordId(1) });
   const why = /const WHY = \{([\s\S]*?)\n\};/.exec(desk)?.[1] ?? "";

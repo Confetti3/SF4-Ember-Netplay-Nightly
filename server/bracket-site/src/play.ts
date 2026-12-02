@@ -69,7 +69,8 @@ export function playRoutes(ctx: PlayContext): Route[] {
         const notReached = (tournament.state === "live" ? playedSets(tournament) : []).flatMap((set) => {
           const missed = status(set) === "open" && set.dms && set.dms.ember_match === set.ember_match ? set.dms.players.filter((each) => each.state === "refused" || each.state === "stale") : [];
           const names = missed.map((each) => tournament.entrants.find((entrant) => entrant.discord === each.discord)?.name ?? "?");
-          return names.length ? [{ ...item(set, "not_reached", null), not_reached: names }] : [];
+          // A team event's leg: the call and no-show buttons act on the bracket's sets, not on legs.
+          return names.length ? [{ ...item(set, "not_reached", null), not_reached: names, ...(tournament.team ? { leg: true } : {}) }] : [];
         });
         const unlinked = beforeLive(tournament) ? tournament.entrants.filter((each) => !each.ember_id).map((each) => each.name) : [];
         const absent = tournament.state === "check_in" ? tournament.entrants.filter((each) => !each.checked_in).map((each) => each.name) : [];
