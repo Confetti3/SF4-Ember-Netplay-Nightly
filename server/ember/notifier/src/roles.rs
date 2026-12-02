@@ -147,27 +147,8 @@ impl Notifier {
         path: &str,
         body: Option<Value>,
     ) -> Result<(StatusCode, Value), String> {
-        let interactions = self
-            .0
-            .config
-            .discord
-            .as_ref()
-            .and_then(|discord| discord.interactions.as_ref())
-            .ok_or("discord.interactions is not configured")?;
-        let token = resolve(
-            interactions
-                .bot_token
-                .as_deref()
-                .ok_or("discord.interactions.bot_token is not configured")?,
-        )?;
         let mut request = self
-            .0
-            .http
-            .request(
-                method,
-                format!("{}{path}", interactions.api_base.trim_end_matches('/')),
-            )
-            .header("authorization", format!("Bot {}", token.as_str()))
+            .bot_request(method, path)?
             .header("x-audit-log-reason", "Ember award");
         if let Some(body) = body {
             request = request.json(&body);

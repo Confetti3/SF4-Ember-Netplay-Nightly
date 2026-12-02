@@ -16,6 +16,7 @@ mod bot;
 mod bridge;
 mod config;
 mod discord;
+mod dms;
 mod eventsub;
 mod feed;
 mod format;
@@ -106,7 +107,12 @@ impl Notifier {
              CREATE TABLE IF NOT EXISTS feeds (tournament TEXT PRIMARY KEY, posted INTEGER NOT NULL);
              CREATE TABLE IF NOT EXISTS award_cursor (id INTEGER PRIMARY KEY CHECK (id = 1), n INTEGER NOT NULL);
              CREATE TABLE IF NOT EXISTS award_roles (guild TEXT NOT NULL, kind TEXT NOT NULL, role TEXT NOT NULL,
-                 PRIMARY KEY (guild, kind));",
+                 PRIMARY KEY (guild, kind));
+             CREATE TABLE IF NOT EXISTS dms (key TEXT PRIMARY KEY, tournament TEXT NOT NULL, set_id TEXT NOT NULL,
+                 ember_match TEXT NOT NULL, user TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL,
+                 attempts INTEGER NOT NULL, created_at INTEGER NOT NULL, next_at INTEGER NOT NULL,
+                 last_error TEXT, reported INTEGER NOT NULL);
+             CREATE INDEX IF NOT EXISTS dms_due ON dms (next_at) WHERE state = 'pending';",
         )
         .map_err(|error| format!("cannot prepare database: {error}"))?;
         let bridge = config
@@ -132,6 +138,17 @@ impl Notifier {
                 .is_none()
         {
             return Err("brackets.roles needs discord.interactions.bot_token".into());
+        }
+        if let Some(brackets) = config.brackets.as_ref().filter(|brackets| brackets.dms) {
+            if interactions
+                .and_then(|interactions| interactions.bot_token.as_ref())
+                .is_none()
+            {
+                return Err("brackets.dms needs discord.interactions.bot_token".into());
+            }
+            if brackets.bridge_id.as_deref().is_none_or(str::is_empty) {
+                return Err("brackets.dms needs brackets.bridge_id".into());
+            }
         }
         // Interactions for /tournament alone need no bot: /room is only
         // registered and served with one.
@@ -179,6 +196,9 @@ impl Notifier {
         }
         if self.follows_feeds() {
             tasks.push(tokio::spawn(self.clone().follow_feeds()));
+        }
+        if self.sends_dms() {
+            tasks.push(tokio::spawn(self.clone().follow_dms()));
         }
         if self.gives_roles() {
             tasks.push(tokio::spawn(self.clone().follow_awards()));

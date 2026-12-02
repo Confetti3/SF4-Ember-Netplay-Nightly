@@ -58,6 +58,14 @@ pub struct Brackets {
     /// Discord roles for awards in one server; none unless set.
     #[serde(default)]
     pub roles: Option<Roles>,
+    /// Send each player of a set the site calls with its Ember match a
+    /// private message with the match link (`dms.rs`). Needs
+    /// `discord.interactions.bot_token` and `bridge_id`.
+    #[serde(default)]
+    pub dms: bool,
+    /// The bridge the site's matches are on (`brg_…`), for their play links.
+    #[serde(default)]
+    pub bridge_id: Option<String>,
 }
 
 /// Award roles in a server whose admins asked for them. The bot needs

@@ -4,6 +4,7 @@ use serde_json::json;
 
 use crate::{
     Notifier,
+    config::resolve,
     format::{Message, escape_markdown},
     sent::{Reset, Sent, classify},
 };
@@ -37,5 +38,36 @@ impl Notifier {
             self.0.clock.now(),
         )
         .await
+    }
+}
+
+impl Notifier {
+    /// A request to Discord's API as the bot (`discord.interactions`).
+    pub(crate) fn bot_request(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+    ) -> Result<reqwest::RequestBuilder, String> {
+        let interactions = self
+            .0
+            .config
+            .discord
+            .as_ref()
+            .and_then(|discord| discord.interactions.as_ref())
+            .ok_or("discord.interactions is not configured")?;
+        let token = resolve(
+            interactions
+                .bot_token
+                .as_deref()
+                .ok_or("discord.interactions.bot_token is not configured")?,
+        )?;
+        Ok(self
+            .0
+            .http
+            .request(
+                method,
+                format!("{}{path}", interactions.api_base.trim_end_matches('/')),
+            )
+            .header("authorization", format!("Bot {}", token.as_str())))
     }
 }

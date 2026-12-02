@@ -29,40 +29,48 @@ const MAX_MENTIONS: usize = 100;
 /// News older than this is not posted.
 const STALE_SECS: i64 = 3600;
 
+/// The site's `/live`: what it lists now, read by the news and the private
+/// match messages (`dms.rs`).
 #[derive(Deserialize)]
-struct Live {
-    tournaments: Vec<Listed>,
+pub(crate) struct Live {
+    pub(crate) tournaments: Vec<Listed>,
 }
 
 #[derive(Deserialize)]
-struct Listed {
-    id: String,
-    last: u64,
+pub(crate) struct Listed {
+    pub(crate) id: String,
+    pub(crate) last: u64,
     /// Where its feed is, when not a tournament's (a league's news).
     #[serde(default)]
-    feed: Option<String>,
+    pub(crate) feed: Option<String>,
     /// Its organizers' own Discord channel, which gets its news too.
     #[serde(default)]
     webhook: Option<String>,
 }
 
 #[derive(Deserialize)]
-struct Feed {
-    items: Vec<Item>,
+pub(crate) struct Feed {
+    pub(crate) items: Vec<Item>,
 }
 
 #[derive(Deserialize)]
-struct Item {
-    n: u64,
+pub(crate) struct Item {
+    pub(crate) n: u64,
+    #[serde(default)]
+    pub(crate) kind: String,
     text: String,
     #[serde(default)]
-    at: Option<String>,
+    pub(crate) at: Option<String>,
     #[serde(default)]
     mentions: Vec<String>,
     #[serde(default)]
     starts_at: Option<String>,
     #[serde(default)]
     link: bool,
+    /// A set called with its match: its players' private messages. Only
+    /// the bot token reads it.
+    #[serde(default)]
+    pub(crate) dm: Option<crate::dms::Dm>,
 }
 
 /// What a round posts to one channel: its lines and the players it pings.
@@ -134,10 +142,7 @@ impl Notifier {
             return;
         };
         let get = |url: String| self.0.http.get(url).bearer_auth(token.as_str()).send();
-        let Some(live) = (match get(format!("{base}/live")).await {
-            Ok(response) if response.status().is_success() => response.json::<Live>().await.ok(),
-            _ => None,
-        }) else {
+        let Some(live) = self.live(base, &token).await else {
             return;
         };
         let now = self.0.clock.now() as i64;
@@ -219,6 +224,21 @@ impl Notifier {
         }
     }
 
+    /// What the site lists now, read with its bot token.
+    pub(crate) async fn live(&self, base: &str, token: &str) -> Option<Live> {
+        match self
+            .0
+            .http
+            .get(format!("{base}/live"))
+            .bearer_auth(token)
+            .send()
+            .await
+        {
+            Ok(response) if response.status().is_success() => response.json::<Live>().await.ok(),
+            _ => None,
+        }
+    }
+
     async fn post_to(&self, url: &str, post: &Post) -> Sent {
         let username = self
             .0
@@ -235,7 +255,7 @@ impl Notifier {
         .await
     }
 
-    fn posted(&self, id: &str) -> u64 {
+    pub(crate) fn posted(&self, id: &str) -> u64 {
         self.0
             .db
             .lock()
@@ -251,7 +271,7 @@ impl Notifier {
             .unwrap_or(0)
     }
 
-    fn set_posted(&self, id: &str, n: u64) {
+    pub(crate) fn set_posted(&self, id: &str, n: u64) {
         if let Ok(db) = self.0.db.lock() {
             let _ = db.execute(
                 "INSERT INTO feeds (tournament, posted) VALUES (?1, ?2)
@@ -286,7 +306,7 @@ fn allowed(users: &[String]) -> serde_json::Value {
 }
 
 /// A Discord user ID: 17 to 20 digits.
-fn is_user(id: &str) -> bool {
+pub(crate) fn is_user(id: &str) -> bool {
     (17..=20).contains(&id.len()) && id.bytes().all(|byte| byte.is_ascii_digit())
 }
 
@@ -383,6 +403,8 @@ fn an_item_shows_its_time_page_and_players_and_old_news_is_left_out() {
         mentions: vec!["340636398203961346".into(), "@everyone".into()],
         starts_at: Some("2026-12-05T18:00:00.000Z".into()),
         link: true,
+        kind: "state".into(),
+        dm: None,
     };
     let now = unix("2026-12-05T17:30:00Z").unwrap();
     let mut post = Post::default();

@@ -32,6 +32,8 @@ async fn serve(site: &Mock, discord: &Mock) -> String {
         feed_secs: 60,
         webhooks: "https://discord.com/api/webhooks".into(),
         roles: None,
+        dms: false,
+        bridge_id: None,
     });
     config.discord = Some(Discord {
         webhook_url: None,
@@ -295,6 +297,8 @@ async fn a_live_tournaments_news_is_posted_once_as_one_message() {
         feed_secs: 3600,
         webhooks: format!("{}/own", discord.origin),
         roles: None,
+        dms: false,
+        bridge_id: None,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config.clone()).start(listener).unwrap();
@@ -354,6 +358,8 @@ async fn a_tournaments_own_channel_gets_its_news_without_a_shared_channel() {
         feed_secs: 3600,
         webhooks: format!("{}/own", discord.origin),
         roles: None,
+        dms: false,
+        bridge_id: None,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config).start(listener).unwrap();
@@ -480,6 +486,8 @@ async fn award_roles_are_made_once_and_given_to_members_only() {
             kinds: vec!["champion".into()],
             prefix: "Ember".into(),
         }),
+        dms: false,
+        bridge_id: None,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config.clone()).start(listener).unwrap();

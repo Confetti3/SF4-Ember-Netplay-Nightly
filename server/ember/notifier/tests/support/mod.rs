@@ -35,7 +35,10 @@ pub struct Logged {
     pub body: Value,
 }
 
-type Answer = Box<dyn Fn(&Logged) -> (u16, String) + Send + Sync>;
+/// A status, a JSON body and extra response headers.
+pub type Reply = (u16, String, Vec<(&'static str, String)>);
+
+type Answer = Box<dyn Fn(&Logged) -> Reply + Send + Sync>;
 
 /// An HTTP service on a loopback port that logs every request and answers
 /// from a function.
@@ -63,11 +66,29 @@ impl Mock {
         delay: impl Fn(&Logged) -> Duration + Send + Sync + 'static,
         answer: impl Fn(&Logged) -> (u16, String) + Send + Sync + 'static,
     ) -> Self {
+        Self::serve(
+            Box::new(delay),
+            Box::new(move |request: &Logged| {
+                let (status, text) = answer(request);
+                (status, text, Vec::new())
+            }),
+        )
+        .await
+    }
+
+    /// Like `start`, with response headers (such as `Retry-After`).
+    pub async fn start_with_headers(
+        answer: impl Fn(&Logged) -> Reply + Send + Sync + 'static,
+    ) -> Self {
+        Self::serve(Box::new(|_| Duration::ZERO), Box::new(answer)).await
+    }
+
+    async fn serve(delay: Delay, answer: Answer) -> Self {
         let log = Arc::new(Mutex::new(Vec::new()));
         let state = Arc::new(MockState {
             log: log.clone(),
-            answer: Box::new(answer),
-            delay: Box::new(delay),
+            answer,
+            delay,
         });
         let app = Router::new().fallback(handle).with_state(state);
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -109,16 +130,22 @@ async fn handle(
         headers,
         body: serde_json::from_slice(&body).unwrap_or(Value::Null),
     };
-    let (status, text) = (state.answer)(&logged);
+    let (status, text, extra) = (state.answer)(&logged);
     let delay = (state.delay)(&logged);
     state.log.lock().unwrap().push(logged);
     tokio::time::sleep(delay).await;
-    (
+    let mut response = (
         StatusCode::from_u16(status).unwrap(),
         [(header::CONTENT_TYPE, "application/json")],
         text,
     )
-        .into_response()
+        .into_response();
+    for (name, value) in extra {
+        response
+            .headers_mut()
+            .insert(name, header::HeaderValue::from_str(&value).unwrap());
+    }
+    response
 }
 
 pub fn room(state: &str, members: u8) -> Value {
