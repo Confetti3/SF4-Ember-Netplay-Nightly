@@ -33,9 +33,20 @@ export interface BracketSet {
   games?: string[];
   facts?: (GameFacts | null)[];
   ember_match?: string;
+  /** How its latest match's private messages went, per player, as the bot's notifier reports them. */
+  dms?: SetDms;
   /** While it is played: each game the bridge has so far (`overlay.ts`), so a stream's score moves per game. */
   live_games?: LiveGame[];
 }
+
+/** A set's private match messages for one Ember match. */
+export interface SetDms {
+  ember_match: string;
+  players: { discord: string; state: DmState }[];
+}
+/** Sent; refused by Discord (no shared server, or messages closed); too late to send; a test player's. */
+export type DmState = "delivered" | "refused" | "stale" | "test";
+export const DM_STATES: DmState[] = ["delivered", "refused", "stale", "test"];
 
 /** One game of a set being played, in `entries` order. A game in review counts for no one yet. */
 export interface LiveGame {

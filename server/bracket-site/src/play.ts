@@ -4,10 +4,11 @@
 import type { IncomingMessage } from "node:http";
 
 import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
-import { setLabel, status, walkover, type BracketSet } from "./bracket.ts";
+import { DM_STATES, setLabel, status, walkover, type BracketSet, type DmState } from "./bracket.ts";
 import { isDouble } from "./group.ts";
 import { fail, readJson, text, type Json, type Route } from "./http.ts";
 import { withoutTeam } from "./event-teams.ts";
+import { playedSets } from "./league.ts";
 import { setForfeited } from "./live.ts";
 import { beforeLive, checkIn, reorder, tidy, withdraw, type Entrant, type Tournament } from "./tournament.ts";
 
@@ -24,6 +25,8 @@ export interface PlayContext {
   view: (tournament: Tournament) => Json;
   bridge: Pick<BridgeClient, "getMatch">;
   now: () => string;
+  /** The bot's notifier, which reports how a set's private match messages went. */
+  isBot: (request: IncomingMessage) => boolean;
   /** Unlinked players join as test players at the start (staging). */
   testPlayers?: boolean;
 }
@@ -62,11 +65,36 @@ export function playRoutes(ctx: PlayContext): Route[] {
         const late = Date.parse(now()) - WAITING_MINUTES * 60_000;
         const waiting = open.filter((set) => !set.underway && !set.held && set.open_since && Date.parse(set.open_since) < late).map((set) => item(set, "waiting", set.open_since!));
         const held = open.filter((set) => set.held).map((set) => item(set, "held", set.open_since ?? null));
+        // A player the bot could not message about their match: no shared server, messages closed, or too late.
+        const notReached = (tournament.state === "live" ? playedSets(tournament) : []).flatMap((set) => {
+          const missed = status(set) === "open" && set.dms && set.dms.ember_match === set.ember_match ? set.dms.players.filter((each) => each.state === "refused" || each.state === "stale") : [];
+          const names = missed.map((each) => tournament.entrants.find((entrant) => entrant.discord === each.discord)?.name ?? "?");
+          return names.length ? [{ ...item(set, "not_reached", null), not_reached: names }] : [];
+        });
         const unlinked = beforeLive(tournament) ? tournament.entrants.filter((each) => !each.ember_id).map((each) => each.name) : [];
         const absent = tournament.state === "check_in" ? tournament.entrants.filter((each) => !each.checked_in).map((each) => each.name) : [];
         // A team event: signed-up players in no team are left out at the start.
         const alone = beforeLive(tournament) ? withoutTeam(tournament).map((each) => each.name) : [];
-        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held], unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES }];
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES }];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/dms$/,
+      async (request, [id, setId]) => {
+        // The bot's notifier: how each player's private message about the set's match went. Only its latest match is kept.
+        if (!ctx.isBot(request)) fail(401, "only the bot's notifier");
+        const body = await readJson(request);
+        const players = Array.isArray(body.players) ? (body.players as Json[]) : fail(400, "players is a list");
+        if (typeof body.ember_match !== "string" || !players.every((each) => typeof each.discord === "string" && DM_STATES.includes(each.state as DmState))) fail(400, "a report is { ember_match, players: [{ discord, state }] }");
+        change(id!, null, (tournament) => {
+          const set = playedSets(tournament).find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+          // A report on an older attempt's match is passed over.
+          if (body.ember_match !== set.ember_match) return;
+          const kept = set.dms?.ember_match === set.ember_match ? set.dms.players.filter((each) => !players.some((other) => other.discord === each.discord)) : [];
+          set.dms = { ember_match: set.ember_match, players: [...kept, ...players.map((each) => ({ discord: each.discord as string, state: each.state as DmState }))] };
+        });
+        return [204];
       },
     ],
     [

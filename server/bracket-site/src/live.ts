@@ -4,7 +4,7 @@
 import { setLabel, status, type BracketSet } from "./bracket.ts";
 import { isDouble } from "./group.ts";
 import { placements, playedSets } from "./league.ts";
-import type { State, Tournament } from "./tournament.ts";
+import { byHand, isStandIn, type State, type Tournament } from "./tournament.ts";
 
 /** What both fighters' games said of one game (`ember_protocol::facts`). */
 export interface GameFacts {
@@ -27,6 +27,18 @@ export interface FeedItem {
   starts_at?: string;
   /** Discord adds the tournament's page. */
   link?: boolean;
+  /** A set called with its Ember match: the bot's notifier sends each player a private message. Only the bot reads it. */
+  dm?: Dm;
+}
+
+/** What a set's private match messages say, and to whom. */
+export interface Dm {
+  set: string;
+  ember_match: string;
+  title: string;
+  round_label: string;
+  /** Both players, in `entries` order. A test player gets no message. */
+  players: { discord: string; name: string; test?: true }[];
 }
 
 /** The most items a tournament keeps; older ones fall off. */
@@ -100,15 +112,40 @@ const nameOf = (tournament: Tournament, ember: string | null) => tournament.entr
 /** Seeds follow the entrants' order at the start, from 1. */
 const seedOf = (tournament: Tournament, ember: string | null) => tournament.entrants.findIndex((each) => each.ember_id === ember) + 1;
 
+/**
+ * A set's private match messages: for a set with its Ember match whose two
+ * players are known. A set reported by hand (a test player's) has no match.
+ */
+export function dmOf(tournament: Tournament, set: BracketSet): { dm: Dm } | Record<string, never> {
+  if (!set.ember_match || byHand(set)) return {};
+  const players = set.entries.map((entry) => tournament.entrants.find((each) => entry !== null && each.ember_id === entry));
+  if (!players.every((each) => each !== undefined)) return {};
+  return {
+    dm: {
+      set: set.id,
+      ember_match: set.ember_match,
+      title: tournament.title,
+      round_label: label(tournament, set),
+      players: players.map((each) => ({ discord: each!.discord, name: each!.name, ...(each!.test || isStandIn(each!.ember_id) ? { test: true as const } : {}) })),
+    },
+  };
+}
+
 export function setLive(tournament: Tournament, set: BracketSet, at: string): void {
   const [a, b] = set.entries;
-  push(tournament, { at, kind: "set_live", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} vs ${nameOf(tournament, b)} is live.`, mentions: playersOf(tournament, set) });
+  push(tournament, { at, kind: "set_live", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} vs ${nameOf(tournament, b)} is live.`, mentions: playersOf(tournament, set), ...dmOf(tournament, set) });
 }
 
 /** Its organizers call a set's players again. */
 export function setCalled(tournament: Tournament, set: BracketSet, at: string): void {
   const [a, b] = set.entries;
-  push(tournament, { at, kind: "call", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, you're up.`, mentions: playersOf(tournament, set) });
+  push(tournament, { at, kind: "call", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, you're up.`, mentions: playersOf(tournament, set), ...dmOf(tournament, set) });
+}
+
+/** A set already being played got a new Ember match (a new attempt): its players are called to it. */
+export function setRematched(tournament: Tournament, set: BracketSet, at: string): void {
+  const [a, b] = set.entries;
+  push(tournament, { at, kind: "call", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, your new match is ready.`, mentions: playersOf(tournament, set), ...dmOf(tournament, set) });
 }
 
 const FORFEITED = { no_show: "did not show", dq: "is disqualified", withdrew: "withdrew" } as const;

@@ -1,0 +1,159 @@
+// Private match messages (docs/design/BRACKET_SITE.md, "Private match
+// messages"): a set called with its Ember match carries `dm` in the feed for
+// the bot's notifier alone, a new attempt calls its players again, and the
+// notifier's report of a player it could not reach shows on the desk.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+
+import { dmOf } from "../src/live.ts";
+import { bracketSite, type Actor } from "../src/server.ts";
+import { Store } from "../src/store.ts";
+import type { Tournament } from "../src/tournament.ts";
+
+const BOT = "bot-token";
+const discordId = (n: number) => `30000000000000000${String(n).padStart(2, "0")}`;
+const emberId = (n: number) => `emb1_${"abcdefghij"[n - 1]!.repeat(51)}a`;
+const TOKENS: Record<string, Actor> = { org: { discord: discordId(1), operator: false, organizer: true, name: "Org" } };
+/** Discord accounts 01 to 04 are connected in Ember; 05 is not. */
+const bridge = {
+  async lookupPlayers(ids: string[]) {
+    return ids.map((id) => Number(id.slice(-2))).filter((n) => n <= 4).map((n) => ({ discord_user_id: discordId(n), ember_id: emberId(n), participant_id: `prt_${n}` }));
+  },
+  async getMatch() {
+    return {};
+  },
+  async recordGame() {
+    return {};
+  },
+  async voidGame() {
+    return {};
+  },
+};
+
+const cleanups: (() => void)[] = [];
+after(() => {
+  for (const each of cleanups) each();
+});
+
+async function site() {
+  const dir = mkdtempSync(join(tmpdir(), "bracket-dms-"));
+  const store = new Store(join(dir, "site.sqlite3"));
+  const server = bracketSite({ store, operatorToken: "operator", connectorToken: "connector", botToken: BOT, tokens: (token) => TOKENS[token], bridge: bridge as never, testPlayers: true });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  cleanups.push(() => {
+    server.close();
+    store.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const call = async (method: string, path: string, token?: string, body?: unknown, headers: Record<string, string> = {}) => {
+    const response = await fetch(`${base}${path}`, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    const text = await response.text();
+    return { status: response.status, body: text && response.headers.get("content-type") === "application/json" ? JSON.parse(text) : text };
+  };
+  return {
+    call,
+    org: (method: string, path: string, body?: unknown) => call(method, path, "org", body),
+    as: (n: number, method: string, path: string, body?: unknown) => call(method, path, BOT, body, { "x-discord-user": discordId(n) }),
+    connector: (path: string, body: unknown) => call("POST", path, "connector", body),
+  };
+}
+
+/** A live cup of players 2 to 5; 5 plays as a test player. Its round 1 sets, the linked one first. */
+async function liveCup(s: Awaited<ReturnType<typeof site>>) {
+  assert.equal((await s.org("POST", "/tournaments", { id: "cup", title: "Friday Cup" })).status, 201);
+  for (const action of ["plan", "open_sign_ups"]) await s.org("PUT", "/tournaments/cup/state", { action });
+  for (const n of [2, 3, 4, 5]) assert.equal((await s.as(n, "POST", "/tournaments/cup/entrants", {})).status, 201);
+  const t = (await s.org("PUT", "/tournaments/cup/state", { action: "start" })).body;
+  const open = t.sets.filter((set: { status: string }) => set.status === "open");
+  const linked = open.find((set: { entries: string[] }) => set.entries.every((each) => each.startsWith("emb1_")));
+  const mixed = open.find((set: { entries: string[] }) => set.entries.some((each) => each.startsWith("test:")));
+  assert.ok(linked && mixed);
+  return { linked, mixed };
+}
+
+const feed = async (s: Awaited<ReturnType<typeof site>>, token?: string) => (await s.call("GET", "/tournaments/cup/feed", token)).body.items;
+
+test("a live set's feed item carries its match for the bot alone, and a new attempt calls its players again", async () => {
+  const s = await site();
+  const { linked } = await liveCup(s);
+  assert.equal((await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_first" })).status, 204);
+  const live = (await feed(s, BOT)).at(-1);
+  assert.equal(live.kind, "set_live");
+  const discordOf = Object.fromEntries([2, 3, 4].map((n) => [emberId(n), discordId(n)]));
+  const { players, ...rest } = live.dm;
+  assert.deepEqual(rest, { set: linked.id, ember_match: "emt_first", title: "Friday Cup", round_label: "Semifinals" });
+  assert.deepEqual(players.map((each: { discord: string }) => each.discord), linked.entries.map((entry: string) => discordOf[entry]));
+  assert.ok(players.every((each: { name: unknown }) => typeof each.name === "string" && each.name));
+  assert.ok(live.dm.players.every((each: { test?: boolean }) => !each.test));
+  // Anyone else reads the same item without it.
+  assert.equal((await feed(s)).at(-1).dm, undefined);
+  assert.equal((await feed(s, "org")).at(-1).dm, undefined);
+
+  // The same match again adds nothing; a new attempt's match is a call to it.
+  const before = (await feed(s, BOT)).length;
+  await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_first" });
+  assert.equal((await feed(s, BOT)).length, before);
+  await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_second" });
+  const again = (await feed(s, BOT)).at(-1);
+  assert.equal(again.kind, "call");
+  assert.match(again.text, /, your new match is ready\.$/);
+  assert.equal(again.dm.ember_match, "emt_second");
+
+  // An organizer's call carries the match too.
+  assert.equal((await s.org("POST", `/tournaments/cup/sets/${linked.id}/call`, {})).status, 200);
+  const called = (await feed(s, BOT)).at(-1);
+  assert.deepEqual([called.kind, called.dm.ember_match], ["call", "emt_second"]);
+});
+
+test("a set reported by hand gets no message, and a test player is marked", async () => {
+  const s = await site();
+  const { mixed } = await liveCup(s);
+  assert.equal((await s.org("POST", `/tournaments/cup/sets/${mixed.id}/call`, {})).status, 200);
+  assert.equal((await feed(s, BOT)).at(-1).dm, undefined, "a test player's set is reported by hand: it has no match");
+
+  // A set with a match and a player tagged as a test player (staging data): that player is marked.
+  const t = {
+    title: "Cup",
+    rounds: 2,
+    entrants: [
+      { discord: discordId(2), name: "Two", ember_id: emberId(2), checked_in: true },
+      { discord: discordId(3), name: "Three", ember_id: emberId(3), checked_in: true, test: true },
+    ],
+  } as unknown as Tournament;
+  const set = { id: "r1-1", round: 1, position: 0, entries: [emberId(2), emberId(3)], winner: null, scores: null, underway: true, key: null, ember_match: "emt_x" } as const;
+  const made = dmOf(t, { ...set, entries: [...set.entries] }) as { dm: { players: { test?: true }[] } };
+  assert.deepEqual(made.dm.players.map((each) => !!each.test), [false, true]);
+  assert.deepEqual(dmOf(t, { ...set, entries: [...set.entries], ember_match: undefined }), {}, "no match, no message");
+});
+
+test("the bot reports how its messages went, and a player it did not reach shows on the desk", async () => {
+  const s = await site();
+  const { linked } = await liveCup(s);
+  await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_first" });
+  const [one, two] = (await feed(s, BOT)).at(-1).dm.players;
+  const path = `/tournaments/cup/sets/${linked.id}/dms`;
+  const report = { ember_match: "emt_first", players: [{ discord: one.discord, state: "delivered" }] };
+  assert.equal((await s.call("POST", path, "org", report)).status, 401, "only the bot's notifier");
+  assert.equal((await s.call("POST", path, undefined, report)).status, 401);
+  assert.equal((await s.call("POST", path, BOT, { ember_match: "emt_first", players: [{ discord: one.discord, state: "lost" }] })).status, 400);
+  assert.equal((await s.call("POST", path, BOT, report)).status, 204);
+  assert.equal((await s.call("POST", path, BOT, { ember_match: "emt_first", players: [{ discord: two.discord, state: "refused" }] })).status, 204);
+
+  const attention = (await s.org("GET", "/tournaments/cup/attention")).body.sets;
+  const missed = attention.filter((each: { reason: string }) => each.reason === "not_reached");
+  assert.deepEqual(missed.map((each: { set: string; not_reached: string[] }) => [each.set, each.not_reached]), [[linked.id, [two.name]]]);
+  assert.equal((await s.call("GET", "/tournaments/cup")).body.sets.find((set: { id: string }) => set.id === linked.id).dms, undefined, "kept off the public view");
+
+  // A new attempt: the old match's report no longer counts, and a late report on it is passed over.
+  await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_second" });
+  assert.equal((await s.call("POST", path, BOT, { ember_match: "emt_first", players: [{ discord: one.discord, state: "stale" }] })).status, 204);
+  assert.deepEqual((await s.org("GET", "/tournaments/cup/attention")).body.sets.filter((each: { reason: string }) => each.reason === "not_reached"), []);
+  await s.call("POST", path, BOT, { ember_match: "emt_second", players: [{ discord: one.discord, state: "stale" }, { discord: two.discord, state: "delivered" }] });
+  const now = (await s.org("GET", "/tournaments/cup/attention")).body.sets.filter((each: { reason: string }) => each.reason === "not_reached");
+  assert.deepEqual(now.map((each: { not_reached: string[] }) => each.not_reached), [[one.name]]);
+});

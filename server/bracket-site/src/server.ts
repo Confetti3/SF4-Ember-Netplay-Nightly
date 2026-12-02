@@ -120,6 +120,8 @@ export function bracketSite(options: Options): Server {
     return options.tokens?.(token) ?? options.ember?.actor(token) ?? options.oauth?.actor(token);
   }
   const signedIn = (request: IncomingMessage) => actor(request) ?? fail(401, "wrong or missing token");
+  /** The bot's notifier, whatever user it says it acts for. */
+  const isBot = (request: IncomingMessage) => !!options.botToken && same(/^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1] ?? "", options.botToken);
   const organizes = (who: Actor | undefined, managed: { organizers: string[] }) =>
     !!who && (who.operator || (who.organizer && who.discord !== null && managed.organizers.includes(who.discord)));
   const manages = (who: Actor | undefined, managed: { organizers: string[] }) => organizes(who, managed) || !!who?.admin;
@@ -177,7 +179,7 @@ export function bracketSite(options: Options): Server {
     return tournament;
   }
 
-  const play: PlayContext = { found, change, manager, signedIn, by, view, bridge: options.bridge, now, testPlayers: !!options.testPlayers };
+  const play: PlayContext = { found, change, manager, signedIn, by, view, bridge: options.bridge, now, isBot, testPlayers: !!options.testPlayers };
 
   const contract = contractRoutes(store, (request, tournament) => {
     const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1] ?? "";
@@ -271,9 +273,12 @@ export function bracketSite(options: Options): Server {
     [
       "GET",
       /^\/tournaments\/([^/]+)\/feed$/,
-      (_, [id], url) => {
+      (request, [id], url) => {
         const after = Number(url.searchParams.get("after") ?? 0);
-        return [200, { items: (found(id!).feed ?? []).filter((item) => item.n > after) }];
+        // Private match messages are for the bot's notifier to send, not for anyone to read.
+        const bot = isBot(request);
+        const items = (found(id!).feed ?? []).filter((item) => item.n > after);
+        return [200, { items: bot ? items : items.map(({ dm: _, ...item }) => item) }];
       },
     ],
     ["GET", /^\/tournaments\/([^/]+)\/stats$/, (_, [id]) => [200, stats(found(id!))]],
@@ -403,7 +408,7 @@ export function bracketSite(options: Options): Server {
       /^\/live$/,
       (request) => {
         // The bot's notifier also gets each tournament's own channel.
-        const bot = !!options.botToken && same(/^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1] ?? "", options.botToken);
+        const bot = isBot(request);
         // Announced and still to come, live, or over within the hour, so a follower sees how it ended.
         const recent = (tournament: Tournament) => Date.parse(tournament.log.at(-1)?.at ?? "") > Date.parse(now()) - 3600_000;
         const shown = store.all().filter((tournament) => ["planned", "sign_ups", "check_in", "live"].includes(tournament.state) || (["finished", "cancelled"].includes(tournament.state) && recent(tournament)));
@@ -838,7 +843,7 @@ function viewOf(tournament: Tournament, testPlayers: boolean): Json {
     discord: !!webhook,
     ...(testPlayers ? { test_players: true } : {}),
     actions: actions(tournament),
-    sets: tournament.sets.map(({ key: _, ...set }) => ({ ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)) })),
+    sets: tournament.sets.map(({ key: _, dms: __, ...set }) => ({ ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)) })),
   };
 }
 

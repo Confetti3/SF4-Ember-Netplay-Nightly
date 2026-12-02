@@ -7,7 +7,7 @@ import { isDouble } from "./group.ts";
 import { fail, Failure, readJson, type Json, type Route } from "./http.ts";
 import type { Store } from "./store.ts";
 import { tournamentAwards } from "./awards.ts";
-import { push, setDone, setLive, type GameFacts } from "./live.ts";
+import { push, setDone, setLive, setRematched, type GameFacts } from "./live.ts";
 import { beforeLive, byHand, tidy, type Tournament } from "./tournament.ts";
 import { playedSets } from "./league.ts";
 import { reportLeg } from "./team.ts";
@@ -76,10 +76,14 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
         const tournament = played(request, id!) ?? fail(404, `no tournament ${id}`);
         const { ember_match } = gamesOf(await readJson(request));
         const set = playedSets(tournament).find((each) => each.id === setId && !byHand(each)) ?? fail(404, `no set ${setId}`);
-        if (!set.underway) setLive(tournament, set, new Date().toISOString());
+        const first = !set.underway;
+        const rematched = !first && !!ember_match && ember_match !== set.ember_match;
         set.underway = true;
         // Each attempt's match, for the organizer to void or draw its games.
         if (ember_match) set.ember_match = ember_match;
+        // The feed item carries the match, for its players' private messages.
+        if (first) setLive(tournament, set, new Date().toISOString());
+        else if (rematched) setRematched(tournament, set, new Date().toISOString());
         store.save(tournament);
         return [204];
       },
