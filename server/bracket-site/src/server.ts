@@ -838,8 +838,8 @@ function viewOf(tournament: Tournament, testPlayers: boolean): Json {
   const { feed: _, report: __, clips: ___, vote: ____, discord_webhook: webhook, ties, ...shown } = tournament;
   return {
     ...shown,
-    // A tie's orders stay hidden until both are in.
-    ...(ties ? { ties: ties.map(shownTie) } : {}),
+    // A tie's orders stay hidden until both are in; a leg's private message results, like a set's, are for the desk.
+    ...(ties ? { ties: ties.map((tie) => shownTie({ ...tie, legs: tie.legs.map(({ dms: _, ...leg }) => leg) })) } : {}),
     discord: !!webhook,
     ...(testPlayers ? { test_players: true } : {}),
     actions: actions(tournament),

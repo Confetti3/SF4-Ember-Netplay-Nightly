@@ -10,10 +10,12 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 
 import { deskPage } from "../src/desk.ts";
+import { answer } from "../src/event-teams.ts";
 import { dmOf } from "../src/live.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
-import type { Tournament } from "../src/tournament.ts";
+import { enterTeam, submitOrder } from "../src/team.ts";
+import { move, type Tournament } from "../src/tournament.ts";
 
 const BOT = "bot-token";
 const discordId = (n: number) => `30000000000000000${String(n).padStart(2, "0")}`;
@@ -57,6 +59,7 @@ async function site() {
     return { status: response.status, body: text && response.headers.get("content-type") === "application/json" ? JSON.parse(text) : text };
   };
   return {
+    store,
     call,
     org: (method: string, path: string, body?: unknown) => call(method, path, "org", body),
     as: (n: number, method: string, path: string, body?: unknown) => call(method, path, BOT, body, { "x-discord-user": discordId(n) }),
@@ -78,6 +81,24 @@ async function liveCup(s: Awaited<ReturnType<typeof site>>) {
 }
 
 const feed = async (s: Awaited<ReturnType<typeof site>>, token?: string) => (await s.call("GET", "/tournaments/cup/feed", token)).body.items;
+
+/** A live 2v2 crew battle `duo`, Red (2, 3) against Blue (4, 6), orders in: its first leg is open, 2 against 4. */
+function liveDuo(s: Awaited<ReturnType<typeof site>>): string {
+  const at = "2026-12-05T18:00:00.000Z";
+  const t = { id: "duo", title: "Duo Night", games_to_win: 2, check_in: false, cap: null, starts_at: null, season: null, organizers: [discordId(1)], state: "sign_ups", entrants: [], rounds: 0, sets: [], log: [], team: { size: 2, mode: "crew" }, teams: [] } as unknown as Tournament;
+  for (const [id, members] of [["red", [2, 3]], ["blue", [4, 6]]] as const) {
+    enterTeam(t, { id, name: id, captain: discordId(members[0]), members: members.map((n) => ({ discord: discordId(n), name: `P${n}`, role: "starter" as const })), created_at: at }, false, at);
+    answer(t, id, discordId(members[1]), true);
+  }
+  for (const entrant of t.entrants) entrant.ember_id = emberId(Number(entrant.discord.slice(-2)));
+  move(t, "start", discordId(1), at);
+  submitOrder(t, "r1-1", "red", [discordId(2), discordId(3)]);
+  submitOrder(t, "r1-1", "blue", [discordId(4), discordId(6)]);
+  assert.ok(s.store.add(t));
+  const leg = t.ties![0]!.legs[0]!;
+  assert.deepEqual(leg.entries, [emberId(2), emberId(4)]);
+  return leg.id;
+}
 
 test("a live set's feed item carries its match for the bot alone, and a new attempt calls its players again", async () => {
   const s = await site();
@@ -157,6 +178,18 @@ test("the bot reports how its messages went, and a player it did not reach shows
   await s.call("POST", path, BOT, { ember_match: "emt_second", players: [{ discord: one.discord, state: "stale" }, { discord: two.discord, state: "delivered" }] });
   const now = (await s.org("GET", "/tournaments/cup/attention")).body.sets.filter((each: { reason: string }) => each.reason === "not_reached");
   assert.deepEqual(now.map((each: { not_reached: string[] }) => each.not_reached), [[one.name]]);
+});
+
+test("a team event's leg: its message results stay off the public view", async () => {
+  const s = await site();
+  const leg = liveDuo(s);
+  assert.equal((await s.connector(`/tournaments/duo/ember/sets/${leg}/underway`, { ember_match: "emt_leg" })).status, 204);
+  const report = { ember_match: "emt_leg", players: [{ discord: discordId(2), state: "delivered" }, { discord: discordId(4), state: "refused" }] };
+  assert.equal((await s.call("POST", `/tournaments/duo/sets/${leg}/dms`, BOT, report)).status, 204);
+  const shown = (await s.call("GET", "/tournaments/duo")).body;
+  assert.equal(shown.ties[0].legs[0].id, leg);
+  assert.equal(shown.ties[0].legs[0].ember_match, "emt_leg", "the leg itself is shown");
+  assert.equal(shown.ties[0].legs[0].dms, undefined, "who was not reached is for the desk");
 });
 
 test("the desk has words for a player the bot did not reach", () => {
