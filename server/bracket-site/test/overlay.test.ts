@@ -77,6 +77,17 @@ async function event(title: string, players: number[], extra: object = {}): Prom
   return made.id;
 }
 
+/** Event teams as players form them: both sign up, the captain starts the team and asks, the other accepts. */
+async function formTeams(id: string, teams: [name: string, tag: string | null, captain: number, member: number][]): Promise<void> {
+  for (const [name, tag, captain, member] of teams) {
+    for (const n of [captain, member]) assert.equal((await call(`p${n}`, "POST", `/tournaments/${id}/entrants`, {}))[0], 201);
+    const [status, team] = await call(`p${captain}`, "POST", `/tournaments/${id}/teams`, { name, ...(tag ? { tag } : {}) });
+    assert.equal(status, 201, JSON.stringify(team));
+    assert.equal((await call(`p${captain}`, "POST", `/tournaments/${id}/teams/${team.id}/requests`, { discord: discordId(member) }))[0], 200);
+    assert.equal((await call(`p${member}`, "POST", `/tournaments/${id}/teams/${team.id}/accept`))[0], 200);
+  }
+}
+
 /** A request as ember-brackets makes it. */
 const connector = (id: string, path: string, body: object, key?: string) =>
   call("connector", "POST", `/tournaments/${id}/ember${path}`, body, { "ember-brackets-contract": "1", ...(key ? { "idempotency-key": key } : {}) });
@@ -222,23 +233,19 @@ test("Swiss standings, a double cut's labels and a reset that clears the stream"
 });
 
 test("a team event: ties by team name until their legs begin, a leg on stream, the teams' podium", async () => {
-  assert.equal((await call("org", "POST", "/teams", { id: "ov-alpha", name: "Alpha", tag: "ALP", members: [{ discord: discordId(2), name: "Two" }, { discord: discordId(5), name: "Five" }] }))[0], 201);
-  assert.equal((await call("p3", "POST", "/teams", { id: "ov-beta", name: "Beta" }))[0], 201);
-  assert.equal((await call("p3", "POST", "/teams/ov-beta/members", { discord: discordId(4), name: "Four" }))[0], 201);
   const [, made] = await call("org", "POST", "/tournaments", { title: "Crew", team: { size: 2, mode: "crew" } });
   const id = made.id as string;
   for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", `/tournaments/${id}/state`, { action });
-  assert.equal((await call("p3", "POST", `/tournaments/${id}/teams`, { team: "ov-beta" }))[0], 201);
-  assert.equal((await call("org", "POST", `/tournaments/${id}/teams`, { team: "ov-alpha" }))[0], 201);
+  await formTeams(id, [["Beta", null, 3, 4], ["Alpha", "ALP", 2, 5]]);
   assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
   let [, body] = await overlay(id);
   assert.deepEqual(body.tournament.team, { size: 2, mode: "crew" });
   assert.deepEqual(body.queue.map((each: { id: string; players: { name: string; seed: number }[] }) => [each.id, each.players.map((one) => [one.name, one.seed])]), [["r1-1", [["Beta", 1], ["[ALP] Alpha", 2]]]]);
   assert.equal((await call("p3", "PUT", `/tournaments/${id}/ties/r1-1/order`, { order: [discordId(4), discordId(3)] }))[0], 200);
-  assert.equal((await call("org", "PUT", `/tournaments/${id}/ties/r1-1/order`, { order: [discordId(2), discordId(5)] }))[0], 200);
+  assert.equal((await call("p2", "PUT", `/tournaments/${id}/ties/r1-1/order`, { order: [discordId(2), discordId(5)] }))[0], 200);
   assert.deepEqual((await call("org", "PUT", `/tournaments/${id}/stream`, { set: "r1-1-g1" }))[1].set, "r1-1-g1");
   [, body] = await overlay(id);
-  assert.deepEqual([body.set.id, body.set.players.map((one: { name: string }) => one.name), body.queue], ["r1-1-g1", ["Four", "Two"], []]);
+  assert.deepEqual([body.set.id, body.set.players.map((one: { name: string }) => one.name), body.queue], ["r1-1-g1", ["Player 4", "Player 2"], []]);
   const leg = (legId: string, winner: number, loser: number) =>
     connector(id, `/sets/${legId}/report`, { winner: emberId(winner), scores: [{ entry: emberId(winner), games: 2 }, { entry: emberId(loser), games: 1 }] }, `ov-${legId}`);
   assert.equal((await leg("r1-1-g1", 2, 4))[0], 200);
@@ -248,17 +255,13 @@ test("a team event: ties by team name until their legs begin, a leg on stream, t
 });
 
 test("a tie on stream scores from its legs: players left standing in a crew battle", async () => {
-  assert.equal((await call("org", "POST", "/teams", { id: "ov-gamma", name: "Gamma", members: [{ discord: discordId(6), name: "Six" }, { discord: discordId(9), name: "Nine" }] }))[0], 201);
-  assert.equal((await call("p7", "POST", "/teams", { id: "ov-delta", name: "Delta" }))[0], 201);
-  assert.equal((await call("p7", "POST", "/teams/ov-delta/members", { discord: discordId(8), name: "Eight" }))[0], 201);
   const [, made] = await call("org", "POST", "/tournaments", { title: "Crew tie", team: { size: 2, mode: "crew" } });
   const id = made.id as string;
   for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", `/tournaments/${id}/state`, { action });
-  assert.equal((await call("p7", "POST", `/tournaments/${id}/teams`, { team: "ov-delta" }))[0], 201);
-  assert.equal((await call("org", "POST", `/tournaments/${id}/teams`, { team: "ov-gamma" }))[0], 201);
+  await formTeams(id, [["Delta", null, 7, 8], ["Gamma", null, 6, 9]]);
   assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
   assert.equal((await call("p7", "PUT", `/tournaments/${id}/ties/r1-1/order`, { order: [discordId(8), discordId(7)] }))[0], 200);
-  assert.equal((await call("org", "PUT", `/tournaments/${id}/ties/r1-1/order`, { order: [discordId(6), discordId(9)] }))[0], 200);
+  assert.equal((await call("p6", "PUT", `/tournaments/${id}/ties/r1-1/order`, { order: [discordId(6), discordId(9)] }))[0], 200);
   // What the desk sends: the tie itself, not a leg.
   assert.equal((await call("org", "PUT", `/tournaments/${id}/stream`, { set: "r1-1" }))[0], 200);
   const shown = async () => {
