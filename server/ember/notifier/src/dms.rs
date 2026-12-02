@@ -164,15 +164,23 @@ impl Notifier {
             if !is_user(&player.discord) {
                 continue;
             }
+            let key = key(tournament, item, &dm.ember_match, &player.discord);
             let content = message(dm, slot, bridge_id, page);
-            let body = json!({ "content": content, "allowed_mentions": { "parse": [] } });
+            // A send whose answer was lost (a timeout, a 5xx) may have been
+            // posted: Discord takes a repeat of its nonce as the same message.
+            let body = json!({
+                "content": content,
+                "allowed_mentions": { "parse": [] },
+                "nonce": nonce(&key),
+                "enforce_nonce": true,
+            });
             let test = player.test;
             let _ = db.execute(
                 "INSERT OR IGNORE INTO dms (key, tournament, set_id, ember_match, user, body, state,
                      attempts, created_at, next_at, reported)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?8, ?9)",
                 rusqlite::params![
-                    key(tournament, item, &dm.ember_match, &player.discord),
+                    key,
                     tournament,
                     dm.set,
                     dm.ember_match,
@@ -386,6 +394,16 @@ fn key(tournament: &str, item: &Item, ember_match: &str, user: &str) -> String {
     }
 }
 
+/// A row's nonce for Discord, at most 25 characters: the same for every
+/// try of one message, a different one for each message.
+fn nonce(key: &str) -> String {
+    // FNV-1a, 64 bits.
+    let hash = key.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    format!("{hash:016x}")
+}
+
 /// An item read late (after a long stop, or with the setting just turned on) gets no message.
 fn fresh(item: &Item, now: u64) -> bool {
     item.at
@@ -480,6 +498,14 @@ mod tests {
             key("cup", &item(12, "rematch", at), "emt_2", "42"),
             "cup:emt_2:42"
         );
+    }
+
+    #[test]
+    fn a_nonce_is_short_and_one_per_message() {
+        let one = nonce("cup:emt_abc-1:274220342558756145");
+        assert_eq!(one, nonce("cup:emt_abc-1:274220342558756145"));
+        assert_ne!(one, nonce("cup:emt_abc-1:80351110224678912"));
+        assert!(one.len() <= 25);
     }
 
     #[test]

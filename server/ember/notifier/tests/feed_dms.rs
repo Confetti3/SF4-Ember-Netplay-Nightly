@@ -148,11 +148,19 @@ async fn each_player_gets_one_message_never_again_after_a_restart() {
         .into_iter()
         .find(|request| request.path == format!("/channels/{ANN}/messages"))
         .unwrap();
+    let mut body = first.body.clone();
+    assert!(
+        body["nonce"]
+            .as_str()
+            .is_some_and(|nonce| nonce.len() <= 25)
+    );
+    body.as_object_mut().unwrap().remove("nonce");
     assert_eq!(
-        first.body,
+        body,
         json!({
             "content": "Your set in **Friday Cup** is ready: **Semifinals**\n**Ann** vs **Bob**\nPlay in Ember: https://embernetplay.link/m#brg_test/emt_one\nOr in Ember: Tournaments > My matches > Play.\nTournament page: <".to_owned() + &site.origin + "/t/cup>",
             "allowed_mentions": { "parse": [] },
+            "enforce_nonce": true,
         })
     );
     assert_eq!(first.headers["authorization"], "Bot test-bot-token");
@@ -282,6 +290,44 @@ async fn a_rate_limit_waits_its_retry_after() {
     clock.advance(2);
     notifier.dm_round().await;
     assert_eq!(messaged(&discord), [ANN, ANN, BOB]);
+}
+
+#[tokio::test]
+async fn a_retry_carries_the_same_nonce_so_discord_posts_it_once() {
+    let items = Arc::new(Mutex::new(vec![item(
+        1,
+        "set_live",
+        "emt_one",
+        &[(ANN, "Ann", false), (BOB, "Bob", false)],
+    )]));
+    let site = site(items).await;
+    // Discord posts the first message but its answer is a 502.
+    let tries = Arc::new(AtomicUsize::new(0));
+    let counted = tries.clone();
+    let discord = discord(move |user| {
+        if counted.fetch_add(1, Ordering::SeqCst) == 0 {
+            (502, "{}".into(), vec![])
+        } else {
+            delivered(user)
+        }
+    })
+    .await;
+    let clock = Clock::frozen(NOW);
+    let notifier = Notifier::new(config("dms-nonce", &site, &discord), clock.clone()).unwrap();
+    notifier.dm_round().await;
+    clock.advance(6);
+    notifier.dm_round().await;
+    assert_eq!(messaged(&discord), [ANN, ANN, BOB]);
+    let sent: Vec<Value> = discord
+        .requests()
+        .into_iter()
+        .filter(|request| request.path.ends_with("/messages"))
+        .map(|request| request.body)
+        .collect();
+    assert!(sent.iter().all(|body| body["enforce_nonce"] == true));
+    assert!(sent[0]["nonce"].is_string());
+    assert_eq!(sent[0]["nonce"], sent[1]["nonce"], "the same message");
+    assert_ne!(sent[0]["nonce"], sent[2]["nonce"], "another message");
 }
 
 #[tokio::test]
