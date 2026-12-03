@@ -17,6 +17,7 @@
 #include "../common/Localization.hxx"
 #include <imgui.h>
 #include <algorithm>
+#include <cfloat>
 #include <string>
 
 namespace sf4e { namespace ui {
@@ -37,6 +38,17 @@ std::pair<int, std::string> FighterOf(const std::string& code) {
 }
 // The width `text` takes at `size` in the heading font, with a little to spare.
 float TextWidth(const std::string& text, float size) { return ImGui::CalcTextSize(text.c_str()).x * size / ImGui::GetFontSize() * 1.08f; }
+// A board button whose label is drawn smaller when the card is too narrow for it at the button's own size.
+void CardAction(ImDrawList* d, v2::Box b, const std::string& label, v2::ButtonKind kind, bool focused, bool hovered, bool enabled) {
+    const float s = Scale(), room = b.W() - 24 * s;
+    const float need = HeadingFont()->CalcTextSizeA(17 * s, FLT_MAX, 0, label.c_str()).x;
+    if (need <= room) { v2::Button(d, b, label, kind, focused, hovered, enabled); return; }
+    v2::Button(d, b, {}, kind, focused, hovered, enabled);
+    const auto& c = v2::Colors();
+    const ImU32 ink = !enabled ? c.muted : kind == v2::ButtonKind::Danger ? c.danger : kind == v2::ButtonKind::Primary ? c.ink : c.text;
+    const float size = (std::max)(11 * s, 17 * s * room / need);
+    v2::Text(d, ImVec2(b.min.x + 12 * s, b.min.y + (b.H() - size) * .5f), room, label, size, ink, HeadingFont(), true);
+}
 bool Starts(const std::string& id, const char* prefix) { return id.compare(0, std::char_traits<char>::length(prefix), prefix) == 0; }
 }
 
@@ -141,7 +153,7 @@ float DrawDeskCard(const ShellView& v, const std::vector<MenuEntry>& rows, MenuN
         const v2::Box b{ImVec2(bx, y), ImVec2(bx + bw, y + bh)};
         const auto hit = press(e, b);
         // A chosen change, or an action waiting for its Confirm, in the danger tone.
-        v2::Button(d, b, e.label, e.valueHighlighted ? v2::ButtonKind::Danger : v2::ButtonKind::Secondary, e.id == nav.Focus(), hit.hovered, e.enabled);
+        CardAction(d, b, e.label, e.valueHighlighted ? v2::ButtonKind::Danger : v2::ButtonKind::Secondary, e.id == nav.Focus(), hit.hovered, e.enabled);
         if (e.valueHighlighted) d->AddRect(b.min, b.max, c.danger, 4 * s, 0, 2 * s);
         bx += bw + gap; any = true;
     }
@@ -159,11 +171,13 @@ float DrawDeskCard(const ShellView& v, const std::vector<MenuEntry>& rows, MenuN
             const auto* e = RowOf(rows, id);
             if (!e) continue;
             const bool save = e->id == "dk-fix-save";
-            const float bw = (std::min)(inW - (fx - inX), (std::max)(save ? 240 * s : 120 * s, TextWidth(e->label, 17 * s) + 36 * s));
+            const float bw = (std::min)(inW, (std::max)(save ? 240 * s : 120 * s, TextWidth(e->label, 17 * s) + 36 * s));
+            // A button that does not fit beside the one before goes under it.
+            if (fx > inX && fx + bw > inX + inW) { fx = inX; y += 44 * s + gap; }
             const v2::Box b{ImVec2(fx, y), ImVec2(fx + bw, y + 44 * s)};
             const auto hit = press(*e, b);
             const auto kind = save ? (e->valueHighlighted ? v2::ButtonKind::Danger : v2::ButtonKind::Primary) : v2::ButtonKind::Secondary;
-            v2::Button(d, b, e->label, kind, e->id == nav.Focus(), hit.hovered, e->enabled);
+            CardAction(d, b, e->label, kind, e->id == nav.Focus(), hit.hovered, e->enabled);
             if (save && e->valueHighlighted) d->AddRect(b.min, b.max, c.danger, 4 * s, 0, 2 * s);
             fx += bw + gap;
         }
