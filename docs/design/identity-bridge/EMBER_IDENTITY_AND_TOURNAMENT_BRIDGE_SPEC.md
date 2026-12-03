@@ -704,7 +704,7 @@ Existing casual-room controls remain unchanged outside tournament mode. An organ
 
 A provider creates a logical match; it does not thereby create a running USF4 room. An eligible assigned player who claims the match obtains the provisioning lease. The bridge uses an atomic compare-and-set, not a timing assumption that two requests cannot arrive together.
 
-Default pre-room provisioning lease: 30 seconds, renewed every ten seconds. The lease is bound to match, assignment generation, Ember ID, Iroh endpoint, helper-instance ID, and fencing counter. An expired lease holder cannot publish a room after a replacement has been selected.
+Default pre-room provisioning lease: 30 seconds, renewed every ten seconds while its holder is the only fighter claiming. Once the other fighter is claiming too, the lease is no longer renewed: a holder whose room has not come up within 30 seconds loses it, and the next lease goes to the other fighter, so one game that cannot open a room never holds the match. The lease is bound to match, assignment generation, Ember ID, Iroh endpoint, helper-instance ID, and fencing counter. An expired lease holder cannot publish a room after a replacement has been selected.
 
 The local runtime receives a typed host request and uses its existing host path. It asynchronously publishes room identity, invitation, supported build, table binding, and the lease's fencing counter through a signed bridge operation.
 

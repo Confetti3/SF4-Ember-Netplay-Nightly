@@ -47,11 +47,13 @@ pub(super) struct ClaimRow {
     pub build_id: String,
     /// Whether the fighter's latest claim said its helper reads watchers.
     pub watch: bool,
+    /// When the fighter last claimed: a fighter still claiming is present.
+    pub claimed_at: u64,
 }
 
 pub(super) fn claims(tx: &Transaction<'_>, match_id: &str) -> Result<Vec<ClaimRow>> {
     tx.prepare(
-        "SELECT ember_id, endpoint_id, build_id, watch FROM match_claims WHERE match_id = ?1",
+        "SELECT ember_id, endpoint_id, build_id, watch, claimed_at FROM match_claims WHERE match_id = ?1",
     )?
     .query_map([match_id], |row| {
         Ok((
@@ -59,15 +61,17 @@ pub(super) fn claims(tx: &Transaction<'_>, match_id: &str) -> Result<Vec<ClaimRo
             row.get::<_, String>(1)?,
             row.get::<_, String>(2)?,
             row.get::<_, bool>(3)?,
+            row.get::<_, u64>(4)?,
         ))
     })?
     .map(|row| {
-        let (ember_id, endpoint_id, build_id, watch) = row?;
+        let (ember_id, endpoint_id, build_id, watch, claimed_at) = row?;
         Ok(ClaimRow {
             ember_id: EmberId::parse(&ember_id).map_err(|_| ApiFailure::unavailable())?,
             endpoint_id,
             build_id,
             watch,
+            claimed_at,
         })
     })
     .collect()

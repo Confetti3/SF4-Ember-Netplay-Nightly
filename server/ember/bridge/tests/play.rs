@@ -647,3 +647,94 @@ async fn a_claim_naming_its_current_binding_is_answered_unchanged() {
     let (_, plain) = claim(&f, &f.a, &id, &endpoint(&f.a), BUILD).await;
     assert_eq!(plain["binding"], moved["binding"]);
 }
+
+/// The role a claim got.
+async fn role(f: &Fixture, player: &Player, id: &str) -> Json {
+    let (status, answer) = claim(f, player, id, &endpoint(player), BUILD).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    answer
+}
+
+// A host whose room never comes up keeps claiming (its game is alive). It
+// once renewed its lease with every claim and the other fighter waited for
+// good (two-PC test, 3 December). With the other fighter present the lease
+// now runs out LEASE_SECS after it was taken, and the next lease is the
+// other fighter's, whichever of them claims first after it lapsed.
+#[tokio::test]
+async fn a_host_whose_room_never_opens_hands_the_lease_on() {
+    let lease = ember_protocol::play::LEASE_SECS as i64;
+    for stuck_claims_first in [true, false] {
+        let f = fixture().await;
+        let id = create(
+            &f,
+            if stuck_claims_first {
+                "play-20"
+            } else {
+                "play-21"
+            },
+            "ember-room-v1",
+            2,
+        )
+        .await;
+        f.bridge.clock.freeze();
+        let first = role(&f, &f.b, &id).await;
+        assert_eq!(first["role"], "host", "{first}");
+        assert_eq!(role(&f, &f.a, &id).await["role"], "wait");
+        // The holder claims on as its room fails to open; the other waits.
+        for _ in 0..2 {
+            f.bridge.clock.advance(lease / 3);
+            let again = role(&f, &f.b, &id).await;
+            assert_eq!(
+                (again["role"].as_str(), &again["lease_id"]),
+                (Some("host"), &first["lease_id"])
+            );
+            assert_eq!(role(&f, &f.a, &id).await["role"], "wait");
+        }
+        f.bridge.clock.advance(lease - 2 * (lease / 3));
+        let next = if stuck_claims_first {
+            assert_eq!(role(&f, &f.b, &id).await["role"], "wait");
+            role(&f, &f.a, &id).await
+        } else {
+            let next = role(&f, &f.a, &id).await;
+            assert_eq!(role(&f, &f.b, &id).await["role"], "wait");
+            next
+        };
+        assert_eq!(next["role"], "host", "{next}");
+        assert_ne!(next["lease_id"], first["lease_id"]);
+        // The lapsed lease publishes nothing; the new holder's room is the match's.
+        let (status, _) = publish(&f, &f.b, &id, &"1".repeat(32), Some(&first), None).await;
+        assert_eq!(status, StatusCode::CONFLICT);
+        let (status, room) = publish(&f, &f.a, &id, ROOM, Some(&next), None).await;
+        assert_eq!(
+            (status, room["role"].as_str()),
+            (StatusCode::OK, Some("room")),
+            "{room}"
+        );
+        assert_eq!(
+            role(&f, &f.b, &id).await["invitation"],
+            format!("sf4e3:{ROOM}")
+        );
+    }
+}
+
+// Alone, a fighter keeps the lease it renews: there is nobody to hand it to,
+// and the other fighter who arrives later waits for its room as before.
+#[tokio::test]
+async fn a_lone_fighter_keeps_renewing_its_lease() {
+    let lease = ember_protocol::play::LEASE_SECS as i64;
+    let f = fixture().await;
+    let id = create(&f, "play-22", "ember-room-v1", 2).await;
+    f.bridge.clock.freeze();
+    let first = role(&f, &f.a, &id).await;
+    for _ in 0..4 {
+        f.bridge.clock.advance(lease / 2);
+        let again = role(&f, &f.a, &id).await;
+        assert_eq!(
+            (again["role"].as_str(), &again["lease_id"]),
+            (Some("host"), &first["lease_id"])
+        );
+    }
+    assert_eq!(role(&f, &f.b, &id).await["role"], "wait");
+    let (status, _) = publish(&f, &f.a, &id, ROOM, Some(&first), None).await;
+    assert_eq!(status, StatusCode::OK);
+}

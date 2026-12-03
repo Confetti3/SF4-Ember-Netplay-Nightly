@@ -284,11 +284,39 @@ fn seat(
             retry_after: left.clamp(1, RETRY_SECS),
         });
     }
-    let expires_at = ctx.now + LEASE_SECS;
-    let (lease_id, fence) = match (live && mine, current.lease_id) {
-        // Claiming again renews the lease it holds.
-        (true, Some(lease_id)) => (lease_id, current.lease_fence),
-        _ => (new_id("lse"), current.lease_fence + 1),
+    // The other fighter, while they keep claiming.
+    let present = claimed
+        .iter()
+        .find(|claim| claim.ember_id != *ember_id && claim.claimed_at + LEASE_SECS > ctx.now);
+    // A lease that lapsed without a room: its holder could not open one (its
+    // room never came up, or its game was busy). With the other fighter
+    // present the next lease is theirs, so the set never waits on one game.
+    if !live
+        && mine
+        && let Some(other) = present
+    {
+        let fence = current.lease_fence + 1;
+        tx.execute(
+            "UPDATE match_rooms SET lease_id = ?1, lease_holder = ?2, lease_fence = ?3, lease_expires_at = ?4 WHERE match_id = ?5",
+            params![new_id("lse"), other.ember_id.as_str(), fence, ctx.now + LEASE_SECS, match_id],
+        )?;
+        return Ok(ClaimAnswer::Wait {
+            retry_after: RETRY_SECS,
+        });
+    }
+    let (lease_id, fence, expires_at) = match (live && mine, current.lease_id) {
+        // Claiming again renews the lease it holds while the fighter is
+        // alone. With the other fighter present it runs out LEASE_SECS after
+        // it was taken (or last renewed alone), so a host whose room does
+        // not come up hands it on.
+        (true, Some(lease_id)) => {
+            let expires_at = match (present, current.lease_expires_at) {
+                (Some(_), Some(at)) => at,
+                _ => ctx.now + LEASE_SECS,
+            };
+            (lease_id, current.lease_fence, expires_at)
+        }
+        _ => (new_id("lse"), current.lease_fence + 1, ctx.now + LEASE_SECS),
     };
     tx.execute(
         "UPDATE match_rooms SET lease_id = ?1, lease_holder = ?2, lease_fence = ?3, lease_expires_at = ?4 WHERE match_id = ?5",
