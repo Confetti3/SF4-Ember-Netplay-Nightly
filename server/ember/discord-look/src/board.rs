@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 
 use crate::{
-    DONE, EMBER, PENDING, escape_markdown, field, link_button, rows,
+    DONE, EMBER, PENDING, escape_markdown, field, is_link, link_button, rows,
     text::{t, tf},
     timestamp,
 };
@@ -24,6 +24,8 @@ pub struct SetLine {
     pub winner: Option<usize>,
     /// A game of it waits for an organizer.
     pub review: bool,
+    /// Where its replays are, once archived.
+    pub replay: Option<String>,
 }
 
 /// The event at one moment.
@@ -130,10 +132,17 @@ pub fn board(board: &Board) -> Value {
         &with_round,
     ));
     fields.extend(list(t(lang, "discord.board.next"), &board.next, &pairing));
+    let with_replay = |set: &SetLine| {
+        let mut line = with_round(set);
+        if let Some(url) = set.replay.as_deref().filter(|url| is_link(url)) {
+            line.push_str(&format!(" · [{}]({url})", t(lang, "discord.board.replay")));
+        }
+        line
+    };
     fields.extend(list(
         t(lang, "discord.board.results"),
         &board.results,
-        &with_round,
+        &with_replay,
     ));
     for (place, name) in &board.podium {
         let label = match place {
@@ -216,6 +225,7 @@ mod tests {
             scores,
             winner,
             review: false,
+            replay: None,
         }
     }
 
@@ -325,6 +335,22 @@ mod tests {
         let text = lines("en", wide);
         assert!(text.len() <= MAX_FIELD);
         assert!(text.ends_with("more"));
+    }
+
+    #[test]
+    fn a_result_links_its_replay_once_archived() {
+        let mut shown = live();
+        shown.results[0].replay = Some("https://replays.example/?set=emt_1".into());
+        shown
+            .results
+            .push(set("Winners quarterfinal", "A", "B", [0, 2], Some(1)));
+        shown.results[1].replay = Some("https://replays.example/?set=x) [y](z".into());
+        let embed = &board(&shown)["embeds"][0];
+        let results = embed["fields"][3]["value"].as_str().unwrap();
+        assert_eq!(
+            results,
+            "**Rook** 2 – 1 Sol\\_1 · Winners quarterfinal · [Replay](https://replays.example/?set=emt_1)\nA 0 – 2 **B** · Winners quarterfinal"
+        );
     }
 
     #[test]

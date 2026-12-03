@@ -104,7 +104,23 @@ export function playRoutes(ctx: PlayContext): Route[] {
           ...tournament.sets.filter((set) => set.forfeit === "conceded" && recent(set.forfeited_at)).map((set) => ({ ...item(set, "conceded", null), since: set.forfeited_at!, name: name(set.entries.find((entry) => entry !== set.winner) ?? null) })),
           ...tournament.entrants.filter((each) => each.out?.why === "withdrew" && each.out.by === each.discord && recent(each.out.at)).map((each) => ({ name: each.name, reason: "left", since: each.out!.at })),
         ].sort((a, b) => b.since.localeCompare(a.since));
-        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], gave_up: gaveUp, unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES, messages, done }];
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], gave_up: gaveUp, ...(tournament.discord_problem ? { discord_problem: tournament.discord_problem } : {}), unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES, messages, done }];
+      },
+    ],
+    [
+      "PUT",
+      /^\/tournaments\/([^/]+)\/discord-problem$/,
+      async (request, [id]) => {
+        // The bot's notifier: why it cannot post the event's panels in its Discord channel, or null once it can.
+        if (!ctx.isBot(request)) fail(401, "only the bot's notifier");
+        const body = await readJson(request);
+        const problem = body.problem;
+        if (problem !== null && (typeof problem !== "string" || problem.length < 1 || problem.length > 200)) fail(400, "problem is 1 to 200 characters, or null");
+        change(id!, null, (tournament) => {
+          if (problem) tournament.discord_problem = problem;
+          else delete tournament.discord_problem;
+        });
+        return [204];
       },
     ],
     [

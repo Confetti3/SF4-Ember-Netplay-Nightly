@@ -315,6 +315,55 @@ async fn a_public_events_finished_set_is_downloaded_by_anyone() {
     );
 }
 
+/// A bracket site's set has no desk event: once the public archive holds it,
+/// anyone may download it, named as the site named it.
+#[tokio::test]
+async fn a_site_set_the_public_archive_holds_is_downloaded_by_anyone() {
+    let f = fixture().await;
+    let id = create(&f, "http:larpscup:r1-2:1", "ember-room-v1", 2).await;
+    let binding = bound(&f, &id).await;
+    for (n, generation) in [(1u8, 11), (3, 12)] {
+        let permit = permit(&f, &id, &binding, generation).await;
+        report(&f, &f.a, &f.a, &id, &permit, n, Outcome::P1Win).await;
+        report(&f, &f.a, &f.b, &id, &permit, n + 1, Outcome::P1Win).await;
+        send_replay(&f, &f.a, &id, &replay_of(&f.bridge, n), 1).await;
+    }
+    let header = |f: &Fixture, id: &str| {
+        let request = f
+            .bridge
+            .client
+            .get(f.bridge.url(&format!("/v1/public/matches/{id}/replays")));
+        async move { request.send().await.unwrap() }
+    };
+    assert_eq!(header(&f, &id).await.status(), StatusCode::NOT_FOUND);
+    let match_id = id.clone();
+    f.bridge
+        .state()
+        .db
+        .write(move |tx| {
+            tx.execute(
+                "UPDATE matches SET metadata = ?2 WHERE id = ?1",
+                [
+                    match_id.as_str(),
+                    r#"{"event_name":"LarpsCup","entry_name_0":"Sir LarpsALot","entry_name_1":"FRaccie","round_label":"Semifinals"}"#,
+                ],
+            )?;
+            tx.execute(
+                "INSERT INTO archive_sets (match_id, version, uploaded_version, next_attempt_at) VALUES (?1, 1, 1, 0)",
+                [&match_id],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let answer = header(&f, &id).await;
+    assert_eq!(answer.status(), StatusCode::OK);
+    let header: Json = serde_json::from_slice(&answer.bytes().await.unwrap()).unwrap();
+    assert_eq!(header["games"].as_array().unwrap().len(), 2);
+    assert_eq!(header["tournament"], "LarpsCup");
+    assert_eq!(header["names"], json!(["Sir LarpsALot", "FRaccie"]));
+}
+
 // A claim that changes nothing gets the binding it got before, byte for
 // byte and signature included, however much later it comes: a binding's
 // `issued_at` is when its room was published. Both fighters hold the same

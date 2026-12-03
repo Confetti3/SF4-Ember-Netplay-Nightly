@@ -599,6 +599,8 @@ async fn the_command_is_registered_for_the_application_or_a_server() {
         dms: false,
         bridge_id: None,
         board: false,
+        replays: None,
+        link_help: None,
     });
     alone
         .discord

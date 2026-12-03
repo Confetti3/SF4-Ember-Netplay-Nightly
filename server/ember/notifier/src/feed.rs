@@ -12,7 +12,12 @@
 //! first run on an old site) is passed over, not posted late.
 use std::time::Duration;
 
-use ember_discord_look::result::{SetResult, result_embed};
+use ember_discord_look::{
+    add_link,
+    news::{News, news_embed, news_links},
+    result::{SetResult, result_embed},
+    text::{t, tf},
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -54,6 +59,9 @@ pub(crate) struct Listed {
     pub(crate) id: String,
     #[serde(default)]
     pub(crate) title: String,
+    /// `planned`, `sign_ups`, `check_in`, `live`, ...
+    #[serde(default)]
+    pub(crate) state: String,
     pub(crate) last: u64,
     /// Where its feed is, when not a tournament's (a league's news).
     #[serde(default)]
@@ -138,23 +146,45 @@ impl SiteResult {
     }
 }
 
+/// One item as a card: its embed and the link buttons it brings.
+struct Card {
+    embed: Value,
+    links: Vec<(String, String)>,
+    /// The tournament it is from.
+    tournament: String,
+    /// A finished set's ID and round, which gets a Replay button once
+    /// its replays are archived (`replays.rs`).
+    result: Option<(String, String)>,
+}
+
 /// What a round posts to one channel: its lines and the players it pings.
 #[derive(Default)]
 struct Post {
     lines: Vec<String>,
     users: Vec<String>,
     /// The channel has a board, which shows results, upsets and streaks;
-    /// each finished set is then a result post of its own.
+    /// each finished set is then a result post of its own, and every other
+    /// item a card of its own.
     board: bool,
-    /// The result posts, one embed per set.
-    results: Vec<Value>,
-    /// The tournament whose items are being added.
+    /// The cards, with a board.
+    cards: Vec<Card>,
+    /// The tournament whose items are being added, and its title.
+    tournament: String,
     event: String,
 }
 
 impl Post {
     fn is_empty(&self) -> bool {
-        self.lines.is_empty() && self.results.is_empty()
+        self.lines.is_empty() && self.cards.is_empty()
+    }
+
+    /// The players an item calls, pinged by the message.
+    fn ping(&mut self, item: &Item) {
+        for user in item.mentions.iter().filter(|user| is_user(user)) {
+            if !self.users.contains(user) && self.users.len() < MAX_MENTIONS {
+                self.users.push(user.clone());
+            }
+        }
     }
 
     /// An item as a line: its text, its start time in the reader's own
@@ -167,8 +197,23 @@ impl Post {
         }
         if self.board && matches!(item.kind.as_str(), "set_done" | "upset" | "streak") {
             if let Some(result) = item.result.as_ref().filter(|_| item.kind == "set_done") {
-                self.results
-                    .push(result_embed(&result.post(&self.event, page)));
+                self.cards.push(Card {
+                    embed: result_embed(&result.post(&self.event, page)),
+                    links: bracket(page),
+                    tournament: self.tournament.clone(),
+                    result: item
+                        .set
+                        .clone()
+                        .map(|set| (set, result.round_label.clone())),
+                });
+            } else if let Some(card) = self.cards.last_mut().filter(|card| {
+                item.kind != "set_done"
+                    && matches!((&card.result, &item.set), (Some((set, _)), Some(of)) if set == of)
+            }) {
+                // An upset or a streak is a line of its set's result post.
+                let said = card.embed["description"].as_str().unwrap_or_default();
+                card.embed["description"] =
+                    json!(format!("{said}\n{}", escape_markdown(&item.text)));
             }
             return;
         }
@@ -178,6 +223,31 @@ impl Post {
             .and_then(unix)
             .is_some_and(|at| at < now - STALE_SECS)
         {
+            return;
+        }
+        if self.board {
+            let news = News {
+                lang: "en".into(),
+                kind: item.kind.clone(),
+                text: item.text.clone(),
+                event: self.event.clone(),
+                about_a_set: item.set.is_some(),
+                starts_at: item.starts_at.as_deref().and_then(unix).map(|at| at as u64),
+                page: page.map(str::to_owned),
+                watch: item.watch.clone().filter(|url| watchable(url)),
+            };
+            let mut links: Vec<(String, String)> = news_links(&news)
+                .into_iter()
+                .map(|(text, url)| (text.to_owned(), url))
+                .collect();
+            links.extend(bracket(page));
+            self.cards.push(Card {
+                embed: news_embed(&news),
+                links,
+                tournament: self.tournament.clone(),
+                result: None,
+            });
+            self.ping(item);
             return;
         }
         let mut line = escape_markdown(&item.text);
@@ -193,12 +263,35 @@ impl Post {
         }
         for user in item.mentions.iter().filter(|user| is_user(user)) {
             line.push_str(&format!(" <@{user}>"));
-            if !self.users.contains(user) && self.users.len() < MAX_MENTIONS {
-                self.users.push(user.clone());
-            }
         }
+        self.ping(item);
         self.lines.push(line);
     }
+}
+
+/// The tournament's page as a Bracket button.
+fn bracket(page: Option<&str>) -> Vec<(String, String)> {
+    page.map(|page| {
+        (
+            t("en", "discord.button.bracket").to_owned(),
+            page.to_owned(),
+        )
+    })
+    .into_iter()
+    .collect()
+}
+
+/// A Discord webhook's ID in its URL.
+pub(crate) fn webhook_id(url: &str) -> Option<&str> {
+    let (_, rest) = url.split_once("/webhooks/")?;
+    let id = rest.split('/').next()?;
+    ((17..=20).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit())).then_some(id)
+}
+
+/// Whether a tournament's own channel is the shared one: its news and
+/// board then go there once.
+pub(crate) fn is_shared(listed: &str, shared: Option<&str>) -> bool {
+    matches!((webhook_id(listed), shared.and_then(webhook_id)), (Some(a), Some(b)) if a == b)
 }
 
 impl Notifier {
@@ -243,16 +336,20 @@ impl Notifier {
         let Some(live) = self.live(base, &token).await else {
             return;
         };
+        self.check_replays(base, &live).await;
         if brackets.board {
             self.update_boards(base, &live).await;
+            self.update_panels(base, &live).await;
         }
         let now = self.0.clock.now() as i64;
         // Each tournament with a channel of its own gets its news there too,
         // kept apart from what the shared channel was sent.
+        let shared = self.0.discord_url.as_deref().map(|url| url.as_str());
         for tournament in &live.tournaments {
             let Some(url) = tournament
                 .webhook
                 .as_deref()
+                .filter(|url| !is_shared(url, shared))
                 .and_then(|url| own_channel(&brackets.webhooks, url))
             else {
                 continue;
@@ -279,13 +376,14 @@ impl Notifier {
             let page = format!("{base}/t/{}", tournament.id);
             let mut post = Post {
                 board: brackets.board,
+                tournament: tournament.id.clone(),
                 event: tournament.title.clone(),
                 ..Post::default()
             };
             for item in &feed.items {
                 post.add(item, Some(&page), now);
             }
-            if post.is_empty() || matches!(self.post_to(&url, &post).await, Sent::Done) {
+            if post.is_empty() || matches!(self.post_to(&url, &key, &post).await, Sent::Done) {
                 self.set_posted(&key, last);
             }
         }
@@ -319,6 +417,7 @@ impl Notifier {
             }
             let page = (tournament.feed.is_none()).then(|| format!("{base}/t/{}", tournament.id));
             post.event = tournament.title.clone();
+            post.tournament = tournament.id.clone();
             for item in &feed.items {
                 post.add(item, page.as_deref(), now);
             }
@@ -326,7 +425,8 @@ impl Notifier {
         let Some(url) = self.0.discord_url.clone() else {
             return;
         };
-        if post.is_empty() || matches!(self.post_to(url.as_str(), &post).await, Sent::Done) {
+        if post.is_empty() || matches!(self.post_to(url.as_str(), "main", &post).await, Sent::Done)
+        {
             for (id, n) in seen {
                 self.set_posted(&id, n);
             }
@@ -348,32 +448,99 @@ impl Notifier {
         }
     }
 
-    async fn post_to(&self, url: &str, post: &Post) -> Sent {
+    /// A round's post to one channel (`channel`: `main` or `hook:<id>`).
+    async fn post_to(&self, url: &str, channel: &str, post: &Post) -> Sent {
         let username = self
             .0
             .config
             .discord
             .as_ref()
             .map_or("Ember", |config| config.username.as_str());
-        // The lines and the first result posts in one message, further
-        // result posts ten to a message; only the first pings.
-        let mut chunks = post.results.chunks(MAX_EMBEDS);
-        let mut body = json!({ "username": username, "allowed_mentions": allowed(&post.users) });
-        if !post.lines.is_empty() {
-            body["content"] = json!(message(&post.lines));
+        if !post.board {
+            let body = json!({
+                "username": username,
+                "content": message(&post.lines),
+                "allowed_mentions": allowed(&post.users),
+            });
+            return self.send_hook(url, &body).await;
         }
-        if let Some(first) = chunks.next() {
-            body["embeds"] = json!(first);
-        }
-        let mut sent = self.send_hook(url, &body).await;
-        for embeds in chunks {
+        // Ten cards a message; only the first pings, by its text.
+        let mut sent = Sent::Done;
+        for (n, cards) in post.cards.chunks(MAX_EMBEDS).enumerate() {
+            let embeds: Vec<&Value> = cards.iter().map(|card| &card.embed).collect();
+            let mut body = json!({ "username": username, "embeds": embeds, "components": [] });
+            if n == 0 && !post.users.is_empty() {
+                let pings: Vec<String> =
+                    post.users.iter().map(|user| format!("<@{user}>")).collect();
+                body["content"] = json!(pings.join(" "));
+                body["allowed_mentions"] = allowed(&post.users);
+            } else {
+                body["allowed_mentions"] = json!({ "parse": [] });
+            }
+            let several = cards
+                .iter()
+                .any(|card| card.tournament != cards[0].tournament);
+            let results = cards.iter().filter(|card| card.result.is_some()).count();
+            for card in cards {
+                for (text, link) in &card.links {
+                    // Two events' Bracket buttons are told apart by title.
+                    let text = match card.embed["footer"]["text"].as_str() {
+                        Some(event) if several && card.result.is_some() => {
+                            format!("{text}: {event}")
+                        }
+                        _ => text.clone(),
+                    };
+                    add_link(&mut body, &text, link);
+                }
+                if let Some((set, round)) = &card.result
+                    && let Some(replay) = self.replay_link(&card.tournament, set)
+                {
+                    add_link(&mut body, &replay_label(results, round), &replay);
+                }
+            }
+            let (outcome, answer) = self
+                .send_hook_answer(
+                    &crate::board::at(url, "", "wait=true&with_components=true"),
+                    &body,
+                )
+                .await;
+            sent = outcome;
             if !matches!(sent, Sent::Done) {
                 break;
             }
-            let body = json!({ "username": username, "embeds": embeds, "allowed_mentions": { "parse": [] } });
-            sent = self.send_hook(url, &body).await;
+            let sets: Vec<[&str; 3]> = cards
+                .iter()
+                .filter_map(|card| {
+                    let (set, round) = card.result.as_ref()?;
+                    Some([card.tournament.as_str(), set.as_str(), round.as_str()])
+                })
+                .collect();
+            if let Some(id) = answer.as_ref().and_then(|answer| answer["id"].as_str())
+                && !sets.is_empty()
+                && is_user(id)
+            {
+                self.keep_post(channel, id, &body, &sets);
+            }
         }
         sent
+    }
+
+    /// A webhook post's outcome and, when it went, Discord's answer.
+    async fn send_hook_answer(&self, url: &str, body: &Value) -> (Sent, Option<Value>) {
+        match self.0.http.post(url).json(body).send().await {
+            Ok(response) if response.status().is_success() => {
+                (Sent::Done, response.json().await.ok())
+            }
+            other => (
+                classify(
+                    other,
+                    Reset::After("x-ratelimit-reset-after"),
+                    self.0.clock.now(),
+                )
+                .await,
+                None,
+            ),
+        }
     }
 
     async fn send_hook(&self, url: &str, body: &Value) -> Sent {
@@ -424,6 +591,15 @@ fn message(lines: &[String]) -> String {
         text.push('\n');
     }
     text.trim_end().to_owned()
+}
+
+/// A Replay button's words: the round when the message has several results.
+pub(crate) fn replay_label(results: usize, round: &str) -> String {
+    if results > 1 {
+        tf("en", "discord.button.replay_of", &[round])
+    } else {
+        t("en", "discord.button.replay").to_owned()
+    }
 }
 
 /// News pings only the players its items name, never roles or everyone.
@@ -600,10 +776,8 @@ fn a_stream_call_out_pings_its_players_and_links_the_stream_bare() {
         kind: "stream".into(),
         dm: None,
     };
-    let mut post = Post {
-        board: true,
-        ..Post::default()
-    };
+    // Without a board: one line, the stream linked bare for its preview.
+    let mut post = Post::default();
     post.add(&item("https://twitch.tv/ember"), None, 0);
     post.add(&item("https://twitch.tv/x> @everyone"), None, 0);
     assert_eq!(
@@ -613,6 +787,58 @@ fn a_stream_call_out_pings_its_players_and_links_the_stream_bare() {
             "On stream: Semifinals, Ann vs Bob. Casters: Kai. <@340636398203961346>",
         ]
     );
+    // With a board: a card with a Watch button, and the players pinged once.
+    let mut post = Post {
+        board: true,
+        tournament: "cup".into(),
+        event: "Cup".into(),
+        ..Post::default()
+    };
+    post.add(
+        &item("https://twitch.tv/ember"),
+        Some("https://brackets.example/t/cup"),
+        0,
+    );
+    post.add(&item("https://twitch.tv/x> @everyone"), None, 0);
+    assert!(post.lines.is_empty());
+    assert_eq!(post.users, ["340636398203961346"]);
+    assert_eq!(
+        post.cards[0].embed["title"],
+        "On stream: Semifinals, Ann vs Bob. Casters: Kai."
+    );
+    assert_eq!(post.cards[0].embed["footer"]["text"], "Cup");
+    assert_eq!(
+        post.cards[0].links,
+        [
+            ("Watch".to_owned(), "https://twitch.tv/ember".to_owned()),
+            (
+                "Bracket".to_owned(),
+                "https://brackets.example/t/cup".to_owned()
+            ),
+        ]
+    );
+    assert!(post.cards[1].links.is_empty(), "no unsafe stream link");
+}
+
+#[test]
+fn a_shared_webhook_listed_as_an_events_own_channel_is_posted_to_once() {
+    let shared = "https://discord.com/api/webhooks/1561855602722873415/abc";
+    assert!(is_shared(
+        "https://discord.com/api/webhooks/1561855602722873415/abc",
+        Some(shared)
+    ));
+    assert!(is_shared(
+        "https://discordapp.com/api/webhooks/1561855602722873415/other",
+        Some(shared)
+    ));
+    assert!(!is_shared(
+        "https://discord.com/api/webhooks/1561855602722873416/abc",
+        Some(shared)
+    ));
+    assert!(!is_shared(
+        "https://discord.com/api/webhooks/1561855602722873415/abc",
+        None
+    ));
 }
 
 #[test]

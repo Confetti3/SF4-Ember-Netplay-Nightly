@@ -295,14 +295,16 @@ pub async fn public_game(
     Ok(download(bytes, &file_name))
 }
 
-/// The match, when it is completed and its desk event is public; else
-/// not found, as for a match that does not exist.
+/// The match, when it is completed and its desk event is public, or the
+/// public replay archive stored its pack (a bracket site's set, which has no desk
+/// event); else not found, as for a match that does not exist.
 fn public_match(tx: &Transaction<'_>, id: &str) -> Result<Match> {
     let found = load(tx, id)?.ok_or_else(ApiFailure::not_found)?;
     // A desk event names its sets' matches in the sets the connector sent.
     let public: bool = tx.query_row(
         "SELECT EXISTS (SELECT 1 FROM organizer_events e, json_each(e.sets) s
-           WHERE e.public = 1 AND json_extract(s.value, '$.match_id') = ?1)",
+           WHERE e.public = 1 AND json_extract(s.value, '$.match_id') = ?1)
+         OR EXISTS (SELECT 1 FROM archive_sets WHERE match_id = ?1 AND uploaded_version > 0)",
         [&found.id],
         |row| row.get(0),
     )?;
@@ -357,6 +359,14 @@ pub fn described(tx: &Transaction<'_>, found: &Match) -> Result<Described> {
         )
         .optional()?;
     let players = participants(tx, &found.id, found.generation)?;
+    // A bracket site's set has no desk event: the site named its event and
+    // players when it made the match.
+    let said = |key: String| {
+        metadata
+            .get(&key)
+            .and_then(|v| v.as_str())
+            .map(str::to_owned)
+    };
     let mut names = Vec::new();
     for player in &players {
         names.push(match &event {
@@ -367,11 +377,13 @@ pub fn described(tx: &Transaction<'_>, found: &Match) -> Result<Described> {
                     |row| row.get::<_, String>(0),
                 )
                 .optional()?,
-            None => None,
+            None => said(format!("entry_name_{}", player.slot)),
         });
     }
     Ok(Described {
-        tournament: event.map(|(title, _)| title),
+        tournament: event
+            .map(|(title, _)| title)
+            .or_else(|| said("event_name".into())),
         metadata,
         players,
         names,

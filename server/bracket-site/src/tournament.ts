@@ -109,6 +109,8 @@ export interface Tournament {
   vote?: Vote;
   /** Its organizers' Discord channel, which the notifier posts its feed to too. Never shown. */
   discord_webhook?: string | null;
+  /** Why the bot's notifier cannot post in its Discord channel, as it last reported; for the desk only. */
+  discord_problem?: string;
   /** What players read before signing up: rules, stages, timer, lag rules. Plain text. */
   description?: string | null;
   /** Set by an admin (docs/design/TOURNAMENT_CIRCUIT.md): who made it official, when and why. Absent or null: a community event. */

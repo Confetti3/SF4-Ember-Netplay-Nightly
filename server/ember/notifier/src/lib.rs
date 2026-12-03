@@ -25,6 +25,8 @@ mod feed;
 mod format;
 mod inbox;
 mod interactions;
+mod panels;
+mod replays;
 mod roles;
 mod sent;
 mod tournament;
@@ -125,6 +127,10 @@ impl Notifier {
         dms::migrate(&db).map_err(|error| format!("cannot prepare database: {error}"))?;
         inbox::migrate(&db).map_err(|error| format!("cannot prepare database: {error}"))?;
         db.execute_batch(alerts::SCHEMA)
+            .map_err(|error| format!("cannot prepare database: {error}"))?;
+        db.execute_batch(replays::SCHEMA)
+            .map_err(|error| format!("cannot prepare database: {error}"))?;
+        db.execute_batch(panels::SCHEMA)
             .map_err(|error| format!("cannot prepare database: {error}"))?;
         let bridge = config
             .bot
