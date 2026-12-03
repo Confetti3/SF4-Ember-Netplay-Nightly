@@ -5203,6 +5203,18 @@ msgstr "セットを読み込み中"
 msgid "desk.no_sets"
 msgstr "セットはありません"
 
+msgid "desk.not_started"
+msgstr "ブラケットはまだ作成されていません"
+
+msgid "desk.not_started_detail"
+msgstr "大会を開始すると、参加登録者からブラケットが作られます。主催の大会から開始してください。"
+
+msgid "desk.read_failed"
+msgstr "大会サイトに接続できません"
+
+msgid "desk.read_failed_detail"
+msgstr "Emberがサービスにブラケットサイトを問い合わせましたが、応答がありませんでした。押すと再試行します。"
+
 msgid "desk.state.waiting"
 msgstr "待機中"
 

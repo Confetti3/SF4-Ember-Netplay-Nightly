@@ -5203,6 +5203,18 @@ msgstr "Sets werden gelesen"
 msgid "desk.no_sets"
 msgstr "Keine Sets"
 
+msgid "desk.not_started"
+msgstr "Das Bracket ist noch nicht erstellt"
+
+msgid "desk.not_started_detail"
+msgstr "Beim Start des Turniers entsteht das Bracket aus den Anmeldungen. Starte es unter Organisieren, beim Turnier."
+
+msgid "desk.read_failed"
+msgstr "Turnierseite nicht erreichbar"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember hat seinen Dienst nach der Bracket-Seite gefragt und keine Antwort bekommen. Drücke, um es erneut zu versuchen."
+
 msgid "desk.state.waiting"
 msgstr "Wartet"
 

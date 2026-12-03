@@ -5203,6 +5203,18 @@ msgstr "Načítání setů"
 msgid "desk.no_sets"
 msgstr "Žádné sety"
 
+msgid "desk.not_started"
+msgstr "Pavouk ještě není vytvořen"
+
+msgid "desk.not_started_detail"
+msgstr "Spuštěním turnaje vznikne pavouk z přihlášených hráčů. Spusť ho v Organizovat, u turnaje."
+
+msgid "desk.read_failed"
+msgstr "Web turnaje není dostupný"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember se zeptal své služby na web turnaje a nedostal odpověď. Stiskni pro nový pokus."
+
 msgid "desk.state.waiting"
 msgstr "Čeká"
 

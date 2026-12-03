@@ -5203,6 +5203,18 @@ msgstr "세트를 읽는 중"
 msgid "desk.no_sets"
 msgstr "세트가 없습니다"
 
+msgid "desk.not_started"
+msgstr "대진표가 아직 만들어지지 않았습니다"
+
+msgid "desk.not_started_detail"
+msgstr "대회를 시작하면 참가 신청자로 대진표가 만들어집니다. 주최의 대회에서 시작하세요."
+
+msgid "desk.read_failed"
+msgstr "대회 사이트에 연결할 수 없습니다"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember가 서비스에 대진표 사이트를 요청했지만 응답이 없었습니다. 누르면 다시 시도합니다."
+
 msgid "desk.state.waiting"
 msgstr "대기 중"
 

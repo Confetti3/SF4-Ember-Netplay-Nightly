@@ -469,5 +469,43 @@ void RoomLinks(){
  h.view.pendingJoinDirect=false;h.shell.Navigation().Home();h.Frame(0,3);
  Check(h.shell.Navigation().Screen()=="join"&&h.actions.size()==before,"A stale room link did not just fill the Join screen");
 }
-int main(){try{IdentityJourneys();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
+// Organize and Bracket read Ember's own service for its bracket site
+// themselves: opened straight from the main menu they used to wait on a read
+// only My matches made, saying Checking the service for good. A read that
+// fails or times out offers a retry, and a tournament still taking sign-ups
+// says its bracket comes at Start.
+void OrganizeReadsService(){
+ using namespace sf4e;using netplay::IdentityOp;
+ const std::string ember=SF4E_EMBER_SERVICE;
+ {
+  Journey h;auto& id=h.view.identity;id.known=true;h.ready();id.bridges={{"brg_1",ember,"Ember"}};
+  h.Screen("tournament-desk");
+  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"Organize did not read Ember's service for its bracket site");
+  h.Wait(121);h.Frame(0,2);
+  Check(h.has("dk-retry"),"A read that timed out left Organize waiting with no retry");
+  h.Choose("dk-retry");
+  Check(h.until(IdentityOp::BridgeInspect),"Retry did not read the service again");
+  h.answer(false,"bridge_unreachable");
+  Check(h.has("dk-retry"),"A failed read left Organize waiting with no retry");
+  h.Choose("dk-retry");
+  Check(h.until(IdentityOp::BridgeInspect),"Retry did not read the service again");
+  id.inspected=id.bridges[0];id.inspectedDesk="https://brackets.example";h.answer();
+  Check(h.until(IdentityOp::DeskRead),"Organize did not read the bracket site");
+  id.deskAccess={true,true,true};
+  netplay::DeskEvent e;e.id="org-test-1";e.title="Organizer test 1";e.status="sign_ups";e.actions={"close_sign_ups","start","cancel"};
+  id.deskEvents={e};h.answer();
+  Check(h.has("dk-event:org-test-1")&&!h.has("dk-retry")&&!h.has("dk-checking"),"Organize does not list the organizer's tournament");
+ }
+ {
+  Journey h;auto& id=h.view.identity;id.known=true;h.ready();id.bridges={{"brg_1",ember,"Ember"}};
+  h.Screen("tm-bracket");
+  Check(h.until(IdentityOp::BridgeInspect),"Bracket did not read Ember's service for its bracket site");
+  id.inspected=id.bridges[0];id.inspectedDesk="https://brackets.example";h.answer();
+  netplay::DeskEvent e;e.id="org-test-1";e.title="Organizer test 1";e.status="sign_ups";
+  id.deskAccess={true,true,true};id.deskEvents={e};id.deskEvent="org-test-1";
+  for(int i=0;i<6&&!h.has("dk-empty");++i)h.answer();
+  Check(h.row("dk-empty")&&h.row("dk-empty")->label==loc::T("desk.not_started"),"Bracket does not say a tournament in sign-ups has no bracket until Start");
+ }
+}
+int main(){try{IdentityJourneys();OrganizeReadsService();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

@@ -5203,6 +5203,18 @@ msgstr "Sets worden gelezen"
 msgid "desk.no_sets"
 msgstr "Geen sets"
 
+msgid "desk.not_started"
+msgstr "De bracket is nog niet gemaakt"
+
+msgid "desk.not_started_detail"
+msgstr "Bij de start van het toernooi wordt de bracket gemaakt uit de inschrijvingen. Start het via Organiseren, bij het toernooi."
+
+msgid "desk.read_failed"
+msgstr "Toernooisite niet bereikbaar"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember vroeg zijn dienst om de bracketsite en kreeg geen antwoord. Druk om het opnieuw te proberen."
+
 msgid "desk.state.waiting"
 msgstr "Wacht"
 

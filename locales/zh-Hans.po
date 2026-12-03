@@ -5203,6 +5203,18 @@ msgstr "正在读取对局"
 msgid "desk.no_sets"
 msgstr "没有对局"
 
+msgid "desk.not_started"
+msgstr "对阵图尚未生成"
+
+msgid "desk.not_started_detail"
+msgstr "开始比赛后会根据报名选手生成对阵图。请在“组织”中的该比赛处开始。"
+
+msgid "desk.read_failed"
+msgstr "无法连接比赛网站"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember 向其服务请求对阵网站但没有收到回应。按下以重试。"
+
 msgid "desk.state.waiting"
 msgstr "等待中"
 

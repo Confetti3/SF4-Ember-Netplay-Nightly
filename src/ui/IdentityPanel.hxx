@@ -370,6 +370,9 @@ private:
     // The desk's event and set on screen, and when the desk is read next.
     std::string deskEvent_, deskSet_;
     double deskReadAt_ = 0;
+    // The desk's last read of the bracket site, or of the service that names
+    // it, failed or timed out: Organize and Bracket say so with a retry instead of waiting.
+    bool deskFailed_ = false;
     // Ember's own service, when it names a bracket site for the desk, and that site.
     std::string deskBridge_, deskSite_;
     SiteAccount& Account(const SignInTarget& target, const std::string& bridge);

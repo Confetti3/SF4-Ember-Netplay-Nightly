@@ -4803,6 +4803,18 @@ msgstr "Reading the sets"
 msgid "desk.no_sets"
 msgstr "No sets to show"
 
+msgid "desk.not_started"
+msgstr "The bracket is not made yet"
+
+msgid "desk.not_started_detail"
+msgstr "Starting the tournament makes the bracket from who signed up. Start it from Organize, on the tournament."
+
+msgid "desk.read_failed"
+msgstr "Could not reach the tournament site"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember asked its service for the bracket site and got no answer. Press to try again."
+
 msgid "desk.state.waiting"
 msgstr "Waiting"
 
