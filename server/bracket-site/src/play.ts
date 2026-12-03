@@ -91,9 +91,10 @@ export function playRoutes(ctx: PlayContext): Route[] {
         change(id!, null, (tournament) => {
           const set = playedSets(tournament).find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
           // A report on an older attempt's match is passed over.
-          if (body.ember_match !== set.ember_match) return;
-          const kept = set.dms?.ember_match === set.ember_match ? set.dms.players.filter((each) => !players.some((other) => other.discord === each.discord)) : [];
-          set.dms = { ember_match: set.ember_match, players: [...kept, ...players.map((each) => ({ discord: each.discord as string, state: each.state as DmState }))] };
+          const match = body.ember_match as string;
+          if (match !== set.ember_match) return;
+          const kept = set.dms && set.dms.ember_match === match ? set.dms.players.filter((each) => !players.some((other) => other.discord === each.discord)) : [];
+          set.dms = { ember_match: match, players: [...kept, ...players.map((each) => ({ discord: each.discord as string, state: each.state as DmState }))] };
         });
         return [204];
       },
