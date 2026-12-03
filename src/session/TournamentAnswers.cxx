@@ -295,6 +295,23 @@ std::optional<PrepareReply> DecodePrepareReply(const nlohmann::json& data) {
 	}
 }
 
+namespace {
+// A name for players to read (an event's, an opponent's): a string, cut to
+// `maximum` bytes where a character ends; anything else is no name, never an
+// error, since the list plays without it.
+std::string ShownName(const nlohmann::json& object, const char* key, std::size_t maximum) {
+	const auto found = object.find(key);
+	if (found == object.end() || !found->is_string()) return {};
+	std::string text = found->get<std::string>();
+	if (text.size() > maximum) {
+		std::size_t end = maximum;
+		while (end > 0 && (static_cast<unsigned char>(text[end]) & 0xC0) == 0x80) --end;
+		text.resize(end);
+	}
+	return text;
+}
+}
+
 std::optional<std::vector<Assignment>> DecodeAssignments(const nlohmann::json& data) {
 	try {
 		const auto& rows = data.at("assignments");
@@ -318,8 +335,11 @@ std::optional<std::vector<Assignment>> DecodeAssignments(const nlohmann::json& d
 				if (!games.is_number_unsigned() || !room::ValidGamesToWin(games.get<long long>())) return std::nullopt;
 				item.gamesToWin = games.get<int>();
 			}
-			if (row.contains("opponent") && row.at("opponent").is_object())
+			if (row.contains("opponent") && row.at("opponent").is_object()) {
 				item.opponentFingerprint = OptionalText(row.at("opponent"), "fingerprint", 32);
+				item.opponentName = ShownName(row.at("opponent"), "name", 64);
+			}
+			item.eventName = ShownName(row, "event_name", 96);
 			if (row.contains("wins")) {
 				const auto& wins = row.at("wins");
 				if (!wins.is_array() || wins.size() != 2) return std::nullopt;

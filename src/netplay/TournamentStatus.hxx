@@ -18,6 +18,9 @@ namespace sf4e { namespace netplay { namespace tournament {
 // One of the player's assigned matches, for the assignment list.
 struct Assignment {
 	std::string matchId, provider, state, roundLabel, opponentFingerprint, profile;
+	// The event's name and the opponent's, as the tournament site or Discord
+	// gave them; empty when the bridge did not say.
+	std::string eventName, opponentName;
 	int slot = -1;
 	int gamesToWin = 0;
 	std::array<unsigned, 2> wins = {};

@@ -449,6 +449,14 @@ static void TestAssignmentTimes() {
 	for (const unsigned games : {0u, 11u, 255u})
 		CHECK(!session::DecodeAssignments({{"assignments", json::array({json{{"match_id", "emt_1"}, {"state", "ready"}, {"slot", 0u}, {"games_to_win", games}}})}}));
 	CHECK(!session::DecodeAssignments({{"assignments", json::array({json{{"match_id", "emt_1"}, {"state", "ready"}, {"slot", 0u}, {"wins", json::array({11u, 0u})}}})}}));
+	// The event and the opponent by name; an odd or missing name is none, and a long one is cut where a character ends.
+	const auto named = decode({{"event_name", "Ember Winter Cup #4"}, {"opponent", {{"fingerprint", "abcd1234"}, {"name", "Velvet Fox"}}}});
+	CHECK(named.eventName == "Ember Winter Cup #4" && named.opponentName == "Velvet Fox" && named.opponentFingerprint == "abcd1234");
+	const auto odd = decode({{"event_name", 4}, {"opponent", {{"name", nullptr}}}});
+	CHECK(odd.eventName.empty() && odd.opponentName.empty() && plain.opponentName.empty() && plain.eventName.empty());
+	std::string longName(63, 'a');
+	longName += "\xC3\xBC";
+	CHECK(decode({{"opponent", {{"name", longName}}}}).opponentName == std::string(63, 'a'));
 	const auto timed = decode({{"created_at", 1000u}, {"expires_at", 87400u}});
 	CHECK(timed.createdAt == 1000 && timed.expiresAt == 87400);
 	// Each time stands alone, and a wrong one is unknown, not an error.
