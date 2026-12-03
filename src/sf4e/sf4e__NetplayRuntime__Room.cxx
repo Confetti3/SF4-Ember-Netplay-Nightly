@@ -76,7 +76,11 @@ void DispatchIdentity(netplay::IdentityRequest& request, bool helperReady) {
 	const auto op = request.op;
 	const bool readOnly = netplay::EffectOf(op) == netplay::IdentityEffect::Read;
 	const bool changesKey = netplay::EffectOf(op) == netplay::IdentityEffect::KeyChange;
-	if (!helperReady || !runtime->room) { runtime->identityRefusal = "identity.refused.helper"; return; }
+	if (!helperReady || !runtime->room) {
+		runtime->identityRefusal = "identity.refused.helper";
+		if (op == IdentityOp::DeskRead) spdlog::warn("Desk: read refused, the network helper is not ready");
+		return;
+	}
 	if (changesKey && !CurrentGates().canEditPreferences) { runtime->identityRefusal = "identity.refused.leave_room"; return; }
 	if (!readOnly && !changesKey && Game::Battle::System::ggpo) { runtime->identityRefusal = "identity.refused.match"; return; }
 	if (op == IdentityOp::Export && (request.path = IdentityBackupPath()).empty()) { runtime->identityRefusal = "identity.refused.no_folder"; return; }
@@ -86,6 +90,10 @@ void DispatchIdentity(netplay::IdentityRequest& request, bool helperReady) {
 	WipeText(text);
 	if (sent) runtime->identityRequest = id;
 	else runtime->identityRefusal = "identity.refused.helper";
+	// A desk request that never reaches the helper leaves no line there: said here.
+	const bool desk = op == IdentityOp::DeskRead || op == IdentityOp::DeskAct || op == IdentityOp::DeskStop ||
+		op == IdentityOp::DeskOpen || op == IdentityOp::DeskRedeem;
+	if (desk && !sent) spdlog::warn("Desk: request not sent to the helper");
 }
 
 // One handler per command type (RuntimeRequest). Fresh presses come from the

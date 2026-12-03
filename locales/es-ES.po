@@ -5203,6 +5203,18 @@ msgstr "Leyendo los sets"
 msgid "desk.no_sets"
 msgstr "No hay sets"
 
+msgid "desk.not_started"
+msgstr "El bracket aún no está hecho"
+
+msgid "desk.not_started_detail"
+msgstr "Al empezar el torneo se crea el bracket con los inscritos. Empiézalo desde Organizar, en el torneo."
+
+msgid "desk.read_failed"
+msgstr "No se pudo llegar a la web del torneo"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember pidió a su servicio la web del bracket y no obtuvo respuesta. Pulsa para intentarlo de nuevo."
+
 msgid "desk.state.waiting"
 msgstr "Esperando"
 

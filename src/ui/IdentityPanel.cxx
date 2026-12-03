@@ -109,6 +109,8 @@ bool IdentityPanel::Superseded() const {
 }
 
 void IdentityPanel::ReadFailed() {
+    if (DeskScreen(lastScreen_) && (sentOp_ == IdentityOp::DeskRead || sentOp_ == IdentityOp::BridgeInspect || sentOp_ == IdentityOp::BridgeList))
+        deskFailed_ = true;
     // A background read on Home is tried again a little later.
     if (!Owns(lastScreen_) && Retirable(sentOp_)) backgroundAt_ = now_ + BackgroundRetrySeconds;
     if (sentJourney_ == journey_ && Starting()) signIn_->phase = SignInAttempt::Phase::Stopped;
@@ -253,7 +255,8 @@ void IdentityPanel::Refresh(const ShellView&, const std::string& screen) {
     if (signIn_) signIn_->paused = false;
     IdentityRequest status; status.op = IdentityOp::Status; Queue(std::move(status));
     if (screen == DiscordConnectScreen) connectLookedUp_ = false;
-    if (screen == "linked-accounts" || screen == "tournament-matches" || screen == DiscordConnectScreen) {
+    // Organize and Bracket read Ember's own service for its bracket site themselves.
+    if (screen == "linked-accounts" || screen == "tournament-matches" || screen == DiscordConnectScreen || DeskScreen(screen)) {
         IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list));
     }
     if (screen == "tournament-matches") wantAssignments_ = true;
@@ -488,6 +491,7 @@ void IdentityPanel::Finish(const ShellView& v) {
             ReadSiteAccounts(id, bridge_, AccountReads::Discord());
         }
         break;
+    case IdentityOp::DeskRead: deskFailed_ = false; break;
     case IdentityOp::DeskAct:
         // The desk shows what the action changed at once; a new tournament
         // opens on its screen.

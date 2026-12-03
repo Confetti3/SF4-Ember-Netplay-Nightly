@@ -179,6 +179,11 @@ void IdentityPanel::SetupRows(const ShellView& v, std::vector<MenuEntry>& rows) 
 
 void IdentityPanel::OrganizeRows(const ShellView& v, std::vector<MenuEntry>& rows, bool busy) const {
     const auto& id = v.identity;
+    // A failed read is said where the screen would wait, with a retry.
+    if (deskFailed_ && (!DeskOffered(v) || !id.deskAccess.known) && SetupNext(v).empty()) {
+        rows.push_back(Row("dk-retry", loc::T("desk.read_failed"), loc::T("desk.read_failed_detail")));
+        return;
+    }
     if (!DeskOffered(v)) {
         // Organizing needs what playing needs; Ember's own service is then read for its bracket site.
         if (!SetupNext(v).empty()) rows.push_back(Row("tm-setup", loc::T("tm.organize.setup"), loc::T("tm.organize.setup_detail")));
@@ -222,6 +227,11 @@ void IdentityPanel::SetRows(const ShellView& v, const std::string& screen, std::
         return row;
     };
     const auto& sets = v.identity.deskSets;
+    // Before Start there is no bracket: said with the event's state, not as an empty one.
+    if (sets.empty() && Settable(*event)) {
+        rows.push_back(InfoRow("dk-empty", loc::T("desk.not_started"), EventStatus(event->status), loc::T("desk.not_started_detail")));
+        return;
+    }
     if (sets.empty()) { rows.push_back(InfoRow("dk-empty", loc::T("desk.no_sets"), {}, {})); return; }
     if (screen == "desk-event") {
         for (const auto& [state, group] : Groups)
@@ -283,7 +293,8 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
     const auto* event = DeskShown(v);
     title = !event ? std::string(loc::T("desk.view.bracket")) : event->title;
     if (screen == "tm-bracket") {
-        if (!event) rows.push_back(InfoRow("dk-no-bracket", loc::T("tm.bracket.none"), {}, loc::T("tm.bracket.none_detail")));
+        if (!event && deskFailed_) rows.push_back(Row("dk-retry", loc::T("desk.read_failed"), loc::T("desk.read_failed_detail")));
+        else if (!event) rows.push_back(InfoRow("dk-no-bracket", loc::T("tm.bracket.none"), {}, loc::T("tm.bracket.none_detail")));
         SetRows(v, screen, rows);
         return;
     }
@@ -398,6 +409,12 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
         deskEvent_ = a.id.substr(9); deskReadAt_ = 0;
         const auto* e = FindEvent(v.identity, deskEvent_);
         nav.Push(e && e->status == "draft" ? "desk-draft" : "desk-event"); return true;
+    }
+    // Try the service and its bracket site again.
+    if (a.id == "dk-retry") {
+        deskFailed_ = false; deskReadAt_ = 0;
+        IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list));
+        return true;
     }
     if (a.id == "dk-new") { deskEvent_.clear(); nav.Push("desk-draft"); return true; }
     // My set: its room when the organizer is in it, else My matches on it, where Play starts it.
