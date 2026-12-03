@@ -5831,6 +5831,222 @@ msgstr "Je kijkt niet meer mee: de organisator heeft je verwijderd."
 msgid "tournament.watch.room_closed_notice"
 msgstr "De kamer van de wedstrijd is gesloten."
 
+msgid "tournament.set.title"
+msgstr "Toernooiset"
+
+msgid "tournament.set.first_to"
+msgstr "Eerst tot {0}"
+
+msgid "tournament.set.seat_you"
+msgstr "P{0} · Jij"
+
+msgid "tournament.set.seat_opponent"
+msgstr "P{0} · Tegenstander"
+
+msgid "tournament.set.score"
+msgstr "Setstand"
+
+msgid "tournament.set.band.seating"
+msgstr "Plaatsen"
+
+msgid "tournament.set.band.not_ready"
+msgstr "Niet klaar"
+
+msgid "tournament.set.band.ready"
+msgstr "Klaar"
+
+msgid "tournament.set.band.playing"
+msgstr "Speelt"
+
+msgid "tournament.set.band.waiting"
+msgstr "Wacht"
+
+msgid "tournament.set.band.winner"
+msgstr "Winnaar"
+
+msgid "tournament.set.band.lost"
+msgstr "Set verloren"
+
+msgid "tournament.set.band.left"
+msgstr "Vertrokken"
+
+msgid "tournament.set.eye.your_move"
+msgstr "Jouw beurt"
+
+msgid "tournament.set.eye.starting"
+msgstr "Begint"
+
+msgid "tournament.set.eye.live"
+msgstr "Live"
+
+msgid "tournament.set.eye.review"
+msgstr "In controle"
+
+msgid "tournament.set.eye.left"
+msgstr "Tegenstander vertrokken"
+
+msgid "tournament.set.eye.over"
+msgstr "Set voorbij"
+
+msgid "tournament.set.seating.title"
+msgstr "Je wordt geplaatst voor je set..."
+
+msgid "tournament.set.seating.detail"
+msgstr "Het toernooi koppelt deze ruimte aan je wedstrijd. Je kunt intussen je vechter kiezen."
+
+msgid "tournament.set.step.done"
+msgstr "Klaar: {0}"
+
+msgid "tournament.set.step.now"
+msgstr "Nu: {0}"
+
+msgid "tournament.set.step.room"
+msgstr "Wedstrijdruimte gevonden"
+
+msgid "tournament.set.step.opponent"
+msgstr "Je tegenstander is binnen"
+
+msgid "tournament.set.step.bound"
+msgstr "Toernooidienst bevestigd"
+
+msgid "tournament.set.ready.title_other"
+msgstr "{0} is klaar. Jij ook?"
+
+msgid "tournament.set.ready.title"
+msgstr "Maak je klaar voor game {0}"
+
+msgid "tournament.set.ready.detail"
+msgstr "Game {0} begint als jullie allebei klaar zijn."
+
+msgid "tournament.set.waiting.title"
+msgstr "Wachten tot {0} klaar is"
+
+msgid "tournament.set.waiting.detail"
+msgstr "Je bent klaar. Game {0} begint als {1} ook klaar is."
+
+msgid "tournament.set.starting.title"
+msgstr "Game {0} begint"
+
+msgid "tournament.set.starting.detail"
+msgstr "Jullie zijn klaar. Wachten tot de toernooidienst de game toestaat."
+
+msgid "tournament.set.playing.title"
+msgstr "Game {0} is bezig"
+
+msgid "tournament.set.playing.detail"
+msgstr "De uitslag telt als de game eindigt."
+
+msgid "tournament.set.review.title"
+msgstr "Uitslag wordt gecontroleerd door de organisator"
+
+msgid "tournament.set.review.detail"
+msgstr "De organisator controleert de laatste game. Blijf in de ruimte."
+
+msgid "tournament.set.left.title"
+msgstr "{0} heeft de ruimte verlaten"
+
+msgid "tournament.set.left.detail"
+msgstr "Blijf in de ruimte. De set blijft open, en de organisator beslist als die niet terugkomt."
+
+msgid "tournament.set.won.title"
+msgstr "Je hebt de set gewonnen, {0}-{1}"
+
+msgid "tournament.set.lost.title"
+msgstr "{0} heeft de set gewonnen, {1}-{2}"
+
+msgid "tournament.set.over.detail"
+msgstr "De uitslag is opgeslagen bij het toernooi. Je volgende set staat onder Toernooien."
+
+msgid "tournament.set.game"
+msgstr "Game {0}"
+
+msgid "tournament.set.game.won"
+msgstr "{0} won"
+
+msgid "tournament.set.game.counted"
+msgstr "Geteld"
+
+msgid "tournament.set.game.counted_detail"
+msgstr "Gespeeld voordat je binnenkwam"
+
+msgid "tournament.set.game.playing"
+msgstr "Bezig"
+
+msgid "tournament.set.game.next"
+msgstr "Volgende"
+
+msgid "tournament.set.game.later"
+msgstr "Later"
+
+msgid "tournament.set.game.if_needed"
+msgstr "Indien nodig"
+
+msgid "tournament.set.game.next_detail"
+msgstr "Begint als beiden klaar zijn"
+
+msgid "tournament.set.game.after"
+msgstr "Na game {0}"
+
+msgid "tournament.set.game.only_if"
+msgstr "Alleen als de set nog open is"
+
+msgid "tournament.set.game.versus"
+msgstr "{0} vs {1}"
+
+msgid "tournament.set.route.direct"
+msgstr "Direct {0} ms"
+
+msgid "tournament.set.route.relayed"
+msgstr "Via relay {0} ms"
+
+msgid "tournament.set.connection"
+msgstr "Verbinding"
+
+msgid "tournament.set.conn.direct"
+msgstr "Direct"
+
+msgid "tournament.set.conn.relayed"
+msgstr "Via relay"
+
+msgid "tournament.set.conn.measuring"
+msgstr "Meten"
+
+msgid "tournament.set.conn.gone"
+msgstr "Niet verbonden"
+
+msgid "tournament.set.conn.direct_detail"
+msgstr "Directe verbinding met {0}. Goed voor een toernooiset."
+
+msgid "tournament.set.conn.relayed_detail"
+msgstr "Je bent verbonden via een relay, dus acties komen later aan dan bij een directe verbinding. Ember blijft een directe route proberen."
+
+msgid "tournament.set.conn.measuring_detail"
+msgstr "De verbinding met {0} wordt gemeten."
+
+msgid "tournament.set.conn.gone_detail"
+msgstr "{0} is niet in de ruimte. De verbinding komt terug als die terugkeert."
+
+msgid "tournament.set.conn.in_game"
+msgstr "Gemeten voor deze game. Ember meet daarna opnieuw."
+
+msgid "tournament.set.your_set"
+msgstr "Jouw set"
+
+msgid "tournament.set.change_fighter"
+msgstr "Vechter wisselen"
+
+msgid "tournament.set.options"
+msgstr "Setopties"
+
+msgid "tournament.set.options_detail"
+msgstr "De tafelopties en je controllers."
+
+msgid "tournament.set.next_fighter"
+msgstr "Je vechter voor de volgende game"
+
+msgid "tournament.set.rule"
+msgstr "De uitslag van elke game gaat vanzelf naar het toernooi. Gaat er iets mis, dan beslist de organisator; Ember kent nooit zelf een game toe."
+
 msgid "rules.set_length"
 msgstr "Setlengte"
 

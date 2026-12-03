@@ -5831,6 +5831,222 @@ msgstr "Вы больше не смотрите матч: организатор
 msgid "tournament.watch.room_closed_notice"
 msgstr "Лобби матча закрыто."
 
+msgid "tournament.set.title"
+msgstr "Турнирный сет"
+
+msgid "tournament.set.first_to"
+msgstr "До {0} побед"
+
+msgid "tournament.set.seat_you"
+msgstr "P{0} · Вы"
+
+msgid "tournament.set.seat_opponent"
+msgstr "P{0} · Соперник"
+
+msgid "tournament.set.score"
+msgstr "Счёт сета"
+
+msgid "tournament.set.band.seating"
+msgstr "Рассадка"
+
+msgid "tournament.set.band.not_ready"
+msgstr "Не готов"
+
+msgid "tournament.set.band.ready"
+msgstr "Готов"
+
+msgid "tournament.set.band.playing"
+msgstr "Играет"
+
+msgid "tournament.set.band.waiting"
+msgstr "Ожидание"
+
+msgid "tournament.set.band.winner"
+msgstr "Победитель"
+
+msgid "tournament.set.band.lost"
+msgstr "Сет проигран"
+
+msgid "tournament.set.band.left"
+msgstr "Ушёл"
+
+msgid "tournament.set.eye.your_move"
+msgstr "Ваш ход"
+
+msgid "tournament.set.eye.starting"
+msgstr "Начало"
+
+msgid "tournament.set.eye.live"
+msgstr "В эфире"
+
+msgid "tournament.set.eye.review"
+msgstr "На проверке"
+
+msgid "tournament.set.eye.left"
+msgstr "Соперник ушёл"
+
+msgid "tournament.set.eye.over"
+msgstr "Сет окончен"
+
+msgid "tournament.set.seating.title"
+msgstr "Рассаживаем вас на сет..."
+
+msgid "tournament.set.seating.detail"
+msgstr "Турнир привязывает эту комнату к вашему матчу. Пока ждёте, можно выбрать бойца."
+
+msgid "tournament.set.step.done"
+msgstr "Готово: {0}"
+
+msgid "tournament.set.step.now"
+msgstr "Сейчас: {0}"
+
+msgid "tournament.set.step.room"
+msgstr "Комната матча найдена"
+
+msgid "tournament.set.step.opponent"
+msgstr "Соперник вошёл"
+
+msgid "tournament.set.step.bound"
+msgstr "Турнирный сервис подтвердил"
+
+msgid "tournament.set.ready.title_other"
+msgstr "{0} готов. А вы?"
+
+msgid "tournament.set.ready.title"
+msgstr "Приготовьтесь к игре {0}"
+
+msgid "tournament.set.ready.detail"
+msgstr "Игра {0} начнётся, когда вы оба будете готовы."
+
+msgid "tournament.set.waiting.title"
+msgstr "Ждём, когда {0} будет готов"
+
+msgid "tournament.set.waiting.detail"
+msgstr "Вы готовы. Игра {0} начнётся, когда {1} тоже будет готов."
+
+msgid "tournament.set.starting.title"
+msgstr "Игра {0} начинается"
+
+msgid "tournament.set.starting.detail"
+msgstr "Вы оба готовы. Ждём разрешения турнирного сервиса."
+
+msgid "tournament.set.playing.title"
+msgstr "Идёт игра {0}"
+
+msgid "tournament.set.playing.detail"
+msgstr "Результат засчитывается по окончании игры."
+
+msgid "tournament.set.review.title"
+msgstr "Результат проверяет организатор"
+
+msgid "tournament.set.review.detail"
+msgstr "Организатор проверяет последнюю игру. Оставайтесь в комнате."
+
+msgid "tournament.set.left.title"
+msgstr "{0} покинул комнату"
+
+msgid "tournament.set.left.detail"
+msgstr "Оставайтесь в комнате. Сет продолжается, а если соперник не вернётся, решит организатор."
+
+msgid "tournament.set.won.title"
+msgstr "Вы выиграли сет, {0}-{1}"
+
+msgid "tournament.set.lost.title"
+msgstr "{0} выиграл сет, {1}-{2}"
+
+msgid "tournament.set.over.detail"
+msgstr "Результат сохранён в турнире. Следующий сет появится в разделе «Турниры»."
+
+msgid "tournament.set.game"
+msgstr "Игра {0}"
+
+msgid "tournament.set.game.won"
+msgstr "Победил {0}"
+
+msgid "tournament.set.game.counted"
+msgstr "Засчитана"
+
+msgid "tournament.set.game.counted_detail"
+msgstr "Сыграна до вашего прихода"
+
+msgid "tournament.set.game.playing"
+msgstr "Идёт"
+
+msgid "tournament.set.game.next"
+msgstr "Следующая"
+
+msgid "tournament.set.game.later"
+msgstr "Позже"
+
+msgid "tournament.set.game.if_needed"
+msgstr "Если нужно"
+
+msgid "tournament.set.game.next_detail"
+msgstr "Начнётся, когда оба будут готовы"
+
+msgid "tournament.set.game.after"
+msgstr "После игры {0}"
+
+msgid "tournament.set.game.only_if"
+msgstr "Только если сет ещё не решён"
+
+msgid "tournament.set.game.versus"
+msgstr "{0} vs {1}"
+
+msgid "tournament.set.route.direct"
+msgstr "Напрямую {0} мс"
+
+msgid "tournament.set.route.relayed"
+msgstr "Через ретранслятор {0} мс"
+
+msgid "tournament.set.connection"
+msgstr "Соединение"
+
+msgid "tournament.set.conn.direct"
+msgstr "Напрямую"
+
+msgid "tournament.set.conn.relayed"
+msgstr "Через ретранслятор"
+
+msgid "tournament.set.conn.measuring"
+msgstr "Измерение"
+
+msgid "tournament.set.conn.gone"
+msgstr "Нет соединения"
+
+msgid "tournament.set.conn.direct_detail"
+msgstr "Прямое соединение с {0}. Подходит для турнирного сета."
+
+msgid "tournament.set.conn.relayed_detail"
+msgstr "Вы подключены через ретранслятор, поэтому действия приходят позже, чем при прямом соединении. Ember продолжает искать прямой путь."
+
+msgid "tournament.set.conn.measuring_detail"
+msgstr "Измеряем соединение с {0}."
+
+msgid "tournament.set.conn.gone_detail"
+msgstr "{0} нет в комнате. Соединение восстановится, когда он вернётся."
+
+msgid "tournament.set.conn.in_game"
+msgstr "Измерено до этой игры. Ember измерит снова после неё."
+
+msgid "tournament.set.your_set"
+msgstr "Ваш сет"
+
+msgid "tournament.set.change_fighter"
+msgstr "Сменить бойца"
+
+msgid "tournament.set.options"
+msgstr "Параметры сета"
+
+msgid "tournament.set.options_detail"
+msgstr "Параметры стола и ваши контроллеры."
+
+msgid "tournament.set.next_fighter"
+msgstr "Ваш боец на следующую игру"
+
+msgid "tournament.set.rule"
+msgstr "Результат каждой игры уходит в турнир сам. Если что-то пошло не так, решает организатор; Ember никогда не присуждает игру сам."
+
 msgid "rules.set_length"
 msgstr "Длина поединка"
 

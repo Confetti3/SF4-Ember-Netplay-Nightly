@@ -5831,6 +5831,222 @@ msgstr "観戦を終了しました。主催者により外されました。"
 msgid "tournament.watch.room_closed_notice"
 msgstr "試合のルームが閉じられました。"
 
+msgid "tournament.set.title"
+msgstr "大会のセット"
+
+msgid "tournament.set.first_to"
+msgstr "{0}本先取"
+
+msgid "tournament.set.seat_you"
+msgstr "P{0} · あなた"
+
+msgid "tournament.set.seat_opponent"
+msgstr "P{0} · 対戦相手"
+
+msgid "tournament.set.score"
+msgstr "セットのスコア"
+
+msgid "tournament.set.band.seating"
+msgstr "着席中"
+
+msgid "tournament.set.band.not_ready"
+msgstr "準備中"
+
+msgid "tournament.set.band.ready"
+msgstr "準備完了"
+
+msgid "tournament.set.band.playing"
+msgstr "対戦中"
+
+msgid "tournament.set.band.waiting"
+msgstr "待機中"
+
+msgid "tournament.set.band.winner"
+msgstr "勝者"
+
+msgid "tournament.set.band.lost"
+msgstr "セット敗北"
+
+msgid "tournament.set.band.left"
+msgstr "退出"
+
+msgid "tournament.set.eye.your_move"
+msgstr "あなたの番"
+
+msgid "tournament.set.eye.starting"
+msgstr "開始中"
+
+msgid "tournament.set.eye.live"
+msgstr "ライブ"
+
+msgid "tournament.set.eye.review"
+msgstr "確認中"
+
+msgid "tournament.set.eye.left"
+msgstr "対戦相手が退出"
+
+msgid "tournament.set.eye.over"
+msgstr "セット終了"
+
+msgid "tournament.set.seating.title"
+msgstr "セットの席を用意しています..."
+
+msgid "tournament.set.seating.detail"
+msgstr "大会がこのルームをあなたの試合に結び付けています。待つ間にキャラクターを選べます。"
+
+msgid "tournament.set.step.done"
+msgstr "完了: {0}"
+
+msgid "tournament.set.step.now"
+msgstr "進行中: {0}"
+
+msgid "tournament.set.step.room"
+msgstr "試合のルームを発見"
+
+msgid "tournament.set.step.opponent"
+msgstr "対戦相手が参加"
+
+msgid "tournament.set.step.bound"
+msgstr "大会サービスが確認"
+
+msgid "tournament.set.ready.title_other"
+msgstr "{0}は準備完了。あなたは?"
+
+msgid "tournament.set.ready.title"
+msgstr "第{0}試合の準備をしてください"
+
+msgid "tournament.set.ready.detail"
+msgstr "2人とも準備完了で第{0}試合が始まります。"
+
+msgid "tournament.set.waiting.title"
+msgstr "{0}の準備を待っています"
+
+msgid "tournament.set.waiting.detail"
+msgstr "あなたは準備完了です。{1}も準備すると第{0}試合が始まります。"
+
+msgid "tournament.set.starting.title"
+msgstr "第{0}試合を開始しています"
+
+msgid "tournament.set.starting.detail"
+msgstr "2人とも準備完了。大会サービスの許可を待っています。"
+
+msgid "tournament.set.playing.title"
+msgstr "第{0}試合が進行中"
+
+msgid "tournament.set.playing.detail"
+msgstr "試合が終わると結果が記録されます。"
+
+msgid "tournament.set.review.title"
+msgstr "主催者が結果を確認中"
+
+msgid "tournament.set.review.detail"
+msgstr "主催者が直前の試合を確認しています。ルームに残ってください。"
+
+msgid "tournament.set.left.title"
+msgstr "{0}がルームから退出しました"
+
+msgid "tournament.set.left.detail"
+msgstr "ルームに残ってください。セットは続いており、相手が戻らなければ主催者が判断します。"
+
+msgid "tournament.set.won.title"
+msgstr "セットに勝利しました、{0}-{1}"
+
+msgid "tournament.set.lost.title"
+msgstr "{0}がセットに勝利、{1}-{2}"
+
+msgid "tournament.set.over.detail"
+msgstr "結果は大会に保存されました。次のセットは「大会」に表示されます。"
+
+msgid "tournament.set.game"
+msgstr "第{0}試合"
+
+msgid "tournament.set.game.won"
+msgstr "{0}の勝ち"
+
+msgid "tournament.set.game.counted"
+msgstr "記録済み"
+
+msgid "tournament.set.game.counted_detail"
+msgstr "参加前に行われた試合"
+
+msgid "tournament.set.game.playing"
+msgstr "対戦中"
+
+msgid "tournament.set.game.next"
+msgstr "次"
+
+msgid "tournament.set.game.later"
+msgstr "後で"
+
+msgid "tournament.set.game.if_needed"
+msgstr "必要なら"
+
+msgid "tournament.set.game.next_detail"
+msgstr "2人の準備がそろうと開始"
+
+msgid "tournament.set.game.after"
+msgstr "第{0}試合の後"
+
+msgid "tournament.set.game.only_if"
+msgstr "セットが決まっていない場合のみ"
+
+msgid "tournament.set.game.versus"
+msgstr "{0} vs {1}"
+
+msgid "tournament.set.route.direct"
+msgstr "直接 {0} ms"
+
+msgid "tournament.set.route.relayed"
+msgstr "リレー経由 {0} ms"
+
+msgid "tournament.set.connection"
+msgstr "接続"
+
+msgid "tournament.set.conn.direct"
+msgstr "直接"
+
+msgid "tournament.set.conn.relayed"
+msgstr "リレー経由"
+
+msgid "tournament.set.conn.measuring"
+msgstr "測定中"
+
+msgid "tournament.set.conn.gone"
+msgstr "未接続"
+
+msgid "tournament.set.conn.direct_detail"
+msgstr "{0}と直接接続。大会のセットに十分です。"
+
+msgid "tournament.set.conn.relayed_detail"
+msgstr "リレー経由で接続しているため、直接接続より入力が遅れて届きます。Emberは直接接続を試し続けます。"
+
+msgid "tournament.set.conn.measuring_detail"
+msgstr "{0}との接続を測定しています。"
+
+msgid "tournament.set.conn.gone_detail"
+msgstr "{0}はルームにいません。戻ると接続が復帰します。"
+
+msgid "tournament.set.conn.in_game"
+msgstr "この試合の前に測定。試合後に再測定します。"
+
+msgid "tournament.set.your_set"
+msgstr "あなたのセット"
+
+msgid "tournament.set.change_fighter"
+msgstr "キャラクター変更"
+
+msgid "tournament.set.options"
+msgstr "セットの設定"
+
+msgid "tournament.set.options_detail"
+msgstr "テーブルの設定とコントローラー。"
+
+msgid "tournament.set.next_fighter"
+msgstr "次の試合のキャラクター"
+
+msgid "tournament.set.rule"
+msgstr "各試合の結果は自動で大会に送られます。問題が起きたら主催者が判断し、Emberが勝敗を決めることはありません。"
+
 msgid "rules.set_length"
 msgstr "セットの長さ"
 

@@ -76,6 +76,11 @@ struct RoomBoardFrame {
     float HideButton(ImDrawList* d, const MenuEntry& e, ImVec2 corner) const;
 };
 
+// The board's Members and Chat panels' rows (RoomPanel.cxx), which the
+// tournament set screen's side column shares (TournamentSetRows.cxx).
+void MembersPanelRows(std::vector<MenuEntry>& rows,const room::Snapshot& s,bool shown,bool open);
+void ChatPanelRows(std::vector<MenuEntry>& rows,unsigned unread,bool shown,bool open);
+
 // A Classic room's floor this frame (RoomTableCards.cxx): each card's row,
 // table, what it holds and its banner, and whether it is the member's own
 // place; how the cards lie at the width they are drawn at, and where they stand.

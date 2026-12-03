@@ -10,6 +10,7 @@
 #include "RoomControls.hxx"
 #include "RoomCards.hxx"
 #include "RoomInvite.hxx"
+#include "RoomPanelBoard.hxx"
 #include "RowId.hxx"
 #include "LatencyMark.hxx"
 #include "FighterSelector.hxx"
@@ -223,6 +224,7 @@ void TableCardRows(std::vector<MenuEntry>& rows,const ShellView& v,const MenuNav
   else if(mine.kind==Place::Kind::Queue&&ownTable)row.hint=loc::T("room.table_options");
  }
 }
+}
 // The Members panel: each member under their group's heading, so the pad
 // walks them in the order they are drawn, then the heading, which opens the
 // Members list, and the panel's Hide; folded, the heading and its Show. Hide
@@ -249,7 +251,6 @@ void ChatPanelRows(std::vector<MenuEntry>& rows,unsigned unread,bool shown,bool 
  rows.push_back(Row("room-chat",loc::T("room.chat"),(unread?loc::Tf("room.chat.unread",unread)+" ":std::string())+loc::T("room.chat.detail")));
  if(unread)rows.back().value=std::to_string(unread);
  rows.push_back(Row("room-hide-chat",loc::T("room.v2.hide_chat"),loc::T("room.v2.hide_detail"),open));
-}
 }
 bool ApplicationShell::SendRoom(room::Action action, const ShellView& view, const Submit& submit) {
     // Button disabled state is a rendering affordance; keyboard/controller
@@ -424,6 +425,8 @@ void ApplicationShell::RoomBoardRows(std::vector<MenuEntry>& rows,const RoomScre
  const ShellView& v=c.v;
  const room::Snapshot& s=c.s;
  MenuNavigation& nav=c.nav;
+ // A fighter of the room's bound match gets the set screen instead (TournamentSetRows.cxx).
+ if(TournamentSetOf(v).shown){TournamentSetRows(rows,v);return;}
  // The board's rows in the order it draws them: the floor, the Members
  // panel, the Chat panel, the picture's Hide, then the action bar (Room.dc.html).
  if(s.roomEpoch){

@@ -377,6 +377,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 #include "ui_render_public_rooms.hxx"
 #include "ui_render_rankings.hxx"
 #include "ui_render_tournaments.hxx"
+#include "ui_render_tournament_set.hxx"
 #include "ui_render_profile.hxx"
 #include "ui_render_friends.hxx"
 #include "ui_render_player.hxx"
@@ -1257,6 +1258,8 @@ int main(int argc, char** argv) {
                 ShootRankings(shell,view,draw,page);
                 // Tournaments: Setup, Organize, a draft, the run page, a set and the bracket (ui_render_tournaments.hxx).
                 ShootTournaments(shell,view,draw,page);
+                // The tournament set screen in place of the room board (ui_render_tournament_set.hxx).
+                ShootTournamentSet(shell,view,draw,page);
                 // Profile: the Card and Fighters tabs in each state of the levels (ui_render_profile.hxx).
                 ShootProfile(shell,view,draw,page);
                 // Friends: the tab in each state, its pages, More and the visit question (ui_render_friends.hxx).

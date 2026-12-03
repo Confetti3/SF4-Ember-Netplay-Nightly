@@ -5831,6 +5831,222 @@ msgstr "Você parou de assistir: o organizador removeu você."
 msgid "tournament.watch.room_closed_notice"
 msgstr "A sala da partida foi fechada."
 
+msgid "tournament.set.title"
+msgstr "Set do torneio"
+
+msgid "tournament.set.first_to"
+msgstr "Primeiro a {0}"
+
+msgid "tournament.set.seat_you"
+msgstr "P{0} · Você"
+
+msgid "tournament.set.seat_opponent"
+msgstr "P{0} · Oponente"
+
+msgid "tournament.set.score"
+msgstr "Placar do set"
+
+msgid "tournament.set.band.seating"
+msgstr "Posicionando"
+
+msgid "tournament.set.band.not_ready"
+msgstr "Não pronto"
+
+msgid "tournament.set.band.ready"
+msgstr "Pronto"
+
+msgid "tournament.set.band.playing"
+msgstr "Jogando"
+
+msgid "tournament.set.band.waiting"
+msgstr "Aguardando"
+
+msgid "tournament.set.band.winner"
+msgstr "Vencedor"
+
+msgid "tournament.set.band.lost"
+msgstr "Perdeu o set"
+
+msgid "tournament.set.band.left"
+msgstr "Saiu"
+
+msgid "tournament.set.eye.your_move"
+msgstr "Sua vez"
+
+msgid "tournament.set.eye.starting"
+msgstr "Começando"
+
+msgid "tournament.set.eye.live"
+msgstr "Ao vivo"
+
+msgid "tournament.set.eye.review"
+msgstr "Em análise"
+
+msgid "tournament.set.eye.left"
+msgstr "Oponente saiu"
+
+msgid "tournament.set.eye.over"
+msgstr "Set encerrado"
+
+msgid "tournament.set.seating.title"
+msgstr "Posicionando você para o set..."
+
+msgid "tournament.set.seating.detail"
+msgstr "O torneio está vinculando esta sala à sua partida. Você pode escolher seu lutador enquanto espera."
+
+msgid "tournament.set.step.done"
+msgstr "Feito: {0}"
+
+msgid "tournament.set.step.now"
+msgstr "Agora: {0}"
+
+msgid "tournament.set.step.room"
+msgstr "Sala da partida encontrada"
+
+msgid "tournament.set.step.opponent"
+msgstr "Seu oponente entrou"
+
+msgid "tournament.set.step.bound"
+msgstr "Serviço do torneio confirmado"
+
+msgid "tournament.set.ready.title_other"
+msgstr "{0} está pronto. E você?"
+
+msgid "tournament.set.ready.title"
+msgstr "Prepare-se para o jogo {0}"
+
+msgid "tournament.set.ready.detail"
+msgstr "O jogo {0} começa quando os dois estiverem prontos."
+
+msgid "tournament.set.waiting.title"
+msgstr "Aguardando {0} ficar pronto"
+
+msgid "tournament.set.waiting.detail"
+msgstr "Você está pronto. O jogo {0} começa quando {1} também estiver."
+
+msgid "tournament.set.starting.title"
+msgstr "O jogo {0} está começando"
+
+msgid "tournament.set.starting.detail"
+msgstr "Os dois estão prontos. Aguardando o serviço do torneio liberar o jogo."
+
+msgid "tournament.set.playing.title"
+msgstr "O jogo {0} está rolando"
+
+msgid "tournament.set.playing.detail"
+msgstr "O resultado conta quando o jogo termina."
+
+msgid "tournament.set.review.title"
+msgstr "Resultado em análise pelo organizador"
+
+msgid "tournament.set.review.detail"
+msgstr "O organizador está verificando o último jogo. Fique na sala."
+
+msgid "tournament.set.left.title"
+msgstr "{0} saiu da sala"
+
+msgid "tournament.set.left.detail"
+msgstr "Fique na sala. O set continua aberto, e o organizador decide se o oponente não voltar."
+
+msgid "tournament.set.won.title"
+msgstr "Você venceu o set, {0}-{1}"
+
+msgid "tournament.set.lost.title"
+msgstr "{0} venceu o set, {1}-{2}"
+
+msgid "tournament.set.over.detail"
+msgstr "O resultado foi salvo no torneio. Seu próximo set aparece em Torneios."
+
+msgid "tournament.set.game"
+msgstr "Jogo {0}"
+
+msgid "tournament.set.game.won"
+msgstr "{0} venceu"
+
+msgid "tournament.set.game.counted"
+msgstr "Contado"
+
+msgid "tournament.set.game.counted_detail"
+msgstr "Jogado antes de você entrar"
+
+msgid "tournament.set.game.playing"
+msgstr "Em jogo"
+
+msgid "tournament.set.game.next"
+msgstr "Próximo"
+
+msgid "tournament.set.game.later"
+msgstr "Depois"
+
+msgid "tournament.set.game.if_needed"
+msgstr "Se preciso"
+
+msgid "tournament.set.game.next_detail"
+msgstr "Começa quando os dois estiverem prontos"
+
+msgid "tournament.set.game.after"
+msgstr "Depois do jogo {0}"
+
+msgid "tournament.set.game.only_if"
+msgstr "Só se o set ainda estiver aberto"
+
+msgid "tournament.set.game.versus"
+msgstr "{0} vs {1}"
+
+msgid "tournament.set.route.direct"
+msgstr "Direta {0} ms"
+
+msgid "tournament.set.route.relayed"
+msgstr "Via relay {0} ms"
+
+msgid "tournament.set.connection"
+msgstr "Conexão"
+
+msgid "tournament.set.conn.direct"
+msgstr "Direta"
+
+msgid "tournament.set.conn.relayed"
+msgstr "Via relay"
+
+msgid "tournament.set.conn.measuring"
+msgstr "Medindo"
+
+msgid "tournament.set.conn.gone"
+msgstr "Sem conexão"
+
+msgid "tournament.set.conn.direct_detail"
+msgstr "Conexão direta com {0}. Boa para um set do torneio."
+
+msgid "tournament.set.conn.relayed_detail"
+msgstr "Você está conectado por um relay, então os comandos chegam mais tarde do que numa conexão direta. O Ember continua tentando uma rota direta."
+
+msgid "tournament.set.conn.measuring_detail"
+msgstr "Medindo a conexão com {0}."
+
+msgid "tournament.set.conn.gone_detail"
+msgstr "{0} não está na sala. A conexão volta quando entrar de novo."
+
+msgid "tournament.set.conn.in_game"
+msgstr "Medido antes deste jogo. O Ember mede de novo depois."
+
+msgid "tournament.set.your_set"
+msgstr "Seu set"
+
+msgid "tournament.set.change_fighter"
+msgstr "Trocar lutador"
+
+msgid "tournament.set.options"
+msgstr "Opções do set"
+
+msgid "tournament.set.options_detail"
+msgstr "As opções da mesa e seus controles."
+
+msgid "tournament.set.next_fighter"
+msgstr "Seu lutador para o próximo jogo"
+
+msgid "tournament.set.rule"
+msgstr "O resultado de cada jogo vai sozinho para o torneio. Se algo der errado, o organizador decide; o Ember nunca dá um jogo por conta própria."
+
 msgid "rules.set_length"
 msgstr "Duração do set"
 

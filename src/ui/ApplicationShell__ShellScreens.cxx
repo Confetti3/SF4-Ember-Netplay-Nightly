@@ -134,6 +134,8 @@ public:
     static std::vector<MenuEntry> RoomRows(const ScreenFrame& f, std::string& title) {
         const ShellView& v = f.view;
         title = v.room.name.empty() ? loc::T("screen.room") : v.room.name;
+        // A fighter's set screen is named for what it is: the room's name is the tournament's.
+        if (f.screen == "room" && f.shell.TournamentSetOf(v).shown) title = loc::T("tournament.set.title");
         NoteUserText(v.room.name);
         return f.shell.RoomEntries(v);
     }
@@ -146,7 +148,15 @@ public:
         if (f.screen == "room" || f.screen == "room-chat") {
             const bool listed = v.room.serverOwned;
             if (f.screen == "room") menu.eyebrow = loc::T(listed ? "room.v2.eyebrow_public" : "room.v2.eyebrow_private");
-            menu.headerChips = {{loc::T(room_invite::AccessKey(v)), ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending))},
+            // The set screen's header: the round, as the tournament names it, and the set's length.
+            if (f.screen == "room" && f.shell.TournamentSetOf(v).shown) {
+                const auto& items = v.tournament.list.items;
+                const auto match = std::find_if(items.begin(), items.end(), [&](const netplay::tournament::Assignment& a) { return a.matchId == v.room.tournament.matchId; });
+                menu.eyebrow = match != items.end() && !match->roundLabel.empty() ? match->roundLabel : std::string(loc::T("tournament.set.title"));
+                menu.headerChips.clear();
+                if (v.room.tournament.gamesToWin)
+                    menu.headerChips.push_back({loc::Tf("tournament.set.first_to", v.room.tournament.gamesToWin), ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending))});
+            } else menu.headerChips = {{loc::T(room_invite::AccessKey(v)), ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending))},
                 {std::string(loc::T("room.members")) + " " + std::to_string(v.room.members.size()) + "/" + std::to_string(v.room.capacity), palette::Ready}};
         }
         // With the message box holding the keyboard, F, T and C type letters, so the keys are not offered there.
@@ -198,6 +208,8 @@ public:
     GameMenu::Body Body(const ScreenFrame& f) const override {
         ApplicationShell* s = &f.shell; const ShellView* v = &f.view;
         if (!v->room.roomEpoch) return {};
+        if (f.screen == "room" && s->TournamentSetOf(*v).shown)
+            return [s, v](const std::vector<MenuEntry>& e, MenuNavigation& n, MenuAction& a, float h, const MenuVisualFeedback& fb) { s->DrawTournamentSet(*v, e, n, a, h, fb); };
         if (f.screen == "room")
             return [s, v](const std::vector<MenuEntry>& e, MenuNavigation& n, MenuAction& a, float h, const MenuVisualFeedback& fb) { s->DrawRoomBoard(*v, e, n, a, h, fb); };
         if (f.screen == "room-chat")

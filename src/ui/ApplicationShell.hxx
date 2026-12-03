@@ -29,6 +29,7 @@
 #include "../session/MemberLatency.hxx"
 #include "UpdateChannelPick.hxx"
 #include "RoomBoardArea.hxx"
+#include "TournamentSetView.hxx"
 #include "ChatOutbox.hxx"
 #include "FightChatBox.hxx"
 #include <algorithm>
@@ -508,6 +509,16 @@ private:
     void RoomMemberRows(std::vector<MenuEntry>& rows,const RoomScreenRows& state);
     void RoomChatRows(std::vector<MenuEntry>& rows,const RoomScreenRows& state);
     void RoomAdminRows(std::vector<MenuEntry>& rows,const RoomScreenRows& state);
+    // The tournament set screen, in place of the board for a fighter of the
+    // room's bound match (TournamentSetView.hxx): its view this frame, its rows
+    // (TournamentSetRows.cxx), its drawing (TournamentSetScreen.cxx), and the
+    // set's history, kept every frame, shown or hidden (ObserveTournamentSet).
+    tournament_set::SetView TournamentSetOf(const ShellView& view) const;
+    void TournamentSetRows(std::vector<MenuEntry>& rows,const ShellView& view);
+    void DrawTournamentSet(const ShellView& view,const std::vector<MenuEntry>& rows,MenuNavigation& navigation,MenuAction& action,float height,
+                           const MenuVisualFeedback& feedback);
+    void ObserveTournamentSet(const ShellView& view);
+    tournament_set::SetHistory setHistory_;
     void RoomAction(const MenuAction& action, const ShellView& view, const Submit& submit);
     void RoomShortcut(const MenuAction& action, const ShellView& view);
     // The room's shortcut hints (Fighter, Options, Chat), those the device has.

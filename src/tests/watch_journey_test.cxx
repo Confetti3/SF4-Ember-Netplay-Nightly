@@ -302,7 +302,8 @@ void WatcherRoom() {
   h.Screen("room");
   h.Frame(0, 2);
   Check(h.status == loc::Tf("room.tournament_status_watched", 2, 1), "A fighter's room does not count its watchers");
-  Check(h.row("table-0") && room_controls::SeatChoices(h.view, h.view.room.tables[0]).empty() && !h.row("table-0")->adjustable,
+  // A fighter of the bound match gets the set screen: the bracket seats them, so it has no table row to take a seat from.
+  Check(!h.row("table-0") && h.row("ready") && room_controls::SeatChoices(h.view, h.view.room.tables[0]).empty(),
    "A fighter is offered a seat");
   Check(ChatGateOf(h.view) == ChatGate::Writable && ChatTypable(h.view), "A fighter cannot type in the chat");
   // A member's actions are the choices on their row.

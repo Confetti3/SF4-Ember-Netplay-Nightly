@@ -595,6 +595,7 @@ void ApplicationShell::Background(const ShellView& v,const room::Snapshot& room,
  friends_.Hide(v,submit);player_.Hide(submit);
  Conceal();hidden_=true;
  UpdatePostMatch(v,room,now,submit,nullptr);
+ ObserveTournamentSet(v);
  // Following goes on while Ember is hidden: a streamer hides it to show the games.
  UpdateFollow(v,now,submit);
  // Not read: the player is not looking at Chat while Ember is hidden, whatever screen it was left on.
@@ -652,6 +653,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  }
  UpdateRoomTransitions(v,now);
  UpdatePostMatch(v,v.room,now,submit,open);
+ ObserveTournamentSet(v);
  TrackLiveGames(v,now);
  TrackLockIn(v,now);
  UpdateChat(v,submit);

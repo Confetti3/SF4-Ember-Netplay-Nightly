@@ -5831,6 +5831,222 @@ msgstr "Přestali jste sledovat: organizátor vás odebral."
 msgid "tournament.watch.room_closed_notice"
 msgstr "Místnost zápasu se zavřela."
 
+msgid "tournament.set.title"
+msgstr "Turnajový set"
+
+msgid "tournament.set.first_to"
+msgstr "Do {0} výher"
+
+msgid "tournament.set.seat_you"
+msgstr "P{0} · Vy"
+
+msgid "tournament.set.seat_opponent"
+msgstr "P{0} · Soupeř"
+
+msgid "tournament.set.score"
+msgstr "Skóre setu"
+
+msgid "tournament.set.band.seating"
+msgstr "Usazování"
+
+msgid "tournament.set.band.not_ready"
+msgstr "Nepřipraven"
+
+msgid "tournament.set.band.ready"
+msgstr "Připraven"
+
+msgid "tournament.set.band.playing"
+msgstr "Hraje"
+
+msgid "tournament.set.band.waiting"
+msgstr "Čeká"
+
+msgid "tournament.set.band.winner"
+msgstr "Vítěz"
+
+msgid "tournament.set.band.lost"
+msgstr "Set prohrán"
+
+msgid "tournament.set.band.left"
+msgstr "Odešel"
+
+msgid "tournament.set.eye.your_move"
+msgstr "Jste na tahu"
+
+msgid "tournament.set.eye.starting"
+msgstr "Začíná"
+
+msgid "tournament.set.eye.live"
+msgstr "Živě"
+
+msgid "tournament.set.eye.review"
+msgstr "Kontroluje se"
+
+msgid "tournament.set.eye.left"
+msgstr "Soupeř odešel"
+
+msgid "tournament.set.eye.over"
+msgstr "Set skončil"
+
+msgid "tournament.set.seating.title"
+msgstr "Usazujeme vás k setu..."
+
+msgid "tournament.set.seating.detail"
+msgstr "Turnaj přiřazuje tuto místnost k vašemu zápasu. Mezitím si můžete vybrat bojovníka."
+
+msgid "tournament.set.step.done"
+msgstr "Hotovo: {0}"
+
+msgid "tournament.set.step.now"
+msgstr "Teď: {0}"
+
+msgid "tournament.set.step.room"
+msgstr "Místnost zápasu nalezena"
+
+msgid "tournament.set.step.opponent"
+msgstr "Soupeř se připojil"
+
+msgid "tournament.set.step.bound"
+msgstr "Turnajová služba potvrdila"
+
+msgid "tournament.set.ready.title_other"
+msgstr "{0} je připraven. A vy?"
+
+msgid "tournament.set.ready.title"
+msgstr "Připravte se na hru {0}"
+
+msgid "tournament.set.ready.detail"
+msgstr "Hra {0} začne, až budete oba připraveni."
+
+msgid "tournament.set.waiting.title"
+msgstr "Čeká se, až bude {0} připraven"
+
+msgid "tournament.set.waiting.detail"
+msgstr "Jste připraveni. Hra {0} začne, až bude připraven i {1}."
+
+msgid "tournament.set.starting.title"
+msgstr "Hra {0} začíná"
+
+msgid "tournament.set.starting.detail"
+msgstr "Oba jste připraveni. Čeká se, až turnajová služba hru povolí."
+
+msgid "tournament.set.playing.title"
+msgstr "Hra {0} běží"
+
+msgid "tournament.set.playing.detail"
+msgstr "Výsledek se započítá po skončení hry."
+
+msgid "tournament.set.review.title"
+msgstr "Výsledek kontroluje organizátor"
+
+msgid "tournament.set.review.detail"
+msgstr "Organizátor kontroluje poslední hru. Zůstaňte v místnosti."
+
+msgid "tournament.set.left.title"
+msgstr "{0} opustil místnost"
+
+msgid "tournament.set.left.detail"
+msgstr "Zůstaňte v místnosti. Set zůstává otevřený, a pokud se soupeř nevrátí, rozhodne organizátor."
+
+msgid "tournament.set.won.title"
+msgstr "Vyhráli jste set {0}-{1}"
+
+msgid "tournament.set.lost.title"
+msgstr "{0} vyhrál set {1}-{2}"
+
+msgid "tournament.set.over.detail"
+msgstr "Výsledek je uložen u turnaje. Další set najdete v Turnajích."
+
+msgid "tournament.set.game"
+msgstr "Hra {0}"
+
+msgid "tournament.set.game.won"
+msgstr "Vyhrál {0}"
+
+msgid "tournament.set.game.counted"
+msgstr "Započteno"
+
+msgid "tournament.set.game.counted_detail"
+msgstr "Odehráno před vaším příchodem"
+
+msgid "tournament.set.game.playing"
+msgstr "Hraje se"
+
+msgid "tournament.set.game.next"
+msgstr "Další"
+
+msgid "tournament.set.game.later"
+msgstr "Později"
+
+msgid "tournament.set.game.if_needed"
+msgstr "Pokud bude třeba"
+
+msgid "tournament.set.game.next_detail"
+msgstr "Začne, až budou oba připraveni"
+
+msgid "tournament.set.game.after"
+msgstr "Po hře {0}"
+
+msgid "tournament.set.game.only_if"
+msgstr "Jen pokud set ještě není rozhodnut"
+
+msgid "tournament.set.game.versus"
+msgstr "{0} vs {1}"
+
+msgid "tournament.set.route.direct"
+msgstr "Přímo {0} ms"
+
+msgid "tournament.set.route.relayed"
+msgstr "Přes relay {0} ms"
+
+msgid "tournament.set.connection"
+msgstr "Připojení"
+
+msgid "tournament.set.conn.direct"
+msgstr "Přímé"
+
+msgid "tournament.set.conn.relayed"
+msgstr "Přes relay"
+
+msgid "tournament.set.conn.measuring"
+msgstr "Měří se"
+
+msgid "tournament.set.conn.gone"
+msgstr "Nepřipojeno"
+
+msgid "tournament.set.conn.direct_detail"
+msgstr "Přímé připojení k {0}. Vhodné pro turnajový set."
+
+msgid "tournament.set.conn.relayed_detail"
+msgstr "Jste připojeni přes relay, takže pohyby dorazí později než při přímém připojení. Ember dál zkouší přímou cestu."
+
+msgid "tournament.set.conn.measuring_detail"
+msgstr "Měří se připojení k {0}."
+
+msgid "tournament.set.conn.gone_detail"
+msgstr "{0} není v místnosti. Připojení se obnoví po návratu."
+
+msgid "tournament.set.conn.in_game"
+msgstr "Změřeno před touto hrou. Ember změří znovu po ní."
+
+msgid "tournament.set.your_set"
+msgstr "Váš set"
+
+msgid "tournament.set.change_fighter"
+msgstr "Změnit bojovníka"
+
+msgid "tournament.set.options"
+msgstr "Možnosti setu"
+
+msgid "tournament.set.options_detail"
+msgstr "Možnosti stolu a vaše ovladače."
+
+msgid "tournament.set.next_fighter"
+msgstr "Váš bojovník pro další hru"
+
+msgid "tournament.set.rule"
+msgstr "Výsledek každé hry jde do turnaje sám. Když se něco pokazí, rozhodne organizátor; Ember nikdy sám hru nepřidělí."
+
 msgid "rules.set_length"
 msgstr "Délka setu"
 

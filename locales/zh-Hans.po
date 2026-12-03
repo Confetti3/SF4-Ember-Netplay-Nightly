@@ -5831,6 +5831,222 @@ msgstr "你已停止观战：主办方将你移出。"
 msgid "tournament.watch.room_closed_notice"
 msgstr "对局房间已关闭。"
 
+msgid "tournament.set.title"
+msgstr "比赛场次"
+
+msgid "tournament.set.first_to"
+msgstr "先胜 {0} 局"
+
+msgid "tournament.set.seat_you"
+msgstr "P{0} · 你"
+
+msgid "tournament.set.seat_opponent"
+msgstr "P{0} · 对手"
+
+msgid "tournament.set.score"
+msgstr "场次比分"
+
+msgid "tournament.set.band.seating"
+msgstr "入座中"
+
+msgid "tournament.set.band.not_ready"
+msgstr "未准备"
+
+msgid "tournament.set.band.ready"
+msgstr "已准备"
+
+msgid "tournament.set.band.playing"
+msgstr "对战中"
+
+msgid "tournament.set.band.waiting"
+msgstr "等待中"
+
+msgid "tournament.set.band.winner"
+msgstr "胜者"
+
+msgid "tournament.set.band.lost"
+msgstr "输掉场次"
+
+msgid "tournament.set.band.left"
+msgstr "已离开"
+
+msgid "tournament.set.eye.your_move"
+msgstr "轮到你"
+
+msgid "tournament.set.eye.starting"
+msgstr "即将开始"
+
+msgid "tournament.set.eye.live"
+msgstr "进行中"
+
+msgid "tournament.set.eye.review"
+msgstr "审核中"
+
+msgid "tournament.set.eye.left"
+msgstr "对手已离开"
+
+msgid "tournament.set.eye.over"
+msgstr "场次结束"
+
+msgid "tournament.set.seating.title"
+msgstr "正在为你的场次入座..."
+
+msgid "tournament.set.seating.detail"
+msgstr "比赛正在把这个房间绑定到你的对局。等待时可以选择角色。"
+
+msgid "tournament.set.step.done"
+msgstr "完成:{0}"
+
+msgid "tournament.set.step.now"
+msgstr "进行中:{0}"
+
+msgid "tournament.set.step.room"
+msgstr "已找到对局房间"
+
+msgid "tournament.set.step.opponent"
+msgstr "对手已加入"
+
+msgid "tournament.set.step.bound"
+msgstr "比赛服务已确认"
+
+msgid "tournament.set.ready.title_other"
+msgstr "{0} 已准备。你呢?"
+
+msgid "tournament.set.ready.title"
+msgstr "准备第 {0} 局"
+
+msgid "tournament.set.ready.detail"
+msgstr "双方都准备后第 {0} 局开始。"
+
+msgid "tournament.set.waiting.title"
+msgstr "等待 {0} 准备"
+
+msgid "tournament.set.waiting.detail"
+msgstr "你已准备。{1} 也准备后第 {0} 局开始。"
+
+msgid "tournament.set.starting.title"
+msgstr "第 {0} 局即将开始"
+
+msgid "tournament.set.starting.detail"
+msgstr "双方已准备。等待比赛服务允许开局。"
+
+msgid "tournament.set.playing.title"
+msgstr "第 {0} 局进行中"
+
+msgid "tournament.set.playing.detail"
+msgstr "对局结束后计入结果。"
+
+msgid "tournament.set.review.title"
+msgstr "组织者正在审核结果"
+
+msgid "tournament.set.review.detail"
+msgstr "组织者正在检查上一局。请留在房间里。"
+
+msgid "tournament.set.left.title"
+msgstr "{0} 离开了房间"
+
+msgid "tournament.set.left.detail"
+msgstr "请留在房间里。场次仍然开放,如果对手不回来,由组织者决定。"
+
+msgid "tournament.set.won.title"
+msgstr "你赢下了场次,{0}-{1}"
+
+msgid "tournament.set.lost.title"
+msgstr "{0} 赢下了场次,{1}-{2}"
+
+msgid "tournament.set.over.detail"
+msgstr "结果已保存到比赛。你的下一场显示在“比赛”中。"
+
+msgid "tournament.set.game"
+msgstr "第 {0} 局"
+
+msgid "tournament.set.game.won"
+msgstr "{0} 获胜"
+
+msgid "tournament.set.game.counted"
+msgstr "已计入"
+
+msgid "tournament.set.game.counted_detail"
+msgstr "在你加入前已进行"
+
+msgid "tournament.set.game.playing"
+msgstr "进行中"
+
+msgid "tournament.set.game.next"
+msgstr "下一局"
+
+msgid "tournament.set.game.later"
+msgstr "稍后"
+
+msgid "tournament.set.game.if_needed"
+msgstr "如有需要"
+
+msgid "tournament.set.game.next_detail"
+msgstr "双方准备后开始"
+
+msgid "tournament.set.game.after"
+msgstr "第 {0} 局之后"
+
+msgid "tournament.set.game.only_if"
+msgstr "仅在场次未决出时"
+
+msgid "tournament.set.game.versus"
+msgstr "{0} vs {1}"
+
+msgid "tournament.set.route.direct"
+msgstr "直连 {0} 毫秒"
+
+msgid "tournament.set.route.relayed"
+msgstr "中继 {0} 毫秒"
+
+msgid "tournament.set.connection"
+msgstr "连接"
+
+msgid "tournament.set.conn.direct"
+msgstr "直连"
+
+msgid "tournament.set.conn.relayed"
+msgstr "中继"
+
+msgid "tournament.set.conn.measuring"
+msgstr "测量中"
+
+msgid "tournament.set.conn.gone"
+msgstr "未连接"
+
+msgid "tournament.set.conn.direct_detail"
+msgstr "与 {0} 直连。适合比赛场次。"
+
+msgid "tournament.set.conn.relayed_detail"
+msgstr "你通过中继连接,操作会比直连更晚到达。Ember 会继续尝试直连。"
+
+msgid "tournament.set.conn.measuring_detail"
+msgstr "正在测量与 {0} 的连接。"
+
+msgid "tournament.set.conn.gone_detail"
+msgstr "{0} 不在房间里。重新加入后连接会恢复。"
+
+msgid "tournament.set.conn.in_game"
+msgstr "在本局前测量。本局结束后再次测量。"
+
+msgid "tournament.set.your_set"
+msgstr "你的场次"
+
+msgid "tournament.set.change_fighter"
+msgstr "更换角色"
+
+msgid "tournament.set.options"
+msgstr "场次选项"
+
+msgid "tournament.set.options_detail"
+msgstr "桌子选项和你的控制器。"
+
+msgid "tournament.set.next_fighter"
+msgstr "下一局的角色"
+
+msgid "tournament.set.rule"
+msgstr "每局结果会自动提交到比赛。出现问题时由组织者决定;Ember 不会自行判定胜负。"
+
 msgid "rules.set_length"
 msgstr "每组局数"
 

@@ -5831,6 +5831,222 @@ msgstr "관전을 중단했습니다. 주최자가 제외했습니다."
 msgid "tournament.watch.room_closed_notice"
 msgstr "경기 방이 닫혔습니다."
 
+msgid "tournament.set.title"
+msgstr "대회 세트"
+
+msgid "tournament.set.first_to"
+msgstr "{0}선승"
+
+msgid "tournament.set.seat_you"
+msgstr "P{0} · 나"
+
+msgid "tournament.set.seat_opponent"
+msgstr "P{0} · 상대"
+
+msgid "tournament.set.score"
+msgstr "세트 점수"
+
+msgid "tournament.set.band.seating"
+msgstr "자리 배정 중"
+
+msgid "tournament.set.band.not_ready"
+msgstr "준비 안 됨"
+
+msgid "tournament.set.band.ready"
+msgstr "준비 완료"
+
+msgid "tournament.set.band.playing"
+msgstr "대전 중"
+
+msgid "tournament.set.band.waiting"
+msgstr "대기 중"
+
+msgid "tournament.set.band.winner"
+msgstr "승자"
+
+msgid "tournament.set.band.lost"
+msgstr "세트 패배"
+
+msgid "tournament.set.band.left"
+msgstr "나감"
+
+msgid "tournament.set.eye.your_move"
+msgstr "당신 차례"
+
+msgid "tournament.set.eye.starting"
+msgstr "시작 중"
+
+msgid "tournament.set.eye.live"
+msgstr "라이브"
+
+msgid "tournament.set.eye.review"
+msgstr "검토 중"
+
+msgid "tournament.set.eye.left"
+msgstr "상대가 나감"
+
+msgid "tournament.set.eye.over"
+msgstr "세트 종료"
+
+msgid "tournament.set.seating.title"
+msgstr "세트 자리를 준비하는 중..."
+
+msgid "tournament.set.seating.detail"
+msgstr "대회가 이 룸을 당신의 경기에 연결하고 있습니다. 기다리는 동안 캐릭터를 고를 수 있습니다."
+
+msgid "tournament.set.step.done"
+msgstr "완료: {0}"
+
+msgid "tournament.set.step.now"
+msgstr "진행 중: {0}"
+
+msgid "tournament.set.step.room"
+msgstr "경기 룸 찾음"
+
+msgid "tournament.set.step.opponent"
+msgstr "상대가 참가함"
+
+msgid "tournament.set.step.bound"
+msgstr "대회 서비스 확인됨"
+
+msgid "tournament.set.ready.title_other"
+msgstr "{0} 준비 완료. 당신은?"
+
+msgid "tournament.set.ready.title"
+msgstr "{0}게임 준비하기"
+
+msgid "tournament.set.ready.detail"
+msgstr "둘 다 준비되면 {0}게임이 시작됩니다."
+
+msgid "tournament.set.waiting.title"
+msgstr "{0}의 준비를 기다리는 중"
+
+msgid "tournament.set.waiting.detail"
+msgstr "준비 완료. {1}도 준비되면 {0}게임이 시작됩니다."
+
+msgid "tournament.set.starting.title"
+msgstr "{0}게임 시작 중"
+
+msgid "tournament.set.starting.detail"
+msgstr "둘 다 준비됨. 대회 서비스의 허가를 기다리는 중입니다."
+
+msgid "tournament.set.playing.title"
+msgstr "{0}게임 진행 중"
+
+msgid "tournament.set.playing.detail"
+msgstr "게임이 끝나면 결과가 반영됩니다."
+
+msgid "tournament.set.review.title"
+msgstr "주최자가 결과를 검토 중"
+
+msgid "tournament.set.review.detail"
+msgstr "주최자가 마지막 게임을 확인하고 있습니다. 룸에 남아 있어 주세요."
+
+msgid "tournament.set.left.title"
+msgstr "{0}님이 룸을 나갔습니다"
+
+msgid "tournament.set.left.detail"
+msgstr "룸에 남아 있어 주세요. 세트는 열려 있으며, 상대가 돌아오지 않으면 주최자가 결정합니다."
+
+msgid "tournament.set.won.title"
+msgstr "세트 승리, {0}-{1}"
+
+msgid "tournament.set.lost.title"
+msgstr "{0} 세트 승리, {1}-{2}"
+
+msgid "tournament.set.over.detail"
+msgstr "결과가 대회에 저장되었습니다. 다음 세트는 대회에 표시됩니다."
+
+msgid "tournament.set.game"
+msgstr "{0}게임"
+
+msgid "tournament.set.game.won"
+msgstr "{0} 승리"
+
+msgid "tournament.set.game.counted"
+msgstr "반영됨"
+
+msgid "tournament.set.game.counted_detail"
+msgstr "참가하기 전에 진행됨"
+
+msgid "tournament.set.game.playing"
+msgstr "진행 중"
+
+msgid "tournament.set.game.next"
+msgstr "다음"
+
+msgid "tournament.set.game.later"
+msgstr "이후"
+
+msgid "tournament.set.game.if_needed"
+msgstr "필요 시"
+
+msgid "tournament.set.game.next_detail"
+msgstr "둘 다 준비되면 시작"
+
+msgid "tournament.set.game.after"
+msgstr "{0}게임 이후"
+
+msgid "tournament.set.game.only_if"
+msgstr "세트가 아직 결정되지 않은 경우에만"
+
+msgid "tournament.set.game.versus"
+msgstr "{0} vs {1}"
+
+msgid "tournament.set.route.direct"
+msgstr "직접 {0} ms"
+
+msgid "tournament.set.route.relayed"
+msgstr "릴레이 {0} ms"
+
+msgid "tournament.set.connection"
+msgstr "연결"
+
+msgid "tournament.set.conn.direct"
+msgstr "직접"
+
+msgid "tournament.set.conn.relayed"
+msgstr "릴레이"
+
+msgid "tournament.set.conn.measuring"
+msgstr "측정 중"
+
+msgid "tournament.set.conn.gone"
+msgstr "연결 안 됨"
+
+msgid "tournament.set.conn.direct_detail"
+msgstr "{0}와 직접 연결. 대회 세트에 적합합니다."
+
+msgid "tournament.set.conn.relayed_detail"
+msgstr "릴레이로 연결되어 있어 직접 연결보다 입력이 늦게 도착합니다. Ember는 계속 직접 경로를 시도합니다."
+
+msgid "tournament.set.conn.measuring_detail"
+msgstr "{0}와의 연결을 측정하는 중입니다."
+
+msgid "tournament.set.conn.gone_detail"
+msgstr "{0}님이 룸에 없습니다. 다시 들어오면 연결이 복구됩니다."
+
+msgid "tournament.set.conn.in_game"
+msgstr "이 게임 전에 측정했습니다. 게임 후 다시 측정합니다."
+
+msgid "tournament.set.your_set"
+msgstr "내 세트"
+
+msgid "tournament.set.change_fighter"
+msgstr "캐릭터 변경"
+
+msgid "tournament.set.options"
+msgstr "세트 옵션"
+
+msgid "tournament.set.options_detail"
+msgstr "테이블 옵션과 컨트롤러."
+
+msgid "tournament.set.next_fighter"
+msgstr "다음 게임 캐릭터"
+
+msgid "tournament.set.rule"
+msgstr "각 게임 결과는 자동으로 대회에 전달됩니다. 문제가 생기면 주최자가 결정하며, Ember가 스스로 승리를 주지 않습니다."
+
 msgid "rules.set_length"
 msgstr "세트 길이"
 
