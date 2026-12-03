@@ -58,6 +58,10 @@ pub(crate) struct Interaction {
     pub data: Option<CommandData>,
     member: Option<Member>,
     user: Option<User>,
+    /// The presser's Discord language (`de`, `pt-BR`...), for what only
+    /// they see.
+    #[serde(default)]
+    pub locale: String,
 }
 
 /// A command's name and options, or a pressed button's `custom_id`.

@@ -59,6 +59,12 @@ static std::vector<unsigned> Codepoints(const std::string& text) {
     return result;
 }
 
+// The Discord bot's messages (`bot.*`, server/ember/discord-look) share the
+// catalogs so they are translated with the rest, but the game never draws or
+// looks them up: their own Rust test checks they are asked for, and the CJK
+// fonts leave them out.
+static bool IsBotKey(const std::string& key) { return key.rfind("bot.", 0) == 0; }
+
 static bool HasGlyph(const unsigned char* font, unsigned codepoint) {
     stbtt_fontinfo info;
     CHECK(stbtt_InitFont(&info, font, stbtt_GetFontOffsetForIndex(font, 0)));
@@ -228,7 +234,10 @@ int main(int argc, char** argv) {
     for (std::size_t i = 0; i < count; ++i) {
         const auto locale = static_cast<Locale>(i);
         std::vector<unsigned> text = Codepoints(NativeName(locale));
-        for (const auto& entry : catalogs[i]) for (const auto codepoint : Codepoints(entry.second)) text.push_back(codepoint);
+        for (const auto& entry : catalogs[i]) {
+            if (IsBotKey(entry.first)) continue;
+            for (const auto codepoint : Codepoints(entry.second)) text.push_back(codepoint);
+        }
         for (const auto codepoint : text) {
             if (codepoint < 0x20 || Covered(locale, codepoint)) continue;
             std::cerr << Tag(locale) << " uses U+" << std::hex << codepoint << " that its fonts lack; "
@@ -320,7 +329,7 @@ int main(int argc, char** argv) {
         if (!catalogs[0].count(id)) { std::cerr << "Missing catalog id: " << id << '\n'; std::exit(1); }
     }
     for (const auto& entry : catalogs[0])
-        CHECK(sources.find("\"" + entry.first + "\"") != std::string::npos);
+        CHECK(IsBotKey(entry.first) || sources.find("\"" + entry.first + "\"") != std::string::npos);
 
     int value = 7;
     const auto args = fmt::make_format_args(value);

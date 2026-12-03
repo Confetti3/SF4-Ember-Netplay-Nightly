@@ -1,14 +1,104 @@
-//! The words of every message, by catalog key (`discord.*`), with
-//! positional placeholders `{0}`, `{1}` as in the game's catalogs.
-//!
-//! English for now; the 14 catalogs come later through the same keys.
+//! The words of every message, by catalog key (`bot.*`), with positional
+//! placeholders `{0}`, `{1}` as in the game's catalogs. The keys live in
+//! the game's 14 catalogs (`locales/*.po`), after its own, and are read
+//! from there at build time.
+use std::{collections::HashMap, sync::OnceLock};
 
-/// The text of `key` in `lang`, or the key itself when no catalog has it
-/// (a test catches that).
-pub fn t(_lang: &str, key: &str) -> &'static str {
-    EN.iter()
-        .find(|(each, _)| *each == key)
-        .map_or("", |(_, text)| text)
+/// The catalogs by tag, as `locales/locales.json` names them.
+const CATALOGS: &[(&str, &str)] = &[
+    ("en", include_str!("../../../../locales/en.po")),
+    ("cs", include_str!("../../../../locales/cs.po")),
+    ("de", include_str!("../../../../locales/de.po")),
+    ("es-419", include_str!("../../../../locales/es-419.po")),
+    ("es-ES", include_str!("../../../../locales/es-ES.po")),
+    ("fr", include_str!("../../../../locales/fr.po")),
+    ("it", include_str!("../../../../locales/it.po")),
+    ("ja", include_str!("../../../../locales/ja.po")),
+    ("ko", include_str!("../../../../locales/ko.po")),
+    ("nl", include_str!("../../../../locales/nl.po")),
+    ("pl", include_str!("../../../../locales/pl.po")),
+    ("pt-BR", include_str!("../../../../locales/pt-BR.po")),
+    ("ru", include_str!("../../../../locales/ru.po")),
+    ("zh-Hans", include_str!("../../../../locales/zh-Hans.po")),
+];
+
+type Catalog = HashMap<&'static str, String>;
+
+/// The bot's entries of each catalog, parsed once.
+fn catalogs() -> &'static Vec<(&'static str, Catalog)> {
+    static PARSED: OnceLock<Vec<(&'static str, Catalog)>> = OnceLock::new();
+    PARSED.get_or_init(|| {
+        CATALOGS
+            .iter()
+            .map(|(tag, text)| (*tag, parse(text)))
+            .collect()
+    })
+}
+
+/// A catalog's `bot.*` entries: one-line `msgid` and `msgstr`, with `\n`,
+/// `\"` and `\\` decoded.
+fn parse(text: &'static str) -> Catalog {
+    let mut out = Catalog::new();
+    let mut key: Option<&'static str> = None;
+    for line in text.lines() {
+        if let Some(id) = line
+            .strip_prefix("msgid \"")
+            .and_then(|rest| rest.strip_suffix('"'))
+        {
+            key = id.starts_with("bot.").then_some(id);
+        } else if let (Some(id), Some(value)) = (
+            key.take(),
+            line.strip_prefix("msgstr \"")
+                .and_then(|rest| rest.strip_suffix('"')),
+        ) {
+            out.insert(id, unescape(value));
+        }
+    }
+    out
+}
+
+fn unescape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        match (c, c == '\\') {
+            (_, true) => match chars.next() {
+                Some('n') => out.push('\n'),
+                Some(other) => out.push(other),
+                None => {}
+            },
+            (c, false) => out.push(c),
+        }
+    }
+    out
+}
+
+/// The catalog tag for a Discord locale (`en-US`, `zh-CN`, `es-ES`...):
+/// the same tag, its language, or English.
+pub fn catalog_for(locale: &str) -> &'static str {
+    let wanted = match locale {
+        "zh-CN" | "zh-TW" => "zh-Hans",
+        "es-419" | "es-ES" | "pt-BR" => locale,
+        other => other.split('-').next().unwrap_or("en"),
+    };
+    CATALOGS
+        .iter()
+        .find(|(tag, _)| *tag == wanted)
+        .map_or("en", |(tag, _)| tag)
+}
+
+/// The text of `key` in `lang` (a catalog tag or a Discord locale), else in
+/// English; empty when no catalog has it (a test catches that).
+pub fn t(lang: &str, key: &str) -> &'static str {
+    let lang = catalog_for(lang);
+    let all = catalogs();
+    let find = |tag: &str| {
+        all.iter()
+            .find(|(each, _)| *each == tag)
+            .and_then(|(_, catalog)| catalog.get(key))
+            .map(String::as_str)
+    };
+    find(lang).or_else(|| find("en")).unwrap_or("")
 }
 
 /// `key` with its placeholders filled in order.
@@ -45,109 +135,6 @@ pub fn fill(text: &str, args: &[&str]) -> String {
     out
 }
 
-pub(crate) const EN: &[(&str, &str)] = &[
-    ("discord.button.join", "Join in Ember"),
-    ("discord.button.ready", "I'm ready"),
-    ("discord.button.ready_done", "Ready"),
-    ("discord.button.problem", "Problem"),
-    ("discord.button.bracket", "Bracket"),
-    ("discord.field.opponent", "Opponent"),
-    ("discord.field.format", "Format"),
-    ("discord.field.event", "Event"),
-    ("discord.field.result", "Result"),
-    ("discord.field.next", "Next"),
-    ("discord.first_to", "First to {0}"),
-    ("discord.dm.called.line", "You're up: {0} vs {1} in {2}."),
-    ("discord.dm.called.author", "Your set is called"),
-    ("discord.dm.called.title", "{0}: {1} vs {2}"),
-    (
-        "discord.dm.called.body",
-        "Press **{0}** to open the match. Ember must be running.\nNo button? In Ember: Tournaments, My matches, Play.",
-    ),
-    (
-        "discord.dm.new_link.line",
-        "New match link: {0} vs {1} in {2}.",
-    ),
-    (
-        "discord.dm.new_link.body",
-        "Your set has a new match. Press **{0}** to open it; the old link no longer works.",
-    ),
-    (
-        "discord.dm.ready.body",
-        "You are ready. The organizers can see it.\nPress **{0}** once your opponent is there.",
-    ),
-    ("discord.dm.done.author", "Set done"),
-    ("discord.dm.done.line", "Done: {0} vs {1}."),
-    ("discord.dm.done.won", "Done: you won {0} against {1}."),
-    ("discord.dm.done.lost", "Done: {1} won {0}."),
-    ("discord.dm.done.title", "{0}: set over"),
-    (
-        "discord.dm.done.body",
-        "This set is over. The bracket has the result.",
-    ),
-    ("discord.dm.problem.title", "What is wrong?"),
-    ("discord.dm.problem.label", "Tell the organizers"),
-    (
-        "discord.dm.problem.placeholder",
-        "Opponent not here, cannot connect, wrong result...",
-    ),
-    ("discord.dm.problem.sent", "Sent to the organizers."),
-    ("discord.dm.failed", "That did not work: {0}."),
-    ("discord.busy", "Ember is busy. Try again in a moment."),
-    ("discord.board.author", "Ember tournament"),
-    ("discord.board.state.planned", "Announced"),
-    ("discord.board.state.sign_ups", "Sign-ups open"),
-    ("discord.board.state.check_in", "Check-in open"),
-    ("discord.board.state.live", "Live"),
-    ("discord.board.state.finished", "Finished"),
-    ("discord.board.state.cancelled", "Cancelled"),
-    ("discord.format.single", "Single elimination"),
-    ("discord.format.double", "Double elimination"),
-    ("discord.format.swiss", "Swiss"),
-    ("discord.format.round_robin", "Round robin"),
-    ("discord.board.players", "{0} players"),
-    ("discord.board.starts", "Starts {0} ({1})"),
-    ("discord.board.updated", "Updated {0}"),
-    ("discord.board.on_stream", "On stream"),
-    ("discord.board.playing", "Playing now"),
-    ("discord.board.next", "Up next"),
-    ("discord.board.results", "Latest results"),
-    ("discord.board.review", "needs an organizer"),
-    ("discord.board.more", "and {0} more"),
-    ("discord.place.1", "1st"),
-    ("discord.place.2", "2nd"),
-    ("discord.place.3", "3rd"),
-    ("discord.result.title", "{0} · {1} wins"),
-    ("discord.result.corrected", "{0} · corrected: {1} wins"),
-    ("discord.result.no_show", "{0} goes on: {1} did not show."),
-    ("discord.result.dq", "{0} goes on: {1} is disqualified."),
-    ("discord.result.withdrew", "{0} goes on: {1} withdrew."),
-    ("discord.result.next", "{0} plays {1} next"),
-    ("discord.result.out", "{0} is out"),
-    ("discord.field.characters", "Characters"),
-    ("discord.field.games", "Games"),
-    ("discord.versus", "{0} vs {1}"),
-    ("discord.alert.author", "Needs an organizer"),
-    ("discord.alert.line", "Problem in {0}: {1} vs {2}."),
-    ("discord.alert.title", "{0}: {1} vs {2}"),
-    ("discord.alert.from", "Reported by"),
-    ("discord.alert.said", "What they wrote"),
-    ("discord.alert.handled_line", "Handled: {0}, {1} vs {2}."),
-    ("discord.alert.handled", "{0} {1}."),
-    ("discord.alert.did.call", "called the players again"),
-    ("discord.alert.did.hold", "held the set"),
-    ("discord.alert.did.done", "marked it handled"),
-    ("discord.alert.already", "Already handled by {0}."),
-    (
-        "discord.alert.not_yours",
-        "Only this event's organizers can do that.",
-    ),
-    ("discord.button.call", "Call again"),
-    ("discord.button.hold", "Hold"),
-    ("discord.button.handled", "Handled"),
-    ("discord.button.desk", "Open desk"),
-];
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,10 +146,65 @@ mod tests {
     }
 
     #[test]
-    fn every_key_is_unique() {
-        for (n, (key, _)) in EN.iter().enumerate() {
-            assert!(key.starts_with("discord."), "{key}");
-            assert!(EN[n + 1..].iter().all(|(other, _)| other != key), "{key}");
+    fn every_catalog_has_every_key_with_the_same_placeholders() {
+        let all = catalogs();
+        let english = &all[0].1;
+        assert!(english.len() > 70);
+        let marks = |text: &str| {
+            let mut found: Vec<String> = (0..10)
+                .map(|n| format!("{{{n}}}"))
+                .filter(|mark| text.contains(mark.as_str()))
+                .collect();
+            found.sort();
+            found
+        };
+        for (tag, catalog) in all {
+            assert_eq!(catalog.len(), english.len(), "{tag}");
+            for (key, text) in english {
+                let theirs = catalog
+                    .get(key)
+                    .unwrap_or_else(|| panic!("{tag} lacks {key}"));
+                assert!(!theirs.is_empty(), "{tag} {key}");
+                assert_eq!(marks(text), marks(theirs), "{tag} {key}");
+            }
         }
+    }
+
+    #[test]
+    fn every_key_the_code_asks_for_is_in_english() {
+        let sources = [
+            include_str!("alert.rs"),
+            include_str!("board.rs"),
+            include_str!("dm.rs"),
+            include_str!("result.rs"),
+            include_str!("../../notifier/src/alerts.rs"),
+            include_str!("../../notifier/src/dm_press.rs"),
+            include_str!("../../notifier/src/dms.rs"),
+        ]
+        .concat();
+        let mut asked = 0;
+        for piece in sources.split('"').skip(1).step_by(2) {
+            if piece.starts_with("bot.") && !piece.contains(' ') {
+                asked += 1;
+                assert!(!t("en", piece).is_empty(), "{piece}");
+            }
+        }
+        assert!(asked > 70, "{asked}");
+    }
+
+    #[test]
+    fn a_players_discord_language_picks_the_catalog() {
+        assert_eq!(catalog_for("de"), "de");
+        assert_eq!(catalog_for("en-GB"), "en");
+        assert_eq!(catalog_for("zh-CN"), "zh-Hans");
+        assert_eq!(catalog_for("pt-BR"), "pt-BR");
+        assert_eq!(catalog_for("sv-SE"), "en");
+        assert_eq!(t("ja", "bot.button.hold"), "保留");
+        assert_eq!(t("sv-SE", "bot.button.hold"), "Hold");
+        assert_eq!(
+            t("de", "bot.dm.called.body").lines().count(),
+            2,
+            "a line break in a catalog is one"
+        );
     }
 }

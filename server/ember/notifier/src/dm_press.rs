@@ -10,7 +10,7 @@ use axum::{
 };
 use ember_discord_look::{
     dm::{Stage, problem_modal},
-    text::{t, tf},
+    text::{catalog_for, t, tf},
 };
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -60,9 +60,10 @@ impl Notifier {
         ) else {
             return StatusCode::BAD_REQUEST.into_response();
         };
+        let lang = catalog_for(&interaction.locale);
         if what == "problem" {
             return json_response(
-                json!({ "type": MODAL, "data": problem_modal("en", &custom_id) }),
+                json!({ "type": MODAL, "data": problem_modal(lang, &custom_id) }),
             );
         }
         let (tournament, set) = (tournament.to_owned(), set.to_owned());
@@ -70,7 +71,13 @@ impl Notifier {
         let token = interaction.token;
         tokio::spawn(async move {
             match this
-                .press_site(&tournament, &format!("/sets/{set}/ready"), &user, json!({}))
+                .press_site(
+                    lang,
+                    &tournament,
+                    &format!("/sets/{set}/ready"),
+                    &user,
+                    json!({}),
+                )
                 .await
             {
                 Ok(_) => {
@@ -98,16 +105,17 @@ impl Notifier {
         ) else {
             return StatusCode::BAD_REQUEST.into_response();
         };
+        let lang = catalog_for(&interaction.locale);
         let (tournament, set) = (tournament.to_owned(), set.to_owned());
         let this = self.clone();
         let token = interaction.token;
         tokio::spawn(async move {
             let path = format!("/sets/{set}/problem");
             let text = match this
-                .press_site(&tournament, &path, &user, json!({ "text": said }))
+                .press_site(lang, &tournament, &path, &user, json!({ "text": said }))
                 .await
             {
-                Ok(_) => t("en", "discord.dm.problem.sent").to_owned(),
+                Ok(_) => t(lang, "bot.dm.problem.sent").to_owned(),
                 Err(why) => why,
             };
             this.edit_original_with(&token, json!({ "content": text }))
@@ -153,12 +161,13 @@ impl Notifier {
     /// to tell them.
     pub(crate) async fn press_site(
         &self,
+        lang: &str,
         tournament: &str,
         path: &str,
         user: &str,
         body: Value,
     ) -> Result<Value, String> {
-        let busy = || t("en", "discord.busy").to_owned();
+        let busy = || t(lang, "bot.busy").to_owned();
         let brackets = self.0.config.brackets.as_ref().ok_or_else(busy)?;
         let token = resolve(&brackets.token).map_err(|_| busy())?;
         let url = format!(
@@ -185,7 +194,7 @@ impl Notifier {
             let said = answer["error"]
                 .as_str()
                 .unwrap_or("the bracket site refused it");
-            Err(tf("en", "discord.dm.failed", &[&escape_markdown(said)]))
+            Err(tf(lang, "bot.dm.failed", &[&escape_markdown(said)]))
         }
     }
 }

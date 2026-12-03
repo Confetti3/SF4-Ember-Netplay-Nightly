@@ -32,6 +32,10 @@ Ember offers the languages USF4 itself supports, plus Latin American Spanish:
 - After changing `ja.po`, `ko.po` or `zh-Hans.po`, run `python scripts/subset-cjk-fonts.py`. Those languages draw from Noto Sans CJK subsets that hold the characters the catalogs use plus the characters people type into names and chat (see "Player-written text"), and the Localization test names any character a subset lacks.
 - Name a control in a sentence with the words of its own label (`home.settings` in `room.controller_required`). The Localization test checks the pairs it lists; Polish, Czech and Russian inflect the label and are exempt.
 
+## The Discord bot's text
+
+The messages Ember's Discord bot and the bridge desk send (set messages, the tournament board, result posts, organizer alerts) are the `bot.*` IDs at the end of every catalog, so they are translated with the rest. `server/ember/discord-look` embeds the catalogs at build time and picks one by the presser's Discord language, falling back to English. The game never draws or looks them up: the Localization test does not ask the C++ sources for them and the CJK subsets leave them out, so changing only `bot.*` text needs no font run. Their own Rust test checks every catalog has them with the English placeholders and that every ID the code asks for exists.
+
 ## Adding a language
 
 Drop the catalog here and add its entry to `locales.json`: the `Locale` enumerator, the tag, the native name, the script its text needs and the USF4 language code that selects it (or `null`). That file is the only declaration of a language. The build generates the `Locale` and `Script` enums, the locale table and the embedded catalogs from it, the tests and render sweeps iterate the result, and `scripts/subset-cjk-fonts.py` reads it. A new script needs an entry under `scripts` with the font that draws it.

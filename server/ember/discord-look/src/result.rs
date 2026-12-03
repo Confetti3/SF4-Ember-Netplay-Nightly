@@ -97,16 +97,16 @@ pub fn result_embed(set: &SetResult) -> Value {
     let (w, l) = (set.winner.min(1), 1 - set.winner.min(1));
     let name = |slot: usize| escape_markdown(&set.players[slot]);
     let title_key = if set.corrected {
-        "discord.result.corrected"
+        "bot.result.corrected"
     } else {
-        "discord.result.title"
+        "bot.result.title"
     };
     let description = match (&set.scores, set.forfeit.as_deref()) {
         (_, Some(why)) => {
             let key = match why {
-                "dq" => "discord.result.dq",
-                "withdrew" => "discord.result.withdrew",
-                _ => "discord.result.no_show",
+                "dq" => "bot.result.dq",
+                "withdrew" => "bot.result.withdrew",
+                _ => "bot.result.no_show",
             };
             tf(lang, key, &[&format!("**{}**", name(w)), &name(l)])
         }
@@ -128,42 +128,34 @@ pub fn result_embed(set: &SetResult) -> Value {
             seen.join(", ")
         };
         fields.push(field(
-            t(lang, "discord.field.characters"),
-            &tf(lang, "discord.versus", &[&mains(w), &mains(l)]),
+            t(lang, "bot.field.characters"),
+            &tf(lang, "bot.versus", &[&mains(w), &mains(l)]),
             true,
         ));
     }
     if !set.games.is_empty() {
         let games: Vec<String> = set.games.iter().map(|slot| name((*slot).min(1))).collect();
-        fields.push(field(
-            t(lang, "discord.field.games"),
-            &games.join(", "),
-            true,
-        ));
+        fields.push(field(t(lang, "bot.field.games"), &games.join(", "), true));
     }
     let mut next = Vec::new();
     if let Some(round) = &set.next[w] {
         next.push(tf(
             lang,
-            "discord.result.next",
+            "bot.result.next",
             &[&name(w), &escape_markdown(round)],
         ));
     }
     match &set.next[l] {
         Some(round) => next.push(tf(
             lang,
-            "discord.result.next",
+            "bot.result.next",
             &[&name(l), &escape_markdown(round)],
         )),
-        None if !set.corrected => next.push(tf(lang, "discord.result.out", &[&name(l)])),
+        None if !set.corrected => next.push(tf(lang, "bot.result.out", &[&name(l)])),
         None => {}
     }
     if !next.is_empty() {
-        fields.push(field(
-            t(lang, "discord.field.next"),
-            &next.join("\n"),
-            false,
-        ));
+        fields.push(field(t(lang, "bot.field.next"), &next.join("\n"), false));
     }
     let mut embed = json!({
         "title": tf(lang, title_key, &[&escape_markdown(&set.round), &name(w)]),

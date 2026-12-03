@@ -51,63 +51,55 @@ pub fn set_dm(call: &SetCall, stage: &Stage) -> Value {
     let round = escape_markdown(call.round);
     let opponent = escape_markdown(call.opponent);
     let event = escape_markdown(call.event);
-    let join = t(lang, "discord.button.join");
+    let join = t(lang, "bot.button.join");
     if let Stage::Done(outcome) = stage {
         return done(call, outcome.as_ref(), &round, &opponent);
     }
     let (line, body) = match stage {
         Stage::NewLink => (
-            "discord.dm.new_link.line",
-            tf(lang, "discord.dm.new_link.body", &[join]),
+            "bot.dm.new_link.line",
+            tf(lang, "bot.dm.new_link.body", &[join]),
         ),
-        Stage::Ready => (
-            "discord.dm.called.line",
-            tf(lang, "discord.dm.ready.body", &[join]),
-        ),
+        Stage::Ready => ("bot.dm.called.line", tf(lang, "bot.dm.ready.body", &[join])),
         _ => (
-            "discord.dm.called.line",
-            tf(lang, "discord.dm.called.body", &[join]),
+            "bot.dm.called.line",
+            tf(lang, "bot.dm.called.body", &[join]),
         ),
     };
     let mut fields = vec![field(
-        t(lang, "discord.field.opponent"),
+        t(lang, "bot.field.opponent"),
         &format!("**{opponent}**"),
         true,
     )];
     if let Some(games) = call.games_to_win {
         fields.push(field(
-            t(lang, "discord.field.format"),
-            &tf(lang, "discord.first_to", &[&games.to_string()]),
+            t(lang, "bot.field.format"),
+            &tf(lang, "bot.first_to", &[&games.to_string()]),
             true,
         ));
     }
-    fields.push(field(t(lang, "discord.field.event"), &event, true));
+    fields.push(field(t(lang, "bot.field.event"), &event, true));
     let mut buttons = vec![link_button(join, call.play_url)];
     if let Some(id) = call.ready {
         let ready = matches!(stage, Stage::Ready);
         let text = if ready {
-            t(lang, "discord.button.ready_done")
+            t(lang, "bot.button.ready_done")
         } else {
-            t(lang, "discord.button.ready")
+            t(lang, "bot.button.ready")
         };
         buttons.extend(button(text, SUCCESS, id, ready));
     }
     if let Some(id) = call.problem {
-        buttons.extend(button(
-            t(lang, "discord.button.problem"),
-            SECONDARY,
-            id,
-            false,
-        ));
+        buttons.extend(button(t(lang, "bot.button.problem"), SECONDARY, id, false));
     }
     if let Some(page) = call.page {
-        buttons.push(link_button(t(lang, "discord.button.bracket"), page));
+        buttons.push(link_button(t(lang, "bot.button.bracket"), page));
     }
     json!({
         "content": tf(lang, line, &[&round, &opponent, &event]),
         "embeds": [{
-            "author": { "name": t(lang, "discord.dm.called.author") },
-            "title": tf(lang, "discord.dm.called.title", &[&round, &escape_markdown(call.you), &opponent]),
+            "author": { "name": t(lang, "bot.dm.called.author") },
+            "title": tf(lang, "bot.dm.called.title", &[&round, &escape_markdown(call.you), &opponent]),
             "description": body,
             "color": EMBER,
             "fields": fields,
@@ -120,8 +112,8 @@ pub fn set_dm(call: &SetCall, stage: &Stage) -> Value {
 fn done(call: &SetCall, outcome: Option<&Outcome>, round: &str, opponent: &str) -> Value {
     let lang = call.lang;
     let mut embed = json!({
-        "author": { "name": t(lang, "discord.dm.done.author") },
-        "title": tf(lang, "discord.dm.done.title", &[round]),
+        "author": { "name": t(lang, "bot.dm.done.author") },
+        "title": tf(lang, "bot.dm.done.title", &[round]),
         "color": DONE,
     });
     let line = match outcome {
@@ -133,7 +125,7 @@ fn done(call: &SetCall, outcome: Option<&Outcome>, round: &str, opponent: &str) 
                 format!("{theirs} – {yours}")
             };
             let mut fields = vec![field(
-                t(lang, "discord.field.result"),
+                t(lang, "bot.field.result"),
                 &if outcome.won {
                     format!(
                         "**{}** {yours} – {theirs} {opponent}",
@@ -149,27 +141,27 @@ fn done(call: &SetCall, outcome: Option<&Outcome>, round: &str, opponent: &str) 
             )];
             if let Some(next) = outcome.next {
                 fields.push(field(
-                    t(lang, "discord.field.next"),
+                    t(lang, "bot.field.next"),
                     &escape_markdown(next),
                     true,
                 ));
             }
             embed["fields"] = json!(fields);
             if outcome.won {
-                tf(lang, "discord.dm.done.won", &[&score, opponent])
+                tf(lang, "bot.dm.done.won", &[&score, opponent])
             } else {
-                tf(lang, "discord.dm.done.lost", &[&score, opponent])
+                tf(lang, "bot.dm.done.lost", &[&score, opponent])
             }
         }
         None => {
-            embed["description"] = json!(t(lang, "discord.dm.done.body"));
-            tf(lang, "discord.dm.done.line", &[round, opponent])
+            embed["description"] = json!(t(lang, "bot.dm.done.body"));
+            tf(lang, "bot.dm.done.line", &[round, opponent])
         }
     };
     embed["footer"] = json!({ "text": call.event });
     let buttons = call
         .page
-        .map(|page| vec![link_button(t(lang, "discord.button.bracket"), page)])
+        .map(|page| vec![link_button(t(lang, "bot.button.bracket"), page)])
         .unwrap_or_default();
     json!({
         "content": line,
@@ -185,11 +177,11 @@ fn done(call: &SetCall, outcome: Option<&Outcome>, round: &str, opponent: &str) 
 pub fn problem_modal(lang: &str, custom_id: &str) -> Value {
     json!({
         "custom_id": custom_id,
-        "title": t(lang, "discord.dm.problem.title"),
+        "title": t(lang, "bot.dm.problem.title"),
         "components": [{ "type": 1, "components": [{
             "type": 4, "custom_id": "text", "style": 2,
-            "label": t(lang, "discord.dm.problem.label"),
-            "placeholder": t(lang, "discord.dm.problem.placeholder"),
+            "label": t(lang, "bot.dm.problem.label"),
+            "placeholder": t(lang, "bot.dm.problem.placeholder"),
             "min_length": 1, "max_length": 300, "required": true,
         }] }],
     })

@@ -10770,3 +10770,241 @@ msgstr "Dziś wysłano już maksymalną dozwoloną liczbę zgłoszeń."
 
 msgid "report.failed"
 msgstr "Nie udało się wysłać zgłoszenia. Spróbuj ponownie później."
+
+# The Discord bot's messages (server/ember/discord-look), not the game's.
+msgid "bot.button.join"
+msgstr "Dołącz w Ember"
+
+msgid "bot.button.ready"
+msgstr "Jestem gotów"
+
+msgid "bot.button.ready_done"
+msgstr "Gotów"
+
+msgid "bot.button.problem"
+msgstr "Problem"
+
+msgid "bot.button.bracket"
+msgstr "Drabinka"
+
+msgid "bot.field.opponent"
+msgstr "Przeciwnik"
+
+msgid "bot.field.format"
+msgstr "Format"
+
+msgid "bot.field.event"
+msgstr "Wydarzenie"
+
+msgid "bot.field.result"
+msgstr "Wynik"
+
+msgid "bot.field.next"
+msgstr "Dalej"
+
+msgid "bot.first_to"
+msgstr "Do {0} wygranych"
+
+msgid "bot.dm.called.line"
+msgstr "Twoja kolej: {0} przeciw {1} w {2}."
+
+msgid "bot.dm.called.author"
+msgstr "Twój set jest wywołany"
+
+msgid "bot.dm.called.title"
+msgstr "{0}: {1} przeciw {2}"
+
+msgid "bot.dm.called.body"
+msgstr "Naciśnij **{0}**, aby otworzyć mecz. Ember musi być uruchomiony.\nBrak przycisku? W Ember: Turnieje, Moje mecze, Graj."
+
+msgid "bot.dm.new_link.line"
+msgstr "Nowy link do meczu: {0} przeciw {1} w {2}."
+
+msgid "bot.dm.new_link.body"
+msgstr "Twój set ma nowy mecz. Naciśnij **{0}**, aby go otworzyć; stary link już nie działa."
+
+msgid "bot.dm.ready.body"
+msgstr "Jesteś gotów. Organizatorzy to widzą.\nNaciśnij **{0}**, gdy przeciwnik będzie na miejscu."
+
+msgid "bot.dm.done.author"
+msgstr "Set zakończony"
+
+msgid "bot.dm.done.line"
+msgstr "Koniec: {0} przeciw {1}."
+
+msgid "bot.dm.done.won"
+msgstr "Koniec: wygrałeś {0} z {1}."
+
+msgid "bot.dm.done.lost"
+msgstr "Koniec: {1} wygrał {0}."
+
+msgid "bot.dm.done.title"
+msgstr "{0}: set zakończony"
+
+msgid "bot.dm.done.body"
+msgstr "Ten set się skończył. Wynik jest w drabince."
+
+msgid "bot.dm.problem.title"
+msgstr "Co jest nie tak?"
+
+msgid "bot.dm.problem.label"
+msgstr "Napisz do organizatorów"
+
+msgid "bot.dm.problem.placeholder"
+msgstr "Brak przeciwnika, nie mogę się połączyć, zły wynik..."
+
+msgid "bot.dm.problem.sent"
+msgstr "Wysłano do organizatorów."
+
+msgid "bot.dm.failed"
+msgstr "Nie udało się: {0}."
+
+msgid "bot.busy"
+msgstr "Ember jest zajęty. Spróbuj za chwilę."
+
+msgid "bot.board.author"
+msgstr "Turniej Ember"
+
+msgid "bot.board.state.planned"
+msgstr "Ogłoszony"
+
+msgid "bot.board.state.sign_ups"
+msgstr "Zapisy otwarte"
+
+msgid "bot.board.state.check_in"
+msgstr "Check-in otwarty"
+
+msgid "bot.board.state.live"
+msgstr "Na żywo"
+
+msgid "bot.board.state.finished"
+msgstr "Zakończony"
+
+msgid "bot.board.state.cancelled"
+msgstr "Odwołany"
+
+msgid "bot.format.single"
+msgstr "Pojedyncza eliminacja"
+
+msgid "bot.format.double"
+msgstr "Podwójna eliminacja"
+
+msgid "bot.format.swiss"
+msgstr "System szwajcarski"
+
+msgid "bot.format.round_robin"
+msgstr "Każdy z każdym"
+
+msgid "bot.board.players"
+msgstr "Graczy: {0}"
+
+msgid "bot.board.starts"
+msgstr "Start {0} ({1})"
+
+msgid "bot.board.updated"
+msgstr "Aktualizacja {0}"
+
+msgid "bot.board.on_stream"
+msgstr "Na streamie"
+
+msgid "bot.board.playing"
+msgstr "Trwa teraz"
+
+msgid "bot.board.next"
+msgstr "Następne"
+
+msgid "bot.board.results"
+msgstr "Ostatnie wyniki"
+
+msgid "bot.board.review"
+msgstr "czeka na organizatora"
+
+msgid "bot.board.more"
+msgstr "i {0} więcej"
+
+msgid "bot.place.1"
+msgstr "1."
+
+msgid "bot.place.2"
+msgstr "2."
+
+msgid "bot.place.3"
+msgstr "3."
+
+msgid "bot.result.title"
+msgstr "{0} · wygrywa {1}"
+
+msgid "bot.result.corrected"
+msgstr "{0} · poprawiono: wygrywa {1}"
+
+msgid "bot.result.no_show"
+msgstr "{0} przechodzi dalej: {1} się nie stawił."
+
+msgid "bot.result.dq"
+msgstr "{0} przechodzi dalej: {1} jest zdyskwalifikowany."
+
+msgid "bot.result.withdrew"
+msgstr "{0} przechodzi dalej: {1} się wycofał."
+
+msgid "bot.result.next"
+msgstr "{0} gra teraz {1}"
+
+msgid "bot.result.out"
+msgstr "{0} odpada"
+
+msgid "bot.field.characters"
+msgstr "Postacie"
+
+msgid "bot.field.games"
+msgstr "Gry"
+
+msgid "bot.versus"
+msgstr "{0} przeciw {1}"
+
+msgid "bot.alert.author"
+msgstr "Czeka na organizatora"
+
+msgid "bot.alert.line"
+msgstr "Problem w {0}: {1} przeciw {2}."
+
+msgid "bot.alert.title"
+msgstr "{0}: {1} przeciw {2}"
+
+msgid "bot.alert.from"
+msgstr "Zgłosił"
+
+msgid "bot.alert.said"
+msgstr "Co napisał"
+
+msgid "bot.alert.handled_line"
+msgstr "Załatwione: {0}, {1} przeciw {2}."
+
+msgid "bot.alert.handled"
+msgstr "{0} {1}."
+
+msgid "bot.alert.did.call"
+msgstr "ponownie wywołał graczy"
+
+msgid "bot.alert.did.hold"
+msgstr "wstrzymał set"
+
+msgid "bot.alert.did.done"
+msgstr "oznaczył jako załatwione"
+
+msgid "bot.alert.already"
+msgstr "Już załatwione przez {0}."
+
+msgid "bot.alert.not_yours"
+msgstr "Tylko organizatorzy tego wydarzenia mogą to zrobić."
+
+msgid "bot.button.call"
+msgstr "Wywołaj ponownie"
+
+msgid "bot.button.hold"
+msgstr "Wstrzymaj"
+
+msgid "bot.button.handled"
+msgstr "Załatwione"
+
+msgid "bot.button.desk"
+msgstr "Otwórz desk"

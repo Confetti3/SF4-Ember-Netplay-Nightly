@@ -191,6 +191,7 @@ impl Notifier {
         ) else {
             return StatusCode::BAD_REQUEST.into_response();
         };
+        let lang = ember_discord_look::text::catalog_for(&interaction.locale);
         let private = |text: &str| {
             json_response(
                 json!({ "type": MESSAGE, "data": { "content": text, "flags": EPHEMERAL } }),
@@ -204,7 +205,7 @@ impl Notifier {
             .unwrap_or(user.username.clone());
         let found = {
             let Ok(db) = self.0.db.lock() else {
-                return private(t("en", "discord.busy"));
+                return private(t(lang, "bot.busy"));
             };
             let row: Option<(String, String, String)> = db
                 .query_row(
@@ -218,15 +219,15 @@ impl Notifier {
             let Some((alert, title, desk)) = row.and_then(|(alert, title, desk)| {
                 Some((serde_json::from_str::<SiteAlert>(&alert).ok()?, title, desk))
             }) else {
-                return private(t("en", "discord.busy"));
+                return private(t(lang, "bot.busy"));
             };
             if !alert.organizers.contains(&user.id) {
-                return private(t("en", "discord.alert.not_yours"));
+                return private(t(lang, "bot.alert.not_yours"));
             }
             if let Err(by) = claim(&db, &key, &user.id, &name, action) {
                 return private(&tf(
-                    "en",
-                    "discord.alert.already",
+                    lang,
+                    "bot.alert.already",
                     &[&crate::format::escape_markdown(&by)],
                 ));
             }
@@ -246,7 +247,10 @@ impl Notifier {
         let this = self.clone();
         let token = interaction.token;
         tokio::spawn(async move {
-            match this.press_site(&tournament, &path, &user.id, body).await {
+            match this
+                .press_site(lang, &tournament, &path, &user.id, body)
+                .await
+            {
                 Ok(_) => {
                     this.tell_others(&tournament, &alert, &user.id, &handled);
                     this.edit_original_with(&token, handled).await;

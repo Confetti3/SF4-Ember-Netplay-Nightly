@@ -10770,3 +10770,241 @@ msgstr "Сегодня вы отправили максимальное числ
 
 msgid "report.failed"
 msgstr "Не удалось отправить жалобу. Попробуйте позже."
+
+# The Discord bot's messages (server/ember/discord-look), not the game's.
+msgid "bot.button.join"
+msgstr "Войти в Ember"
+
+msgid "bot.button.ready"
+msgstr "Я готов"
+
+msgid "bot.button.ready_done"
+msgstr "Готов"
+
+msgid "bot.button.problem"
+msgstr "Проблема"
+
+msgid "bot.button.bracket"
+msgstr "Сетка"
+
+msgid "bot.field.opponent"
+msgstr "Соперник"
+
+msgid "bot.field.format"
+msgstr "Формат"
+
+msgid "bot.field.event"
+msgstr "Турнир"
+
+msgid "bot.field.result"
+msgstr "Результат"
+
+msgid "bot.field.next"
+msgstr "Дальше"
+
+msgid "bot.first_to"
+msgstr "До {0} побед"
+
+msgid "bot.dm.called.line"
+msgstr "Твой черёд: {0} против {1} в {2}."
+
+msgid "bot.dm.called.author"
+msgstr "Твой сет вызван"
+
+msgid "bot.dm.called.title"
+msgstr "{0}: {1} против {2}"
+
+msgid "bot.dm.called.body"
+msgstr "Нажми **{0}**, чтобы открыть матч. Ember должен быть запущен.\nНет кнопки? В Ember: Турниры, Мои матчи, Играть."
+
+msgid "bot.dm.new_link.line"
+msgstr "Новая ссылка на матч: {0} против {1} в {2}."
+
+msgid "bot.dm.new_link.body"
+msgstr "У твоего сета новый матч. Нажми **{0}**, чтобы открыть его; старая ссылка больше не работает."
+
+msgid "bot.dm.ready.body"
+msgstr "Ты готов. Организаторы это видят.\nНажми **{0}**, когда соперник будет на месте."
+
+msgid "bot.dm.done.author"
+msgstr "Сет окончен"
+
+msgid "bot.dm.done.line"
+msgstr "Готово: {0} против {1}."
+
+msgid "bot.dm.done.won"
+msgstr "Готово: ты выиграл {0} у {1}."
+
+msgid "bot.dm.done.lost"
+msgstr "Готово: {1} выиграл {0}."
+
+msgid "bot.dm.done.title"
+msgstr "{0}: сет окончен"
+
+msgid "bot.dm.done.body"
+msgstr "Этот сет окончен. Результат есть в сетке."
+
+msgid "bot.dm.problem.title"
+msgstr "Что случилось?"
+
+msgid "bot.dm.problem.label"
+msgstr "Напиши организаторам"
+
+msgid "bot.dm.problem.placeholder"
+msgstr "Соперника нет, не подключиться, неверный результат..."
+
+msgid "bot.dm.problem.sent"
+msgstr "Отправлено организаторам."
+
+msgid "bot.dm.failed"
+msgstr "Не получилось: {0}."
+
+msgid "bot.busy"
+msgstr "Ember занят. Попробуй ещё раз через минуту."
+
+msgid "bot.board.author"
+msgstr "Турнир Ember"
+
+msgid "bot.board.state.planned"
+msgstr "Объявлен"
+
+msgid "bot.board.state.sign_ups"
+msgstr "Регистрация открыта"
+
+msgid "bot.board.state.check_in"
+msgstr "Check-in открыт"
+
+msgid "bot.board.state.live"
+msgstr "В эфире"
+
+msgid "bot.board.state.finished"
+msgstr "Завершён"
+
+msgid "bot.board.state.cancelled"
+msgstr "Отменён"
+
+msgid "bot.format.single"
+msgstr "Олимпийская система"
+
+msgid "bot.format.double"
+msgstr "Двойное выбывание"
+
+msgid "bot.format.swiss"
+msgstr "Швейцарская система"
+
+msgid "bot.format.round_robin"
+msgstr "Круговая система"
+
+msgid "bot.board.players"
+msgstr "Игроков: {0}"
+
+msgid "bot.board.starts"
+msgstr "Начало {0} ({1})"
+
+msgid "bot.board.updated"
+msgstr "Обновлено {0}"
+
+msgid "bot.board.on_stream"
+msgstr "На стриме"
+
+msgid "bot.board.playing"
+msgstr "Сейчас играют"
+
+msgid "bot.board.next"
+msgstr "Далее"
+
+msgid "bot.board.results"
+msgstr "Последние результаты"
+
+msgid "bot.board.review"
+msgstr "ждёт организатора"
+
+msgid "bot.board.more"
+msgstr "и ещё {0}"
+
+msgid "bot.place.1"
+msgstr "1-е"
+
+msgid "bot.place.2"
+msgstr "2-е"
+
+msgid "bot.place.3"
+msgstr "3-е"
+
+msgid "bot.result.title"
+msgstr "{0} · побеждает {1}"
+
+msgid "bot.result.corrected"
+msgstr "{0} · исправлено: побеждает {1}"
+
+msgid "bot.result.no_show"
+msgstr "{0} проходит дальше: {1} не явился."
+
+msgid "bot.result.dq"
+msgstr "{0} проходит дальше: {1} дисквалифицирован."
+
+msgid "bot.result.withdrew"
+msgstr "{0} проходит дальше: {1} снялся."
+
+msgid "bot.result.next"
+msgstr "{0} дальше играет {1}"
+
+msgid "bot.result.out"
+msgstr "{0} выбывает"
+
+msgid "bot.field.characters"
+msgstr "Персонажи"
+
+msgid "bot.field.games"
+msgstr "Игры"
+
+msgid "bot.versus"
+msgstr "{0} против {1}"
+
+msgid "bot.alert.author"
+msgstr "Ждёт организатора"
+
+msgid "bot.alert.line"
+msgstr "Проблема в {0}: {1} против {2}."
+
+msgid "bot.alert.title"
+msgstr "{0}: {1} против {2}"
+
+msgid "bot.alert.from"
+msgstr "Сообщил"
+
+msgid "bot.alert.said"
+msgstr "Что написано"
+
+msgid "bot.alert.handled_line"
+msgstr "Решено: {0}, {1} против {2}."
+
+msgid "bot.alert.handled"
+msgstr "{0} {1}."
+
+msgid "bot.alert.did.call"
+msgstr "снова вызвал игроков"
+
+msgid "bot.alert.did.hold"
+msgstr "удержал сет"
+
+msgid "bot.alert.did.done"
+msgstr "отметил как решённое"
+
+msgid "bot.alert.already"
+msgstr "Уже решил {0}."
+
+msgid "bot.alert.not_yours"
+msgstr "Это могут только организаторы этого турнира."
+
+msgid "bot.button.call"
+msgstr "Вызвать снова"
+
+msgid "bot.button.hold"
+msgstr "Удержать"
+
+msgid "bot.button.handled"
+msgstr "Решено"
+
+msgid "bot.button.desk"
+msgstr "Открыть desk"

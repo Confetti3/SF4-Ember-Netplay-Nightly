@@ -1,11 +1,13 @@
 # The build context of server/ember-rooms/docker/Dockerfile and
 # server/ember/docker/Dockerfile: the services' own crates, the helper and its
 # path dependencies, the C++ the room host is built from, and the chat
-# filter's word lists the bridge checks room names with. Everything else
+# filter's word lists the bridge checks room names with, and the catalogs
+# whose Discord message text the bridge and notifier embed. Everything else
 # (other assets, game build trees, docs) stays out so a build sends a few
 # megabytes.
 *
 !assets/chat-filter/
+!locales/*.po
 !rust/sf4-net/
 !rust/vendor/
 !server/ember/

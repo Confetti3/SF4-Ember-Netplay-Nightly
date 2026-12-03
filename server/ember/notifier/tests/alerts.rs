@@ -202,10 +202,13 @@ async fn each_organizer_is_told_the_first_press_wins_and_the_others_see_who() {
             .any(|request| request.path.ends_with("/call")),
         "the losing press does nothing"
     );
-    let stranger = send(&url, press(("80351110224678913", "Zed"), "done")).await;
+    // Told in their own Discord language.
+    let mut stranger = press(("80351110224678913", "Zed"), "done");
+    stranger["locale"] = json!("de");
+    let stranger = send(&url, stranger).await;
     assert_eq!(
         stranger["data"]["content"],
-        "Only this event's organizers can do that."
+        "Nur die Veranstalter dieses Events können das."
     );
 
     // The other organizer's message is edited; the presser's is not sent again.
