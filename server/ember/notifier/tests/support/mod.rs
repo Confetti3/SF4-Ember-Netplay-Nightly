@@ -266,3 +266,11 @@ pub fn created() -> (u16, String) {
 pub fn no_room() -> (u16, String) {
     (404, "{}".into())
 }
+
+/// Unix seconds now, as Discord stamps an interaction.
+pub fn unix_now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+}

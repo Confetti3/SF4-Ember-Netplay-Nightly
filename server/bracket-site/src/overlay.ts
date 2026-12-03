@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 
 import { champion, outPlace, roundLabel, setLabel, stage, status, type BracketSet, type LiveGame } from "./bracket.ts";
 import { isDouble, overall } from "./group.ts";
+import { isPrivate } from "./live.ts";
 import { placements } from "./league.ts";
 import { streamable, streamOf } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
@@ -79,7 +80,7 @@ export function overlay(tournament: Tournament, set: BracketSet | null): Overlay
     standings: tournament.group ? standings(tournament) : null,
     bracket: bracket(tournament),
     podium: podium(tournament),
-    feed: (tournament.feed ?? []).slice(-FEED_SHOWN).map(({ n, kind, text, at }) => ({ n, kind, text, at })),
+    feed: (tournament.feed ?? []).filter((item) => !isPrivate(item)).slice(-FEED_SHOWN).map(({ n, kind, text, at }) => ({ n, kind, text, at })),
   };
   return { version: createHash("sha256").update(JSON.stringify(body)).digest("base64url").slice(0, 16), ...body };
 }

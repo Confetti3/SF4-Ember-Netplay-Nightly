@@ -72,6 +72,8 @@ export interface Tournament {
   group?: Group;
   /** Whether entrants check in before the bracket is made. */
   check_in: boolean;
+  /** Players press Ready in their Discord message when their set is called; the desk sees who did. */
+  ready_check?: boolean;
   /** At most this many entrants, or any number. */
   cap: number | null;
   starts_at: string | null;

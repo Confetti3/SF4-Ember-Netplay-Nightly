@@ -35,6 +35,8 @@ export interface BracketSet {
   ember_match?: string;
   /** How its latest match's private messages went, per player, as the bot's notifier reports them. */
   dms?: SetDms;
+  /** Who pressed Ready in their Discord message for its latest match (`set-discord.ts`), by Discord user ID. */
+  ready?: { ember_match: string; players: string[] };
   /** While it is played: each game the bridge has so far (`overlay.ts`), so a stream's score moves per game. */
   live_games?: LiveGame[];
 }

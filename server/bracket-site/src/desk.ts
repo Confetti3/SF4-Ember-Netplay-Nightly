@@ -141,7 +141,8 @@ async function show(id) {
     + '<section class="part">' + step(2, "Format") + formatSetting(t)
     + '<label class="stack">First to (games) <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"></label></section>'
     + '<section class="part">' + step(3, "Players") + '<label class="stack">At most (entrants) <input name="cap" type="number" min="2" max="1024" value="' + (t.cap ?? "") + '" placeholder="any"></label>'
-    + '<label class="check"><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label>' + teamSetting(t) + '</section>'
+    + '<label class="check"><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label>'
+    + '<label class="check"><input name="ready_check" type="checkbox"' + (t.ready_check ? " checked" : "") + '> Players press Ready in their Discord message</label>' + teamSetting(t) + '</section>'
     + '<section class="part wide">' + step(4, "Rules") + rules + '</section></div>'
     + '<aside class="side"><section class="part"><span class="eyebrow">Save</span><p class="note">Players see the changes on the public page at once.</p><button class="primary">Save</button></section></aside></form>';
   const before = EDITABLE.includes(t.state);
@@ -178,7 +179,7 @@ async function show(id) {
     b.onkeydown = (e) => { const n = strip.length; const to = { ArrowRight: strip[(i + 1) % n], ArrowLeft: strip[(i + n - 1) % n], Home: strip[0], End: strip[n - 1] }[e.key]; if (to) { e.preventDefault(); tab = to.dataset.tab; again().then(() => document.querySelector('[data-tab="' + tab + '"]').focus()); } };
   });
   const form = $("settings");
-  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? new Date(form.starts_at.value).toISOString() : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked, description: form.description.value, ...groupOf(form), ...teamOf(form) }); again(); };
+  if (form) form.onsubmit = async (e) => { e.preventDefault(); await act("PATCH", T(id), { title: form.title.value, format: form.format.value, starts_at: form.starts_at.value ? new Date(form.starts_at.value).toISOString() : null, games_to_win: Number(form.games_to_win.value), cap: form.cap.value ? Number(form.cap.value) : null, check_in: form.check_in.checked, ready_check: form.ready_check.checked, description: form.description.value, ...groupOf(form), ...teamOf(form) }); again(); };
   if ($("add")) $("add").onsubmit = async (e) => { e.preventDefault(); await act("POST", T(id) + "/entrants", { discord: e.target.discord.value.trim(), name: e.target.name.value }); again(); };
   const order = t.entrants.map((e) => e.discord);
   const swap = async (i, j) => { [order[i], order[j]] = [order[j], order[i]]; await act("PUT", T(id) + "/entrants/order", { order }); again(); };

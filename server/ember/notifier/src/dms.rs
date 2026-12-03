@@ -21,15 +21,16 @@ use std::{
     time::Duration,
 };
 
+use ember_discord_look::dm::{SetCall, Stage, set_dm};
 use reqwest::Method;
-use serde::Deserialize;
+use rusqlite::{Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::{
     Notifier,
     config::resolve,
     feed::{Item, is_user, unix},
-    format::escape_markdown,
     sent::{Reset, retry_delay},
 };
 
@@ -43,27 +44,33 @@ const SEND_GAP: Duration = Duration::from_millis(200);
 const BATCH: u32 = 25;
 
 /// What the site says of a set's private messages (its feed item's `dm`).
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub(crate) struct Dm {
-    set: String,
-    ember_match: String,
+    pub(crate) set: String,
+    pub(crate) ember_match: String,
     #[serde(default)]
-    title: String,
-    round_label: String,
-    players: Vec<DmPlayer>,
+    pub(crate) title: String,
+    pub(crate) round_label: String,
+    #[serde(default)]
+    pub(crate) games_to_win: Option<u32>,
+    /// The tournament asks its players to press Ready.
+    #[serde(default)]
+    pub(crate) ready: bool,
+    pub(crate) players: Vec<DmPlayer>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
-struct DmPlayer {
-    discord: String,
-    name: String,
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub(crate) struct DmPlayer {
+    pub(crate) discord: String,
+    pub(crate) name: String,
     #[serde(default)]
-    test: bool,
+    pub(crate) test: bool,
 }
 
 /// How one send went.
 enum Outcome {
-    Delivered,
+    /// Sent, as this message in this channel.
+    Delivered(Option<(String, String)>),
     Refused(String),
     Retry(String, u64),
     /// The bot cannot send at all: its token is wrong or does not resolve.
@@ -166,6 +173,12 @@ impl Notifier {
     }
 
     fn queue(&self, tournament: &str, item: &Item, bridge_id: &str, page: &str, now: u64) {
+        if item.kind == "set_done" {
+            if let Some(set) = item.set.as_deref() {
+                self.queue_done(tournament, set, item.n, bridge_id, page, now);
+            }
+            return;
+        }
         let Some(dm) = &item.dm else {
             return;
         };
@@ -175,25 +188,37 @@ impl Notifier {
         let Ok(db) = self.0.db.lock() else {
             return;
         };
+        let saved = serde_json::to_string(dm).unwrap_or_default();
         for (slot, player) in dm.players.iter().enumerate() {
             if !is_user(&player.discord) {
                 continue;
             }
             let key = key(tournament, item, &dm.ember_match, &player.discord);
-            let content = message(dm, slot, bridge_id, page);
-            // A send whose answer was lost (a timeout, a 5xx) may have been
-            // posted: Discord takes a repeat of its nonce as the same message.
-            let body = json!({
-                "content": content,
-                "allowed_mentions": { "parse": [] },
-                "nonce": nonce(&key),
-                "enforce_nonce": true,
-            });
+            // A new attempt changes the link in the message the player
+            // already has; a set going live or an organizer's call is a new
+            // message, which notifies.
+            let earlier = if item.kind == "rematch" {
+                original(&db, tournament, &dm.set, &player.discord)
+            } else {
+                None
+            };
+            let stage = if earlier.is_some() {
+                Stage::NewLink
+            } else {
+                Stage::Called
+            };
+            let mut body = render(dm, slot, tournament, bridge_id, page, &stage);
+            if earlier.is_none() {
+                // A send whose answer was lost (a timeout, a 5xx) may have been
+                // posted: Discord takes a repeat of its nonce as the same message.
+                body["nonce"] = json!(nonce(&key));
+                body["enforce_nonce"] = json!(true);
+            }
             let test = player.test;
             let _ = db.execute(
                 "INSERT OR IGNORE INTO dms (key, tournament, set_id, ember_match, user, body, state,
-                     attempts, created_at, next_at, reported)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?8, ?9)",
+                     attempts, created_at, next_at, reported, dm, edits)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?8, ?9, ?10, ?11)",
                 rusqlite::params![
                     key,
                     tournament,
@@ -204,6 +229,63 @@ impl Notifier {
                     if test { "test" } else { "pending" },
                     now,
                     test,
+                    saved,
+                    earlier,
+                ],
+            );
+        }
+    }
+
+    /// A finished set: each player's message is edited to say so, and its
+    /// match link goes. Nothing is reported to the site for these.
+    fn queue_done(
+        &self,
+        tournament: &str,
+        set: &str,
+        n: u64,
+        bridge_id: &str,
+        page: &str,
+        now: u64,
+    ) {
+        let Ok(db) = self.0.db.lock() else {
+            return;
+        };
+        let users: Vec<String> = db
+            .prepare(
+                "SELECT DISTINCT user FROM dms WHERE tournament = ?1 AND set_id = ?2 AND edits IS NULL
+                 AND state IN ('pending', 'delivered')",
+            )
+            .and_then(|mut query| {
+                query
+                    .query_map([tournament, set], |row| row.get(0))?
+                    .collect()
+            })
+            .unwrap_or_default();
+        for user in users {
+            let Some(target) = original(&db, tournament, set, &user) else {
+                continue;
+            };
+            let Some((dm, ember_match)) = latest_dm(&db, tournament, set, &user) else {
+                continue;
+            };
+            let Some(slot) = dm.players.iter().position(|player| player.discord == user) else {
+                continue;
+            };
+            let body = render(&dm, slot, tournament, bridge_id, page, &Stage::Done(None));
+            let _ = db.execute(
+                "INSERT OR IGNORE INTO dms (key, tournament, set_id, ember_match, user, body, state,
+                     attempts, created_at, next_at, reported, dm, edits)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', 0, ?7, ?7, 1, ?8, ?9)",
+                rusqlite::params![
+                    format!("{tournament}:done:{set}:{user}:n{n}"),
+                    tournament,
+                    set,
+                    ember_match,
+                    user,
+                    body.to_string(),
+                    now,
+                    serde_json::to_string(&dm).unwrap_or_default(),
+                    target,
                 ],
             );
         }
@@ -215,16 +297,24 @@ impl Notifier {
             return;
         }
         let now = self.0.clock.now();
-        let due: Vec<(String, String, String, u64, u32)> = match self.0.db.lock() {
+        type Due = (String, String, String, u64, u32, Option<String>);
+        let due: Vec<Due> = match self.0.db.lock() {
             Ok(db) => db
                 .prepare(
-                    "SELECT key, user, body, created_at, attempts FROM dms
+                    "SELECT key, user, body, created_at, attempts, edits FROM dms
                      WHERE state = 'pending' AND next_at <= ?1 ORDER BY next_at, created_at LIMIT ?2",
                 )
                 .and_then(|mut query| {
                     query
                         .query_map(rusqlite::params![now, BATCH], |row| {
-                            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+                            Ok((
+                                row.get(0)?,
+                                row.get(1)?,
+                                row.get(2)?,
+                                row.get(3)?,
+                                row.get(4)?,
+                                row.get(5)?,
+                            ))
                         })?
                         .collect()
                 })
@@ -232,20 +322,38 @@ impl Notifier {
             Err(_) => return,
         };
         let mut sent_one = false;
-        for (key, user, body, created_at, attempts) in due {
+        for (key, user, body, created_at, attempts, edits) in due {
             let now = self.0.clock.now();
             if created_at + STALE_SECS < now {
                 self.settle(&key, "stale", Some("not sent in time"));
                 continue;
             }
+            // An edit waits for the message it edits; one never sent has
+            // nothing to edit.
+            let target = match edits.as_deref().map(|target| self.target(target)) {
+                None => None,
+                Some(Target::Sent(channel, message)) => Some((channel, message)),
+                Some(Target::Waiting) => continue,
+                Some(Target::Gone) => {
+                    self.settle(&key, "skipped", Some("its message was not sent"));
+                    continue;
+                }
+            };
             if sent_one {
                 tokio::time::sleep(SEND_GAP).await;
             }
             sent_one = true;
-            let (why, after) = match self.send_dm(&user, &body).await {
-                Outcome::Delivered => {
+            let sent = match &target {
+                Some((channel, message)) => self.edit_dm(channel, message, &body).await,
+                None => self.send_dm(&user, &body).await,
+            };
+            let (why, after) = match sent {
+                Outcome::Delivered(posted) => {
                     self.bot_sends();
                     self.settle(&key, "delivered", None);
+                    if let Some((channel, message)) = posted.or(target) {
+                        self.keep_message(&key, &channel, &message);
+                    }
                     continue;
                 }
                 Outcome::Refused(why) => {
@@ -314,8 +422,62 @@ impl Notifier {
             Err(why) => return Outcome::Bot(why),
         };
         match self.dm_answer(sent).await {
-            Ok(_) => Outcome::Delivered,
+            Ok(answer) => Outcome::Delivered(
+                answer["id"]
+                    .as_str()
+                    .filter(|id| is_user(id))
+                    .map(|id| (channel, id.to_owned())),
+            ),
             Err(outcome) => outcome,
+        }
+    }
+
+    /// Edits a message the bot sent before.
+    async fn edit_dm(&self, channel: &str, message: &str, body: &str) -> Outcome {
+        let path = format!("/channels/{channel}/messages/{message}");
+        let sent = match self.bot_request(Method::PATCH, &path) {
+            Ok(request) => {
+                request
+                    .header("content-type", "application/json")
+                    .body(body.to_owned())
+                    .send()
+                    .await
+            }
+            Err(why) => return Outcome::Bot(why),
+        };
+        match self.dm_answer(sent).await {
+            Ok(_) => Outcome::Delivered(None),
+            Err(outcome) => outcome,
+        }
+    }
+
+    /// Where the message a row edits is.
+    fn target(&self, key: &str) -> Target {
+        let Ok(db) = self.0.db.lock() else {
+            return Target::Waiting;
+        };
+        let row: Option<(String, Option<String>, Option<String>)> = db
+            .query_row(
+                "SELECT state, channel, message FROM dms WHERE key = ?1",
+                [key],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()
+            .ok()
+            .flatten();
+        match row {
+            Some((_, Some(channel), Some(message))) => Target::Sent(channel, message),
+            Some((state, _, _)) if state == "pending" => Target::Waiting,
+            _ => Target::Gone,
+        }
+    }
+
+    fn keep_message(&self, key: &str, channel: &str, message: &str) {
+        if let Ok(db) = self.0.db.lock() {
+            let _ = db.execute(
+                "UPDATE dms SET channel = ?2, message = ?3 WHERE key = ?1",
+                rusqlite::params![key, channel, message],
+            );
         }
     }
 
@@ -463,20 +625,98 @@ fn fresh(item: &Item, now: u64) -> bool {
         .is_none_or(|at| at >= now as i64 - FRESH_SECS)
 }
 
-/// The message to the player in `slot`: the event, the round, the opponent
-/// and how to play.
-fn message(dm: &Dm, slot: usize, bridge_id: &str, page: &str) -> String {
-    let you = escape_markdown(&dm.players[slot].name);
-    let opponent = escape_markdown(&dm.players[1 - slot].name);
+/// Where the message a row edits stands.
+enum Target {
+    Sent(String, String),
+    Waiting,
+    Gone,
+}
+
+/// Adds the columns a message edited in place needs to an older database.
+pub(crate) fn migrate(db: &Connection) -> rusqlite::Result<()> {
+    let columns: Vec<String> = db
+        .prepare("SELECT name FROM pragma_table_info('dms')")?
+        .query_map([], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    for column in ["dm", "edits", "channel", "message"] {
+        if !columns.iter().any(|each| each == column) {
+            db.execute_batch(&format!("ALTER TABLE dms ADD COLUMN {column} TEXT"))?;
+        }
+    }
+    Ok(())
+}
+
+/// The newest message a player got about a set, which later changes edit:
+/// a set going live or an organizer's call, not an edit.
+fn original(db: &Connection, tournament: &str, set: &str, user: &str) -> Option<String> {
+    db.query_row(
+        "SELECT key FROM dms WHERE tournament = ?1 AND set_id = ?2 AND user = ?3 AND edits IS NULL
+         AND state IN ('pending', 'delivered') ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        [tournament, set, user],
+        |row| row.get(0),
+    )
+    .optional()
+    .ok()
+    .flatten()
+}
+
+/// What the newest message about a set said, with its match.
+pub(crate) fn latest_dm(
+    db: &Connection,
+    tournament: &str,
+    set: &str,
+    user: &str,
+) -> Option<(Dm, String)> {
+    let (dm, ember_match): (Option<String>, String) = db
+        .query_row(
+            "SELECT dm, ember_match FROM dms WHERE tournament = ?1 AND set_id = ?2 AND user = ?3
+             AND dm IS NOT NULL AND state IN ('pending', 'delivered')
+             ORDER BY created_at DESC, rowid DESC LIMIT 1",
+            [tournament, set, user],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()
+        .ok()
+        .flatten()?;
+    Some((serde_json::from_str(&dm?).ok()?, ember_match))
+}
+
+/// The `custom_id` of a message's button: `dm:<what>:<tournament>:<set>`.
+pub(crate) fn press_id(what: &str, tournament: &str, set: &str) -> String {
+    format!("dm:{what}:{tournament}:{set}")
+}
+
+/// The message to the player in `slot` at `stage`.
+pub(crate) fn render(
+    dm: &Dm,
+    slot: usize,
+    tournament: &str,
+    bridge_id: &str,
+    page: &str,
+    stage: &Stage,
+) -> Value {
+    let play_url = ember_protocol::play::play_url(bridge_id, &dm.ember_match);
+    let ready = press_id("ready", tournament, &dm.set);
+    let problem = press_id("problem", tournament, &dm.set);
     let event = if dm.title.is_empty() {
-        String::new()
+        "Ember"
     } else {
-        format!(" in **{}**", escape_markdown(&dm.title))
+        &dm.title
     };
-    format!(
-        "Your set{event} is ready: **{}**\n**{you}** vs **{opponent}**\nPlay in Ember: {}\nOr in Ember: Tournaments > My matches > Play.\nTournament page: <{page}>",
-        escape_markdown(&dm.round_label),
-        ember_protocol::play::play_url(bridge_id, &dm.ember_match),
+    set_dm(
+        &SetCall {
+            lang: "en",
+            event,
+            round: &dm.round_label,
+            you: &dm.players[slot].name,
+            opponent: &dm.players[1 - slot].name,
+            games_to_win: dm.games_to_win,
+            play_url: &play_url,
+            page: Some(page),
+            ready: dm.ready.then_some(ready.as_str()),
+            problem: Some(problem.as_str()),
+        },
+        stage,
     )
 }
 
@@ -524,17 +764,30 @@ mod tests {
     }
 
     #[test]
-    fn a_message_names_the_event_round_opponent_and_how_to_play() {
-        assert_eq!(
-            message(&dm(), 0, "brg_1", "https://brackets.example/t/cup"),
-            "Your set in **Friday \\*Cup\\*** is ready: **Semifinals**\n**Ryu\\_Main** vs **Ken**\n\
-             Play in Ember: https://embernetplay.link/m#brg_1/emt_abc-1\n\
-             Or in Ember: Tournaments > My matches > Play.\n\
-             Tournament page: <https://brackets.example/t/cup>"
+    fn a_message_names_the_round_and_opponent_and_joins_by_button() {
+        let message = render(
+            &dm(),
+            0,
+            "cup",
+            "brg_1",
+            "https://brackets.example/t/cup",
+            &Stage::Called,
         );
-        assert!(message(&dm(), 1, "brg_1", "p").starts_with(
-            "Your set in **Friday \\*Cup\\*** is ready: **Semifinals**\n**Ken** vs **Ryu\\_Main**\n"
-        ));
+        assert_eq!(
+            message["content"],
+            "You're up: Semifinals vs Ken in Friday \\*Cup\\*."
+        );
+        let row = &message["components"][0]["components"];
+        assert_eq!(row[0]["url"], "https://embernetplay.link/m#brg_1/emt_abc-1");
+        assert_eq!(row[1]["custom_id"], "dm:problem:cup:r1-1");
+        assert_eq!(
+            row.as_array().unwrap().len(),
+            3,
+            "no Ready unless the event asks"
+        );
+        assert_eq!(row[2]["url"], "https://brackets.example/t/cup");
+        let other = render(&dm(), 1, "cup", "brg_1", "p", &Stage::Called);
+        assert_eq!(other["embeds"][0]["fields"][0]["value"], "**Ryu\\_Main**");
     }
 
     #[test]
@@ -549,6 +802,30 @@ mod tests {
             key("cup", &item(12, "rematch", at), "emt_2", "42"),
             "cup:emt_2:42"
         );
+    }
+
+    #[test]
+    fn an_older_database_gets_the_columns_for_edits() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE dms (key TEXT PRIMARY KEY, tournament TEXT NOT NULL, set_id TEXT NOT NULL,
+                 ember_match TEXT NOT NULL, user TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL,
+                 attempts INTEGER NOT NULL, created_at INTEGER NOT NULL, next_at INTEGER NOT NULL,
+                 last_error TEXT, reported INTEGER NOT NULL);
+             INSERT INTO dms VALUES ('k', 'cup', 'r1-1', 'emt_1', '42', '{}', 'delivered', 1, 0, 0, NULL, 1);",
+        )
+        .unwrap();
+        migrate(&db).unwrap();
+        migrate(&db).unwrap();
+        let (dm, edits): (Option<String>, Option<String>) = db
+            .query_row("SELECT dm, edits FROM dms WHERE key = 'k'", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((dm, edits), (None, None));
+        // A row from before has no message to edit: nothing waits on it.
+        assert_eq!(original(&db, "cup", "r1-1", "42").as_deref(), Some("k"));
+        assert!(latest_dm(&db, "cup", "r1-1", "42").is_none());
     }
 
     #[test]

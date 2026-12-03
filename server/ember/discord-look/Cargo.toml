@@ -1,0 +1,11 @@
+[package]
+name = "ember-discord-look"
+description = "How SF4 Ember shows tournaments in Discord: the messages the notifier and the bridge send"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json = "1"

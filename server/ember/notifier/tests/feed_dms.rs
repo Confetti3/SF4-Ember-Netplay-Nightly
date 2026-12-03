@@ -88,14 +88,20 @@ async fn discord(messages: impl Fn(&str) -> Reply + Send + Sync + 'static) -> Mo
                 path.trim_start_matches("/channels/")
                     .trim_end_matches("/messages"),
             ),
+            ("PATCH", path) if path.starts_with("/channels/") => {
+                (200, json!({ "id": MESSAGE }).to_string(), vec![])
+            }
             _ => (404, "{}".into(), vec![]),
         }
     })
     .await
 }
 
+/// The message ID Discord gives every message the mock takes.
+const MESSAGE: &str = "1300000000000000001";
+
 fn delivered(_: &str) -> Reply {
-    (200, json!({ "id": "1" }).to_string(), vec![])
+    (200, json!({ "id": MESSAGE }).to_string(), vec![])
 }
 
 fn config(name: &str, site: &Mock, discord: &Mock) -> Config {
@@ -145,6 +151,15 @@ fn messaged(discord: &Mock) -> Vec<String> {
         .collect()
 }
 
+/// The message edits, in order.
+fn edits(discord: &Mock) -> Vec<Logged> {
+    discord
+        .requests()
+        .into_iter()
+        .filter(|request| request.method == Method::PATCH)
+        .collect()
+}
+
 /// What the site was told, report by report.
 fn reports(site: &Mock) -> Vec<Value> {
     site.requests()
@@ -181,13 +196,17 @@ async fn each_player_gets_one_message_never_again_after_a_restart() {
     );
     body.as_object_mut().unwrap().remove("nonce");
     assert_eq!(
-        body,
-        json!({
-            "content": "Your set in **Friday Cup** is ready: **Semifinals**\n**Ann** vs **Bob**\nPlay in Ember: https://embernetplay.link/m#brg_test/emt_one\nOr in Ember: Tournaments > My matches > Play.\nTournament page: <".to_owned() + &site.origin + "/t/cup>",
-            "allowed_mentions": { "parse": [] },
-            "enforce_nonce": true,
-        })
+        body["content"],
+        "You're up: Semifinals vs Bob in Friday Cup."
     );
+    assert_eq!(body["allowed_mentions"], json!({ "parse": [] }));
+    assert_eq!(body["enforce_nonce"], true);
+    let buttons = &body["components"][0]["components"];
+    assert_eq!(
+        buttons[0]["url"],
+        "https://embernetplay.link/m#brg_test/emt_one"
+    );
+    assert_eq!(buttons[2]["url"], site.origin.clone() + "/t/cup");
     assert_eq!(first.headers["authorization"], "Bot test-bot-token");
     assert_eq!(
         sorted_report(&reports(&site)[0]),
@@ -455,7 +474,7 @@ async fn a_message_not_sent_in_ten_minutes_is_dropped_as_stale() {
 }
 
 #[tokio::test]
-async fn a_call_and_a_new_attempt_each_send_again() {
+async fn a_call_sends_again_and_a_new_attempt_edits_the_message() {
     let both = [(ANN, "Ann", false), (BOB, "Bob", false)];
     let items = Arc::new(Mutex::new(vec![item(1, "set_live", "emt_one", &both)]));
     let site = site(items.clone()).await;
@@ -470,37 +489,44 @@ async fn a_call_and_a_new_attempt_each_send_again() {
         .push(item(2, "call", "emt_one", &both));
     notifier.dm_round().await;
     assert_eq!(messaged(&discord).len(), 4);
-    // A new attempt's match, then the same item again under a new number: once.
+    // A new attempt's match edits the message each player has, then the
+    // same item again under a new number: once.
     items
         .lock()
         .unwrap()
         .push(item(3, "rematch", "emt_two", &both));
     notifier.dm_round().await;
-    assert_eq!(messaged(&discord).len(), 6);
+    assert_eq!(messaged(&discord).len(), 4, "edited, not sent again");
+    assert_eq!(edits(&discord).len(), 2);
     items
         .lock()
         .unwrap()
         .push(item(4, "rematch", "emt_two", &both));
     notifier.dm_round().await;
-    assert_eq!(messaged(&discord).len(), 6, "keyed by its match");
+    assert_eq!(edits(&discord).len(), 2, "keyed by its match");
     let last = discord
         .requests()
         .into_iter()
         .rev()
-        .find(|request| request.path.ends_with("/messages"))
+        .find(|request| request.method == Method::PATCH)
         .unwrap();
+    assert_eq!(last.path, format!("/channels/{BOB}/messages/{MESSAGE}"));
     assert!(
         last.body["content"]
             .as_str()
             .unwrap()
-            .contains("/m#brg_test/emt_two\n")
+            .starts_with("New match link:")
+    );
+    assert_eq!(
+        last.body["components"][0]["components"][0]["url"],
+        "https://embernetplay.link/m#brg_test/emt_two"
     );
     // An item read late is passed over.
     let mut late = item(5, "call", "emt_two", &both);
     late["at"] = json!("2026-12-05T17:40:00.000Z");
     items.lock().unwrap().push(late);
     notifier.dm_round().await;
-    assert_eq!(messaged(&discord).len(), 6);
+    assert_eq!(messaged(&discord).len(), 4);
 }
 
 #[tokio::test]
@@ -573,5 +599,73 @@ async fn dms_without_a_bot_token_or_a_bridge_is_refused_at_load() {
     assert_eq!(
         Notifier::new(no_bridge, Clock::default()).err().as_deref(),
         Some("brackets.dms needs brackets.bridge_id")
+    );
+}
+
+#[tokio::test]
+async fn a_finished_set_edits_each_message_and_drops_its_match_link() {
+    let both = [(ANN, "Ann", false), (BOB, "Bob", false)];
+    let items = Arc::new(Mutex::new(vec![item(1, "set_live", "emt_one", &both)]));
+    let site = site(items.clone()).await;
+    let discord = discord(delivered).await;
+    let notifier = Notifier::new(config("dms-done", &site, &discord), Clock::frozen(NOW)).unwrap();
+    notifier.dm_round().await;
+    items.lock().unwrap().push(json!({
+        "n": 2, "at": AT, "kind": "set_done", "set": "r1-1", "text": "Semifinals: Ann beats Bob 2-0.",
+    }));
+    notifier.dm_round().await;
+    let edited = edits(&discord);
+    assert_eq!(
+        edited
+            .iter()
+            .map(|edit| edit.path.clone())
+            .collect::<Vec<_>>(),
+        [ANN, BOB].map(|user| format!("/channels/{user}/messages/{MESSAGE}"))
+    );
+    for edit in &edited {
+        assert!(edit.body["content"].as_str().unwrap().starts_with("Done:"));
+        assert!(!edit.body.to_string().contains("emt_one"), "no dead link");
+        assert_eq!(
+            edit.body["components"][0]["components"][0]["url"],
+            site.origin.clone() + "/t/cup"
+        );
+    }
+    assert_eq!(messaged(&discord).len(), 2, "no new message");
+    // Only the set's first message is reported to the site.
+    assert_eq!(reports(&site).len(), 1);
+    notifier.dm_round().await;
+    assert_eq!(edits(&discord).len(), 2, "once");
+}
+
+#[tokio::test]
+async fn a_finished_set_whose_message_was_refused_edits_nothing() {
+    let both = [(ANN, "Ann", false), (BOB, "Bob", false)];
+    let items = Arc::new(Mutex::new(vec![item(1, "set_live", "emt_one", &both)]));
+    let site = site(items.clone()).await;
+    let discord = discord(|user| {
+        if user == BOB {
+            (403, json!({ "code": 50007 }).to_string(), vec![])
+        } else {
+            delivered(user)
+        }
+    })
+    .await;
+    let notifier = Notifier::new(
+        config("dms-done-refused", &site, &discord),
+        Clock::frozen(NOW),
+    )
+    .unwrap();
+    notifier.dm_round().await;
+    items
+        .lock()
+        .unwrap()
+        .push(json!({ "n": 2, "at": AT, "kind": "set_done", "set": "r1-1", "text": "x" }));
+    notifier.dm_round().await;
+    assert_eq!(
+        edits(&discord)
+            .iter()
+            .map(|edit| edit.path.clone())
+            .collect::<Vec<_>>(),
+        [format!("/channels/{ANN}/messages/{MESSAGE}")]
     );
 }

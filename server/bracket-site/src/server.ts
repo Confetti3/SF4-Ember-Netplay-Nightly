@@ -21,12 +21,13 @@ import { teamRoutes } from "./team-routes.ts";
 import { eventTeamRoutes } from "./event-team-routes.ts";
 import { dashRoutes } from "./dash-routes.ts";
 import { overlayRoutes } from "./overlay-routes.ts";
-import { push, setCalled, stats } from "./live.ts";
+import { isPrivate, push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
 import { playable, playUrl } from "./page-matches.ts";
 import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
+import { setDiscordRoutes } from "./set-discord.ts";
 import type { Nav } from "./style.ts";
 import { manifest, setReplays, type Clip } from "./replays.ts";
 import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, shown as voteView, voidVote, type Category, type Nomination } from "./vote.ts";
@@ -210,6 +211,7 @@ export function bracketSite(options: Options): Server {
     ...(options.ember?.routes(signedIn, operator) ?? []),
     ...(options.admin?.routes(signedIn) ?? []),
     ...playRoutes(play),
+    ...setDiscordRoutes(play),
     [
       "POST",
       /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/correction$/,
@@ -286,7 +288,7 @@ export function bracketSite(options: Options): Server {
         // Private match messages are for the bot's notifier to send, not for anyone to read.
         const bot = isBot(request);
         const items = (found(id!).feed ?? []).filter((item) => item.n > after);
-        return [200, { items: bot ? items : items.map(({ dm: _, ...item }) => item) }];
+        return [200, { items: bot ? items : items.filter((item) => !isPrivate(item)).map(({ dm: _, ...item }) => item) }];
       },
     ],
     ["GET", /^\/tournaments\/([^/]+)\/stats$/, (_, [id]) => [200, stats(found(id!))]],
@@ -446,8 +448,8 @@ export function bracketSite(options: Options): Server {
         const body = await readJson(request);
         const who = signedIn(request);
         return [200, view(change(id!, request, (tournament) => {
-          // Its Discord channel may change any time; the rest, rules text included, is fixed once it is live, so players play by what they signed up for.
-          if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook")) throw new Conflict(`its settings and rules are fixed while ${tournament.state}`);
+          // Its Discord channel and Ready may change any time; the rest, rules text included, is fixed once it is live, so players play by what they signed up for.
+          if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook" && key !== "ready_check")) throw new Conflict(`its settings and rules are fixed while ${tournament.state}`);
           settings(tournament, body, who.operator ? null : who.discord);
           if (tournament.season && !store.leagueOf(tournament.season)) throw new Invalid(`no season ${tournament.season}`);
         }))];
@@ -786,6 +788,10 @@ function settings(tournament: Tournament, body: Json, self: string | null): void
     if (typeof body.check_in !== "boolean") fail(400, "check_in is true or false");
     tournament.check_in = body.check_in;
   }
+  if (body.ready_check !== undefined) {
+    if (typeof body.ready_check !== "boolean") fail(400, "ready_check is true or false");
+    tournament.ready_check = body.ready_check;
+  }
   if (body.format !== undefined) tournament.format = formatOf(body.format);
   // A new Swiss or round robin event gets the new event's rule, so its cut is double elimination.
   if (isGroup(tournament) && !tournament.group_rule) tournament.group_rule = { ...DEFAULT_RULE };
@@ -847,13 +853,13 @@ function viewOf(tournament: Tournament, testPlayers: boolean, bridgeId?: string)
   return {
     ...shown,
     // A tie's orders stay hidden until both are in; a leg's private message results, like a set's, are for the desk.
-    ...(ties ? { ties: ties.map((tie) => shownTie({ ...tie, legs: tie.legs.map(({ dms: _, ...leg }) => leg) })) } : {}),
+    ...(ties ? { ties: ties.map((tie) => shownTie({ ...tie, legs: tie.legs.map(({ dms: _, ready: __, ...leg }) => leg) })) } : {}),
     discord: !!webhook,
     ...(testPlayers ? { test_players: true } : {}),
     actions: actions(tournament),
     // A set being played through Ember carries its match link, as the players' Discord message does.
     sets: tournament.sets.map((played) => {
-      const { key: _, dms: __, ...set } = played;
+      const { key: _, dms: __, ready: ___, ...set } = played;
       const url = playable(played) ? playUrl(bridgeId, played.ember_match) : null;
       return { ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)), ...(url ? { play_url: url } : {}) };
     }),

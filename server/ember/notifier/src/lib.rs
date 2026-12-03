@@ -16,6 +16,7 @@ mod bot;
 mod bridge;
 mod config;
 mod discord;
+mod dm_press;
 mod dms;
 mod eventsub;
 mod feed;
@@ -117,6 +118,7 @@ impl Notifier {
              CREATE INDEX IF NOT EXISTS dms_due ON dms (next_at) WHERE state = 'pending';",
         )
         .map_err(|error| format!("cannot prepare database: {error}"))?;
+        dms::migrate(&db).map_err(|error| format!("cannot prepare database: {error}"))?;
         let bridge = config
             .bot
             .as_ref()

@@ -10,6 +10,7 @@ license.workspace = true
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
 ed25519-dalek = "=3.0.0"
+ember-discord-look = { path = "../discord-look" }
 ember-protocol = { path = "../protocol", features = ["client"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 reqwest = { version = "0.13.4", default-features = false, features = ["json", "rustls-no-provider"] }

@@ -45,6 +45,7 @@ const EPHEMERAL: u64 = 64;
 const PING: u8 = 1;
 const APPLICATION_COMMAND: u8 = 2;
 const MESSAGE_COMPONENT: u8 = 3;
+const MODAL_SUBMIT: u8 = 5;
 const PONG: u8 = 1;
 const DEFERRED_MESSAGE: u8 = 5;
 
@@ -71,6 +72,9 @@ pub(crate) struct CommandData {
     /// What a select menu's user picked.
     #[serde(default)]
     pub values: Vec<String>,
+    /// A submitted form's rows, with each box's `value`.
+    #[serde(default)]
+    pub components: Vec<Value>,
 }
 
 /// An option, or a subcommand with options of its own.
@@ -200,7 +204,16 @@ pub(crate) async fn receive(
         PING => json_response(json!({ "type": PONG })),
         APPLICATION_COMMAND if named(tournament::COMMAND) => notifier.tournament(interaction),
         APPLICATION_COMMAND => notifier.command(interaction).await,
+        MESSAGE_COMPONENT
+            if interaction
+                .data
+                .as_ref()
+                .is_some_and(|data| data.custom_id.starts_with("dm:")) =>
+        {
+            notifier.dm_press(interaction)
+        }
         MESSAGE_COMPONENT => notifier.tournament(interaction),
+        MODAL_SUBMIT => notifier.dm_problem(interaction),
         _ => StatusCode::BAD_REQUEST.into_response(),
     }
 }

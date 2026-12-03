@@ -17,7 +17,7 @@ export interface FeedItem {
   n: number;
   at: string;
   /** `rematch`: a set's new attempt, which its players hear of privately; the channel news leaves it out. */
-  kind: "state" | "set_live" | "set_done" | "upset" | "streak" | "award" | "call" | "reminder" | "rematch";
+  kind: "state" | "set_live" | "set_done" | "upset" | "streak" | "award" | "call" | "reminder" | "rematch" | "alert";
   /** The set it is about, if any. */
   set?: string;
   /** In words, names and all, as Discord and the page show it. */
@@ -30,7 +30,28 @@ export interface FeedItem {
   link?: boolean;
   /** A set called with its Ember match: the bot's notifier sends each player a private message. Only the bot reads it. */
   dm?: Dm;
+  /** `alert`: something for its organizers (`set-discord.ts`), which the bot's notifier sends them privately. Only the bot reads alerts. */
+  alert?: Alert;
 }
+
+/** What an organizer alert says, and to whom. */
+export interface Alert {
+  /** Unique in its tournament: the notifier's buttons name it. */
+  id: string;
+  kind: "problem";
+  set: string;
+  round_label: string;
+  /** The set's two players by name, in `entries` order. */
+  players: [string, string];
+  /** Who raised it, by name, and what they wrote. */
+  from?: string;
+  text?: string;
+  /** Its organizers, by Discord user ID. */
+  organizers: string[];
+}
+
+/** Items only the bot's notifier reads: organizer alerts. */
+export const isPrivate = (item: FeedItem) => item.kind === "alert";
 
 /** What a set's private match messages say, and to whom. */
 export interface Dm {
@@ -38,6 +59,9 @@ export interface Dm {
   ember_match: string;
   title: string;
   round_label: string;
+  games_to_win: number;
+  /** The tournament asks its players to press Ready. */
+  ready?: true;
   /** Both players, in `entries` order. A test player gets no message. */
   players: { discord: string; name: string; test?: true }[];
 }
@@ -127,6 +151,8 @@ export function dmOf(tournament: Tournament, set: BracketSet): { dm: Dm } | Reco
       ember_match: set.ember_match,
       title: tournament.title,
       round_label: label(tournament, set),
+      games_to_win: tournament.games_to_win,
+      ...(tournament.ready_check ? { ready: true as const } : {}),
       players: players.map((each) => ({ discord: each!.discord, name: each!.name, ...(each!.test || isStandIn(each!.ember_id) ? { test: true as const } : {}) })),
     },
   };

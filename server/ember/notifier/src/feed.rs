@@ -58,6 +58,9 @@ pub(crate) struct Item {
     pub(crate) n: u64,
     #[serde(default)]
     pub(crate) kind: String,
+    /// The set it is about, if any.
+    #[serde(default)]
+    pub(crate) set: Option<String>,
     text: String,
     #[serde(default)]
     pub(crate) at: Option<String>,
@@ -84,8 +87,9 @@ impl Post {
     /// An item as a line: its text, its start time in the reader's own
     /// time zone, its page, and the players it calls. Old news is left out.
     fn add(&mut self, item: &Item, page: Option<&str>, now: i64) {
-        // A set's new attempt is for its players' private messages alone.
-        if item.kind == "rematch" {
+        // A set's new attempt is for its players' private messages alone,
+        // an alert for its organizers'.
+        if item.kind == "rematch" || item.kind == "alert" {
             return;
         }
         if item
@@ -402,6 +406,7 @@ fn a_site_time_is_unix_seconds() {
 fn an_item_shows_its_time_page_and_players_and_old_news_is_left_out() {
     let item = |at: &str| Item {
         n: 1,
+        set: None,
         text: "Weekly: check-in is open.".into(),
         at: Some(at.into()),
         mentions: vec!["340636398203961346".into(), "@everyone".into()],
@@ -435,6 +440,7 @@ fn an_item_shows_its_time_page_and_players_and_old_news_is_left_out() {
 fn a_new_attempt_is_not_channel_news() {
     let item = |kind: &str| Item {
         n: 1,
+        set: None,
         text: "Semifinals: Ann and Bob, your new match is ready.".into(),
         at: None,
         mentions: vec!["340636398203961346".into()],

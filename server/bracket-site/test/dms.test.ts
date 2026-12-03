@@ -108,7 +108,7 @@ test("a live set's feed item carries its match for the bot alone, and a new atte
   assert.equal(live.kind, "set_live");
   const discordOf = Object.fromEntries([2, 3, 4].map((n) => [emberId(n), discordId(n)]));
   const { players, ...rest } = live.dm;
-  assert.deepEqual(rest, { set: linked.id, ember_match: "emt_first", title: "Friday Cup", round_label: "Semifinals" });
+  assert.deepEqual(rest, { set: linked.id, ember_match: "emt_first", title: "Friday Cup", round_label: "Semifinals", games_to_win: 2 });
   assert.deepEqual(players.map((each: { discord: string }) => each.discord), linked.entries.map((entry: string) => discordOf[entry]));
   assert.ok(players.every((each: { name: unknown }) => typeof each.name === "string" && each.name));
   assert.ok(live.dm.players.every((each: { test?: boolean }) => !each.test));
@@ -210,4 +210,45 @@ test("the desk has words for a player the bot did not reach", () => {
   const desk = deskPage({ name: "Organizer", organizer: true, discord: discordId(1) });
   const why = /const WHY = \{([\s\S]*?)\n\};/.exec(desk)?.[1] ?? "";
   for (const reason of ["review", "waiting", "held", "not_reached"]) assert.match(why, new RegExp(`\\b${reason}: \\[`), reason);
+});
+
+test("a player presses Ready from their message when the tournament asks for it", async () => {
+  const s = await site();
+  const { linked, mixed } = await liveCup(s);
+  await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_first" });
+  const [one, two] = (await feed(s, BOT)).at(-1).dm.players;
+  const n = (discord: string) => Number(discord.slice(-2));
+  const path = `/tournaments/cup/sets/${linked.id}/ready`;
+  assert.equal((await s.as(n(one.discord), "POST", path, {})).status, 409, "not asked for");
+  assert.equal((await s.org("PATCH", "/tournaments/cup", { ready_check: true })).status, 200);
+  await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_second" });
+  assert.equal((await feed(s, BOT)).at(-1).dm.ready, true, "the message offers Ready");
+  const pressed = await s.as(n(one.discord), "POST", path, {});
+  assert.deepEqual([pressed.status, pressed.body.ready], [200, [one.discord]]);
+  assert.deepEqual((await s.as(n(one.discord), "POST", path, {})).body.ready, [one.discord], "twice counts once");
+  assert.deepEqual((await s.as(n(two.discord), "POST", path, {})).body.ready, [one.discord, two.discord]);
+  const other = [2, 3, 4].find((each) => ![n(one.discord), n(two.discord)].includes(each))!;
+  assert.equal((await s.as(other, "POST", path, {})).status, 403, "only a player of the set");
+  assert.equal((await s.as(n(one.discord), "POST", `/tournaments/cup/sets/${mixed.id}/ready`, {})).status, 403);
+  assert.equal((await s.call("GET", "/tournaments/cup")).body.sets.find((set: { id: string }) => set.id === linked.id).ready, undefined, "kept off the public view");
+});
+
+test("a player's problem becomes an alert only the bot reads", async () => {
+  const s = await site();
+  const { linked } = await liveCup(s);
+  await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_first" });
+  const [one] = (await feed(s, BOT)).at(-1).dm.players;
+  const path = `/tournaments/cup/sets/${linked.id}/problem`;
+  assert.equal((await s.as(Number(one.discord.slice(-2)), "POST", path, { text: "" })).status, 400);
+  assert.equal((await s.as(Number(one.discord.slice(-2)), "POST", path, { text: "Cannot connect, tried twice" })).status, 204);
+  const alert = (await feed(s, BOT)).at(-1);
+  assert.equal(alert.kind, "alert");
+  assert.deepEqual([alert.alert.kind, alert.alert.set, alert.alert.from, alert.alert.text, alert.alert.organizers], ["problem", linked.id, one.name, "Cannot connect, tried twice", [discordId(1)]]);
+  assert.equal(alert.alert.players.length, 2);
+  assert.ok(!(await feed(s)).some((item: { kind: string }) => item.kind === "alert"), "not in the public feed");
+  assert.ok(!(await feed(s, "org")).some((item: { kind: string }) => item.kind === "alert"));
+  const overlay = (await s.call("GET", "/tournaments/cup/overlay")).body;
+  assert.ok(!overlay.feed.some((item: { kind: string }) => item.kind === "alert"), "nor on stream");
+  const page = (await s.call("GET", "/t/cup")).body as string;
+  assert.ok(!page.includes("reports a problem"), "nor on the page");
 });

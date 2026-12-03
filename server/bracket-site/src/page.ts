@@ -5,7 +5,7 @@ import { withoutTeam } from "./event-teams.ts";
 import { groupSection } from "./group-page.ts";
 import { isDouble } from "./group.ts";
 import { playedSets } from "./league.ts";
-import { stats, type FeedItem } from "./live.ts";
+import { isPrivate, stats, type FeedItem } from "./live.ts";
 import type { Report } from "./report.ts";
 import { cardButton, MATCHES_CSS, nowAndNext, playable, playUrl, type Linking } from "./page-matches.ts";
 import { foot, head } from "./style.ts";
@@ -277,7 +277,7 @@ function summary(tournament: Tournament): string {
 const ICONS: Partial<Record<FeedItem["kind"], string>> = { upset: "⚡ ", award: "🏅 ", streak: "🔥 ", call: "📣 " };
 /** The latest news, newest first. */
 function news(tournament: Tournament): string {
-  const items = (tournament.feed ?? []).slice(-10).reverse();
+  const items = (tournament.feed ?? []).filter((item) => !isPrivate(item)).slice(-10).reverse();
   const time = (at: string) => `<time datetime="${escape(at)}" data-local="clock">${escape(at.slice(11, 16))}</time>`;
   return `<div class="group"><header><h2>Latest</h2></header>${items.length ? `<ul class="feed" aria-label="Latest">${items.map((item) => `<li class="${item.kind}">${time(item.at)}<span>${ICONS[item.kind] ?? ""}${escape(item.text)}</span></li>`).join("")}</ul>` : '<p class="empty">Nothing has happened yet.</p>'}</div>`;
 }

@@ -145,6 +145,16 @@ guild.
   and the desk's attention list shows `not_reached` with the players'
   names. A player who shares no server with the bot gets the channel ping
   only.
+  The message (`server/ember/discord-look`) leads with one plain sentence
+  (what a phone notification shows), then an embed and buttons: Join in
+  Ember (a link button with the match link), Ready when the event has
+  `ready_check`, Problem, and the bracket. It is edited in place, never
+  sent again: a new attempt changes its link, Ready greys its button, and
+  a finished set (`set_done`) removes the match link. A Ready press is
+  `POST /tournaments/<id>/sets/<set>/ready` as the player (bot token and
+  `X-Discord-User`); Problem opens a short form whose text is
+  `POST /tournaments/<id>/sets/<set>/problem`, which adds an `alert` feed
+  item only the bot reads (not on the page, the overlay or the public feed).
 - **Organizer control.** `/tournament call|hold|dq|report` for organizers
   of the event (by Discord ID on the site), the same API calls as the desk.
 
