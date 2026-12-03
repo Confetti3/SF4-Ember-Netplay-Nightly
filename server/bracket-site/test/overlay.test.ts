@@ -135,6 +135,23 @@ test("the overlay has the contract's shape and nothing private", async () => {
   assert.equal((await overlay("nope"))[0], 404);
 });
 
+test("each side's path and round trip follow the set's entry order, and only in shape", async () => {
+  const id = await event("Links", [2, 3, 4, 5]);
+  const [a, b] = (await sets(id)).find((each) => each.id === "r1-1")!.entries;
+  // The bridge's P1 is the set's second entry.
+  matches.set("emt_links1", {
+    participants: [{ slot: 0, ember_id: b }, { slot: 1, ember_id: a }],
+    attempts: [
+      { attempt_id: "l1", seq: 1, outcome: "p1_win", state: "accepted", played: [{ fighters: ["RYU", "KEN"], path: "relayed", rtt_ms: 61 }, { fighters: ["RYU", "KEN"], path: "direct", rtt_ms: 38 }] },
+      { attempt_id: "l2", seq: 2, outcome: null, state: "review", played: [{ path: "lan", rtt_ms: 5 }, null] },
+    ],
+  });
+  assert.equal((await connector(id, "/sets/r1-1/underway", { ember_match: "emt_links1" }))[0], 204);
+  const [, body] = await overlay(id);
+  assert.deepEqual(body.set.games[0].links, [{ path: "direct", rtt_ms: 38 }, { path: "relayed", rtt_ms: 61 }]);
+  assert.equal(body.set.games[1].links, undefined, "a path the site does not know is no link");
+});
+
 test("the score moves per game from the bridge; a game in review counts for no one; the same version is 304", async () => {
   const id = await event("Live", [2, 3, 4, 5]);
   const [a, b] = (await sets(id)).find((each) => each.id === "r1-1")!.entries;

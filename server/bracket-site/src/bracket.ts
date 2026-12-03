@@ -73,6 +73,14 @@ export interface LiveGame {
   /** Each side's fighter code (`RYU`), where both fighters' reports agreed. */
   characters: [string | null, string | null];
   review: boolean;
+  /** Each side's connection to the other as its own game measured it, where its report said (`reports.played`). */
+  links?: [GameLink | null, GameLink | null];
+}
+
+/** One fighter's path to the other in a game and its round trip. */
+export interface GameLink {
+  path: "direct" | "relayed";
+  rtt_ms: number;
 }
 
 export type Status = "pending" | "open" | "decided";

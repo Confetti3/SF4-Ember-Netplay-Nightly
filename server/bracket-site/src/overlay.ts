@@ -4,7 +4,7 @@
 // Ember match or webhook.
 import { createHash } from "node:crypto";
 
-import { champion, outPlace, roundLabel, setLabel, stage, status, type BracketSet, type LiveGame } from "./bracket.ts";
+import { champion, outPlace, roundLabel, setLabel, stage, status, type BracketSet, type GameLink, type LiveGame } from "./bracket.ts";
 import { isDouble, overall } from "./group.ts";
 import { isPrivate } from "./live.ts";
 import { placements } from "./league.ts";
@@ -268,12 +268,26 @@ export function gamesFromMatch(match: Record<string, unknown>, set: BracketSet):
     .filter((attempt) => attempt?.state === "accepted" || attempt?.state === "review")
     .sort((a, b) => Number(a.seq) - Number(b.seq))
     .map((attempt): LiveGame => {
-      if (attempt.state === "review") return { winner: null, characters: [null, null], review: true };
+      const links = linksOf(attempt.played, sides);
+      const linked = links ? { links } : {};
+      if (attempt.state === "review") return { winner: null, characters: [null, null], review: true, ...linked };
       const won = attempt.outcome === "p1_win" ? 0 : attempt.outcome === "p2_win" ? 1 : null;
       const fighters = (attempt.facts as { fighters?: { character?: unknown }[] } | undefined)?.fighters;
       const characters: [string | null, string | null] = [null, null];
       characters[sides[0]] = fighter(fighters?.[0]?.character);
       characters[sides[1]] = fighter(fighters?.[1]?.character);
-      return { winner: won === null ? null : sides[won], characters, review: false };
+      return { winner: won === null ? null : sides[won], characters, review: false, ...linked };
     });
+}
+
+/** The bridge's `played` per slot (P1, P2) as links in the set's entry order; none when neither report said. */
+function linksOf(played: unknown, sides: [0 | 1, 0 | 1]): [GameLink | null, GameLink | null] | undefined {
+  if (!Array.isArray(played) || played.length !== 2) return undefined;
+  const links: [GameLink | null, GameLink | null] = [null, null];
+  played.forEach((each, slot) => {
+    const { path, rtt_ms: rtt } = (each ?? {}) as { path?: unknown; rtt_ms?: unknown };
+    if ((path === "direct" || path === "relayed") && Number.isInteger(rtt) && (rtt as number) >= 1 && (rtt as number) <= 999)
+      links[sides[slot as 0 | 1]] = { path, rtt_ms: rtt as number };
+  });
+  return links[0] || links[1] ? links : undefined;
 }
