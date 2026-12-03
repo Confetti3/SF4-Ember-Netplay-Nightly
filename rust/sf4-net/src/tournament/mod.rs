@@ -172,6 +172,14 @@ pub enum Request {
         path: String,
         command: Value,
     },
+    /// The set the organizer watches next in `event`, after the match
+    /// `after` they watched ended: the stream's set, the one on deck or the
+    /// first queued one with a match, granted to them. The game watches it.
+    WatchNext {
+        bridge_id: String,
+        event: String,
+        after: String,
+    },
     /// Deletes the organizer's tournament `event` on the site.
     DeskStop {
         bridge_id: String,
@@ -436,6 +444,7 @@ requests! {
     DeskRead => "desk_read", Bridge;
     DeskAct => "desk_act", Bridge;
     DeskStop => "desk_stop", Bridge;
+    WatchNext => "watch_next", Bridge;
     DeskOpen => "desk_open", Bridge;
     DeskRedeem => "desk_redeem", Bridge;
     MatchClaim => "match_claim", Bridge;
@@ -1230,6 +1239,14 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
         } => {
             let what = format!("act {path}");
             desk_logged(&what, desk::act(shared, &bridge_id, &path, command).await)
+        }
+        Request::WatchNext {
+            bridge_id,
+            event,
+            after,
+        } => {
+            let what = format!("watch next in {event}");
+            desk_logged(&what, desk::watch_next(shared, &bridge_id, &event, &after).await)
         }
         Request::DeskStop { bridge_id, event } => {
             let what = format!("stop {event}");

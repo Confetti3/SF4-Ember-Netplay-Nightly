@@ -259,3 +259,24 @@ test("the stream's next set waits ready on deck, and starts after the break once
   assert.equal(setOf(body, 1, 1).start_held, undefined);
   assert.equal(bridge.asked.at(-1), "hold emt_deck false");
 });
+
+test("after a watched set ends, the organizer watches the stream's next set, or goes back to the desk", async () => {
+  const id = await event("Follow", [2, 3, 4, 5], {}, ["start"]);
+  const [, t] = await call("org", "GET", `/tournaments/${id}`);
+  const [first, second] = [setOf(t, 1, 0), setOf(t, 1, 1)];
+  await call("org", "PUT", `/tournaments/${id}/stream`, { set: first.id, queue: [second.id] });
+  const contract = { "ember-brackets-contract": "1" };
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${first.id}/underway`, { ember_match: "emt_first" }, contract);
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${second.id}/underway`, { ember_match: "emt_second" }, contract);
+  bridge.asked.length = 0;
+  let [status, body] = await call("org", "POST", `/tournaments/${id}/watch-next`, { after: "emt_first" });
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(body, { match_id: "emt_second", set: second.id });
+  assert.ok(bridge.asked.includes(`watch emt_second ${emberId(1)}`));
+  [, body] = await call("org", "POST", `/tournaments/${id}/watch-next`, { after: "emt_second" });
+  assert.deepEqual(body, { match_id: "emt_first", set: first.id }, "the set on stream comes first");
+  await call("org", "PUT", `/tournaments/${id}/stream`, { set: null, queue: [] });
+  [, body] = await call("org", "POST", `/tournaments/${id}/watch-next`, { after: "emt_first" });
+  assert.deepEqual(body, { match_id: null, set: null });
+  assert.equal((await call("p2", "POST", `/tournaments/${id}/watch-next`, { after: "x" }))[0], 403);
+});

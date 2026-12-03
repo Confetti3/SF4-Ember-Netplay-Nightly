@@ -196,7 +196,7 @@ Binding DecodeBinding(const json& view) {
 
 bool IsTournamentPlayOp(const std::string& op) {
 	return op == "match_claim" || op == "room_publish" || op == "game_prepare" || op == "game_report" ||
-		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" ||
+		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" || op == "watch_next" ||
 		op == "room_list" || op == "room_create" || op == "room_ticket" ||
 		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" || op == "steam_proof" ||
 		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" || op == "points_board" || op == "ranking_rating" ||

@@ -161,6 +161,14 @@ export function bracketSite(options: Options): Server {
   const player = (request: IncomingMessage) => signedIn(request).discord ?? fail(400, "who? (X-Discord-User)");
   const by = (request: IncomingMessage) => signedIn(request).discord ?? "operator";
 
+  /** Lets the asking organizer's Ember ID watch `match` on the bridge; their Ember ID. */
+  async function letWatch(request: IncomingMessage, match: string): Promise<string> {
+    const discord = signedIn(request).discord ?? fail(400, "who? (X-Discord-User)");
+    const ember = (await lookup([discord])).get(discord) ?? fail(409, "connect an Ember ID to watch a set");
+    await options.bridge.grantWatch(match, ember).catch(bridgeFailure);
+    return ember;
+  }
+
   /** The Ember IDs connected to these Discord accounts, as many as the bridge finds; none when it fails. */
   async function lookup(discords: string[]): Promise<Map<string, string>> {
     const found = new Map<string, string>();
@@ -630,11 +638,31 @@ export function bracketSite(options: Options): Server {
       async (request, [id, setId]) => {
         // The organizer watches the set from the game: the bridge lets their
         // Ember ID into this match's room, and their helper asks to watch it.
-        const [match, bridge] = played(request, id!, setId!);
-        const discord = signedIn(request).discord ?? fail(400, "who? (X-Discord-User)");
-        const ember = (await lookup([discord])).get(discord) ?? fail(409, "connect an Ember ID to watch a set");
-        await bridge.grantWatch(match, ember).catch(bridgeFailure);
+        const [match] = played(request, id!, setId!);
+        const ember = await letWatch(request, match);
         return [200, { match_id: match, ember_id: ember }];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/watch-next$/,
+      async (request, [id]) => {
+        // The set an organizer's game watches once the one it watched has
+        // ended, so the streamer is never left in a finished set's room: the
+        // set on stream, the one on deck, then the queue, each with an Ember
+        // match still to finish. None: the game goes back to the desk.
+        const tournament = manager(request, found(id!));
+        const body = await readJson(request);
+        const after = typeof body.after === "string" ? body.after : null;
+        const stream = tournament.stream;
+        const sets = streamable(tournament);
+        const order = stream ? [stream.set, ...sets.filter((set) => set.on_deck).map((set) => set.id), ...stream.queue] : [];
+        const next = order
+          .map((setId) => sets.find((set) => set.id === setId))
+          .find((set) => set && set.ember_match && !set.winner && set.ember_match !== after);
+        if (!next) return [200, { match_id: null, set: null }];
+        await letWatch(request, next.ember_match!);
+        return [200, { match_id: next.ember_match, set: next.id }];
       },
     ],
     [

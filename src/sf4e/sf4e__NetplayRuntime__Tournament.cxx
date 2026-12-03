@@ -328,6 +328,15 @@ void TakeAnswer(const session::TournamentAnswer& answer, std::uint64_t nowMs) {
 	// their own handlers.
 	if (runtime->flights.Take(answer)) return;
 	if (TakeWatchAnswer(answer, nowMs)) return;
+	if (answer.requestId && answer.requestId == runtime->watchNextRequest) {
+		runtime->watchNextRequest = 0;
+		const auto next = answer.ok && answer.data.is_object() && answer.data.value("match_id", nlohmann::json()).is_string()
+			? answer.data["match_id"].get<std::string>() : std::string();
+		if (!answer.ok) spdlog::warn("Watch: no next set to watch: {}", FailureCode(answer));
+		else spdlog::info("Watch: next set to watch: {}", next.empty() ? std::string("none, back to the desk") : next);
+		runtime->watch.OnNext(next, nowMs);
+		return;
+	}
 	const auto found = runtime->tournamentRequests.find(answer.requestId);
 	if (found == runtime->tournamentRequests.end()) return;
 	const auto kind = found->second.kind;
@@ -478,7 +487,8 @@ void DispatchTournament(const netplay::tournament::Command& command, bool helper
 		}
 		spdlog::info("Watch: watching match {}", command.matchId);
 		runtime->watchRequests.clear();
-		runtime->watch.Start(command.bridgeId, command.matchId, now);
+		runtime->watchNextRequest = 0;
+		runtime->watch.Start(command.bridgeId, command.matchId, now, command.event);
 		return;
 	}
 	case Op::Stop:
@@ -565,6 +575,17 @@ void TickTournament(bool helperReady) {
 			!runtime->room->Invitation().empty(), coordination.term, coordination.writable, coordination.rebound,
 			static_cast<int>(runtime->room->Stage()), runtime->room->FailureReason().empty() ? "-" : runtime->room->FailureReason());
 	for (const auto& output : runtime->watch.Tick(now, view)) ExecuteWatch(output, now);
+	// A watch that follows the stream asks for the next set once its finished
+	// match's room is left; a failed send sends the organizer back to the desk.
+	if (runtime->watch.WantsNext() && !runtime->watchNextRequest &&
+		runtime->controller.GetSnapshot().room == netplay::RoomState::Idle) {
+		runtime->watch.NextAsked();
+		const json request = {{"op", "watch_next"}, {"bridge_id", runtime->watch.BridgeId()},
+			{"event", runtime->watch.FollowEvent()}, {"after", runtime->watch.MatchId()}};
+		std::uint64_t id = 0;
+		if (SendToHelper(request, id)) runtime->watchNextRequest = id;
+		else runtime->watch.OnNext({}, now);
+	}
 	const auto after = runtime->tournament.GetPhase();
 	if (after != before && (after == netplay::tournament::Phase::Finished || after == netplay::tournament::Phase::Failed))
 		spdlog::info("Tournament: match {} ended: {}", runtime->tournament.MatchId(), runtime->tournament.Reason());
@@ -619,6 +640,7 @@ netplay::tournament::Status TournamentStatus() {
 	status.watch.full = watch.Full();
 	status.watch.notice = watch.Notice();
 	status.watch.noticeSequence = watch.NoticeSequence();
+	status.watch.followEvent = watch.FollowEvent();
 	return status;
 }
 
