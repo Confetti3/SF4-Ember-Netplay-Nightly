@@ -17,12 +17,18 @@ namespace sf4e { namespace ui { namespace tournament_matches {
 // open it, and they have not pressed Play. Opening: this game opens the room
 // or joins the one the opponent opened. InRoom: in the set's room (the set
 // screen). Failed: it stopped, for the reason Status::reason names.
-// Finished: its last game ended. None: no match started.
-enum class Flow { None, Asking, WaitingForRoom, Opening, InRoom, Failed, Finished };
-Flow FlowOf(netplay::tournament::Phase phase, bool waitingForOpponent);
+// Finished: its last game ended. None: no match started. Once the bridge has
+// said who opens the room (Status::roomStep), Opening is Hosting (this game
+// opens it), Joining (it joins the opponent's) or Replacing (the opponent's
+// room is gone and this game opens a new one).
+enum class Flow { None, Asking, WaitingForRoom, Opening, Hosting, Joining, Replacing, InRoom, Failed, Finished };
+Flow FlowOf(netplay::tournament::Phase phase, bool waitingForOpponent,
+    netplay::tournament::RoomStep step = netplay::tournament::RoomStep::None);
 // Whether this PC is in a room or on its way to one for the match: what a
 // cancel would leave. Only then does cancelling leave anything.
-inline bool HoldsRoom(Flow flow) { return flow == Flow::Opening || flow == Flow::InRoom; }
+inline bool HoldsRoom(Flow flow) {
+    return flow == Flow::Opening || flow == Flow::Hosting || flow == Flow::Joining || flow == Flow::Replacing || flow == Flow::InRoom;
+}
 
 // What the player knows of the opponent. Waiting: they pressed Play and wait
 // for this player (the bridge has the room claimed, and not by this PC).
@@ -69,5 +75,9 @@ std::string VersusLine(const netplay::tournament::Assignment& match);
 // "Ember Winter Cup #4 · Organizer: Taelman": what the bridge named of the
 // event and its organizer, empty when it named neither.
 std::string EventLine(const netplay::tournament::Assignment& match);
+// "The room did not open. Trying again (2 of 4)": while a match is under way
+// and its room failed to open, which try the runtime is on. Empty otherwise;
+// out of tries the match is Failed with RoomNotOpenedReason instead.
+std::string RetryLine(const netplay::tournament::Status& status);
 
 } } }

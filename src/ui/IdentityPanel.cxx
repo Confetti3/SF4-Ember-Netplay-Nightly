@@ -157,6 +157,7 @@ std::string IdentityPanel::TournamentFailure(const std::string& code) {
     if (code == "helper_lost" || code == "helper_unavailable") return loc::T("tournament.failure.helper");
     if (code == "report_not_saved") return loc::T("tournament.failure.report");
     if (code == "not_found") return loc::T("tournament.failure.not_found");
+    if (code == netplay::tournament::RoomNotOpenedReason) return loc::T("tournament.failure.room_not_opened");
     return FailureText(code);
 }
 

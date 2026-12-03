@@ -5687,6 +5687,21 @@ msgstr "Abriendo la sala de tu set"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember abre la sala o entra en la que ha abierto {0}."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember abre la sala para ti y {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Entrando en la sala de tu set"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} ha abierto la sala; Ember entra."
+
+msgid "tournament.flow.replacing"
+msgstr "La sala de tu rival se ha cerrado, abriendo una nueva"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember abre una sala nueva y {0} entra."
+
 msgid "tournament.flow.in_room"
 msgstr "En la sala de tu set"
 
@@ -5698,6 +5713,9 @@ msgstr "La sala no se ha abierto"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Inténtalo de nuevo. Si sigue fallando, avisa al organizador, que también ve este set en espera."
+
+msgid "tournament.flow.retrying"
+msgstr "La sala no se ha abierto. Intentándolo de nuevo ({0} de {1})"
 
 msgid "tournament.cancel"
 msgstr "Cancelar"
@@ -5908,6 +5926,9 @@ msgstr "No se ha podido guardar el resultado de un combate para el servicio de t
 
 msgid "tournament.failure.not_found"
 msgstr "El servicio de torneos ya no tiene esta partida."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember no ha podido abrir la sala."
 
 msgid "tournament.paste_link"
 msgstr "Pegar enlace de partida"

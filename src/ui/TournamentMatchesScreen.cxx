@@ -65,7 +65,7 @@ void DrawMyMatches(const ShellView& v, const std::vector<MenuEntry>& rows, MenuN
     const float leftW = side ? width - sideW - gap : width;
     const bool small = leftW / s < 900;
     const auto& t = v.tournament;
-    const auto flow = tournament_matches::FlowOf(t.phase, t.waitingForOpponent);
+    const auto flow = tournament_matches::FlowOf(t.phase, t.waitingForOpponent, t.roomStep);
 
     // The rows by where they stand: the started match's card and its buttons, Now, Coming up, Done, and the rest.
     const MenuEntry* current = nullptr;

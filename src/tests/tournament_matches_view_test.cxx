@@ -32,6 +32,41 @@ void TestFlow() {
     EXPECT(HoldsRoom(Flow::Opening) && HoldsRoom(Flow::InRoom));
 }
 
+// Once the bridge said who opens the room, the runtime's room step names the
+// step: the waiting player is in no room, so nothing says it leaves one.
+void TestRoomStep() {
+    using netplay::tournament::RoomStep;
+    EXPECT(FlowOf(Phase::Claiming, false, RoomStep::WaitingForHost) == Flow::WaitingForRoom);
+    EXPECT(FlowOf(Phase::Opening, false, RoomStep::Hosting) == Flow::Hosting);
+    EXPECT(FlowOf(Phase::Opening, false, RoomStep::Joining) == Flow::Joining);
+    EXPECT(FlowOf(Phase::Opening, false, RoomStep::Replacing) == Flow::Replacing);
+    EXPECT(FlowOf(Phase::InRoom, false, RoomStep::InRoom) == Flow::InRoom);
+    // Hosting can go back to waiting when the bridge hands the lease on.
+    EXPECT(FlowOf(Phase::Opening, false, RoomStep::WaitingForHost) == Flow::WaitingForRoom);
+    // No step yet: the phase decides, as before.
+    EXPECT(FlowOf(Phase::Opening, false, RoomStep::None) == Flow::Opening);
+    // A stopped match keeps its own flow whatever step was left behind.
+    EXPECT(FlowOf(Phase::Failed, false, RoomStep::Hosting) == Flow::Failed);
+    EXPECT(FlowOf(Phase::Finished, false, RoomStep::InRoom) == Flow::Finished);
+    EXPECT(!HoldsRoom(FlowOf(Phase::Opening, false, RoomStep::WaitingForHost)));
+    EXPECT(HoldsRoom(Flow::Hosting) && HoldsRoom(Flow::Joining) && HoldsRoom(Flow::Replacing));
+}
+
+// A room that did not open is retried by itself: the card counts the tries
+// while the match is under way, and says nothing once it is not.
+void TestRetry() {
+    netplay::tournament::Status t;
+    t.phase = Phase::Opening;
+    EXPECT(RetryLine(t).empty());
+    t.failedOpens = 2;
+    const unsigned tries = 2, most = netplay::tournament::MaxFailedOpens;
+    EXPECT(most == 4 && RetryLine(t) == loc::Tf("tournament.flow.retrying", tries, most));
+    t.phase = Phase::Failed;
+    EXPECT(RetryLine(t).empty());
+    t.phase = Phase::Idle;
+    EXPECT(RetryLine(t).empty());
+}
+
 void TestOpponent() {
     // This PC not playing it: the bridge's state says whether the other fighter waits.
     for (const char* state : {"provisioning", "ready", "between_games"})
@@ -97,6 +132,8 @@ void TestReady() {
 
 int main() {
     TestFlow();
+    TestRoomStep();
+    TestRetry();
     TestOpponent();
     TestSort();
     TestNames();

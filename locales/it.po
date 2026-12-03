@@ -5687,6 +5687,21 @@ msgstr "Apertura della stanza del tuo set"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember apre la stanza o entra in quella aperta da {0}."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember apre la stanza per te e {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Entro nella stanza del tuo set"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} ha aperto la stanza; Ember entra."
+
+msgid "tournament.flow.replacing"
+msgstr "La stanza del tuo avversario si è chiusa, ne apro una nuova"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember apre una nuova stanza e {0} entra."
+
 msgid "tournament.flow.in_room"
 msgstr "Nella stanza del tuo set"
 
@@ -5698,6 +5713,9 @@ msgstr "La stanza non si è aperta"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Riprova. Se continua a non funzionare, avvisa l'organizzatore, che vede anche lui questo set in attesa."
+
+msgid "tournament.flow.retrying"
+msgstr "La stanza non si è aperta. Nuovo tentativo ({0} di {1})"
 
 msgid "tournament.cancel"
 msgstr "Annulla"
@@ -5908,6 +5926,9 @@ msgstr "Non è stato possibile salvare il risultato di un incontro per il serviz
 
 msgid "tournament.failure.not_found"
 msgstr "Il servizio tornei non ha più questa partita."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember non è riuscito ad aprire la stanza."
 
 msgid "tournament.paste_link"
 msgstr "Incolla link partita"

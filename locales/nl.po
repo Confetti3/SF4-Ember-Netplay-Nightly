@@ -5687,6 +5687,21 @@ msgstr "Ruimte van je set openen"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember opent de ruimte, of gaat naar de ruimte die {0} opende."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember opent de room voor jou en {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Je set-room binnengaan"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} heeft de room geopend; Ember gaat erin."
+
+msgid "tournament.flow.replacing"
+msgstr "De room van je tegenstander is gesloten, er wordt een nieuwe geopend"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember opent een nieuwe room en {0} komt erin."
+
 msgid "tournament.flow.in_room"
 msgstr "In de ruimte van je set"
 
@@ -5698,6 +5713,9 @@ msgstr "De ruimte ging niet open"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Probeer het opnieuw. Blijft het mislukken, meld het dan aan de organisator, die deze set ook ziet wachten."
+
+msgid "tournament.flow.retrying"
+msgstr "De room ging niet open. Opnieuw proberen ({0} van {1})"
 
 msgid "tournament.cancel"
 msgstr "Annuleren"
@@ -5908,6 +5926,9 @@ msgstr "De uitslag van een gevecht kon niet worden opgeslagen voor de toernooidi
 
 msgid "tournament.failure.not_found"
 msgstr "De toernooidienst heeft deze wedstrijd niet meer."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember kon de room niet openen."
 
 msgid "tournament.paste_link"
 msgstr "Wedstrijdlink plakken"

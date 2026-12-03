@@ -5687,6 +5687,21 @@ msgstr "Otevírá se místnost setu"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember otevírá místnost, nebo se připojuje k té, kterou otevřel {0}."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember otevírá místnost pro tebe a {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Připojuji se do místnosti tvého setu"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} otevřel(a) místnost; Ember se připojuje."
+
+msgid "tournament.flow.replacing"
+msgstr "Místnost soupeře se zavřela, otevírám novou"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember otevře novou místnost a {0} se připojí."
+
 msgid "tournament.flow.in_room"
 msgstr "V místnosti setu"
 
@@ -5698,6 +5713,9 @@ msgstr "Místnost se neotevřela"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Zkuste to znovu. Pokud to stále selhává, dejte vědět organizátorovi, který také vidí, že set čeká."
+
+msgid "tournament.flow.retrying"
+msgstr "Místnost se neotevřela. Zkouším znovu ({0} z {1})"
 
 msgid "tournament.cancel"
 msgstr "Zrušit"
@@ -5908,6 +5926,9 @@ msgstr "Výsledek souboje se pro turnajovou službu nepodařilo uložit."
 
 msgid "tournament.failure.not_found"
 msgstr "Turnajová služba už tento zápas nemá."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember nemohl otevřít místnost."
 
 msgid "tournament.paste_link"
 msgstr "Vložit odkaz na zápas"

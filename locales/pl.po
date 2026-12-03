@@ -5687,6 +5687,21 @@ msgstr "Otwieranie pokoju setu"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember otwiera pokój lub dołącza do pokoju, który otworzył {0}."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember otwiera pokój dla ciebie i {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Dołączanie do pokoju twojego seta"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} otworzył(a) pokój; Ember dołącza."
+
+msgid "tournament.flow.replacing"
+msgstr "Pokój przeciwnika został zamknięty, otwieranie nowego"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember otwiera nowy pokój, a {0} dołącza."
+
 msgid "tournament.flow.in_room"
 msgstr "W pokoju setu"
 
@@ -5698,6 +5713,9 @@ msgstr "Pokój się nie otworzył"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Spróbuj ponownie. Jeśli dalej się nie udaje, powiedz organizatorowi, który też widzi, że ten set czeka."
+
+msgid "tournament.flow.retrying"
+msgstr "Pokój się nie otworzył. Ponowna próba ({0} z {1})"
 
 msgid "tournament.cancel"
 msgstr "Anuluj"
@@ -5908,6 +5926,9 @@ msgstr "Nie udało się zapisać wyniku walki dla serwisu turniejowego."
 
 msgid "tournament.failure.not_found"
 msgstr "Serwis turniejowy nie ma już tego meczu."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember nie mógł otworzyć pokoju."
 
 msgid "tournament.paste_link"
 msgstr "Wklej link meczu"

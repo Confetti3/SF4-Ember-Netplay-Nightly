@@ -5687,6 +5687,21 @@ msgstr "Ouverture du salon de votre set"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember ouvre le salon, ou rejoint celui que {0} a ouvert."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember ouvre le salon pour toi et {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Connexion au salon de ton set"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} a ouvert le salon ; Ember le rejoint."
+
+msgid "tournament.flow.replacing"
+msgstr "Le salon de ton adversaire a fermé, ouverture d'un nouveau"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember ouvre un nouveau salon et {0} le rejoint."
+
 msgid "tournament.flow.in_room"
 msgstr "Dans le salon de votre set"
 
@@ -5698,6 +5713,9 @@ msgstr "Le salon ne s'est pas ouvert"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Réessayez. Si l'échec continue, prévenez l'organisateur, qui voit aussi ce set en attente."
+
+msgid "tournament.flow.retrying"
+msgstr "Le salon ne s'est pas ouvert. Nouvel essai ({0} sur {1})"
 
 msgid "tournament.cancel"
 msgstr "Annuler"
@@ -5908,6 +5926,9 @@ msgstr "Le résultat d'un combat n'a pas pu être enregistré pour le service de
 
 msgid "tournament.failure.not_found"
 msgstr "Le service de tournoi n'a plus ce match."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember n'a pas pu ouvrir le salon."
 
 msgid "tournament.paste_link"
 msgstr "Coller le lien du match"

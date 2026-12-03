@@ -5687,6 +5687,21 @@ msgstr "Raum Ihres Sets wird geöffnet"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember öffnet den Raum oder tritt dem bei, den {0} geöffnet hat."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember öffnet den Raum für dich und {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Trete dem Raum deines Sets bei"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} hat den Raum geöffnet; Ember tritt ihm bei."
+
+msgid "tournament.flow.replacing"
+msgstr "Der Raum deines Gegners wurde geschlossen, ein neuer wird geöffnet"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember öffnet einen neuen Raum und {0} tritt ihm bei."
+
 msgid "tournament.flow.in_room"
 msgstr "Im Raum Ihres Sets"
 
@@ -5698,6 +5713,9 @@ msgstr "Der Raum hat sich nicht geöffnet"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Versuchen Sie es erneut. Klappt es weiter nicht, sagen Sie es dem Veranstalter, der dieses Set ebenfalls warten sieht."
+
+msgid "tournament.flow.retrying"
+msgstr "Der Raum hat sich nicht geöffnet. Neuer Versuch ({0} von {1})"
 
 msgid "tournament.cancel"
 msgstr "Abbrechen"
@@ -5908,6 +5926,9 @@ msgstr "Das Ergebnis eines Kampfes konnte nicht für den Turnierdienst gespeiche
 
 msgid "tournament.failure.not_found"
 msgstr "Der Turnierdienst hat dieses Spiel nicht mehr."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember konnte den Raum nicht öffnen."
 
 msgid "tournament.paste_link"
 msgstr "Spiel-Link einfügen"

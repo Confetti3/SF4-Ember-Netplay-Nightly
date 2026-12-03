@@ -33,7 +33,10 @@ std::string FlowTitle(Flow flow) {
     switch (flow) {
     case Flow::Asking: return loc::T("tournament.flow.asking");
     case Flow::WaitingForRoom: return loc::T("tournament.flow.waiting");
-    case Flow::Opening: return loc::T("tournament.flow.opening");
+    case Flow::Opening:
+    case Flow::Hosting: return loc::T("tournament.flow.opening");
+    case Flow::Joining: return loc::T("tournament.flow.joining");
+    case Flow::Replacing: return loc::T("tournament.flow.replacing");
     case Flow::InRoom: return loc::T("tournament.flow.in_room");
     case Flow::Failed: return loc::T("tournament.flow.failed");
     default: return loc::T("tournament.current");
@@ -44,6 +47,9 @@ std::string FlowDetail(Flow flow, const std::string& opponent) {
     case Flow::Asking: return loc::T("tournament.flow.asking_detail");
     case Flow::WaitingForRoom: return loc::Tf("tournament.flow.waiting_detail", opponent);
     case Flow::Opening: return loc::Tf("tournament.flow.opening_detail", opponent);
+    case Flow::Hosting: return loc::Tf("tournament.flow.hosting_detail", opponent);
+    case Flow::Joining: return loc::Tf("tournament.flow.joining_detail", opponent);
+    case Flow::Replacing: return loc::Tf("tournament.flow.replacing_detail", opponent);
     case Flow::InRoom: return loc::T("tournament.flow.in_room_detail");
     default: return loc::T("tournament.current_detail");
     }
@@ -53,7 +59,10 @@ std::string CancelDetail(Flow flow) {
     switch (flow) {
     case Flow::Asking: return loc::T("tournament.cancel.asking_detail");
     case Flow::WaitingForRoom: return loc::T("tournament.cancel.waiting_detail");
-    case Flow::Opening: return loc::T("tournament.cancel.opening_detail");
+    case Flow::Opening:
+    case Flow::Hosting:
+    case Flow::Joining:
+    case Flow::Replacing: return loc::T("tournament.cancel.opening_detail");
     default: return loc::T("tournament.cancel.failed_detail");
     }
 }
@@ -292,13 +301,15 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
     }
     const auto& t = v.tournament;
     // The match this PC started: its card, then what Cancel, Try again or Back to the set do now.
-    const auto flow = tournament_matches::FlowOf(t.phase, t.waitingForOpponent);
+    const auto flow = tournament_matches::FlowOf(t.phase, t.waitingForOpponent, t.roomStep);
     if (!t.matchId.empty() && flow != Flow::None) {
         const auto started = std::find_if(t.list.items.begin(), t.list.items.end(), [&](const netplay::tournament::Assignment& m) { return m.matchId == t.matchId; });
         const auto opponent = started != t.list.items.end() ? tournament_matches::OpponentLabelOf(*started).text : std::string("?");
         const bool failed = flow == Flow::Failed, finished = flow == Flow::Finished;
         auto card = InfoRow("tm-current", FlowTitle(flow), finished ? PlayState(t) : opponent,
             failed ? TournamentFailure(t.reason) + "\n\n" + loc::T("tournament.flow.failed_detail") : finished ? std::string(loc::T("tournament.current_detail")) : FlowDetail(flow, opponent));
+        // A room that did not open is tried again by itself; the card says which try this is.
+        if (const auto retry = tournament_matches::RetryLine(t); !retry.empty()) card.detail = retry + "\n\n" + card.detail;
         rows.push_back(std::move(card));
         if (flow == Flow::InRoom) {
             rows.push_back(Row("tm-room", loc::T("tournament.back_to_set"), loc::T("tournament.back_to_set_detail")));

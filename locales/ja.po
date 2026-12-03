@@ -5687,6 +5687,21 @@ msgstr "セットのルームを開いています"
 msgid "tournament.flow.opening_detail"
 msgstr "Emberがルームを開くか、{0}が開いたルームに参加します。"
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Emberがあなたと{0}のためにルームを開きます。"
+
+msgid "tournament.flow.joining"
+msgstr "セットのルームに参加中"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0}がルームを開きました。Emberが参加します。"
+
+msgid "tournament.flow.replacing"
+msgstr "相手のルームが閉じたため、新しいルームを開いています"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Emberが新しいルームを開き、{0}が参加します。"
+
 msgid "tournament.flow.in_room"
 msgstr "セットのルームにいます"
 
@@ -5698,6 +5713,9 @@ msgstr "ルームが開きませんでした"
 
 msgid "tournament.flow.failed_detail"
 msgstr "もう一度試してください。失敗が続く場合は主催者に伝えてください。主催者にもこのセットの待機が見えています。"
+
+msgid "tournament.flow.retrying"
+msgstr "ルームが開きませんでした。再試行中（{0}/{1}）"
 
 msgid "tournament.cancel"
 msgstr "キャンセル"
@@ -5908,6 +5926,9 @@ msgstr "対戦の結果を大会サービス用に保存できませんでした
 
 msgid "tournament.failure.not_found"
 msgstr "大会サービスにこの試合はもうありません。"
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Emberはルームを開けませんでした。"
 
 msgid "tournament.paste_link"
 msgstr "試合リンクを貼り付け"

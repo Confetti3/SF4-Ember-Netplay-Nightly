@@ -5687,6 +5687,21 @@ msgstr "세트 룸을 여는 중"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember가 룸을 열거나 {0}님이 연 룸에 들어갑니다."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember가 당신과 {0}을(를) 위해 방을 엽니다."
+
+msgid "tournament.flow.joining"
+msgstr "세트 방에 참가하는 중"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0}이(가) 방을 열었습니다. Ember가 참가합니다."
+
+msgid "tournament.flow.replacing"
+msgstr "상대의 방이 닫혀 새 방을 여는 중"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember가 새 방을 열고 {0}이(가) 참가합니다."
+
 msgid "tournament.flow.in_room"
 msgstr "세트 룸에 있음"
 
@@ -5698,6 +5713,9 @@ msgstr "룸이 열리지 않았습니다"
 
 msgid "tournament.flow.failed_detail"
 msgstr "다시 시도하세요. 계속 실패하면 주최자에게 알리세요. 주최자도 이 세트가 대기 중인 것을 봅니다."
+
+msgid "tournament.flow.retrying"
+msgstr "방이 열리지 않았습니다. 다시 시도 중 ({0}/{1})"
 
 msgid "tournament.cancel"
 msgstr "취소"
@@ -5908,6 +5926,9 @@ msgstr "대전 결과를 대회 서비스용으로 저장하지 못했습니다.
 
 msgid "tournament.failure.not_found"
 msgstr "대회 서비스에 이 경기가 더 이상 없습니다."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember가 방을 열 수 없었습니다."
 
 msgid "tournament.paste_link"
 msgstr "경기 링크 붙여넣기"

@@ -5292,6 +5292,21 @@ msgstr "Opening your set's room"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember opens the room, or joins the one {0} opened."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember opens the room for you and {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Joining your set's room"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} opened the room; Ember joins it."
+
+msgid "tournament.flow.replacing"
+msgstr "Your opponent's room closed, opening a new one"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember opens a new room and {0} joins it."
+
 msgid "tournament.flow.in_room"
 msgstr "In your set's room"
 
@@ -5303,6 +5318,9 @@ msgstr "The room did not open"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Try again. If it keeps failing, tell the organizer, who sees this set waiting too."
+
+msgid "tournament.flow.retrying"
+msgstr "The room did not open. Trying again ({0} of {1})"
 
 msgid "tournament.cancel"
 msgstr "Cancel"
@@ -5513,6 +5531,9 @@ msgstr "A game's result could not be saved for the tournament service."
 
 msgid "tournament.failure.not_found"
 msgstr "The tournament service no longer has this match."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember could not open the room."
 
 msgid "tournament.paste_link"
 msgstr "Paste match link"

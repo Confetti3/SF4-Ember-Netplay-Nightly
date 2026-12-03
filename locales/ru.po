@@ -5687,6 +5687,21 @@ msgstr "Открытие комнаты сета"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember открывает комнату или входит в ту, что открыл {0}."
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember открывает комнату для тебя и {0}."
+
+msgid "tournament.flow.joining"
+msgstr "Вход в комнату твоего сета"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} открыл(а) комнату; Ember входит в неё."
+
+msgid "tournament.flow.replacing"
+msgstr "Комната соперника закрылась, открываем новую"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember открывает новую комнату, и {0} входит в неё."
+
 msgid "tournament.flow.in_room"
 msgstr "В комнате сета"
 
@@ -5698,6 +5713,9 @@ msgstr "Комната не открылась"
 
 msgid "tournament.flow.failed_detail"
 msgstr "Попробуйте ещё раз. Если не выходит, сообщите организатору: он тоже видит, что сет ждёт."
+
+msgid "tournament.flow.retrying"
+msgstr "Комната не открылась. Новая попытка ({0} из {1})"
 
 msgid "tournament.cancel"
 msgstr "Отмена"
@@ -5908,6 +5926,9 @@ msgstr "Не удалось сохранить результат боя для 
 
 msgid "tournament.failure.not_found"
 msgstr "У турнирного сервиса больше нет этого матча."
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember не смог открыть комнату."
 
 msgid "tournament.paste_link"
 msgstr "Вставить ссылку на матч"

@@ -5687,6 +5687,21 @@ msgstr "正在打开你的场次房间"
 msgid "tournament.flow.opening_detail"
 msgstr "Ember 正在打开房间,或加入 {0} 打开的房间。"
 
+msgid "tournament.flow.hosting_detail"
+msgstr "Ember 为你和 {0} 开启房间。"
+
+msgid "tournament.flow.joining"
+msgstr "正在加入你的场次房间"
+
+msgid "tournament.flow.joining_detail"
+msgstr "{0} 已开启房间；Ember 正在加入。"
+
+msgid "tournament.flow.replacing"
+msgstr "对手的房间已关闭，正在开启新房间"
+
+msgid "tournament.flow.replacing_detail"
+msgstr "Ember 开启新房间，{0} 会加入。"
+
 msgid "tournament.flow.in_room"
 msgstr "在你的场次房间中"
 
@@ -5698,6 +5713,9 @@ msgstr "房间没有打开"
 
 msgid "tournament.flow.failed_detail"
 msgstr "请重试。如果一直失败,请告诉组织者,组织者也能看到这个场次在等待。"
+
+msgid "tournament.flow.retrying"
+msgstr "房间未能开启。正在重试（{0}/{1}）"
 
 msgid "tournament.cancel"
 msgstr "取消"
@@ -5908,6 +5926,9 @@ msgstr "无法为赛事服务保存一局的结果。"
 
 msgid "tournament.failure.not_found"
 msgstr "赛事服务已没有此对局。"
+
+msgid "tournament.failure.room_not_opened"
+msgstr "Ember 无法开启房间。"
 
 msgid "tournament.paste_link"
 msgstr "粘贴对局链接"

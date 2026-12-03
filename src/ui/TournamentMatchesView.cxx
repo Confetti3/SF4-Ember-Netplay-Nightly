@@ -5,7 +5,19 @@
 namespace sf4e { namespace ui { namespace tournament_matches {
 using netplay::tournament::Phase;
 
-Flow FlowOf(Phase phase, bool waitingForOpponent) {
+Flow FlowOf(Phase phase, bool waitingForOpponent, netplay::tournament::RoomStep step) {
+    using netplay::tournament::RoomStep;
+    // While a match is under way the runtime's room step knows best who opens the room.
+    if (netplay::tournament::PlayUnderWay(phase)) {
+        switch (step) {
+        case RoomStep::WaitingForHost: return Flow::WaitingForRoom;
+        case RoomStep::Hosting: return Flow::Hosting;
+        case RoomStep::Joining: return Flow::Joining;
+        case RoomStep::Replacing: return Flow::Replacing;
+        case RoomStep::InRoom: return Flow::InRoom;
+        case RoomStep::None: break;
+        }
+    }
     switch (phase) {
     // Claiming covers both asking and, once the bridge says the opponent holds
     // the room's lease, waiting for their game to open it.
@@ -75,6 +87,12 @@ std::string EventLine(const netplay::tournament::Assignment& match) {
     std::string line = match.eventName;
     if (!match.organizerName.empty()) line += (line.empty() ? "" : " \xC2\xB7 ") + loc::Tf("tournament.organized_by", match.organizerName);
     return line;
+}
+
+std::string RetryLine(const netplay::tournament::Status& status) {
+    if (!netplay::tournament::PlayUnderWay(status.phase) || status.failedOpens == 0) return {};
+    const unsigned tries = status.failedOpens, most = netplay::tournament::MaxFailedOpens;
+    return loc::Tf("tournament.flow.retrying", tries, most);
 }
 
 } } }
