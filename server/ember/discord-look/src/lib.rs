@@ -10,6 +10,7 @@ pub mod alert;
 pub mod board;
 pub mod dm;
 pub mod news;
+pub mod panel;
 pub mod result;
 pub mod text;
 

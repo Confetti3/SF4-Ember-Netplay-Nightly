@@ -88,6 +88,7 @@ fn config(name: &str, site: &Mock, discord: &Mock) -> Config {
         bridge_id: None,
         board: true,
         replays: None,
+        link_help: None,
     });
     config
 }

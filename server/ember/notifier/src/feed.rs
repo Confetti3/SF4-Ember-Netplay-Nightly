@@ -59,6 +59,9 @@ pub(crate) struct Listed {
     pub(crate) id: String,
     #[serde(default)]
     pub(crate) title: String,
+    /// `planned`, `sign_ups`, `check_in`, `live`, ...
+    #[serde(default)]
+    pub(crate) state: String,
     pub(crate) last: u64,
     /// Where its feed is, when not a tournament's (a league's news).
     #[serde(default)]
@@ -336,6 +339,7 @@ impl Notifier {
         self.check_replays(base, &live).await;
         if brackets.board {
             self.update_boards(base, &live).await;
+            self.update_panels(base, &live).await;
         }
         let now = self.0.clock.now() as i64;
         // Each tournament with a channel of its own gets its news there too,
