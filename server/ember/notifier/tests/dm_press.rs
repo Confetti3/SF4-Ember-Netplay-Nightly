@@ -89,6 +89,7 @@ fn config(name: &str, site: &Mock, discord: &Mock) -> Config {
         roles: None,
         dms: true,
         bridge_id: Some("brg_test".into()),
+        board: false,
     });
     config
 }

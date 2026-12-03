@@ -34,6 +34,7 @@ async fn serve(site: &Mock, discord: &Mock) -> String {
         roles: None,
         dms: false,
         bridge_id: None,
+        board: false,
     });
     config.discord = Some(Discord {
         webhook_url: None,
@@ -299,6 +300,7 @@ async fn a_live_tournaments_news_is_posted_once_as_one_message() {
         roles: None,
         dms: false,
         bridge_id: None,
+        board: false,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config.clone()).start(listener).unwrap();
@@ -360,6 +362,7 @@ async fn a_tournaments_own_channel_gets_its_news_without_a_shared_channel() {
         roles: None,
         dms: false,
         bridge_id: None,
+        board: false,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config).start(listener).unwrap();
@@ -488,6 +491,7 @@ async fn award_roles_are_made_once_and_given_to_members_only() {
         }),
         dms: false,
         bridge_id: None,
+        board: false,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config.clone()).start(listener).unwrap();

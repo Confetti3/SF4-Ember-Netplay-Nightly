@@ -33,8 +33,10 @@ export interface SetView {
 
 export interface Overlay {
   version: string;
-  tournament: { id: string; title: string; format: string; state: string; games_to_win: number; team: { size: number; mode: string } | null };
+  tournament: { id: string; title: string; format: string; state: string; games_to_win: number; team: { size: number; mode: string } | null; starts_at: string | null; entrants: number };
   casters: string[];
+  /** The set its organizers put on stream, or null (then `set` is the first set being played). */
+  stream_set: string | null;
   set: SetView | null;
   queue: SetView[];
   /** Ranked within the pool; `pool` is its letter when there are several, as the public page names them. */
@@ -73,8 +75,11 @@ export function overlay(tournament: Tournament, set: BracketSet | null): Overlay
       state: tournament.state,
       games_to_win: tournament.games_to_win,
       team: tournament.team ? { size: tournament.team.size, mode: tournament.team.mode } : null,
+      starts_at: tournament.starts_at ?? null,
+      entrants: tournament.entrants.filter((each) => !each.out).length,
     },
     casters: streamOf(tournament).casters,
+    stream_set: streamOf(tournament).set,
     set: set ? view(set) : null,
     queue: queue(tournament, set).map(view),
     standings: tournament.group ? standings(tournament) : null,

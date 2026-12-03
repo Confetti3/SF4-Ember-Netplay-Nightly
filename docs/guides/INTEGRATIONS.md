@@ -1291,6 +1291,17 @@ notifier also posts each live tournament's news to that channel: every
 tournament's feed past what it posted, and posts what is new as one
 message, without pings. What it posted is kept in its database.
 
+With `"board": true` as well, each tournament also gets one board message
+in each channel its news goes to: format, players, what is on stream,
+playing now, up next and the latest results, or the podium once it is over.
+It is posted once and edited in place whenever the site's overlay version
+changes (at most once per `feed_secs`), and posted again if someone deletes
+it; pin it once by hand. The news then leaves out results, upsets and
+streaks, which the board shows; set calls and reminders are still posted,
+because an edit pings no one. The board's Bracket button is a link button,
+which a channel webhook sends with `with_components=true`; it needs no bot
+permission.
+
 Award roles are off unless `brackets.roles` names a server (`{ "guild_id":
 "...", "kinds": ["champion", "runner_up", "top_3", "season_champion"],
 "prefix": "Ember" }`). The bot then needs Manage Roles there and

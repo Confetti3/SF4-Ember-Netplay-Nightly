@@ -106,8 +106,9 @@ test("the overlay has the contract's shape and nothing private", async () => {
   const [status, body, headers] = await overlay(id);
   assert.equal(status, 200);
   assert.equal(headers.get("etag"), `"${body.version}"`);
-  assert.deepEqual(Object.keys(body).sort(), ["bracket", "casters", "feed", "podium", "queue", "set", "standings", "tournament", "version"]);
-  assert.deepEqual(body.tournament, { id, title: "Shape", format: "single", state: "live", games_to_win: 2, team: null });
+  assert.deepEqual(Object.keys(body).sort(), ["bracket", "casters", "feed", "podium", "queue", "set", "standings", "stream_set", "tournament", "version"]);
+  assert.deepEqual(body.tournament, { id, title: "Shape", format: "single", state: "live", games_to_win: 2, team: null, starts_at: null, entrants: 4 });
+  assert.equal(body.stream_set, null, "the organizers put nothing on stream");
   assert.deepEqual([body.set, body.casters, body.standings, body.podium], [null, [], null, null], "nothing on stream, nothing being played");
   // Both first round sets are about to start.
   assert.deepEqual(body.queue.map((each: { id: string }) => each.id), ["r1-1", "r1-2"]);

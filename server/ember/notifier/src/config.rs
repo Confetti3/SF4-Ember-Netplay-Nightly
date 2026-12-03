@@ -66,6 +66,11 @@ pub struct Brackets {
     /// The bridge the site's matches are on (`brg_…`), for their play links.
     #[serde(default)]
     pub bridge_id: Option<String>,
+    /// Keep one board message per tournament in each channel its news goes
+    /// to, edited in place (`board.rs`); the news then leaves out results,
+    /// upsets and streaks, which the board shows.
+    #[serde(default)]
+    pub board: bool,
 }
 
 /// Award roles in a server whose admins asked for them. The bot needs

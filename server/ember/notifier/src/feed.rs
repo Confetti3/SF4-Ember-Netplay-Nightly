@@ -45,7 +45,7 @@ pub(crate) struct Listed {
     pub(crate) feed: Option<String>,
     /// Its organizers' own Discord channel, which gets its news too.
     #[serde(default)]
-    webhook: Option<String>,
+    pub(crate) webhook: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -81,6 +81,8 @@ pub(crate) struct Item {
 struct Post {
     lines: Vec<String>,
     users: Vec<String>,
+    /// The channel has a board, which shows results, upsets and streaks.
+    board: bool,
 }
 
 impl Post {
@@ -90,6 +92,9 @@ impl Post {
         // A set's new attempt is for its players' private messages alone,
         // an alert for its organizers'.
         if item.kind == "rematch" || item.kind == "alert" {
+            return;
+        }
+        if self.board && matches!(item.kind.as_str(), "set_done" | "upset" | "streak") {
             return;
         }
         if item
@@ -140,6 +145,12 @@ impl Notifier {
         }
     }
 
+    /// One round of channel news (and boards, with `brackets.board`), as the
+    /// news task runs it every `feed_secs`.
+    pub async fn news_round(&self) {
+        self.post_news().await;
+    }
+
     /// One round: what is new in every live tournament, as one post.
     pub(crate) async fn post_news(&self) {
         let Some(brackets) = &self.0.config.brackets else {
@@ -153,6 +164,9 @@ impl Notifier {
         let Some(live) = self.live(base, &token).await else {
             return;
         };
+        if brackets.board {
+            self.update_boards(base, &live).await;
+        }
         let now = self.0.clock.now() as i64;
         // Each tournament with a channel of its own gets its news there too,
         // kept apart from what the shared channel was sent.
@@ -184,7 +198,10 @@ impl Notifier {
                 continue;
             };
             let page = format!("{base}/t/{}", tournament.id);
-            let mut post = Post::default();
+            let mut post = Post {
+                board: brackets.board,
+                ..Post::default()
+            };
             for item in &feed.items {
                 post.add(item, Some(&page), now);
             }
@@ -192,7 +209,10 @@ impl Notifier {
                 self.set_posted(&key, last);
             }
         }
-        let mut post = Post::default();
+        let mut post = Post {
+            board: brackets.board,
+            ..Post::default()
+        };
         let mut seen = Vec::new();
         for tournament in live.tournaments {
             let after = self.posted(&tournament.id);
@@ -354,7 +374,7 @@ pub(crate) fn unix(iso: &str) -> Option<i64> {
 /// A tournament's own channel, posted to under `base`: only a Discord
 /// webhook's ID and token are taken from what the site lists, so no other
 /// address is ever called.
-fn own_channel(base: &str, url: &str) -> Option<String> {
+pub(crate) fn own_channel(base: &str, url: &str) -> Option<String> {
     let rest = url
         .strip_prefix("https://discord.com/api/webhooks/")
         .or_else(|| url.strip_prefix("https://discordapp.com/api/webhooks/"))?;

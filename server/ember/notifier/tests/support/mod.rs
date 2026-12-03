@@ -31,6 +31,8 @@ pub fn temp(name: &str) -> PathBuf {
 pub struct Logged {
     pub method: Method,
     pub path: String,
+    /// The query string, without its `?`.
+    pub query: String,
     pub headers: HeaderMap,
     pub body: Value,
 }
@@ -127,6 +129,7 @@ async fn handle(
     let logged = Logged {
         method,
         path: uri.path().to_owned(),
+        query: uri.query().unwrap_or_default().to_owned(),
         headers,
         body: serde_json::from_slice(&body).unwrap_or(Value::Null),
     };

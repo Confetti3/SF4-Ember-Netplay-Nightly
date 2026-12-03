@@ -6,6 +6,7 @@
 //! it. A message a phone notifies about starts with one plain sentence,
 //! because a notification for an embed alone shows no text. Names and
 //! titles are escaped, mentions never ping unless a caller allows them.
+pub mod board;
 pub mod dm;
 pub mod text;
 

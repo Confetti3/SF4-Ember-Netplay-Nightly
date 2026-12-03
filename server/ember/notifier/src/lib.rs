@@ -12,6 +12,7 @@
 //! room through the bridge and answer with its link. With `brackets`,
 //! Discord's `/tournament` and its buttons sign players up on the bracket
 //! site.
+mod board;
 mod bot;
 mod bridge;
 mod config;
@@ -115,7 +116,9 @@ impl Notifier {
                  ember_match TEXT NOT NULL, user TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL,
                  attempts INTEGER NOT NULL, created_at INTEGER NOT NULL, next_at INTEGER NOT NULL,
                  last_error TEXT, reported INTEGER NOT NULL);
-             CREATE INDEX IF NOT EXISTS dms_due ON dms (next_at) WHERE state = 'pending';",
+             CREATE INDEX IF NOT EXISTS dms_due ON dms (next_at) WHERE state = 'pending';
+             CREATE TABLE IF NOT EXISTS boards (tournament TEXT NOT NULL, channel TEXT NOT NULL,
+                 message TEXT NOT NULL, version TEXT NOT NULL, PRIMARY KEY (tournament, channel));",
         )
         .map_err(|error| format!("cannot prepare database: {error}"))?;
         dms::migrate(&db).map_err(|error| format!("cannot prepare database: {error}"))?;
