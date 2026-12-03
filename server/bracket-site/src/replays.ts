@@ -40,6 +40,7 @@ export async function setReplays(bridge: string, set: BracketSet, fetcher: typeo
   const facts = set.facts && set.facts.length === header.games.length ? set.facts : [];
   return {
     set: set.id,
+    match: set.ember_match,
     pack: `${base}/replays.pack`,
     games: header.games.map((game, index) => ({
       crc: game.crc,

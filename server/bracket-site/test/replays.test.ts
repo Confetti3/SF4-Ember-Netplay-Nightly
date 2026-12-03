@@ -37,6 +37,7 @@ test("a set's replays link its pack, each game and each round; organizers mark c
   try {
     const replays = (await call("GET", "/tournaments/cup/replays/r1-1")).body;
     assert.deepEqual(asked, [`${BRIDGE}/v1/public/matches/emt_1/replays`]);
+    assert.equal(replays.match, "emt_1", "the set's match, which Discord links on the archive page");
     assert.equal(replays.pack, `${BRIDGE}/v1/public/matches/emt_1/replays.pack`);
     assert.equal(replays.games[1].file, `${BRIDGE}/v1/public/matches/emt_1/replays/0e0f1011`);
     assert.equal(replays.games[0].rounds[1].open, `ember://replay?bridge=https%3A%2F%2Fbridge.example&match=emt_1&crc=0a0b0c0d&from=1000&to=1900`);
