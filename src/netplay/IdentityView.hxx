@@ -66,6 +66,12 @@ struct DeskSet {
     // on either side, and the longer round trip; 0 when no game said.
     unsigned linkRttMs = 0;
     bool linkRelayed = false;
+    // Its match's next game is held on the bridge for the stream; the stream's
+    // next set (held by itself), and when its hold lets go (Unix seconds, 0 none).
+    bool startHeld = false, onDeck = false;
+    std::uint64_t releaseAt = 0;
+    // Each side's Ember ID (empty while unknown), which a fix by hand names.
+    std::string entries[2];
 };
 // A reason the site gives for a set to look at now (`attention`): review,
 // waiting, held or not_reached, since when, and who was not reached.
@@ -74,6 +80,19 @@ struct DeskNeed { std::string set, reason; std::uint64_t since = 0; std::vector<
 struct DeskMessages { std::string set; std::string dm[2]; bool ready[2] = {false, false}; };
 // The tournament the desk shows: its header, side panes and what needs the
 // organizer. `attention`: the site answered for what needs them.
+// The next stream set, held in its room until the set on stream ends
+// (back-to-back stream sets): whether each player is in the room and ready,
+// the break after the set on stream before it starts by itself (0 is off:
+// only Go now starts it), and when it starts (Unix seconds, 0 while the set
+// on stream is still played).
+// The stream's next set: who is ready in its room, the break the organizer
+// set after the set on stream (0: wait for Go), and when it starts (0 not yet known).
+struct DeskOnDeck {
+    std::string set;
+    bool ready[2] = {false, false};
+    unsigned breakSeconds = 60;
+    std::uint64_t startsAt = 0;
+};
 struct DeskBoard {
     std::string event, title, state, format, streamSet;
     int rounds = 0, gamesToWin = 2;
@@ -84,6 +103,7 @@ struct DeskBoard {
     std::vector<DeskMessages> messages;
     std::vector<std::pair<std::string, std::uint64_t>> done;
     int waitingMinutes = 0;
+    DeskOnDeck onDeck;
 };
 // Whether the site takes organizers by invitation, and whether this
 // player redeemed one.

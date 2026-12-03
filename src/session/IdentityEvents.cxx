@@ -47,7 +47,11 @@ netplay::DeskBoard BoardOf(const nlohmann::json& data) {
     if (const auto games = Number(board, "games_to_win")) b.gamesToWin = static_cast<int>((std::min<std::uint64_t>)(games, 9));
     b.entrants = Number(board, "entrants"); b.checkedIn = Number(board, "checked_in"); b.checkIn = Flag(board, "check_in");
     const auto stream = board.value("stream", nlohmann::json::object());
-    if (stream.is_object()) { b.streamSet = Text(stream, "set", 64); b.streamQueue = Names(stream, "queue", 8); }
+    if (stream.is_object()) {
+        b.streamSet = Text(stream, "set", 64); b.streamQueue = Names(stream, "queue", 8);
+        if (const auto it = stream.find("break_secs"); it != stream.end() && it->is_number_unsigned())
+            b.onDeck.breakSeconds = static_cast<unsigned>((std::min<std::uint64_t>)(it->get<std::uint64_t>(), 600));
+    }
     b.attention = board.contains("needs");
     for (const auto& need : board.value("needs", nlohmann::json::array()))
         if (need.is_object() && b.needs.size() < 32)
@@ -158,7 +162,9 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
             }
             const auto round = set.find("round");
             if (round != set.end() && round->is_number_integer()) d.round = round->get<int>();
-            d.held = set.value("held", false);
+            d.held = set.value("held", false); d.startHeld = Flag(set, "start_held"); d.onDeck = Flag(set, "on_deck");
+            d.releaseAt = Number(set, "release_at");
+            Pair(set, "entries", [&](int slot, const nlohmann::json& v) { if (v.is_string()) d.entries[slot] = Utf8Head(v.get<std::string>(), 64); });
             if (const auto position = set.find("position"); position != set.end() && position->is_number_unsigned())
                 d.position = static_cast<int>((std::min<std::uint64_t>)(position->get<std::uint64_t>(), 1024));
             Pair(set, "seeds", [&](int slot, const nlohmann::json& v) { if (v.is_number_unsigned()) d.seeds[slot] = static_cast<int>((std::min<std::uint64_t>)(v.get<std::uint64_t>(), 999)); });
@@ -181,6 +187,12 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
             view.deskSets.push_back(std::move(d));
         }
         view.deskBoard = BoardOf(data);
+        // On deck: the set the site holds as the stream's next, its players' ready state from its room.
+        auto& deck = view.deskBoard.onDeck;
+        for (const auto& s : view.deskSets)
+            if (s.onDeck) { deck.set = s.id; deck.startsAt = s.releaseAt; break; }
+        for (const auto& m : view.deskBoard.messages)
+            if (!deck.set.empty() && m.set == deck.set) { deck.ready[0] = m.ready[0]; deck.ready[1] = m.ready[1]; }
     } else if (view.op == "desk_read") {
         // Whether Tournament Mode is the player's: by invitation, and redeemed.
         if (const auto access = data.find("access"); access != data.end() && access->is_object())

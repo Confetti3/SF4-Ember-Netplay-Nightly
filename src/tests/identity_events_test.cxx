@@ -159,10 +159,10 @@ void Desk() {
     sf4e::session::ApplyTournamentEvent(nlohmann::json::parse(R"({"request_id":4,"op":"desk_read","ok":true,"data":{"event":"weekly_3","sets":[
         {"id":"r1-1","round":1,"position":1,"players":["Kuro","Velvet"],"desk_state":"playing","seeds":[2,7],"checked_in":[true,false],
          "test":[false,true],"characters":["RYU",7],"results":[1,2,5],"open_since":1794510000,"forfeit":"no_show",
-         "link":{"relayed":true,"rtt_ms":61}},
+         "link":{"relayed":true,"rtt_ms":61},"start_held":true,"on_deck":true,"release_at":1794510060,"entries":["emb_k",7]},
         {"id":"r1-2","players":["A","B"],"link":{"relayed":true,"rtt_ms":0}}],
         "board":{"title":"Weekly","state":"live","format":"double","rounds":3,"games_to_win":3,"entrants":8,"checked_in":6,"check_in":true,
-         "stream":{"set":"r1-1","queue":["r2-1"]},"needs":[{"set":"r1-1","reason":"waiting","since":1794510000,"names":[]}],
+         "stream":{"set":"r1-1","queue":["r2-1"],"break_secs":30},"needs":[{"set":"r1-1","reason":"waiting","since":1794510000,"names":[]}],
          "unlinked":["Test Pad 2"],"not_checked_in":["Velvet"],"waiting_minutes":5,
          "messages":[{"set":"r1-1","dm":["delivered","refused"],"ready":[true,false]}],"done":[{"set":"r1-0","at":1794510300}]}}})"), view);
     const auto& played = view.deskSets[0];
@@ -170,6 +170,11 @@ void Desk() {
         !played.test[0] && played.test[1] && played.characters[0] == "RYU" && played.characters[1].empty() &&
         played.results == std::vector<int>{1, 2} && played.openSince == 1794510000 && played.forfeit == "no_show", "A set's desk facts were not read");
     Check(played.linkRttMs == 61 && played.linkRelayed, "A set's connection was not read");
+    Check(played.startHeld && !view.deskSets[1].startHeld, "A start held for the stream was not read");
+    Check(played.onDeck && played.releaseAt == 1794510060 && played.entries[0] == "emb_k" && played.entries[1].empty(), "On deck, its release or the Ember IDs were not read");
+    // The set on deck, when it starts, its players' ready state and the break, for the Stream pane.
+    const auto& deck = view.deskBoard.onDeck;
+    Check(deck.set == "r1-1" && deck.startsAt == 1794510060 && deck.ready[0] && !deck.ready[1] && deck.breakSeconds == 30, "The set on deck was not read");
     Check(view.deskSets.size() == 2 && view.deskSets[1].linkRttMs == 0 && !view.deskSets[1].linkRelayed, "A round trip out of range was taken");
     const auto& board = view.deskBoard;
     Check(board.attention && board.event == "weekly_3" && board.title == "Weekly" && board.rounds == 3 && board.gamesToWin == 3 &&
