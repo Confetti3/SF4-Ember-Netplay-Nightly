@@ -1296,9 +1296,14 @@ in each channel its news goes to: format, players, what is on stream,
 playing now, up next and the latest results, or the podium once it is over.
 It is posted once and edited in place whenever the site's overlay version
 changes (at most once per `feed_secs`), and posted again if someone deletes
-it; pin it once by hand. The news then leaves out results, upsets and
-streaks, which the board shows; set calls and reminders are still posted,
-because an edit pings no one. The board's Bracket button is a link button,
+it; pin it once by hand. Each finished set is then one result post (who
+won in words, the score, the fighters when both games reported them, who
+each player plays next or that they are out) in place of its result,
+upset and streak lines, and the bridge's match news for the site's sets
+(created, each score, a drawn game, completed, waiting for review) is left
+out, so a set is one post instead of three to seven. Cancelled, expired
+and corrected matches are still said. Set calls and reminders are still
+posted, because an edit pings no one. The board's Bracket button is a link button,
 which a channel webhook sends with `with_components=true`; it needs no bot
 permission.
 

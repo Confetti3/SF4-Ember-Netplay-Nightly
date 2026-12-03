@@ -1,7 +1,7 @@
 // A live tournament's feed and stats (docs/design/BRACKET_SITE.md, "Live
 // stats"): what happened, in order, for the page and Discord, and the
 // numbers worked out from the sets and the games' facts.
-import { setLabel, status, type BracketSet } from "./bracket.ts";
+import { setLabel, status, type BracketSet, type Forfeit } from "./bracket.ts";
 import { isDouble } from "./group.ts";
 import { placements, playedSets } from "./league.ts";
 import { byHand, isStandIn, type State, type Tournament } from "./tournament.ts";
@@ -32,6 +32,25 @@ export interface FeedItem {
   dm?: Dm;
   /** `alert`: something for its organizers (`set-discord.ts`), which the bot's notifier sends them privately. Only the bot reads alerts. */
   alert?: Alert;
+  /** `set_done`: the set's result as Discord's result post shows it. */
+  result?: SetResult;
+}
+
+/** A finished set, by names: no Discord or Ember IDs. */
+export interface SetResult {
+  round_label: string;
+  /** In `entries` order. */
+  players: [string, string];
+  winner: 0 | 1;
+  /** Games won; null when given away unplayed. */
+  scores: [number, number] | null;
+  forfeit?: Forfeit;
+  /** Each game's winner, by slot, when the connector reported the games. */
+  games?: (0 | 1)[];
+  /** Each game's fighter codes by slot, when both games reported them. */
+  characters?: [string, string][];
+  /** The round each player plays next, by slot; null when they have none (out, or it was the last set). */
+  next: [string | null, string | null];
 }
 
 /** What an organizer alert says, and to whom. */
@@ -183,7 +202,7 @@ const FORFEITED = { no_show: "did not show", dq: "is disqualified", withdrew: "w
 /** A set given away unplayed. */
 export function setForfeited(tournament: Tournament, set: BracketSet, at: string): void {
   const loser = set.entries.find((entry) => entry !== set.winner) ?? null;
-  push(tournament, { at, kind: "set_done", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, set.winner)} goes on, ${nameOf(tournament, loser)} ${FORFEITED[set.forfeit ?? "no_show"]}.` });
+  push(tournament, { at, kind: "set_done", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, set.winner)} goes on, ${nameOf(tournament, loser)} ${FORFEITED[set.forfeit ?? "no_show"]}.`, ...resultOf(tournament, set) });
 }
 
 /** A set's result, and the upset or streak it makes. */
@@ -195,6 +214,7 @@ export function setDone(tournament: Tournament, set: BracketSet, at: string): vo
     kind: "set_done",
     set: set.id,
     text: `${label(tournament, set)}: ${nameOf(tournament, set.winner)} beats ${nameOf(tournament, loser)} ${won}-${lost}.`,
+    ...resultOf(tournament, set),
   });
   const gap = seedOf(tournament, set.winner) - seedOf(tournament, loser);
   if (gap > 0) {
@@ -202,6 +222,31 @@ export function setDone(tournament: Tournament, set: BracketSet, at: string): vo
   }
   const streak = tournament.sets.filter((each) => each.winner === set.winner).length;
   if (streak >= 3) push(tournament, { at, kind: "streak", set: set.id, text: `${nameOf(tournament, set.winner)} has won ${streak} sets in a row.` });
+}
+
+/** A decided set's result for Discord, after the bracket moved its players on. */
+export function resultOf(tournament: Tournament, set: BracketSet): { result: SetResult } | Record<string, never> {
+  const winner = set.entries.indexOf(set.winner);
+  if (!set.winner || (winner !== 0 && winner !== 1)) return {};
+  const slotOf = (entry: string) => set.entries.indexOf(entry);
+  const games = set.games?.map(slotOf).filter((slot): slot is 0 | 1 => slot === 0 || slot === 1);
+  const characters = set.facts?.map((facts) => (facts ? ([facts.fighters[0].character, facts.fighters[1].character] as [string, string]) : null));
+  const nextOf = (entry: string | null): string | null => {
+    const next = entry === null ? undefined : playedSets(tournament).find((each) => each.id !== set.id && !each.winner && each.entries.includes(entry));
+    return next ? label(tournament, next) : null;
+  };
+  return {
+    result: {
+      round_label: label(tournament, set),
+      players: [nameOf(tournament, set.entries[0]), nameOf(tournament, set.entries[1])],
+      winner,
+      scores: set.scores ? [set.scores[0], set.scores[1]] : null,
+      ...(set.forfeit ? { forfeit: set.forfeit } : {}),
+      ...(games?.length ? { games } : {}),
+      ...(characters?.length && characters.every((each) => each !== null) ? { characters: characters as [string, string][] } : {}),
+      next: [nextOf(set.entries[0]), nextOf(set.entries[1])],
+    },
+  };
 }
 
 function label(tournament: Tournament, set: BracketSet): string {

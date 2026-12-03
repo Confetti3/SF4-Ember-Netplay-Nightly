@@ -613,6 +613,7 @@ async fn a_finished_set_edits_each_message_and_drops_its_match_link() {
     notifier.dm_round().await;
     items.lock().unwrap().push(json!({
         "n": 2, "at": AT, "kind": "set_done", "set": "r1-1", "text": "Semifinals: Ann beats Bob 2-0.",
+        "result": { "round_label": "Semifinals", "players": ["Ann", "Bob"], "winner": 0, "scores": [2, 0], "next": ["Final", null] },
     }));
     notifier.dm_round().await;
     let edited = edits(&discord);
@@ -631,6 +632,13 @@ async fn a_finished_set_edits_each_message_and_drops_its_match_link() {
             site.origin.clone() + "/t/cup"
         );
     }
+    // Each from their own side.
+    assert_eq!(
+        edited[0].body["content"],
+        "Done: you won 2 – 0 against Bob."
+    );
+    assert_eq!(edited[1].body["content"], "Done: Ann won 2 – 0.");
+    assert_eq!(edited[0].body["embeds"][0]["fields"][1]["value"], "Final");
     assert_eq!(messaged(&discord).len(), 2, "no new message");
     // Only the set's first message is reported to the site.
     assert_eq!(reports(&site).len(), 1);

@@ -117,6 +117,16 @@ pub(crate) const EN: &[(&str, &str)] = &[
     ("discord.place.1", "1st"),
     ("discord.place.2", "2nd"),
     ("discord.place.3", "3rd"),
+    ("discord.result.title", "{0} · {1} wins"),
+    ("discord.result.corrected", "{0} · corrected: {1} wins"),
+    ("discord.result.no_show", "{0} goes on: {1} did not show."),
+    ("discord.result.dq", "{0} goes on: {1} is disqualified."),
+    ("discord.result.withdrew", "{0} goes on: {1} withdrew."),
+    ("discord.result.next", "{0} plays {1} next"),
+    ("discord.result.out", "{0} is out"),
+    ("discord.field.characters", "Characters"),
+    ("discord.field.games", "Games"),
+    ("discord.versus", "{0} vs {1}"),
 ];
 
 #[cfg(test)]

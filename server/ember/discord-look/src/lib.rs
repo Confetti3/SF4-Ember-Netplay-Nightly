@@ -8,6 +8,7 @@
 //! titles are escaped, mentions never ping unless a caller allows them.
 pub mod board;
 pub mod dm;
+pub mod result;
 pub mod text;
 
 use serde_json::{Value, json};

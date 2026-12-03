@@ -21,7 +21,7 @@ use std::{
     time::Duration,
 };
 
-use ember_discord_look::dm::{SetCall, Stage, set_dm};
+use ember_discord_look::dm::{Outcome as Played, SetCall, Stage, set_dm};
 use reqwest::Method;
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -30,7 +30,7 @@ use serde_json::{Value, json};
 use crate::{
     Notifier,
     config::resolve,
-    feed::{Item, is_user, unix},
+    feed::{Item, SiteResult, is_user, unix},
     sent::{Reset, retry_delay},
 };
 
@@ -175,7 +175,7 @@ impl Notifier {
     fn queue(&self, tournament: &str, item: &Item, bridge_id: &str, page: &str, now: u64) {
         if item.kind == "set_done" {
             if let Some(set) = item.set.as_deref() {
-                self.queue_done(tournament, set, item.n, bridge_id, page, now);
+                self.queue_done(tournament, set, item, bridge_id, page, now);
             }
             return;
         }
@@ -242,7 +242,7 @@ impl Notifier {
         &self,
         tournament: &str,
         set: &str,
-        n: u64,
+        item: &Item,
         bridge_id: &str,
         page: &str,
         now: u64,
@@ -271,13 +271,21 @@ impl Notifier {
             let Some(slot) = dm.players.iter().position(|player| player.discord == user) else {
                 continue;
             };
-            let body = render(&dm, slot, tournament, bridge_id, page, &Stage::Done(None));
+            let outcome = item.result.as_ref().and_then(|result| played(result, slot));
+            let body = render(
+                &dm,
+                slot,
+                tournament,
+                bridge_id,
+                page,
+                &Stage::Done(outcome),
+            );
             let _ = db.execute(
                 "INSERT OR IGNORE INTO dms (key, tournament, set_id, ember_match, user, body, state,
                      attempts, created_at, next_at, reported, dm, edits)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', 0, ?7, ?7, 1, ?8, ?9)",
                 rusqlite::params![
-                    format!("{tournament}:done:{set}:{user}:n{n}"),
+                    format!("{tournament}:done:{set}:{user}:n{}", item.n),
                     tournament,
                     set,
                     ember_match,
@@ -623,6 +631,17 @@ fn fresh(item: &Item, now: u64) -> bool {
         .as_deref()
         .and_then(unix)
         .is_none_or(|at| at >= now as i64 - FRESH_SECS)
+}
+
+/// A finished set from the player in `slot`'s side; none when given away
+/// unplayed, which the message then says in general words.
+fn played(result: &SiteResult, slot: usize) -> Option<Played<'_>> {
+    let scores = result.scores?;
+    Some(Played {
+        won: result.winner == slot,
+        score: (scores[slot], scores[1 - slot]),
+        next: result.next[slot].as_deref(),
+    })
 }
 
 /// Where the message a row edits stands.

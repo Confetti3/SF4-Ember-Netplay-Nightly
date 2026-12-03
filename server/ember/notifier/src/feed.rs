@@ -12,8 +12,9 @@
 //! first run on an old site) is passed over, not posted late.
 use std::time::Duration;
 
+use ember_discord_look::result::{SetResult, result_embed};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::{
     Notifier,
@@ -24,6 +25,8 @@ use crate::{
 
 /// Discord takes 2000 characters a message.
 const MAX_MESSAGE: usize = 1900;
+/// Discord takes 10 embeds a message.
+const MAX_EMBEDS: usize = 10;
 /// Discord pings at most 100 users a message.
 const MAX_MENTIONS: usize = 100;
 /// News older than this is not posted.
@@ -39,6 +42,8 @@ pub(crate) struct Live {
 #[derive(Deserialize)]
 pub(crate) struct Listed {
     pub(crate) id: String,
+    #[serde(default)]
+    pub(crate) title: String,
     pub(crate) last: u64,
     /// Where its feed is, when not a tournament's (a league's news).
     #[serde(default)]
@@ -74,6 +79,46 @@ pub(crate) struct Item {
     /// the bot token reads it.
     #[serde(default)]
     pub(crate) dm: Option<crate::dms::Dm>,
+    /// `set_done`: the set's result, for its result post.
+    #[serde(default)]
+    pub(crate) result: Option<SiteResult>,
+}
+
+/// A finished set as the site gives it (names only).
+#[derive(Clone, Debug, Deserialize)]
+pub(crate) struct SiteResult {
+    pub(crate) round_label: String,
+    pub(crate) players: [String; 2],
+    pub(crate) winner: usize,
+    #[serde(default)]
+    pub(crate) scores: Option<[u32; 2]>,
+    #[serde(default)]
+    pub(crate) forfeit: Option<String>,
+    #[serde(default)]
+    pub(crate) games: Vec<usize>,
+    #[serde(default)]
+    pub(crate) characters: Vec<[String; 2]>,
+    #[serde(default)]
+    pub(crate) next: [Option<String>; 2],
+}
+
+impl SiteResult {
+    pub(crate) fn post(&self, event: &str, page: Option<&str>) -> SetResult {
+        SetResult {
+            lang: "en".into(),
+            event: event.to_owned(),
+            round: self.round_label.clone(),
+            players: self.players.clone(),
+            winner: self.winner.min(1),
+            scores: self.scores,
+            forfeit: self.forfeit.clone(),
+            games: self.games.clone(),
+            characters: self.characters.clone(),
+            next: self.next.clone(),
+            page: page.map(str::to_owned),
+            corrected: false,
+        }
+    }
 }
 
 /// What a round posts to one channel: its lines and the players it pings.
@@ -81,11 +126,20 @@ pub(crate) struct Item {
 struct Post {
     lines: Vec<String>,
     users: Vec<String>,
-    /// The channel has a board, which shows results, upsets and streaks.
+    /// The channel has a board, which shows results, upsets and streaks;
+    /// each finished set is then a result post of its own.
     board: bool,
+    /// The result posts, one embed per set.
+    results: Vec<Value>,
+    /// The tournament whose items are being added.
+    event: String,
 }
 
 impl Post {
+    fn is_empty(&self) -> bool {
+        self.lines.is_empty() && self.results.is_empty()
+    }
+
     /// An item as a line: its text, its start time in the reader's own
     /// time zone, its page, and the players it calls. Old news is left out.
     fn add(&mut self, item: &Item, page: Option<&str>, now: i64) {
@@ -95,6 +149,10 @@ impl Post {
             return;
         }
         if self.board && matches!(item.kind.as_str(), "set_done" | "upset" | "streak") {
+            if let Some(result) = item.result.as_ref().filter(|_| item.kind == "set_done") {
+                self.results
+                    .push(result_embed(&result.post(&self.event, page)));
+            }
             return;
         }
         if item
@@ -200,12 +258,13 @@ impl Notifier {
             let page = format!("{base}/t/{}", tournament.id);
             let mut post = Post {
                 board: brackets.board,
+                event: tournament.title.clone(),
                 ..Post::default()
             };
             for item in &feed.items {
                 post.add(item, Some(&page), now);
             }
-            if post.lines.is_empty() || matches!(self.post_to(&url, &post).await, Sent::Done) {
+            if post.is_empty() || matches!(self.post_to(&url, &post).await, Sent::Done) {
                 self.set_posted(&key, last);
             }
         }
@@ -238,6 +297,7 @@ impl Notifier {
                 seen.push((tournament.id.clone(), last.n));
             }
             let page = (tournament.feed.is_none()).then(|| format!("{base}/t/{}", tournament.id));
+            post.event = tournament.title.clone();
             for item in &feed.items {
                 post.add(item, page.as_deref(), now);
             }
@@ -245,7 +305,7 @@ impl Notifier {
         let Some(url) = self.0.discord_url.clone() else {
             return;
         };
-        if post.lines.is_empty() || matches!(self.post_to(url.as_str(), &post).await, Sent::Done) {
+        if post.is_empty() || matches!(self.post_to(url.as_str(), &post).await, Sent::Done) {
             for (id, n) in seen {
                 self.set_posted(&id, n);
             }
@@ -274,9 +334,30 @@ impl Notifier {
             .discord
             .as_ref()
             .map_or("Ember", |config| config.username.as_str());
-        let body = json!({ "username": username, "content": message(&post.lines), "allowed_mentions": allowed(&post.users) });
+        // The lines and the first result posts in one message, further
+        // result posts ten to a message; only the first pings.
+        let mut chunks = post.results.chunks(MAX_EMBEDS);
+        let mut body = json!({ "username": username, "allowed_mentions": allowed(&post.users) });
+        if !post.lines.is_empty() {
+            body["content"] = json!(message(&post.lines));
+        }
+        if let Some(first) = chunks.next() {
+            body["embeds"] = json!(first);
+        }
+        let mut sent = self.send_hook(url, &body).await;
+        for embeds in chunks {
+            if !matches!(sent, Sent::Done) {
+                break;
+            }
+            let body = json!({ "username": username, "embeds": embeds, "allowed_mentions": { "parse": [] } });
+            sent = self.send_hook(url, &body).await;
+        }
+        sent
+    }
+
+    async fn send_hook(&self, url: &str, body: &Value) -> Sent {
         classify(
-            self.0.http.post(url).json(&body).send().await,
+            self.0.http.post(url).json(body).send().await,
             Reset::After("x-ratelimit-reset-after"),
             self.0.clock.now(),
         )
@@ -427,6 +508,7 @@ fn an_item_shows_its_time_page_and_players_and_old_news_is_left_out() {
     let item = |at: &str| Item {
         n: 1,
         set: None,
+        result: None,
         text: "Weekly: check-in is open.".into(),
         at: Some(at.into()),
         mentions: vec!["340636398203961346".into(), "@everyone".into()],
@@ -461,6 +543,7 @@ fn a_new_attempt_is_not_channel_news() {
     let item = |kind: &str| Item {
         n: 1,
         set: None,
+        result: None,
         text: "Semifinals: Ann and Bob, your new match is ready.".into(),
         at: None,
         mentions: vec!["340636398203961346".into()],

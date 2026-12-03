@@ -339,6 +339,59 @@ pub(crate) fn match_label(metadata: &BTreeMap<String, String>) -> String {
     }
 }
 
+/// A match the bracket connector placed for one of the bracket site's sets
+/// (`brackets/src/bracket/start.rs`): a round label, but neither a bridge
+/// tournament's node nor a lobby's set.
+pub(crate) fn placed(metadata: &BTreeMap<String, String>) -> bool {
+    metadata.contains_key("round_label")
+        && !metadata.contains_key("tournament_node")
+        && !metadata.contains_key("lobby_set")
+}
+
+impl Notifier {
+    /// With `brackets.board`, a site set's match news (created, each score,
+    /// a drawn game, the result, a review) is the board's and its result
+    /// post's, so the channel gets one post per set instead of several.
+    pub fn on_the_board(&self, event: &Event) -> bool {
+        if !self
+            .0
+            .config
+            .brackets
+            .as_ref()
+            .is_some_and(|brackets| brackets.board)
+        {
+            return false;
+        }
+        let kind = event.kind();
+        if !matches!(
+            kind,
+            Some(
+                Kind::MatchCreated
+                    | Kind::ScoreChanged
+                    | Kind::GameConfirmed
+                    | Kind::MatchCompleted
+                    | Kind::NeedsReview
+            )
+        ) {
+            return false;
+        }
+        if kind == Some(Kind::MatchCreated) {
+            return event
+                .data_as::<MatchCreatedData>()
+                .is_some_and(|data| placed(&data.metadata));
+        }
+        let ids: Ids = event.data_as().unwrap_or_default();
+        self.0.db.lock().ok().is_some_and(|db| {
+            db.query_row(
+                "SELECT placed FROM matches WHERE id = ?1",
+                [ids.match_id.as_str()],
+                |row| row.get::<_, bool>(0),
+            )
+            .unwrap_or(false)
+        })
+    }
+}
+
 pub(crate) fn title_of<'a>(metadata: &'a BTreeMap<String, String>, fallback: &'a str) -> &'a str {
     metadata.get("title").map_or(fallback, String::as_str)
 }

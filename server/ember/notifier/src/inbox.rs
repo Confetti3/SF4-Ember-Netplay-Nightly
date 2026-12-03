@@ -18,7 +18,7 @@ use rusqlite::params;
 use crate::{
     Notifier,
     config::MAX_BODY,
-    format::{match_label, title_of},
+    format::{match_label, placed, title_of},
     sent::Sent,
 };
 
@@ -58,16 +58,20 @@ impl Notifier {
         // Later events name their match, lobby or tournament by the label it
         // was created with.
         let labelled = match event.kind() {
-            Some(Kind::MatchCreated) => event
-                .data_as::<MatchCreatedData>()
-                .map(|data| (data.match_id.clone(), match_label(&data.metadata))),
+            Some(Kind::MatchCreated) => event.data_as::<MatchCreatedData>().map(|data| {
+                (
+                    data.match_id.clone(),
+                    match_label(&data.metadata),
+                    placed(&data.metadata),
+                )
+            }),
             Some(Kind::LobbyCreated) => event.data_as::<LobbyCreatedData>().map(|data| {
                 let label = title_of(&data.metadata, "Lobby").to_owned();
-                (data.lobby_id, label)
+                (data.lobby_id, label, false)
             }),
             Some(Kind::TournamentCreated) => event.data_as::<TournamentCreatedData>().map(|data| {
                 let label = title_of(&data.metadata, "Tournament").to_owned();
-                (data.tournament_id.unwrap_or_default(), label)
+                (data.tournament_id.unwrap_or_default(), label, false)
             }),
             _ => None,
         };
@@ -96,10 +100,10 @@ impl Notifier {
             )
             .map_err(unavailable)?
             == 1;
-        if let (true, Some((id, label))) = (fresh, labelled) {
+        if let (true, Some((id, label, placed))) = (fresh, labelled) {
             tx.execute(
-                "INSERT OR IGNORE INTO matches (id, label) VALUES (?1, ?2)",
-                params![id, label.chars().take(100).collect::<String>()],
+                "INSERT OR IGNORE INTO matches (id, label, placed) VALUES (?1, ?2, ?3)",
+                params![id, label.chars().take(100).collect::<String>(), placed],
             )
             .map_err(unavailable)?;
         }
@@ -180,7 +184,7 @@ impl Notifier {
             return;
         };
         let mut retry = None;
-        let discord = discord_done || {
+        let discord = discord_done || self.on_the_board(&event) || {
             match self.discord(&message, &event).await {
                 Sent::Done => true,
                 Sent::Retry(error, after) => {
@@ -280,6 +284,19 @@ pub(crate) async fn receive(
     }
 }
 
+/// A database from before board mode gets the column that marks the
+/// bracket site's matches.
+pub(crate) fn migrate(db: &rusqlite::Connection) -> rusqlite::Result<()> {
+    let columns: Vec<String> = db
+        .prepare("SELECT name FROM pragma_table_info('matches')")?
+        .query_map([], |row| row.get(0))?
+        .collect::<rusqlite::Result<_>>()?;
+    if !columns.iter().any(|each| each == "placed") {
+        db.execute_batch("ALTER TABLE matches ADD COLUMN placed INTEGER NOT NULL DEFAULT 0")?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
@@ -334,5 +351,26 @@ mod tests {
         }
         drop(db);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod migrate_tests {
+    #[test]
+    fn an_older_database_gets_the_placed_column_once() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE matches (id TEXT PRIMARY KEY, label TEXT NOT NULL);
+             INSERT INTO matches VALUES ('emt_1', 'Final');",
+        )
+        .unwrap();
+        super::migrate(&db).unwrap();
+        super::migrate(&db).unwrap();
+        let placed: bool = db
+            .query_row("SELECT placed FROM matches WHERE id = 'emt_1'", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert!(!placed, "a match from before is posted as it was");
     }
 }

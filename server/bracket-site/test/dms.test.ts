@@ -252,3 +252,26 @@ test("a player's problem becomes an alert only the bot reads", async () => {
   const page = (await s.call("GET", "/t/cup")).body as string;
   assert.ok(!page.includes("reports a problem"), "nor on the page");
 });
+
+test("a set's result in the feed has names, games, fighters and where each player goes, for Discord's result post", async () => {
+  const s = await site();
+  const { linked } = await liveCup(s);
+  const [a, b] = linked.entries as [string, string];
+  const fighters = (one: string, two: string) => ({ fighters: [{ character: one, costume: 0, color: 0 }, { character: two, costume: 0, color: 0 }], rounds: [] });
+  const report = { winner: b, scores: [{ entry: a, games: 1 }, { entry: b, games: 2 }], games: [b, a, b], facts: [fighters("RYU", "CMY"), fighters("RYU", "CMY"), fighters("KEN", "CMY")], ember_match: "emt_first" };
+  const sent = await s.call("POST", `/tournaments/cup/ember/sets/${linked.id}/report`, "connector", report, { "ember-brackets-contract": "1", "idempotency-key": "result-1" });
+  assert.equal(sent.status, 200);
+  const done = (await feed(s)).find((item: { kind: string }) => item.kind === "set_done");
+  const names = (await s.call("GET", "/tournaments/cup")).body.entrants;
+  const nameOf = (ember: string) => names.find((each: { ember_id: string }) => each.ember_id === ember).name;
+  assert.deepEqual(done.result, {
+    round_label: "Semifinals",
+    players: [nameOf(a), nameOf(b)],
+    winner: 1,
+    scores: [1, 2],
+    games: [1, 0, 1],
+    characters: [["RYU", "CMY"], ["RYU", "CMY"], ["KEN", "CMY"]],
+    next: [null, "Final"],
+  });
+  assert.doesNotMatch(JSON.stringify(done.result), /emb1_|emt_/, "names, not Ember IDs or matches");
+});

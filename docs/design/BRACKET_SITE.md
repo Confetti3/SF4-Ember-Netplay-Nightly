@@ -150,7 +150,11 @@ guild.
   Ember (a link button with the match link), Ready when the event has
   `ready_check`, Problem, and the bracket. It is edited in place, never
   sent again: a new attempt changes its link, Ready greys its button, and
-  a finished set (`set_done`) removes the match link. A Ready press is
+  a finished set (`set_done`) removes the match link and says the score
+  from the player's side and their next round. A `set_done` item carries
+  `result` (names, winner slot, scores, forfeit, each game's winner and
+  fighter codes when known, each player's next round), with names only,
+  for this edit and the channel's result post. A Ready press is
   `POST /tournaments/<id>/sets/<set>/ready` as the player (bot token and
   `X-Discord-User`); Problem opens a short form whose text is
   `POST /tournaments/<id>/sets/<set>/problem`, which adds an `alert` feed

@@ -122,6 +122,7 @@ impl Notifier {
         )
         .map_err(|error| format!("cannot prepare database: {error}"))?;
         dms::migrate(&db).map_err(|error| format!("cannot prepare database: {error}"))?;
+        inbox::migrate(&db).map_err(|error| format!("cannot prepare database: {error}"))?;
         let bridge = config
             .bot
             .as_ref()
