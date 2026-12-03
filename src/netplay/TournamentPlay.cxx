@@ -111,6 +111,12 @@ void TournamentPlay::OnConnectionLost(std::uint64_t generation) {
 	lostGeneration_ = generation;
 }
 
+void TournamentPlay::OnBattleBroke(std::uint64_t generation, std::uint64_t frame) {
+	OnConnectionLost(generation);
+	brokeGeneration_ = generation;
+	brokeFrame_ = (std::max<std::uint64_t>)(frame, 1);
+}
+
 void TournamentPlay::SendReport(Output report, std::vector<Output>& out) {
 	lastLostConnection_ = report.result == ResultName(room::MatchResult::Abort) && report.generation == lostGeneration_;
 	auto& entry = unsaved_[report.generation];
@@ -437,6 +443,8 @@ void TournamentPlay::OnTerminal(std::uint64_t generation, room::MatchResult resu
 	const bool native = result == room::MatchResult::P1Win || result == room::MatchResult::P2Win || result == room::MatchResult::Draw;
 	report.captureFrame = native ? captureFrame : 0;
 	report.confirmedFrame = native ? confirmedFrame : 0;
+	// An abort of a battle that had begun names the frame it broke at.
+	if (result == room::MatchResult::Abort && generation == brokeGeneration_) report.captureFrame = brokeFrame_;
 	reported_.insert(generation);
 	started_.insert(generation);
 	// Kept now, not when sent: a Stop before the next tick must still hold

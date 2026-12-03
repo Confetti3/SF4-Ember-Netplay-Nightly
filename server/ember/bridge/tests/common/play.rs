@@ -100,13 +100,32 @@ async fn claim_with(
     id: &str,
     mut command: Json,
 ) -> (StatusCode, Json) {
-    command["helper_instance_id"] = json!("ins_6f1c0d2a-6a9c-4f30-9c5e-0d8f4f0b9a01");
+    if command.get("helper_instance_id").is_none() {
+        command["helper_instance_id"] = json!("ins_6f1c0d2a-6a9c-4f30-9c5e-0d8f4f0b9a01");
+    }
     act(
         f,
         player,
         Action::MatchClaim,
         &format!("/v1/matches/{id}/claims"),
         command,
+    )
+    .await
+}
+
+/// A claim from another helper than the usual one: the player's game was
+/// closed and started again.
+pub async fn claim_from(
+    f: &impl Table,
+    player: &Player,
+    id: &str,
+    instance: &str,
+) -> (StatusCode, Json) {
+    claim_with(
+        f,
+        player,
+        id,
+        json!({ "endpoint_id": endpoint(player), "build_id": BUILD, "helper_instance_id": instance }),
     )
     .await
 }
@@ -215,6 +234,31 @@ pub fn observation(n: u8, result: Outcome) -> Observation {
         observed_at: 1,
         helper_instance_id: "ins_6f1c0d2a-6a9c-4f30-9c5e-0d8f4f0b9a01".into(),
     }
+}
+
+/// An abort of a game whose battle had begun: it names the frame it broke at.
+pub async fn report_broke(
+    f: &impl Table,
+    reporter: &Player,
+    id: &str,
+    permit: &SignedPermit,
+    n: u8,
+) -> (StatusCode, Json) {
+    let mut seen = observation(n, Outcome::Abort);
+    seen.capture_frame = Some(Counter(450));
+    let report = permit.permit.report(reporter.id(), seen).unwrap();
+    let signed = report.sign(&reporter.identity).unwrap();
+    let response = f
+        .bridge()
+        .client
+        .post(f.bridge().url(&format!("/v1/matches/{id}/reports")))
+        .bearer_auth(reporter.token())
+        .header("content-type", "application/json")
+        .body(serde_json::to_vec(&signed).unwrap())
+        .send()
+        .await
+        .unwrap();
+    super::read(response).await
 }
 
 pub async fn report(

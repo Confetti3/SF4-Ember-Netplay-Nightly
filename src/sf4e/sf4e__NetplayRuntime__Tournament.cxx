@@ -545,7 +545,8 @@ void TickTournament(bool helperReady) {
 	// then ends in an abort ended for the lost connection, whichever fighter's
 	// abort the room takes first, so both fighters are told the same.
 	if (runtime->match && runtime->entry.matchEntered && !LocalIsSpectator() && Game::Battle::System::DisconnectCountdownMs() >= 0)
-		runtime->tournament.OnConnectionLost(runtime->match->Generation());
+		runtime->tournament.OnBattleBroke(runtime->match->Generation(),
+			static_cast<std::uint64_t>((std::max)(Game::Battle::System::ggpoTimeline.Held(), 1)));
 	for (const auto& answer : runtime->room->TakeTournamentAnswers()) TakeAnswer(answer, now);
 	SendSetReplays(helperReady, now);
 	const auto before = runtime->tournament.GetPhase();

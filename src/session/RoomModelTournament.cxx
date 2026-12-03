@@ -290,6 +290,12 @@ Result RoomAuthority::BindTournament(const TournamentBinding& binding) {
 		table.score[0] = binding.startingWins[0];
 		table.score[1] = binding.startingWins[1];
 	}
+	// The bridge decided a game outside the room (a fighter left during it)
+	// and carries the score in a newer binding: the set plays on from it. It
+	// only ever raises a score, and never under a game.
+	else if (!GameUnderWay(table))
+		for (int slot = 0; slot < 2; ++slot)
+			if (table.score[slot] < binding.startingWins[slot]) table.score[slot] = binding.startingWins[slot];
 	if (setChanged) Touch(table);
 	std::vector<Event> events;
 	// Fighters and named watchers only: anyone else leaves the room.

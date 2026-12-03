@@ -848,6 +848,8 @@ Example FT2: A wins, B wins, A wins produces `2-1`. Only then may the bridge emi
 
 A draw produces no score increment and may authorize a new attempt under the configured replay policy. An abort/cancel produces no automatic win. A deliberate organizer forfeit is an adjudicated tournament outcome, not a forged native P1/P2 report.
 
+A fighter who leaves during a game loses it (decided 3 December). An abort report of a game whose battle had begun names the GGPO frame it broke at (`capture_frame`); an abort of a game that never linked names none and counts for nobody, as does leaving between games. For an abort that names a frame, from one fighter or both, the bridge waits `LEASE_SECS` + 5 seconds after the last report and then looks at who is still there: a fighter left when it has stopped claiming the match for `LEASE_SECS`, or claims from another helper instance than the one the attempt was permitted to (its game was closed and started again). With exactly one fighter who left, the game is accepted as a win for the other, `attempts.left_by` names the leaver, and its game confirmation carries no resolution. With none or both, it is aborted and played again. The match's room learns the new score from a newer binding revision whose `starting_wins` carry it; a replaced room starts from the score so far the same way. The room only ever raises its table's score to a binding's, between games.
+
 ### 16.6 Missing or disputed reports
 
 After one report, wait up to 60 seconds by default for the other. If it is missing or contradictory, enter `needs_review` and block the next official attempt. Late agreement may resolve missing-report review automatically only if no organizer decision, cancellation, key-compromise flag, or competing conflict has intervened.
