@@ -6,7 +6,7 @@ use common::{
     Player, code,
     play::{
         BUILD, Fixture, ROOM, act, bound, claim, create, descriptor, endpoint, fixture,
-        observation, permit, prepare, publish, report, report_with, state,
+        observation, permit, prepare, publish, report, report_played, report_with, state,
     },
 };
 use ember_protocol::{
@@ -579,6 +579,64 @@ async fn a_games_facts_show_once_both_fighters_say_the_same() {
         attempts[1].get("facts").is_none(),
         "facts that differ are not kept"
     );
+}
+
+#[tokio::test]
+async fn each_fighters_connection_shows_by_slot_on_the_match() {
+    let f = fixture().await;
+    let (_, capabilities) = f.bridge.get(&f.provider, "/v1/capabilities").await;
+    assert!(
+        capabilities["features"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("reports.played"))
+    );
+    let id = create(&f, "play-played", "ember-room-v1", 2).await;
+    let binding = bound(&f, &id).await;
+    let played = |path: &str, rtt: u16| {
+        serde_json::from_value::<ember_protocol::facts::GamePlayed>(
+            json!({ "fighters": ["RYU", "BLR"], "path": path, "rtt_ms": rtt }),
+        )
+        .unwrap()
+    };
+    let permit = permit(&f, &id, &binding, 11).await;
+    let (status, first) = report_played(
+        &f,
+        &f.a,
+        &id,
+        &permit,
+        1,
+        Outcome::P1Win,
+        played("direct", 38),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{first}");
+    // One fighter's report shows at once, beside an empty slot for the other.
+    let a_slot = usize::from(&permit.permit.p1_id != f.a.id());
+    let waiting = state(&f, &id).await;
+    assert_eq!(waiting["attempts"][0]["played"][a_slot]["rtt_ms"], 38);
+    assert!(waiting["attempts"][0]["played"][1 - a_slot].is_null());
+    let (status, second) = report_played(
+        &f,
+        &f.b,
+        &id,
+        &permit,
+        2,
+        Outcome::P1Win,
+        played("relayed", 61),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{second}");
+    let both = state(&f, &id).await;
+    let slots = &both["attempts"][0]["played"];
+    assert_eq!(
+        (
+            slots[a_slot]["path"].as_str(),
+            slots[1 - a_slot]["path"].as_str()
+        ),
+        (Some("direct"), Some("relayed"))
+    );
+    assert_eq!(slots[1 - a_slot]["rtt_ms"], 61);
 }
 
 #[tokio::test]

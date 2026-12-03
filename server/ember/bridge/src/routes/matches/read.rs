@@ -58,16 +58,21 @@ fn snapshot(tx: &Transaction<'_>, bridge_id: &str, found: &Match) -> Result<serd
             }))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    // Each accepted game's facts, where both fighters' games said the same.
+    // Each game's connection as each fighter's game saw it, and each accepted
+    // game's facts, where both fighters' games said the same.
     let mut attempts = attempts;
     for attempt in &mut attempts {
-        if attempt["state"] != "accepted" {
-            continue;
-        }
         let id = attempt["attempt_id"]
             .as_str()
             .unwrap_or_default()
             .to_owned();
+        let played = crate::routes::reports::played_by_slot(tx, &id)?;
+        if played.iter().any(Option::is_some) {
+            attempt["played"] = serde_json::to_value(played).unwrap_or_default();
+        }
+        if attempt["state"] != "accepted" {
+            continue;
+        }
         if let Some(facts) = crate::routes::reports::agreed_facts(tx, &id)? {
             attempt["facts"] = serde_json::to_value(facts).unwrap_or_default();
         }

@@ -58,6 +58,47 @@ pub enum Finish {
     DoubleKo,
 }
 
+/// In a bridge's capabilities when it takes reports of version 3, which
+/// carry `GamePlayed`.
+pub const PLAYED_FEATURE: &str = "reports.played";
+
+/// What one fighter's game saw of how a game was played: both fighters'
+/// characters and the connection to the opponent, which each side measures
+/// for itself, so the bridge keeps each reporter's own and needs no
+/// agreement. The organizer desk, the Discord result and the overlay show it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GamePlayed {
+    /// P1's character, then P2's: the game's own three-letter codes.
+    pub fighters: [String; 2],
+    /// The path the game's inputs took at its end.
+    pub path: Path,
+    /// The round trip to the opponent in whole milliseconds, 1 to 999.
+    pub rtt_ms: u16,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Path {
+    /// Player to player.
+    Direct,
+    /// Through a relay.
+    Relayed,
+}
+
+impl GamePlayed {
+    pub fn check(&self) -> Result<()> {
+        let code = |c: &String| c.len() == 3 && c.bytes().all(|b| b.is_ascii_uppercase());
+        if !self.fighters.iter().all(code) {
+            return Err(Error::InvalidField("played.fighters"));
+        }
+        if !(1..=999).contains(&self.rtt_ms) {
+            return Err(Error::InvalidField("played.rtt_ms"));
+        }
+        Ok(())
+    }
+}
+
 impl GameFacts {
     pub fn check(&self) -> Result<()> {
         let fighter_ok = |fighter: &Fighter| {
@@ -93,6 +134,27 @@ mod tests {
     use serde_json::json;
 
     use super::*;
+
+    #[test]
+    fn played_takes_codes_and_a_round_trip_only() {
+        let played = |value: serde_json::Value| -> Result<GamePlayed> {
+            let played: GamePlayed =
+                serde_json::from_value(value).map_err(|_| Error::InvalidField("played"))?;
+            played.check().map(|()| played)
+        };
+        let good =
+            played(json!({ "fighters": ["RYU", "BLR"], "path": "relayed", "rtt_ms": 42 })).unwrap();
+        assert_eq!(good.path, Path::Relayed);
+        for bad in [
+            json!({ "fighters": ["ryu", "BLR"], "path": "direct", "rtt_ms": 42 }),
+            json!({ "fighters": ["RYU", "BLR"], "path": "direct", "rtt_ms": 0 }),
+            json!({ "fighters": ["RYU", "BLR"], "path": "direct", "rtt_ms": 1000 }),
+            json!({ "fighters": ["RYU", "BLR"], "path": "lan", "rtt_ms": 42 }),
+            json!({ "fighters": ["RYU", "BLR"], "path": "direct", "rtt_ms": 42, "ip": "1.2.3.4" }),
+        ] {
+            assert!(played(bad.clone()).is_err(), "{bad}");
+        }
+    }
 
     fn facts(rounds: serde_json::Value) -> Result<GameFacts> {
         let facts: GameFacts = serde_json::from_value(json!({

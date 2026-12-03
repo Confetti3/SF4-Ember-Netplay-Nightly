@@ -306,6 +306,36 @@ pub async fn report_with(
     super::read(response).await
 }
 
+/// `report`, of version 3 with how the reporter's game says it was `played`.
+pub async fn report_played(
+    f: &impl Table,
+    reporter: &Player,
+    id: &str,
+    permit: &SignedPermit,
+    n: u8,
+    result: Outcome,
+    played: ember_protocol::facts::GamePlayed,
+) -> (StatusCode, Json) {
+    let report = permit
+        .permit
+        .report(reporter.id(), observation(n, result))
+        .unwrap()
+        .with_played(played)
+        .unwrap();
+    let signed = report.sign(&reporter.identity).unwrap();
+    let response = f
+        .bridge()
+        .client
+        .post(f.bridge().url(&format!("/v1/matches/{id}/reports")))
+        .bearer_auth(f.a().token())
+        .header("content-type", "application/json")
+        .body(serde_json::to_vec(&signed).unwrap())
+        .send()
+        .await
+        .unwrap();
+    super::read(response).await
+}
+
 /// Plays `games` drawn games of the match, so it stays open: each has its
 /// replay from then on.
 pub async fn played(f: &impl Table, id: &str, games: u8) {

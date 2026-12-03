@@ -698,6 +698,44 @@ mod tests {
     }
 
     #[test]
+    fn a_report_with_played_is_version_3_and_signs_it() {
+        let (a, b) = (key(1), key(2));
+        let permit = permit(a.ember_id(), b.ember_id());
+        let observe = Observation {
+            observation_id: "obs_6f1c0d2a-6a9c-4f30-9c5e-0d8f4f0b9a16".into(),
+            result: Outcome::P2Win,
+            capture_frame: Some(Counter(900)),
+            confirmed_input_frame: Some(Counter(899)),
+            observed_at: 200,
+            helper_instance_id: "ins_6f1c0d2a-6a9c-4f30-9c5e-0d8f4f0b9a15".into(),
+        };
+        let plain = permit.report(a.ember_id(), observe).unwrap();
+        let played: crate::facts::GamePlayed = serde_json::from_value(serde_json::json!({
+            "fighters": ["RYU", "KEN"], "path": "direct", "rtt_ms": 38,
+        }))
+        .unwrap();
+        assert!(json::to_value(&plain).unwrap().get("played").is_none());
+        let rich = plain.clone().with_played(played.clone()).unwrap();
+        assert_eq!(rich.version, crate::report::PLAYED_VERSION);
+        let signed = rich.sign(&a).unwrap();
+        assert!(signed.verify().is_ok());
+        assert!(
+            rich.agrees_with(&plain),
+            "how it was played is not the result"
+        );
+        let mut tampered = signed;
+        tampered.report.played.as_mut().unwrap().rtt_ms = 12;
+        assert!(tampered.verify().is_err());
+        // Played only in version 3, and version 3 only with it.
+        let mut wrong = plain.clone();
+        wrong.played = Some(played);
+        assert!(wrong.check().is_err());
+        let mut empty = plain;
+        empty.version = crate::report::PLAYED_VERSION;
+        assert!(empty.check().is_err());
+    }
+
+    #[test]
     fn bindings_name_two_distinct_fighters() {
         let (a, b) = (key(1), key(2));
         let mut binding = Binding {

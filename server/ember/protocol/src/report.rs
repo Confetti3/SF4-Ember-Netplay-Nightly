@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     EmberId, Error, PublicKey, Result, SigningIdentity,
     encoding::{Counter, decode_b64u, is_prefixed_id},
-    facts::GameFacts,
+    facts::{GameFacts, GamePlayed},
     json::{self, Value},
     play::{Observation, is_hex},
     sign::Domain,
@@ -15,6 +15,9 @@ use crate::{
 pub const VERSION: u8 = 1;
 /// A report that also carries the game's facts (`facts::GameFacts`).
 pub const FACTS_VERSION: u8 = 2;
+/// A report that also carries how the game was played (`facts::GamePlayed`),
+/// and its facts when it has them.
+pub const PLAYED_VERSION: u8 = 3;
 /// Signed native report bodies (spec 25.1).
 pub const MAX_REPORT_BODY: usize = 8 * 1024;
 
@@ -65,6 +68,9 @@ pub struct GameReport {
     /// before facts existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub facts: Option<GameFacts>,
+    /// How the game was played, in a report of `PLAYED_VERSION` only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub played: Option<GamePlayed>,
 }
 
 /// The coordinates of one official attempt: what a permit and every report
@@ -120,6 +126,7 @@ impl AttemptKey<'_> {
             observed_at: observation.observed_at,
             helper_instance_id: observation.helper_instance_id,
             facts: None,
+            played: None,
         }
     }
 }
@@ -151,8 +158,11 @@ impl GameReport {
             ),
             (is_hex(&self.room_id, 32), "room_id"),
             (
-                (self.version == VERSION && self.facts.is_none())
-                    || (self.version == FACTS_VERSION && self.facts.is_some()),
+                (self.version == VERSION && self.facts.is_none() && self.played.is_none())
+                    || (self.version == FACTS_VERSION
+                        && self.facts.is_some()
+                        && self.played.is_none())
+                    || (self.version == PLAYED_VERSION && self.played.is_some()),
                 "version",
             ),
             (self.table_id <= 3, "table_id"),
@@ -171,6 +181,9 @@ impl GameReport {
         }
         if let Some(facts) = &self.facts {
             facts.check()?;
+        }
+        if let Some(played) = &self.played {
+            played.check()?;
         }
         decode_b64u::<32>(&self.rules_digest, "rules_digest")?;
         decode_b64u::<32>(&self.roster_digest, "roster_digest")?;
@@ -204,6 +217,15 @@ impl GameReport {
     pub fn with_facts(mut self, facts: GameFacts) -> Result<Self> {
         self.version = FACTS_VERSION;
         self.facts = Some(facts);
+        self.check()?;
+        Ok(self)
+    }
+
+    /// The report of version 3 with how the game was `played`, for a bridge
+    /// whose capabilities name `facts::PLAYED_FEATURE`.
+    pub fn with_played(mut self, played: GamePlayed) -> Result<Self> {
+        self.version = PLAYED_VERSION;
+        self.played = Some(played);
         self.check()?;
         Ok(self)
     }

@@ -13,7 +13,7 @@ use axum::{
 use ember_protocol::{
     api::ErrorCode,
     event::{GameConfirmedData, Kind},
-    facts::GameFacts,
+    facts::{GameFacts, GamePlayed},
     json,
     matches::{MatchState, Resolution},
     play::{LEASE_SECS, SignedPermit},
@@ -244,6 +244,21 @@ pub(crate) fn agreed_facts(tx: &Transaction<'_>, attempt_id: &str) -> Result<Opt
         }
         _ => None,
     })
+}
+
+/// How each fighter's game says the game was played, by slot (P1, P2), from
+/// each fighter's first report: each side measures its own connection, so
+/// the two are kept apart and need not agree.
+pub(crate) fn played_by_slot(
+    tx: &Transaction<'_>,
+    attempt_id: &str,
+) -> Result<[Option<GamePlayed>; 2]> {
+    let mut slots = [None, None];
+    for (_, report) in first_reports(tx, attempt_id)? {
+        let slot = usize::from(report.reporter_id != report.p1_id);
+        slots[slot] = report.played;
+    }
+    Ok(slots)
 }
 
 fn reconcile(tx: &Transaction<'_>, ctx: &Ctx, match_id: &str, found: &Attempt) -> Result<()> {
