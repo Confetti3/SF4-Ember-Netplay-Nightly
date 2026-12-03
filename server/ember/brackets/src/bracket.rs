@@ -584,7 +584,10 @@ impl Bracket {
         let mut starts = Vec::new();
         for &(set, entries) in open {
             let tracked = self.store().tracked(&self.key, &set.id)?;
-            match (on_open(tracked.as_ref(), entries), tracked) {
+            match (
+                on_open(tracked.as_ref(), entries, set.extras.replay),
+                tracked,
+            ) {
                 (OnOpen::Start(attempt), _) => starts.push((set, attempt)),
                 (OnOpen::GiveUp, Some(tracked)) => self.give_up(&set.id, tracked)?,
                 (OnOpen::GiveUp, None) | (OnOpen::Leave, _) => {}

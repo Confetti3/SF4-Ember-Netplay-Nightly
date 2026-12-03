@@ -79,6 +79,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
         const first = !set.underway;
         const rematched = !first && !!ember_match && ember_match !== set.ember_match;
         set.underway = true;
+        delete set.replay;
         // Each attempt's match, for the organizer to void or draw its games.
         if (ember_match) set.ember_match = ember_match;
         // The feed item carries the match, for its players' private messages.
@@ -185,5 +186,7 @@ function contractSet(tournament: Tournament, set: BracketSet): Json {
     winner: set.winner,
     // Given away unplayed: why, so the connector tells the players why their match ended.
     ...(set.forfeit ? { forfeit: set.forfeit } : {}),
+    // Reset by its organizers: played again, also by the same two players.
+    ...(set.replay ? { replay: true } : {}),
   };
 }

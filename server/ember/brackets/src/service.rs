@@ -96,6 +96,8 @@ struct WireSet {
     /// Why a decided set was given away unplayed. Optional, as `event_name`.
     #[serde(default)]
     forfeit: Option<Value>,
+    #[serde(default)]
+    replay: bool,
 }
 
 #[derive(Deserialize)]
@@ -315,6 +317,7 @@ impl WireSet {
                 event: shown(self.event_name),
                 organizer: shown(self.organizer_name),
                 conceded: self.forfeit.as_ref().and_then(Value::as_str) == Some("conceded"),
+                replay: self.replay,
             },
         })
     }

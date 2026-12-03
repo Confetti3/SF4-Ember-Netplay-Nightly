@@ -367,6 +367,7 @@ mod tests {
                 event: None,
                 organizer: None,
                 conceded: false,
+                replay: false,
             },
         };
         let placed = placement(&set);
@@ -400,6 +401,7 @@ mod tests {
                 event: Some("Ember Winter Cup #4".into()),
                 organizer: Some("Taelman".into()),
                 conceded: false,
+                replay: false,
             },
         };
         let placed = placement(&set);

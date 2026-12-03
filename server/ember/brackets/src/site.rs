@@ -78,6 +78,9 @@ pub struct Extras {
     /// Decided because a player forfeited it themself (the service's
     /// `forfeit` is `conceded`), which is what ending its match tells them.
     pub conceded: bool,
+    /// Reset by the organizer to be played again (the service's `replay`):
+    /// a new match even for the same two players.
+    pub replay: bool,
 }
 
 /// The longest phase name a round rule or an http service's set may give.

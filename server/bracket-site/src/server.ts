@@ -11,6 +11,7 @@ import { adminPage } from "./admin-page.ts";
 import { Conflict, correct, Invalid, setLabel, status } from "./bracket.ts";
 import { contractRoutes, record } from "./contract.ts";
 import { deskPage } from "./desk.ts";
+import { setFixRoutes } from "./set-fix.ts";
 import { DISCORD_ID, fail, Failure, readJson, send, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
 import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
@@ -83,7 +84,7 @@ export interface Options {
    * ID. Deciding or voiding a game also needs the organizer role, on the
    * connection the connector makes matches on.
    */
-  bridge: Pick<BridgeClient, "lookupPlayers" | "getMatch" | "recordGame" | "voidGame" | "holdStart" | "grantWatch">;
+  bridge: Pick<BridgeClient, "lookupPlayers" | "getMatch" | "recordGame" | "voidGame" | "holdStart" | "grantWatch" | "cancelMatch">;
   now?: () => Date;
   /**
    * Staging only (`BRACKET_SITE_TEST_PLAYERS=1`): an entrant without an Ember
@@ -260,6 +261,17 @@ export function bracketSite(options: Options): Server {
     ...(options.admin?.routes(signedIn) ?? []),
     ...playRoutes(play),
     ...setDiscordRoutes(play),
+    ...setFixRoutes({
+      ...play,
+      record: (tournament, setId, result) => record(store, tournament, setId, result),
+      // A reset set's live match ends; the connector plays the set again as a restart.
+      endMatch: async (match, reason) => {
+        const found = await options.bridge.getMatch(match).catch(bridgeFailure);
+        const state = String(found.state ?? "");
+        if (["completed", "cancelled", "expired", "failed"].includes(state)) return;
+        await options.bridge.cancelMatch(match, String(found.revision), reason).catch(bridgeFailure);
+      },
+    }),
     [
       "POST",
       /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/correction$/,

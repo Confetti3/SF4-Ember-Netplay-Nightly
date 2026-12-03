@@ -263,7 +263,7 @@ fn verb_of(path: &str) -> Option<Verb> {
     match parts.as_slice() {
         [event] if is_slug(event) => Some(Verb::Patch),
         [event, "state" | "stream"] if is_slug(event) => Some(Verb::Put),
-        [event, "sets", set, "hold" | "call" | "adjudications" | "watch"]
+        [event, "sets", set, "hold" | "call" | "adjudications" | "watch" | "fix"]
             if is_slug(event) && is_slug(set) =>
         {
             Some(Verb::Post)
@@ -625,7 +625,7 @@ mod tests {
         assert_eq!(verb_of("/tournaments/weekly_3"), Some(Verb::Patch));
         assert_eq!(verb_of("/tournaments/weekly_3/state"), Some(Verb::Put));
         assert_eq!(verb_of("/tournaments/weekly_3/stream"), Some(Verb::Put));
-        for end in ["hold", "call", "adjudications", "watch"] {
+        for end in ["hold", "call", "adjudications", "watch", "fix"] {
             assert_eq!(
                 verb_of(&format!("/tournaments/w/sets/r1-2/{end}")),
                 Some(Verb::Post),
