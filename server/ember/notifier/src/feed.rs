@@ -25,6 +25,16 @@ use crate::{
 
 /// Discord takes 2000 characters a message.
 const MAX_MESSAGE: usize = 1900;
+/// A stream page the call-out may link: https, short, nothing that would
+/// break out of the line.
+fn watchable(url: &str) -> bool {
+    url.len() <= 200
+        && url.starts_with("https://")
+        && !url
+            .chars()
+            .any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '|' | '`'))
+}
+
 /// Discord takes 10 embeds a message.
 const MAX_EMBEDS: usize = 10;
 /// Discord pings at most 100 users a message.
@@ -75,6 +85,9 @@ pub(crate) struct Item {
     starts_at: Option<String>,
     #[serde(default)]
     link: bool,
+    /// `stream`: where to watch, which the call-out links.
+    #[serde(default)]
+    watch: Option<String>,
     /// A set called with its match: its players' private messages. Only
     /// the bot token reads it.
     #[serde(default)]
@@ -169,6 +182,10 @@ impl Post {
         }
         if let (true, Some(page)) = (item.link, page) {
             line.push_str(&format!(" <{page}>"));
+        }
+        // Linked bare, so Discord shows the stream's preview.
+        if let Some(watch) = item.watch.as_deref().filter(|url| watchable(url)) {
+            line.push_str(&format!(" Watch: {watch}"));
         }
         for user in item.mentions.iter().filter(|user| is_user(user)) {
             line.push_str(&format!(" <@{user}>"));
@@ -509,6 +526,7 @@ fn an_item_shows_its_time_page_and_players_and_old_news_is_left_out() {
         n: 1,
         set: None,
         result: None,
+        watch: None,
         text: "Weekly: check-in is open.".into(),
         at: Some(at.into()),
         mentions: vec!["340636398203961346".into(), "@everyone".into()],
@@ -544,6 +562,7 @@ fn a_new_attempt_is_not_channel_news() {
         n: 1,
         set: None,
         result: None,
+        watch: None,
         text: "Semifinals: Ann and Bob, your new match is ready.".into(),
         at: None,
         mentions: vec!["340636398203961346".into()],
@@ -557,6 +576,36 @@ fn a_new_attempt_is_not_channel_news() {
     assert!(post.lines.is_empty() && post.users.is_empty());
     post.add(&item("call"), None, 0);
     assert_eq!(post.lines.len(), 1, "an organizer's call is");
+}
+
+#[test]
+fn a_stream_call_out_pings_its_players_and_links_the_stream_bare() {
+    let item = |watch: &str| Item {
+        n: 1,
+        set: Some("r1-1".into()),
+        result: None,
+        watch: Some(watch.into()),
+        text: "On stream: Semifinals, Ann vs Bob. Casters: Kai.".into(),
+        at: None,
+        mentions: vec!["340636398203961346".into()],
+        starts_at: None,
+        link: false,
+        kind: "stream".into(),
+        dm: None,
+    };
+    let mut post = Post {
+        board: true,
+        ..Post::default()
+    };
+    post.add(&item("https://twitch.tv/ember"), None, 0);
+    post.add(&item("https://twitch.tv/x> @everyone"), None, 0);
+    assert_eq!(
+        post.lines,
+        [
+            "On stream: Semifinals, Ann vs Bob. Casters: Kai. Watch: https://twitch.tv/ember <@340636398203961346>",
+            "On stream: Semifinals, Ann vs Bob. Casters: Kai. <@340636398203961346>",
+        ]
+    );
 }
 
 #[test]

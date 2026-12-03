@@ -9,6 +9,8 @@ export interface Stream {
   /** The sets to stream next, in order; the first moves up when the stream set is decided. */
   queue: string[];
   casters: string[];
+  /** Where to watch (an https page such as its Twitch channel), which Discord's stream call-out links. */
+  url?: string | null;
 }
 
 export const MAX_QUEUE = 8;
@@ -23,13 +25,16 @@ export function streamable(tournament: Tournament): BracketSet[] {
 
 /**
  * Keeps the stream on sets still to play: a decided or vanished set leaves
- * the queue, and a decided stream set gives way to the first one queued.
+ * the queue, and a decided stream set gives way to the first one queued,
+ * which it returns.
  */
-export function advanceStream(tournament: Tournament): void {
+export function advanceStream(tournament: Tournament): BracketSet | undefined {
   const stream = tournament.stream;
   if (!stream) return;
   const sets = streamable(tournament);
   const toPlay = (id: string) => sets.some((set) => set.id === id && !set.winner);
   stream.queue = stream.queue.filter(toPlay);
-  if (stream.set !== null && !toPlay(stream.set)) stream.set = stream.queue.shift() ?? null;
+  if (stream.set === null || toPlay(stream.set)) return;
+  stream.set = stream.queue.shift() ?? null;
+  return sets.find((set) => set.id === stream.set);
 }

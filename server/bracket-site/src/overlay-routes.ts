@@ -10,6 +10,7 @@ import type { IncomingMessage } from "node:http";
 import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import type { BracketSet } from "./bracket.ts";
 import { fail, readJson, type Route } from "./http.ts";
+import { setOnStream } from "./live.ts";
 import { chosenSet, gamesFromMatch, overlay } from "./overlay.ts";
 import type { Store } from "./store.ts";
 import { MAX_CASTERS, MAX_QUEUE, streamable, streamOf, type Stream } from "./stream.ts";
@@ -108,13 +109,20 @@ export function overlayRoutes(context: OverlayContext): Route[] {
             if (!Array.isArray(body.queue) || body.queue.length > MAX_QUEUE) fail(400, `queue is a list of up to ${MAX_QUEUE} set IDs`);
             stream.queue = [...new Set(body.queue.map((each) => known(each, "queue")))];
           }
+          if (body.url !== undefined) {
+            if (body.url !== null && (typeof body.url !== "string" || body.url.length > 200 || !/^https:\/\/[^\s<>]+$/.test(body.url))) fail(400, "url is an https page up to 200 characters, or null");
+            stream.url = body.url as string | null;
+          }
           if (body.casters !== undefined) {
             const casters = Array.isArray(body.casters) ? body.casters.map((each) => (typeof each === "string" ? each.trim() : "")) : null;
             if (!casters || casters.length > MAX_CASTERS || !casters.every((each) => CASTER.test(each))) fail(400, `casters is a list of up to ${MAX_CASTERS} names, each 1 to 40 characters`);
             stream.casters = casters;
           }
           stream.queue = stream.queue.filter((each) => each !== stream.set);
+          const before = streamOf(tournament).set;
           tournament.stream = stream;
+          const now = stream.set !== before ? sets.find((each) => each.id === stream.set) : undefined;
+          if (now) setOnStream(tournament, now, new Date().toISOString());
         });
         return [200, streamOf(tournament)];
       },

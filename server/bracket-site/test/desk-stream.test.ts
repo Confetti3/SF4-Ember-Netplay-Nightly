@@ -17,7 +17,7 @@ function logic(act: Act = async () => ({})) {
   const RANK: Record<string, number> = { open: 0, pending: 1, decided: 2 };
   const bySet = (a: any, b: any) => RANK[a.status]! - RANK[b.status]! || a.round - b.round || a.position - b.position;
   return new Function("act", "T", "bySet", `${STREAM_LOGIC}
-return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamSave, streamOnAir };`)(act, T, bySet);
+return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamWatch, streamSave, streamOnAir };`)(act, T, bySet);
 }
 
 const ORIGIN = "https://brackets.example";
@@ -85,6 +85,17 @@ test("the queue moves, casters are checked, and saves go to PUT /stream", async 
   assert.deepEqual(calls.at(-1), ["PUT", "/tournaments/cup/stream", { casters: ["Ann", "Bo"] }]);
   await assert.rejects(streamSave(t, { queue: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] }), /At most 8/);
   assert.equal(calls.length, 2);
+});
+
+test("the watch link is checked before it is saved and kept on the tournament shown", async () => {
+  const { streamOf, streamWatch, streamSave } = logic(async (_method, _path, body) => ({ set: null, queue: [], casters: [], url: (body as any).url }));
+  assert.equal(streamWatch("  "), null);
+  assert.equal(streamWatch(" https://twitch.tv/ember "), "https://twitch.tv/ember");
+  assert.throws(() => streamWatch("twitch.tv/ember"), /https page/);
+  assert.throws(() => streamWatch("https://" + "x".repeat(200)), /200 characters/);
+  const t: any = { id: "cup" };
+  await streamSave(t, { url: "https://twitch.tv/ember" });
+  assert.equal(streamOf(t).url, "https://twitch.tv/ember");
 });
 
 test("the Stream tab draws the stream set, the queue, the casters and a link per overlay", () => {

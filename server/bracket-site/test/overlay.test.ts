@@ -213,6 +213,27 @@ test("only its organizers set the stream; unknown sets are 400; the queue moves 
   assert.deepEqual((await call(null, "GET", `/tournaments/${id}`))[1].stream.set, null);
 });
 
+test("a set put on stream, or moving up when the stream set ends, is called out in the feed with where to watch", async () => {
+  const id = await event("Called", [2, 3, 4, 5]);
+  const put = (body: object) => call("org", "PUT", `/tournaments/${id}/stream`, body);
+  const called = async () => ((await call(null, "GET", `/tournaments/${id}/feed`))[1].items as { kind: string; set: string; text: string; watch?: string }[]).filter((item) => item.kind === "stream");
+  assert.equal((await put({ url: "http://twitch.tv/x" }))[0], 400, "https only");
+  assert.equal((await put({ url: `https://twitch.tv/${"x".repeat(200)}` }))[0], 400);
+  assert.equal((await put({ url: "https://twitch.tv/ember", casters: ["Kai"] }))[0], 200);
+  assert.deepEqual(await called(), [], "no set on stream yet");
+  assert.equal((await put({ set: "r1-1", queue: ["r1-2"] }))[0], 200);
+  let items = await called();
+  assert.equal(items.length, 1);
+  assert.equal(items[0]!.set, "r1-1");
+  assert.equal(items[0]!.text, "On stream: Semifinals, Player 2 vs Player 5. Casters: Kai.");
+  assert.equal(items[0]!.watch, "https://twitch.tv/ember");
+  assert.equal((await put({ set: "r1-1", casters: ["Kai", "Rin"] }))[0], 200);
+  assert.equal((await called()).length, 1, "the same set is not called again");
+  await win(id, "r1-1", "k-called-1");
+  items = await called();
+  assert.deepEqual(items.map((item) => item.set), ["r1-1", "r1-2"], "the queued set moved up");
+});
+
 test("Swiss standings, a double cut's labels and a reset that clears the stream", async () => {
   const id = await event("Swiss", [2, 3, 4, 5], { format: "swiss", group_rule: { rounds: 2, pools: 1, cut: 4, cut_format: "double" } });
   let [, body] = await overlay(id);

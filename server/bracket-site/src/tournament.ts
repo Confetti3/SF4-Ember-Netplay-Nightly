@@ -2,7 +2,7 @@
 // (docs/design/BRACKET_SITE.md, "States"). Pure functions; the store keeps
 // each tournament whole.
 import { Conflict, decided, generate, Invalid, status, walkover, type BracketSet } from "./bracket.ts";
-import { push, setForfeited, stateChanged, type FeedItem } from "./live.ts";
+import { push, setForfeited, setOnStream, stateChanged, type FeedItem } from "./live.ts";
 import type { Clip } from "./replays.ts";
 import type { Vote } from "./vote.ts";
 import { buildReport, type Report } from "./report.ts";
@@ -233,14 +233,20 @@ export function seed(tournament: Tournament): { playing: Entrant[]; dropped: Ent
  * decided. Repeats until nothing changes, as a walkover opens the next set.
  * Then the stream moves past decided sets (`stream.ts`), in any state.
  */
+/** The stream past decided sets; the set it moves on to is called out. */
+function moveStream(tournament: Tournament, at: string): void {
+  const next = advanceStream(tournament);
+  if (next) setOnStream(tournament, next, at);
+}
+
 export function tidy(tournament: Tournament, at: string): void {
-  if (tournament.state !== "live") return advanceStream(tournament);
+  if (tournament.state !== "live") return moveStream(tournament, at);
   // A team event's players play legs; its bracket holds teams.
   if (tournament.team) {
     while (tidyLegs(tournament, at));
     callOrders(tournament, at);
     settle(tournament, at);
-    return advanceStream(tournament);
+    return moveStream(tournament, at);
   }
   const out = (entry: string | null) => (entry ? tournament.entrants.find((each) => each.ember_id === entry)?.out : undefined);
   for (let moved = true; moved; ) {
@@ -260,7 +266,7 @@ export function tidy(tournament: Tournament, at: string): void {
     }
   }
   settle(tournament, at);
-  advanceStream(tournament);
+  moveStream(tournament, at);
 }
 
 /** Takes a player out of a live tournament: withdrawn on their own, or disqualified by its organizers. */

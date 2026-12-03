@@ -63,7 +63,7 @@ function streamCandidates(t) {
   return t.sets.filter((s) => s.status !== "decided").sort((a, b) => (b.underway ? 1 : 0) - (a.underway ? 1 : 0) || bySet(a, b));
 }
 /** The tournament's stream object, or an empty one before any was saved. */
-const streamOf = (t) => ({ set: t.stream?.set ?? null, queue: t.stream?.queue ?? [], casters: t.stream?.casters ?? [] });
+const streamOf = (t) => ({ set: t.stream?.set ?? null, queue: t.stream?.queue ?? [], casters: t.stream?.casters ?? [], ...(t.stream?.url ? { url: t.stream.url } : {}) });
 /** The queue with entry i moved by d (-1 up, 1 down); unchanged at the ends. */
 function streamMove(queue, i, d) {
   const j = i + d;
@@ -79,11 +79,18 @@ function streamCasters(names) {
   if (long) throw new Error("A caster name has at most 40 characters: " + long.slice(0, 40) + "...");
   return kept;
 }
-/** Saves a change to the stream (any of set, queue, casters) and keeps the answer on the tournament shown. */
+/** The watch link as the site takes it: empty is none, else an https page up to 200 characters. */
+function streamWatch(value) {
+  const url = String(value ?? "").trim();
+  if (!url) return null;
+  if (url.length > 200 || !/^https:\\/\\/[^\\s<>]+$/.test(url)) throw new Error("The watch link is an https page, such as https://twitch.tv/yourchannel, up to 200 characters.");
+  return url;
+}
+/** Saves a change to the stream (any of set, queue, casters, url) and keeps the answer on the tournament shown. */
 async function streamSave(t, change) {
   if (change.queue && change.queue.length > STREAM_QUEUE_MAX) throw new Error("At most " + STREAM_QUEUE_MAX + " sets in the queue.");
   const saved = await act("PUT", T(t.id) + "/stream", change);
-  t.stream = { set: saved.set ?? null, queue: saved.queue ?? [], casters: saved.casters ?? [] };
+  t.stream = { set: saved.set ?? null, queue: saved.queue ?? [], casters: saved.casters ?? [], ...(saved.url ? { url: saved.url } : {}) };
   return t.stream;
 }
 /** Puts a set on stream; it leaves the queue when it was in it. */
@@ -116,7 +123,8 @@ function streamPanel(t, name) {
       + '<button class="primary" data-stream-on="' + esc(q) + '">On stream</button><button class="danger" data-stream-drop="' + i + '">Remove</button></li>'; }).join("") + '</ol>'
       : '<p class="note">Empty. Press Queue on a set above.</p>') + '</section>';
   const casterInputs = [0, 1, 2, 3].map((i) => '<input name="caster" maxlength="40" aria-label="Caster ' + (i + 1) + '" value="' + esc(s.casters[i] ?? "") + '">').join("");
-  const casters = '<form id="stream-casters"><h3>Casters</h3><p class="note">Up to ' + STREAM_CASTERS_MAX + ' names as they want them on screen, shown on the overlays.</p><div class="row">' + casterInputs + '</div><p class="actions"><button class="primary">Save casters</button></p></form>';
+  const watch = '<label>Watch link <input name="watch" type="url" maxlength="200" placeholder="https://twitch.tv/yourchannel" value="' + esc(s.url ?? "") + '"></label><p class="note">When a set goes on stream, Discord calls its players and posts this link with the casters.</p>';
+  const casters = '<form id="stream-casters"><h3>Casters</h3><p class="note">Up to ' + STREAM_CASTERS_MAX + ' names as they want them on screen, shown on the overlays.</p><div class="row">' + casterInputs + '</div>' + watch + '<p class="actions"><button class="primary">Save casters and link</button></p></form>';
   return onAir + queue + casters + streamGuide(t);
 }
 /** The setup guide: options that rebuild the links, the links with Copy buttons, the layout and the dock. */
@@ -153,9 +161,9 @@ function streamHandlers(t, again) {
   const form = $("stream-casters");
   if (form) form.onsubmit = (e) => {
     e.preventDefault();
-    let casters;
-    try { casters = streamCasters([...form.querySelectorAll("input[name=caster]")].map((i) => i.value)); } catch (err) { $("error").textContent = err.message; return; }
-    save({ casters });
+    let casters, url;
+    try { casters = streamCasters([...form.querySelectorAll("input[name=caster]")].map((i) => i.value)); url = streamWatch(form.querySelector("input[name=watch]").value); } catch (err) { $("error").textContent = err.message; return; }
+    save({ casters, url });
   };
   for (const el of document.querySelectorAll("[data-stream-opt]")) el.onchange = () => {
     streamOptions = { ...streamOptions, [el.dataset.streamOpt]: el.type === "checkbox" ? el.checked : el.value };

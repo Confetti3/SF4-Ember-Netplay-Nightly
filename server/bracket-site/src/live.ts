@@ -17,7 +17,7 @@ export interface FeedItem {
   n: number;
   at: string;
   /** `rematch`: a set's new attempt, which its players hear of privately; the channel news leaves it out. */
-  kind: "state" | "set_live" | "set_done" | "upset" | "streak" | "award" | "call" | "reminder" | "rematch" | "alert";
+  kind: "state" | "set_live" | "set_done" | "upset" | "streak" | "award" | "call" | "reminder" | "rematch" | "alert" | "stream";
   /** The set it is about, if any. */
   set?: string;
   /** In words, names and all, as Discord and the page show it. */
@@ -34,6 +34,8 @@ export interface FeedItem {
   alert?: Alert;
   /** `set_done`: the set's result as Discord's result post shows it. */
   result?: SetResult;
+  /** `stream`: where to watch, as its organizers set it. */
+  watch?: string;
 }
 
 /** A finished set, by names: no Discord or Ember IDs. */
@@ -180,6 +182,22 @@ export function dmOf(tournament: Tournament, set: BracketSet): { dm: Dm } | Reco
 export function setLive(tournament: Tournament, set: BracketSet, at: string): void {
   const [a, b] = set.entries;
   push(tournament, { at, kind: "set_live", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} vs ${nameOf(tournament, b)} is live.`, mentions: playersOf(tournament, set), ...dmOf(tournament, set) });
+}
+
+/** A set goes on stream: its players hear where they play, and the channel where to watch. */
+export function setOnStream(tournament: Tournament, set: BracketSet, at: string): void {
+  const [a, b] = set.entries;
+  if (!a || !b || set.winner) return;
+  const stream = tournament.stream;
+  const casters = stream?.casters.length ? ` Casters: ${stream.casters.join(", ")}.` : "";
+  push(tournament, {
+    at,
+    kind: "stream",
+    set: set.id,
+    text: `On stream: ${label(tournament, set)}, ${nameOf(tournament, a)} vs ${nameOf(tournament, b)}.${casters}`,
+    mentions: playersOf(tournament, set),
+    ...(stream?.url ? { watch: stream.url } : {}),
+  });
 }
 
 /** Its organizers call a set's players again. */

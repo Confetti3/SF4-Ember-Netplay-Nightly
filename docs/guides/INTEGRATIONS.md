@@ -1303,7 +1303,9 @@ upset and streak lines, and the bridge's match news for the site's sets
 (created, each score, a drawn game, completed, waiting for review) is left
 out, so a set is one post instead of three to seven. Cancelled, expired
 and corrected matches are still said. Set calls and reminders are still
-posted, because an edit pings no one. The board's Bracket button is a link button,
+posted, because an edit pings no one. A set going on stream is its own
+call-out in every mode: its players pinged, the casters named, and the
+organizers' watch link bare so Discord shows the stream's preview. The board's Bracket button is a link button,
 which a channel webhook sends with `with_components=true`; it needs no bot
 permission.
 
