@@ -5825,6 +5825,15 @@ msgstr "Organisatiebalie"
 msgid "desk.open_detail"
 msgstr "De lopende sets van je evenement, wat op je wacht en de sets om op te roepen."
 
+msgid "desk.game_won"
+msgstr "G{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "G{0} gelijkspel"
+
+msgid "desk.game_review"
+msgstr "G{0} in beoordeling"
+
 msgid "tournament.needs_service"
 msgstr "Geen toernooidienst"
 

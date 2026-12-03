@@ -26,11 +26,22 @@ using netplay::IdentityRequest;
 namespace {
 constexpr double DeskReadSeconds = 10;
 constexpr const char* TournamentsPath = "/tournaments";
-// The run page's groups of sets, by the desk's state, in the order shown:
-// what needs the organizer first, then what they call next.
+// The run page's groups of sets, by the desk's state, in the order the pad
+// walks them: the desk's columns (TournamentDeskScreen.cxx) top to bottom,
+// left to right. What needs the organizer, the sets under way and done, then
+// what they call next.
 constexpr std::pair<const char*, const char*> Groups[] = {
-    {"needs_review", "desk.group.needs_you"}, {"waiting", "desk.group.next"}, {"playing", "desk.group.playing"},
-    {"held", "desk.group.held"}, {"not_ready", "desk.group.later"}, {"done", "desk.group.done"}};
+    {"needs_review", "desk.group.needs_you"}, {"held", "desk.group.held"}, {"playing", "desk.group.playing"},
+    {"done", "desk.group.done"}, {"waiting", "desk.group.next"}, {"not_ready", "desk.group.later"}};
+// Its column on the drawn desk: 0 what needs the organizer, 1 the sets under
+// way and done, 2 what is called next and the event's own rows.
+int DeskColumn(const MenuEntry& e, const std::vector<netplay::DeskSet>& sets) {
+    if (e.id == "dk-myset") return 0;
+    if (e.id.compare(0, 7, "dk-set:") != 0) return 2;
+    const auto it = std::find_if(sets.begin(), sets.end(), [&](const netplay::DeskSet& s) { return "dk-set:" + s.id == e.id; });
+    if (it == sets.end()) return 2;
+    return it->state == "needs_review" || it->state == "held" ? 0 : it->state == "playing" || it->state == "done" ? 1 : 2;
+}
 // The helper's or the site's word in the player's language, or as it came
 // when this build does not know it.
 std::string DeskWord(const std::string& code, std::initializer_list<std::pair<const char*, const char*>> words) {
@@ -286,6 +297,8 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
                     rows.push_back(std::move(mine));
                     break;
                 }
+        // The sets, then the event's own rows: on the drawn desk they close its right column.
+        SetRows(v, screen, rows);
         if (event) {
             const auto group = [&] { rows.back().group = loc::T("desk.group.event"); };
             rows.push_back(InfoRow("dk-e-status", loc::T("desk.event.state"), EventStatus(event->status), loc::T("desk.site.detail"))); group();
@@ -296,7 +309,14 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
             if (Settable(*event)) { rows.push_back(Row("dk-edit", loc::T("desk.event.edit"), loc::T("desk.event.edit_detail"))); group(); }
             if (!DeskShareLink().empty()) { rows.push_back(InfoRow("dk-share", loc::T("tm.share"), {}, loc::T("tm.share_detail"))); group(); }
         }
-        SetRows(v, screen, rows);
+        // Left and Right step between the desk's columns, to the first card of the next.
+        std::string first[3];
+        for (const auto& e : rows) if (auto& f = first[DeskColumn(e, id.deskSets)]; f.empty() && !e.info) f = e.id;
+        for (auto& e : rows) {
+            const int column = DeskColumn(e, id.deskSets);
+            for (int k = column - 1; k >= 0 && e.left.empty(); --k) e.left = first[k];
+            for (int k = column + 1; k < 3 && e.right.empty(); ++k) e.right = first[k];
+        }
         return;
     }
     // desk-set: the set, then what the organizer can do with it.

@@ -5825,6 +5825,15 @@ msgstr "주최자 데스크"
 msgid "desk.open_detail"
 msgstr "주최하는 이벤트의 진행 중인 세트, 처리할 일, 호출할 세트입니다."
 
+msgid "desk.game_won"
+msgstr "{0}경기 {1}"
+
+msgid "desk.game_draw"
+msgstr "{0}경기 무승부"
+
+msgid "desk.game_review"
+msgstr "{0}경기 검토 중"
+
 msgid "tournament.needs_service"
 msgstr "대회 서비스 없음"
 

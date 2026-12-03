@@ -5825,6 +5825,15 @@ msgstr "主办方控制台"
 msgid "desk.open_detail"
 msgstr "你主办赛事中正在进行的场次、需要你处理的事项和待呼叫的场次。"
 
+msgid "desk.game_won"
+msgstr "第{0}局 {1}"
+
+msgid "desk.game_draw"
+msgstr "第{0}局 平局"
+
+msgid "desk.game_review"
+msgstr "第{0}局 审核中"
+
 msgid "tournament.needs_service"
 msgstr "没有赛事服务"
 

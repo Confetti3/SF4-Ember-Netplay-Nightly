@@ -5825,6 +5825,15 @@ msgstr "Banco dell'organizzatore"
 msgid "desk.open_detail"
 msgstr "I set in corso del tuo evento, ciò che ti aspetta e i set da chiamare."
 
+msgid "desk.game_won"
+msgstr "P{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "P{0} pareggio"
+
+msgid "desk.game_review"
+msgstr "P{0} in revisione"
+
 msgid "tournament.needs_service"
 msgstr "Nessun servizio tornei"
 

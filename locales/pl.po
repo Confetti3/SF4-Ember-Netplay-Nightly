@@ -5825,6 +5825,15 @@ msgstr "Biurko organizatora"
 msgid "desk.open_detail"
 msgstr "Trwające sety Twojego wydarzenia, sprawy czekające na Ciebie i sety do wywołania."
 
+msgid "desk.game_won"
+msgstr "G{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "G{0} remis"
+
+msgid "desk.game_review"
+msgstr "G{0} w ocenie"
+
 msgid "tournament.needs_service"
 msgstr "Brak serwisu turniejowego"
 

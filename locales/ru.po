@@ -5825,6 +5825,15 @@ msgstr "Пульт организатора"
 msgid "desk.open_detail"
 msgstr "Идущие сеты вашего события, что ждёт вас и сеты для вызова."
 
+msgid "desk.game_won"
+msgstr "И{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "И{0} ничья"
+
+msgid "desk.game_review"
+msgstr "И{0} на проверке"
+
 msgid "tournament.needs_service"
 msgstr "Нет турнирного сервиса"
 

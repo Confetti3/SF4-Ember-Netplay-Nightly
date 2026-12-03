@@ -187,8 +187,13 @@ void TournamentsArea(){
  id.deskSets[0].matchId="emt_own";id.deskSets[0].state="needs_review";id.deskSets[0].games={{"att_1","","review"}};h.Frame(0,3);
  Check(h.row("dk-own")&&h.row("dk-own")->label==loc::T("desk.own_warning"),"The organizer's own set does not warn");
  Check(h.row("dk-win:0:att_1")&&h.row("dk-win:0:att_1")->detail==loc::T("desk.own_decide_detail"),"Deciding their own set does not warn the organizer");
+ netplay::DeskSet other;other.id="r1-2";other.round=1;other.players[0]="Ash";other.players[1]="Minnow";other.state="waiting";other.revision="1";
+ id.deskSets.push_back(other);
  h.shell.Navigation().Return();h.Frame(0,3);
  Check(h.row("dk-myset")&&h.index("dk-myset")==0,"The run page does not lead the organizer back to their set");
+ // The drawn desk's columns: Right from what needs the organizer reaches the event's moves.
+ Check(h.row("dk-myset")->right=="dk-set:r1-2"&&h.row("dk-set:r1-2")->left=="dk-myset",
+  "Left and Right do not step between the desk's columns");
  Check(h.row("dk-set:r1-1")&&h.row("dk-set:r1-1")->value.find(loc::T("desk.own_set"))==0,"The organizer's own set is not marked on the run page");
  h.Choose("dk-myset");
  Check(h.shell.Navigation().Screen()=="tournament-matches","My set did not open the organizer's matches");

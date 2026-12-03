@@ -5430,6 +5430,15 @@ msgstr "Organizer desk"
 msgid "desk.open_detail"
 msgstr "The live sets of the event you run, what needs you and the sets to call."
 
+msgid "desk.game_won"
+msgstr "G{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "G{0} draw"
+
+msgid "desk.game_review"
+msgstr "G{0} in review"
+
 msgid "tournament.needs_service"
 msgstr "No tournament service"
 

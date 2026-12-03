@@ -5825,6 +5825,15 @@ msgstr "Pořadatelský pult"
 msgid "desk.open_detail"
 msgstr "Probíhající sety vaší akce, co čeká na vás a sety k vyvolání."
 
+msgid "desk.game_won"
+msgstr "H{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "H{0} remíza"
+
+msgid "desk.game_review"
+msgstr "H{0} se posuzuje"
+
 msgid "tournament.needs_service"
 msgstr "Žádná turnajová služba"
 

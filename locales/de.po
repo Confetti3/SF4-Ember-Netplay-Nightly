@@ -5825,6 +5825,15 @@ msgstr "Veranstalterpult"
 msgid "desk.open_detail"
 msgstr "Die laufenden Sets Ihres Events, was auf Sie wartet und die Sets zum Aufrufen."
 
+msgid "desk.game_won"
+msgstr "S{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "S{0} Unentschieden"
+
+msgid "desk.game_review"
+msgstr "S{0} in Prüfung"
+
 msgid "tournament.needs_service"
 msgstr "Kein Turnierdienst"
 

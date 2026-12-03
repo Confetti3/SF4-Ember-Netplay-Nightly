@@ -5825,6 +5825,15 @@ msgstr "Bureau de l'organisateur"
 msgid "desk.open_detail"
 msgstr "Les sets en cours de votre événement, ce qui vous attend et les sets à appeler."
 
+msgid "desk.game_won"
+msgstr "P{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "P{0} nul"
+
+msgid "desk.game_review"
+msgstr "P{0} en examen"
+
 msgid "tournament.needs_service"
 msgstr "Aucun service de tournoi"
 

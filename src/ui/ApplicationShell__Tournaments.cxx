@@ -9,6 +9,7 @@
 #include "QrCode.hxx"
 #include "ScreenPanel.hxx"
 #include "TournamentMatchesScreen.hxx"
+#include "TournamentDeskScreen.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "../common/Localization.hxx"
@@ -173,6 +174,15 @@ public:
                 DrawMyMatches(*view, rows, nav, action, changed);
             };
         }
+        // The run page: what needs the organizer, the live sets and what to call next, as the desk.
+        if (f.screen == "desk-event" && f.rows && DrawsDesk(*f.rows)) {
+            const ShellView* view = &f.view; std::string* drawn = &deskFocus_;
+            return [view, drawn](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float, const MenuVisualFeedback&) {
+                const bool changed = nav.Focus() != *drawn;
+                *drawn = nav.Focus();
+                DrawDesk(*view, rows, nav, action, changed);
+            };
+        }
         if (f.screen != "tm-bracket" || !f.rows || std::none_of(f.rows->begin(), f.rows->end(), [](const MenuEntry& e) { return e.id.compare(0, 7, "dk-set:") == 0; }))
             return {};
         ApplicationShell* shell = &f.shell; const ShellView* view = &f.view; std::string* drawn = &bracketFocus_;
@@ -203,7 +213,7 @@ public:
     }
 private:
     // The bracket card focused when it was last drawn, and My matches' row.
-    mutable std::string bracketFocus_, matchesFocus_;
+    mutable std::string bracketFocus_, matchesFocus_, deskFocus_;
 };
 
 const ScreenPanel& ApplicationShell::TournamentsOwner() {

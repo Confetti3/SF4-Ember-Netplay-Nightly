@@ -5825,6 +5825,15 @@ msgstr "主催者デスク"
 msgid "desk.open_detail"
 msgstr "主催するイベントの進行中のセット、対応が必要なこと、呼び出すセット。"
 
+msgid "desk.game_won"
+msgstr "第{0}戦 {1}"
+
+msgid "desk.game_draw"
+msgstr "第{0}戦 引き分け"
+
+msgid "desk.game_review"
+msgstr "第{0}戦 判定待ち"
+
 msgid "tournament.needs_service"
 msgstr "大会サービスがありません"
 

@@ -5825,6 +5825,15 @@ msgstr "Mesa del organizador"
 msgid "desk.open_detail"
 msgstr "Los sets en curso de tu evento, lo que te espera y los sets por llamar."
 
+msgid "desk.game_won"
+msgstr "P{0} {1}"
+
+msgid "desk.game_draw"
+msgstr "P{0} empate"
+
+msgid "desk.game_review"
+msgstr "P{0} en revisión"
+
 msgid "tournament.needs_service"
 msgstr "Ningún servicio de torneos"
 
