@@ -132,6 +132,7 @@ fn config(name: &str, site: &Mock, discord: &Mock) -> Config {
         dms: true,
         bridge_id: Some("brg_test".into()),
         board: false,
+        replays: None,
     });
     config
 }
@@ -644,6 +645,66 @@ async fn a_finished_set_edits_each_message_and_drops_its_match_link() {
     assert_eq!(reports(&site).len(), 1);
     notifier.dm_round().await;
     assert_eq!(edits(&discord).len(), 2, "once");
+}
+
+/// A site like `site` that serves set `r1-1`'s replays once `archived`.
+async fn site_with_replays(items: Arc<Mutex<Vec<Value>>>, archived: Arc<Mutex<bool>>) -> Mock {
+    Mock::start(move |request| {
+        let items = items.lock().unwrap();
+        match (request.method.as_str(), request.path.as_str()) {
+            ("GET", "/live") => (
+                200,
+                json!({ "tournaments": [{ "id": "cup", "state": "live", "last": items.len() }] })
+                    .to_string(),
+            ),
+            ("GET", "/tournaments/cup/feed") => (200, json!({ "items": *items }).to_string()),
+            ("GET", "/tournaments/cup/replays/r1-1") if *archived.lock().unwrap() => (
+                200,
+                json!({ "set": "r1-1", "match": "emt_one", "games": [{ "crc": "0a0b0c0d" }] })
+                    .to_string(),
+            ),
+            ("POST", "/tournaments/cup/sets/r1-1/dms") => (204, String::new()),
+            _ => (
+                404,
+                json!({ "error": "no public replays of this set" }).to_string(),
+            ),
+        }
+    })
+    .await
+}
+
+#[tokio::test]
+async fn a_finished_sets_message_gains_a_replay_button_once_archived() {
+    let both = [(ANN, "Ann", false), (BOB, "Bob", false)];
+    let items = Arc::new(Mutex::new(vec![item(1, "set_live", "emt_one", &both)]));
+    let archived = Arc::new(Mutex::new(false));
+    let site = site_with_replays(items.clone(), archived.clone()).await;
+    let discord = discord(delivered).await;
+    let mut config = config("dms-replay", &site, &discord);
+    config.brackets.as_mut().unwrap().replays = Some("https://replays.example/".into());
+    let notifier = Notifier::new(config, Clock::frozen(NOW)).unwrap();
+    notifier.dm_round().await;
+    items.lock().unwrap().push(json!({
+        "n": 2, "at": AT, "kind": "set_done", "set": "r1-1", "text": "Semifinals: Ann beats Bob 2-0.",
+        "result": { "round_label": "Semifinals", "players": ["Ann", "Bob"], "winner": 0, "scores": [2, 0], "next": ["Final", null] },
+    }));
+    notifier.dm_round().await;
+    // Not archived yet: the set-over edit alone.
+    notifier.dm_round().await;
+    assert_eq!(edits(&discord).len(), 2);
+    *archived.lock().unwrap() = true;
+    notifier.dm_round().await;
+    let edited = edits(&discord);
+    assert_eq!(edited.len(), 4, "one more edit each");
+    for edit in &edited[2..] {
+        assert!(edit.body["content"].as_str().unwrap().starts_with("Done:"));
+        let buttons = &edit.body["components"][0]["components"];
+        assert_eq!(buttons[0]["label"], "Bracket");
+        assert_eq!(buttons[1]["label"], "Replay");
+        assert_eq!(buttons[1]["url"], "https://replays.example/?set=emt_one");
+    }
+    notifier.dm_round().await;
+    assert_eq!(edits(&discord).len(), 4, "once");
 }
 
 #[tokio::test]

@@ -7,6 +7,8 @@
 //! own messages, so no bot permission is needed; link buttons need
 //! `with_components=true` on a webhook no application owns. A board someone
 //! deleted is posted again.
+use std::collections::HashMap;
+
 use ember_discord_look::board::{Board, SetLine, board};
 use reqwest::{Method, StatusCode};
 use rusqlite::OptionalExtension;
@@ -15,7 +17,7 @@ use serde_json::Value;
 
 use crate::{
     Notifier,
-    feed::{Live, own_channel, unix},
+    feed::{Live, is_shared, own_channel, unix},
 };
 
 #[derive(Deserialize)]
@@ -89,11 +91,12 @@ fn line(set: &Set) -> SetLine {
         scores: [set.players[0].score, set.players[1].score],
         winner: set.players.iter().position(|player| player.winner),
         review: set.state == "review",
+        replay: None,
     }
 }
 
 /// The overlay as the board shows it.
-fn to_board(overlay: &Overlay, page: String, now: u64) -> Board {
+fn to_board(overlay: &Overlay, page: String, now: u64, replays: &HashMap<String, String>) -> Board {
     let stream = overlay
         .stream_set
         .as_deref()
@@ -122,7 +125,10 @@ fn to_board(overlay: &Overlay, page: String, now: u64) -> Board {
         .rev()
         .filter(|set| set.state == "done")
         .take(RESULTS)
-        .map(|set| line(set))
+        .map(|set| SetLine {
+            replay: replays.get(&set.id).cloned(),
+            ..line(set)
+        })
         .collect();
     let event = &overlay.tournament;
     Board {
@@ -153,7 +159,7 @@ fn to_board(overlay: &Overlay, page: String, now: u64) -> Board {
 }
 
 /// A webhook URL with `tail` before its query, then `query`.
-fn at(url: &str, tail: &str, query: &str) -> String {
+pub(crate) fn at(url: &str, tail: &str, query: &str) -> String {
     let (path, own) = url.split_once('?').unwrap_or((url, ""));
     let joined = [own, query]
         .into_iter()
@@ -182,9 +188,11 @@ impl Notifier {
             if let Some(url) = &self.0.discord_url {
                 channels.push(("main", url.as_str().to_owned()));
             }
+            let shared = self.0.discord_url.as_deref().map(|url| url.as_str());
             if let Some(url) = tournament
                 .webhook
                 .as_deref()
+                .filter(|url| !is_shared(url, shared))
                 .and_then(|url| own_channel(&brackets.webhooks, url))
             {
                 channels.push(("hook", url));
@@ -196,7 +204,10 @@ impl Notifier {
                 continue;
             };
             let page = format!("{base}/t/{id}");
-            let mut body = board(&to_board(&overlay, page, self.0.clock.now()));
+            let replays = self.replay_links(id);
+            // A replay archived since is a change the overlay does not show.
+            let version = format!("{}+{}", overlay.version, replays.len());
+            let mut body = board(&to_board(&overlay, page, self.0.clock.now(), &replays));
             body["username"] = self
                 .0
                 .config
@@ -204,8 +215,8 @@ impl Notifier {
                 .as_ref()
                 .map_or("Ember".into(), |d| d.username.clone().into());
             for (channel, url) in channels {
-                let (message, version) = self.board_row(id, channel).unzip();
-                if version.as_deref() == Some(overlay.version.as_str()) {
+                let (message, kept_version) = self.board_row(id, channel).unzip();
+                if kept_version.as_deref() == Some(version.as_str()) {
                     continue;
                 }
                 let kept = match message {
@@ -231,7 +242,7 @@ impl Notifier {
                     None => self.board_post(&url, &body).await,
                 };
                 if let Some(message) = kept {
-                    self.set_board(id, channel, &message, &overlay.version);
+                    self.set_board(id, channel, &message, &version);
                 }
             }
         }
@@ -354,7 +365,7 @@ mod tests {
             "podium": null, "casters": [], "standings": null, "feed": [],
         }))
         .unwrap();
-        let shown = to_board(&overlay, "p".into(), 1);
+        let shown = to_board(&overlay, "p".into(), 1, &HashMap::new());
         assert!(
             shown.stream.is_none(),
             "the first set being played is not the stream"
@@ -363,7 +374,7 @@ mod tests {
         assert_eq!(shown.next[0].players, ["C".to_string(), "D".to_string()]);
         let mut chosen = overlay;
         chosen.stream_set = Some("r1-1".into());
-        let shown = to_board(&chosen, "p".into(), 1);
+        let shown = to_board(&chosen, "p".into(), 1, &HashMap::new());
         assert_eq!(shown.stream.unwrap().scores, [1, 0]);
         assert!(
             shown.playing.is_empty(),

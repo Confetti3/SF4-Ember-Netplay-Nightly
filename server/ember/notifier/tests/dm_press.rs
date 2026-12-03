@@ -90,6 +90,7 @@ fn config(name: &str, site: &Mock, discord: &Mock) -> Config {
         dms: true,
         bridge_id: Some("brg_test".into()),
         board: false,
+        replays: None,
     });
     config
 }

@@ -19,6 +19,8 @@ const NOW: u64 = 1_796_493_600;
 struct Site {
     version: String,
     items: Vec<Value>,
+    /// Whether set `r1-1`'s replays are archived.
+    archived: bool,
 }
 
 fn overlay(version: &str) -> Value {
@@ -49,6 +51,10 @@ async fn site(state: Arc<Mutex<Site>>) -> Mock {
             ),
             "/tournaments/weekly/overlay" => (200, overlay(&state.version).to_string()),
             "/tournaments/weekly/feed" => (200, json!({ "items": state.items }).to_string()),
+            "/tournaments/weekly/replays/r1-1" if state.archived => (
+                200,
+                json!({ "set": "r1-1", "match": "emt_1", "games": [{ "crc": "0a0b0c0d" }] }).to_string(),
+            ),
             _ => (404, "{}".into()),
         }
     })
@@ -81,6 +87,7 @@ fn config(name: &str, site: &Mock, discord: &Mock) -> Config {
         dms: false,
         bridge_id: None,
         board: true,
+        replays: None,
     });
     config
 }
@@ -106,6 +113,7 @@ async fn the_board_is_posted_once_then_edited_in_place_only_when_the_event_chang
     let state = Arc::new(Mutex::new(Site {
         version: "v1".into(),
         items: vec![],
+        archived: false,
     }));
     let site = site(state.clone()).await;
     let edit = Arc::new(Mutex::new(200));
@@ -167,6 +175,7 @@ async fn with_a_board_the_news_calls_players_and_leaves_results_out() {
             json!({ "n": 2, "kind": "upset", "set": "r1-1", "text": "Upset: seed 4 P4." }),
             json!({ "n": 3, "kind": "set_live", "set": "r1-2", "text": "Semifinals: P2 vs P3 is live.", "mentions": ["274220342558756145"] }),
         ],
+        archived: false,
     }));
     let site = site(state).await;
     let discord = discord(Arc::new(Mutex::new(200))).await;
@@ -178,14 +187,21 @@ async fn with_a_board_the_news_calls_players_and_leaves_results_out() {
         .filter(|request| request.body["embeds"][0]["author"].is_null())
         .collect();
     assert_eq!(news.len(), 1, "one message: the call and the result post");
+    assert_eq!(news[0].body["content"], "<@274220342558756145>");
+    let embeds = news[0].body["embeds"].as_array().unwrap();
+    assert_eq!(embeds.len(), 2, "one post per set, the upset in it");
+    assert_eq!(embeds[1]["title"], "Semifinals: P2 vs P3 is live.");
+    assert_eq!(embeds[1]["footer"]["text"], "Weekly");
     assert_eq!(
-        news[0].body["content"],
-        "Semifinals: P2 vs P3 is live. <@274220342558756145>"
+        news[0].body["components"][0]["components"][0]["label"],
+        "Bracket"
     );
-    let results = news[0].body["embeds"].as_array().unwrap();
-    assert_eq!(results.len(), 1, "one post per set, the upset in it");
+    let results = &embeds[..1];
     assert_eq!(results[0]["title"], "Semifinals · P1 wins");
-    assert_eq!(results[0]["description"], "**P1** 2 – 0 P4");
+    assert_eq!(
+        results[0]["description"],
+        "**P1** 2 – 0 P4\nUpset: seed 4 P4."
+    );
     assert_eq!(results[0]["footer"]["text"], "Weekly");
     assert_eq!(results[0]["fields"][0]["value"], "Ryu vs Vega, M. Bison");
     assert_eq!(
@@ -204,6 +220,7 @@ async fn eleven_results_take_two_messages_and_only_the_first_pings() {
     let site = site(Arc::new(Mutex::new(Site {
         version: "v1".into(),
         items,
+        archived: false,
     })))
     .await;
     let discord = discord(Arc::new(Mutex::new(200))).await;
@@ -220,7 +237,7 @@ async fn eleven_results_take_two_messages_and_only_the_first_pings() {
         news[0].body["allowed_mentions"]["users"],
         json!(["274220342558756145"])
     );
-    assert_eq!(news[1].body["embeds"].as_array().unwrap().len(), 1);
+    assert_eq!(news[1].body["embeds"].as_array().unwrap().len(), 2);
     assert!(news[1].body["content"].is_null());
     assert_eq!(news[1].body["allowed_mentions"], json!({ "parse": [] }));
 }
@@ -248,6 +265,7 @@ async fn with_a_board_a_site_sets_match_news_is_left_to_it() {
     let site = site(Arc::new(Mutex::new(Site {
         version: "v1".into(),
         items: vec![],
+        archived: false,
     })))
     .await;
     let discord = discord(Arc::new(Mutex::new(200))).await;
@@ -303,4 +321,106 @@ async fn with_a_board_a_site_sets_match_news_is_left_to_it() {
     with.brackets.as_mut().unwrap().board = false;
     let without = Notifier::new(with, clock).unwrap();
     assert!(!without.on_the_board(&score("emt_site")));
+}
+
+/// Edits of result posts alone (the board's embed has an author).
+fn result_edits(discord: &Mock) -> Vec<Logged> {
+    to(discord, Method::PATCH)
+        .into_iter()
+        .filter(|request| request.body["embeds"][0]["author"].is_null())
+        .collect()
+}
+
+#[tokio::test]
+async fn a_result_post_and_the_board_gain_the_replay_once_archived() {
+    let state = Arc::new(Mutex::new(Site {
+        version: "v1".into(),
+        items: vec![
+            json!({ "n": 1, "kind": "set_done", "set": "r1-1", "text": "Semifinals: P1 beats P4 2-0.",
+            "result": { "round_label": "Semifinals", "players": ["P1", "P4"], "winner": 0, "scores": [2, 0], "next": [null, null] } }),
+        ],
+        archived: false,
+    }));
+    let site = site(state.clone()).await;
+    let discord = discord(Arc::new(Mutex::new(200))).await;
+    let mut config = config("board-replay", &site, &discord);
+    config.brackets.as_mut().unwrap().replays = Some("https://replays.example/".into());
+    let notifier = Notifier::new(config, Clock::frozen(NOW)).unwrap();
+    notifier.news_round().await;
+    let posted: Vec<Logged> = to(&discord, Method::POST)
+        .into_iter()
+        .filter(|request| request.body["embeds"][0]["author"].is_null())
+        .collect();
+    assert_eq!(posted.len(), 1);
+    assert_eq!(posted[0].query, "wait=true&with_components=true");
+    let buttons = &posted[0].body["components"][0]["components"];
+    assert_eq!(buttons.as_array().unwrap().len(), 1, "no replay yet");
+    assert_eq!(buttons[0]["url"], site.origin.clone() + "/t/weekly");
+
+    // Archived: the post is edited once, and the board links it.
+    state.lock().unwrap().archived = true;
+    notifier.news_round().await;
+    let edited = result_edits(&discord);
+    assert_eq!(edited.len(), 1);
+    assert_eq!(edited[0].path, format!("{OWN}/messages/{MESSAGE}"));
+    assert_eq!(edited[0].query, "with_components=true");
+    let buttons = &edited[0].body["components"][0]["components"];
+    assert_eq!(buttons[1]["label"], "Replay");
+    assert_eq!(buttons[1]["url"], "https://replays.example/?set=emt_1");
+    assert_eq!(edited[0].body["allowed_mentions"], json!({ "parse": [] }));
+    assert!(edited[0].body["username"].is_null());
+    let board = boards(&discord, Method::PATCH)
+        .into_iter()
+        .rfind(|request| !request.body["embeds"][0]["author"].is_null())
+        .expect("the board was edited");
+    assert_eq!(
+        board.body["embeds"][0]["fields"][1]["value"],
+        "**P1** 2 – 0 P4 · Semifinals · [Replay](https://replays.example/?set=emt_1)"
+    );
+    notifier.news_round().await;
+    assert_eq!(result_edits(&discord).len(), 1, "once");
+}
+
+#[tokio::test]
+async fn an_events_own_channel_that_is_the_shared_one_gets_everything_once() {
+    let state = Arc::new(Mutex::new(Site {
+        version: "v1".into(),
+        items: vec![
+            json!({ "n": 1, "kind": "state", "text": "Weekly: Sign-ups are open.", "link": true }),
+        ],
+        archived: false,
+    }));
+    let site = site(state).await;
+    let discord = discord(Arc::new(Mutex::new(200))).await;
+    let mut config = config("board-shared", &site, &discord);
+    // The site lists this same webhook as the event's own channel.
+    config.discord.as_mut().unwrap().webhook_url = Some(format!(
+        "{}/api/webhooks/123456789012345678/own-token",
+        discord.origin
+    ));
+    let notifier = Notifier::new(config, Clock::frozen(NOW)).unwrap();
+    notifier.news_round().await;
+    let requests = discord.requests();
+    assert!(
+        requests
+            .iter()
+            .all(|request| !request.path.starts_with(OWN))
+    );
+    let boards = requests
+        .iter()
+        .filter(|request| !request.body["embeds"][0]["author"].is_null())
+        .count();
+    let news: Vec<&Logged> = requests
+        .iter()
+        .filter(|request| request.body["embeds"][0]["author"].is_null())
+        .collect();
+    assert_eq!((boards, news.len()), (1, 1), "one board, one news post");
+    assert_eq!(
+        news[0].body["embeds"][0]["title"],
+        "Weekly: Sign-ups are open."
+    );
+    assert_eq!(
+        news[0].body["embeds"][0]["url"],
+        site.origin.clone() + "/t/weekly"
+    );
 }

@@ -71,6 +71,11 @@ pub struct Brackets {
     /// upsets and streaks, which the board shows.
     #[serde(default)]
     pub board: bool,
+    /// The public replay archive's page (`https://replays.…/`): a finished
+    /// set's result post, board line and player messages get a Replay link
+    /// to it once the site has the set's replays (`replays.rs`).
+    #[serde(default)]
+    pub replays: Option<String>,
 }
 
 /// Award roles in a server whose admins asked for them. The bot needs
