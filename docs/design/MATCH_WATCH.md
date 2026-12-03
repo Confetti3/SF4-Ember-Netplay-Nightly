@@ -546,7 +546,17 @@ Added 3 December for event organizers (tournament gap 16, migration
   `pending` while held. Any connection's organizer may hold, BluMint
   included. On the bracket site, the desk's set hold for a set already under
   way goes here; before the match exists the site keeps holding the set
-  itself.
+  itself. An optional `release_at` (Unix seconds) lets the hold go by itself:
+  the next claim or prepare at or after it clears the hold and moves the
+  binding revision.
+- On deck (bracket site, `stream.ts`): while a set is on stream, the first
+  queued set is held (`start_held`, `on_deck`) without holding the set
+  itself, so the connector makes its match and its players join and ready.
+  When the stream moves on to it, its hold gets `release_at` after the
+  stream's `break_secs` (default 60, 0 waits for the desk's Go, which is
+  letting the hold go). The site sends each set's hold to the bridge after
+  every save (`hold_sent`). A held set is not a set waiting too long, and the
+  game's away clock does not run while its table is held.
 
 ### 3.5 Events
 

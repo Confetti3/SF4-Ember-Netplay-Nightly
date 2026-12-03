@@ -104,6 +104,20 @@ pub(super) struct Room {
 }
 
 /// The match's room, made if the match has none yet.
+/// A start held for the stream whose release time has come lets go, with a
+/// new binding revision. Called before a fighter's claim or prepare reads the
+/// room, so the hold ends within a claim interval without a timer.
+pub(super) fn release_due_hold(tx: &Transaction<'_>, match_id: &str, now: u64) -> Result<()> {
+    tx.execute(
+        "UPDATE match_rooms SET start_held = 0, start_release_at = NULL,
+                binding_revision = binding_revision + 1
+          WHERE match_id = ?1 AND start_held = 1 AND start_release_at IS NOT NULL
+            AND start_release_at <= ?2",
+        rusqlite::params![match_id, now],
+    )?;
+    Ok(())
+}
+
 pub(super) fn room(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
     tx.execute(
         "INSERT OR IGNORE INTO match_rooms (match_id) VALUES (?1)",

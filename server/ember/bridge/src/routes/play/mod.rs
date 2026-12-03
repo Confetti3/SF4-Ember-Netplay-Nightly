@@ -211,6 +211,7 @@ fn claim(
 ) -> Result<Result<ClaimAnswer>> {
     let fighter = fighter(tx, match_id, ember_id)?;
     finished(&fighter.found)?;
+    room::release_due_hold(tx, match_id, ctx.now)?;
     let other = claims(tx, match_id)?
         .into_iter()
         .find(|claim| claim.ember_id != *ember_id);
@@ -504,6 +505,7 @@ fn prepare(
 ) -> Result<PrepareAnswer> {
     let fighter = fighter(tx, match_id, ember_id)?;
     finished(&fighter.found)?;
+    room::release_due_hold(tx, match_id, ctx.now)?;
     if fighter.found.state == MatchState::NeedsReview {
         return Err(ApiFailure::new(
             ErrorCode::LeaseConflict,

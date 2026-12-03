@@ -36,8 +36,8 @@ const bridge = {
   },
   /** What the desk asked the bridge for: start holds and watch grants. */
   asked: [] as string[],
-  async holdStart(match: string, held: boolean) {
-    this.asked.push(`hold ${match} ${held}`);
+  async holdStart(match: string, held: boolean, releaseAt?: number) {
+    this.asked.push(`hold ${match} ${held}${releaseAt === undefined ? "" : ` ${releaseAt}`}`);
     return {};
   },
   async grantWatch(match: string, ember: string) {
@@ -222,4 +222,40 @@ test("a set under way is held for the stream on the bridge, and its organizer ma
   assert.deepEqual(body, { match_id: "emt_stream", ember_id: emberId(1) });
   assert.deepEqual(bridge.asked, ["hold emt_stream true", "hold emt_stream false", `watch emt_stream ${emberId(1)}`]);
   assert.equal((await call("p2", "POST", `/tournaments/${id}/sets/${set.id}/watch`))[0], 403, "only its organizers");
+});
+
+test("the stream's next set waits ready on deck, and starts after the break once the stream set ends", async () => {
+  const id = await event("On deck", [2, 3, 4, 5], {}, ["start"]);
+  let [, t] = await call("org", "GET", `/tournaments/${id}`);
+  const [live, next] = [setOf(t, 1, 0), setOf(t, 1, 1)];
+  let [status, body] = await call("org", "PUT", `/tournaments/${id}/stream`, { set: live.id, queue: [next.id], break_secs: 30 });
+  assert.equal(status, 200, JSON.stringify(body));
+  [, t] = await call("org", "GET", `/tournaments/${id}`);
+  assert.equal(setOf(t, 1, 1).start_held, true);
+  assert.equal(setOf(t, 1, 1).on_deck, true);
+  assert.equal(setOf(t, 1, 1).held, undefined, "the connector still makes its match");
+  bridge.asked.length = 0;
+  const contract = { "ember-brackets-contract": "1" };
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${live.id}/underway`, { ember_match: "emt_live" }, contract);
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${next.id}/underway`, { ember_match: "emt_deck" }, contract);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.deepEqual(bridge.asked, ["hold emt_deck true"]);
+  // Held for the stream, it is not a set nobody started.
+  clock += 11 * 60_000;
+  const [, attention] = await call("org", "GET", `/tournaments/${id}/attention`);
+  assert.ok(!attention.sets.some((each: any) => each.set === next.id && each.reason === "waiting"));
+  // The stream set ends: the set on deck lets go after the 30 s break.
+  const [a, b] = setOf(t, 1, 0).entries;
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${live.id}/report`, { winner: a, scores: [{ entry: a, games: 2 }, { entry: b, games: 0 }], games: [a, a] }, { ...contract, "idempotency-key": `deck-${id}` });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  [, t] = await call("org", "GET", `/tournaments/${id}`);
+  const moved = setOf(t, 1, 1);
+  assert.equal(t.stream.set, next.id);
+  assert.equal(moved.on_deck, undefined);
+  assert.equal(Date.parse(moved.release_at) - Date.parse(new Date(clock).toISOString()) <= 30_000, true);
+  assert.match(bridge.asked.at(-1)!, /^hold emt_deck true \d+$/);
+  // The desk's Go lets it start at once.
+  [, body] = await call("org", "POST", `/tournaments/${id}/sets/${next.id}/hold`, { held: false });
+  assert.equal(setOf(body, 1, 1).start_held, undefined);
+  assert.equal(bridge.asked.at(-1), "hold emt_deck false");
 });

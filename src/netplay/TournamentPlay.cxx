@@ -118,6 +118,12 @@ void TournamentPlay::TrackOpponent(std::uint64_t nowMs, const RoomView& room) {
 		awaySinceMs_ = 0;
 		return;
 	}
+	// A set held for the stream waits in its room: a fighter who drops out of
+	// it is not on the clock, from the last snapshot this game had.
+	if (room.snapshot && room.snapshot->tables[room::TournamentTable].streamHold) {
+		awaySinceMs_ = 0;
+		return;
+	}
 	if (!seenOpponent_ || awaySinceMs_) return;
 	awaySinceMs_ = nowMs;
 	awayDuringGame_ = room.fighting || GameUndecided();

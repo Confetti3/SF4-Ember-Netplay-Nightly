@@ -74,3 +74,23 @@ async fn a_held_start_reaches_the_room_and_starts_no_game_until_released() {
     let (status, _) = f.bridge.post(&f.provider, &path, json!({ "held": true })).await;
     assert_ne!(status, StatusCode::OK);
 }
+
+#[tokio::test]
+async fn a_held_start_with_a_release_time_lets_go_by_itself() {
+    let f = fixture().await;
+    let before = bound_as(&f, &f.id, true).await;
+    let release_at = f.bridge.clock.now() + 60;
+    let path = format!("/v1/matches/{}/start-hold", f.id);
+    let (status, answer) = f
+        .bridge
+        .post(&f.organizer, &path, json!({ "held": true, "release_at": release_at }))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(binding_for(&f, &f.id, &f.a).await["start_held"], true);
+    f.bridge.clock.advance(59);
+    assert_eq!(binding_for(&f, &f.id, &f.a).await["start_held"], true);
+    f.bridge.clock.advance(1);
+    let released = binding_for(&f, &f.id, &f.a).await;
+    assert!(released.get("start_held").is_none(), "{released}");
+    assert_eq!(revision(&released), revision(&before) + 2);
+}

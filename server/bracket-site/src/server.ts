@@ -26,6 +26,7 @@ import { isPrivate, push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
 import { playable, playUrl } from "./page-matches.ts";
+import { streamable } from "./stream.ts";
 import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
 import { setDiscordRoutes } from "./set-discord.ts";
@@ -188,6 +189,44 @@ export function bracketSite(options: Options): Server {
     store.save(tournament);
     return tournament;
   }
+
+  /**
+   * Sends the bridge each set's stream hold that changed since it was last
+   * sent (`BracketSet.hold_sent`), after every save. One run at a time per
+   * tournament; a failure is logged and sent again after the next change.
+   */
+  const syncing = new Map<string, boolean>();
+  async function syncHolds(id: string): Promise<void> {
+    if (syncing.has(id)) return void syncing.set(id, true);
+    syncing.set(id, false);
+    try {
+      const tournament = store.get(id);
+      if (!tournament) return;
+      const sent = new Map<string, string>();
+      for (const set of streamable(tournament)) {
+        if (!set.ember_match || set.winner) continue;
+        const want = set.start_held ? `held:${set.release_at ?? ""}` : "free";
+        if (want === (set.hold_sent ?? "free")) continue;
+        const release = set.start_held && set.release_at ? Math.floor(Date.parse(set.release_at) / 1000) : undefined;
+        try {
+          await options.bridge.holdStart(set.ember_match, !!set.start_held, release);
+          sent.set(set.id, want);
+        } catch (error) {
+          console.error(`the bridge did not take set ${set.id}'s stream hold: ${error instanceof Error ? error.message : error}`);
+        }
+      }
+      const fresh = sent.size ? store.get(id) : undefined;
+      if (fresh) {
+        for (const set of streamable(fresh)) if (sent.has(set.id)) set.hold_sent = sent.get(set.id);
+        store.save(fresh);
+      }
+    } finally {
+      const again = syncing.get(id);
+      syncing.delete(id);
+      if (again) void syncHolds(id);
+    }
+  }
+  store.saved = (tournament) => void syncHolds(tournament.id);
 
   const play: PlayContext = { found, change, manager, signedIn, by, view, bridge: options.bridge, now, isBot, testPlayers: !!options.testPlayers };
 
@@ -558,13 +597,18 @@ export function bracketSite(options: Options): Server {
         // A set under way has its Ember match: its next game is held on the
         // bridge, and the players' ready check waits. Holding the set itself
         // would read as pending to the connector, which ends a changed match.
-        if (what === "hold" && before.underway && before.ember_match && status(before) === "open") {
+        // Letting go is also the desk's Go for a set held on deck.
+        if (what === "hold" && ((before.underway && before.ember_match) || before.start_held) && status(before) === "open") {
           if (typeof body.held !== "boolean") fail(400, "held is true or false");
-          await options.bridge.holdStart(before.ember_match, body.held).catch(bridgeFailure);
+          if (before.ember_match) {
+            await options.bridge.holdStart(before.ember_match, body.held).catch(bridgeFailure);
+          }
           const tournament = change(id!, request, (tournament) => {
             const set = tournament.sets.find((each) => each.id === setId)!;
+            delete set.release_at;
             if (body.held) set.start_held = true;
             else delete set.start_held;
+            if (set.ember_match) set.hold_sent = body.held ? "held:" : "free";
           });
           return [200, view(tournament)];
         }

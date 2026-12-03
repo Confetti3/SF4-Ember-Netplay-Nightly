@@ -19,8 +19,17 @@ export interface BracketSet {
   underway: boolean;
   /** Its organizers hold it: the connector waits to start its match. */
   held?: boolean;
-  /** Its organizers hold the next game of its match, already under way, for the stream (the bridge's start hold). */
+  /**
+   * Its match's next game is held for the stream (the bridge's start hold):
+   * its players may join and ready, and nobody starts a game until it lets go.
+   */
   start_held?: boolean;
+  /** When the hold lets go by itself: the break after the set on stream ended. None waits for the desk's Go. */
+  release_at?: string;
+  /** Held as the stream's next set (`stream.ts`), not by the desk's hold. */
+  on_deck?: boolean;
+  /** The hold last sent to the bridge for its match ("free", or "held:" and the release time), so each change is sent once. */
+  hold_sent?: string;
   /** When both players were known, so a set waiting long for a no-show stands out. */
   open_since?: string;
   /** Decided without being played: the loser did not show, was disqualified, withdrew or forfeited it. Its `scores` are null. */

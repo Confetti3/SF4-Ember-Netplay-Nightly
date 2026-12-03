@@ -383,6 +383,10 @@ pub async fn clear_grant(
 #[serde(deny_unknown_fields)]
 struct HoldCommand {
     held: bool,
+    /// When a held start lets go by itself, in Unix seconds: the break after
+    /// the set on stream. Left out, it waits for the organizer.
+    #[serde(default)]
+    release_at: Option<u64>,
 }
 
 /// `POST /v1/matches/{id}/start-hold` `{ "held": bool }`: the organizer holds
@@ -413,6 +417,12 @@ pub async fn start_hold(
                 .detail("state", found.state.as_str()));
             }
             crate::routes::play::room::room(tx, &at.id)?;
+            let release_at = command.release_at.filter(|_| command.held);
+            // A new release time alone moves nothing the room sees.
+            tx.execute(
+                "UPDATE match_rooms SET start_release_at = ?1 WHERE match_id = ?2",
+                params![release_at, at.id],
+            )?;
             let changed = tx.execute(
                 "UPDATE match_rooms SET start_held = ?1, binding_revision = binding_revision + 1
                   WHERE match_id = ?2 AND start_held != ?1",
@@ -432,7 +442,7 @@ pub async fn start_hold(
                     "",
                 )?;
             }
-            Ok(json!({ "match_id": at.id, "held": command.held }))
+            Ok(json!({ "match_id": at.id, "held": command.held, "release_at": release_at }))
         })
         .await?;
     Ok(ok(&answer))

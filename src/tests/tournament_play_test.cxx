@@ -266,6 +266,31 @@ static void TestHeldForStream() {
 	EXPECT(!play.HeldForStream() && play.WaitingForPermit() && Count(out, Kind::Prepare) == 1);
 }
 
+// A fighter who drops out of a room held for the stream is not on the away
+// clock; once the hold ends, an empty seat is.
+static void TestAHeldSetStopsTheAwayClock() {
+	TournamentPlay play;
+	play.Start("brg_x", "emt_x", 0);
+	play.Tick(0, {});
+	play.OnRoom(Kind::Claim, Room(RoomA, MakeBinding(RoomA, 1)), 0);
+	JoinNamed(play, 50);
+	room::Snapshot snapshot;
+	snapshot.tournament = MakeBinding(RoomA, 1).room;
+	auto& table = snapshot.tables[room::TournamentTable];
+	table.p1 = 1;
+	table.p2 = 2;
+	table.streamHold = true;
+	play.Tick(100, Joined(RoomA, &snapshot, false));
+	table.p2 = 0;
+	play.Tick(200, Joined(RoomA, &snapshot, false));
+	play.Tick(200 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
+	EXPECT(play.OpponentAwayMs() == 0 && !play.OrganizerDecides());
+	table.streamHold = false;
+	play.Tick(300 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
+	play.Tick(400 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
+	EXPECT(play.OpponentAwayMs() == 100);
+}
+
 // The permit for a reserved game is fetched, told to the room until the
 // room shows it, and the game reported once it is decided.
 static void TestPermitsAndReports() {
@@ -997,6 +1022,7 @@ int main() {
 	TestFinishedWaitsForTheLastBattle();
 	TestConnectionLost();
 	TestHeldForStream();
+	TestAHeldSetStopsTheAwayClock();
 	TestOwedAbort();
 	TestOrderingAndLeases();
 	TestReadyGoesWithTheClaim();

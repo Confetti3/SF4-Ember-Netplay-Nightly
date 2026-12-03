@@ -11,3 +11,6 @@ CREATE TABLE match_watch_grants (
     PRIMARY KEY (match_id, ember_id)
 );
 ALTER TABLE match_rooms ADD COLUMN start_held INTEGER NOT NULL DEFAULT 0;
+-- When a held start lets go by itself (Unix seconds): the break after the
+-- set on stream ends. NULL waits for the organizer.
+ALTER TABLE match_rooms ADD COLUMN start_release_at INTEGER;

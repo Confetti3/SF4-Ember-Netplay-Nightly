@@ -539,10 +539,11 @@ export class BridgeClient {
 
   /**
    * Holds the match's next game for the stream, or lets it go (organizer).
-   * The fighters' ready check waits while it is held; a game under way plays on.
+   * The fighters' ready check waits while it is held; a game under way plays
+   * on. `releaseAt` (Unix seconds) lets a held start go by itself then.
    */
-  holdStart(matchId: string, held: boolean): Promise<Body> {
-    return this.#json("POST", `/v1/matches/${encodeURIComponent(matchId)}/start-hold`, { held });
+  holdStart(matchId: string, held: boolean, releaseAt?: number): Promise<Body> {
+    return this.#json("POST", `/v1/matches/${encodeURIComponent(matchId)}/start-hold`, releaseAt === undefined ? { held } : { held, release_at: releaseAt });
   }
 
   /** Lets one Ember ID watch this match as connection staff would (organizer). */
