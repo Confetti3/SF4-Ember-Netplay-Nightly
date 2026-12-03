@@ -32,8 +32,17 @@ constexpr std::uint64_t ReadyClaimSpacingMs = 2000;
 constexpr std::uint64_t RetryMs = 5000;
 // How often a fighter waiting for a permit asks the bridge, at most.
 constexpr std::uint64_t PrepareIntervalMs = 2000;
-// How long a host or join may take before it is tried again.
+// How long a host or join may take before it is given up (the room closed)
+// and tried again.
 constexpr std::uint64_t OpenTimeoutMs = 30000;
+// Hosts and joins in a row that do not land in a room before the match stops
+// as Failed with RoomNotOpenedReason; the player may start it again. It leaves
+// room for two failed joins and the replacement host they lead to. Between
+// them the bridge hands hosting to the other fighter when this one's host
+// does not come up.
+constexpr unsigned MaxFailedOpens = 4;
+// Why a match failed whose room did not open (Reason()).
+constexpr const char* RoomNotOpenedReason = "room_not_opened";
 // Joins of the match's room that fail in a row before this fighter hosts a
 // new room in its place: its host is gone (left, or closed the game).
 constexpr unsigned ReplaceAfterFailedJoins = 2;
@@ -89,6 +98,16 @@ struct Output {
 
 enum class Phase { Idle, Claiming, Opening, InRoom, Finished, Failed };
 
+// Where the match's room stands while a match is under way, for the set
+// screen. Only InRoom means the player is in the match's room.
+enum class RoomStep {
+	None,            // no match under way, or the bridge has not answered yet
+	WaitingForHost,  // the other fighter opens the room; nothing to leave
+	Hosting,         // this game is opening the room
+	Joining,         // this game is joining the other fighter's room
+	InRoom,          // in the match's room
+};
+
 // Claiming, opening or in the room: a match under way. Idle, finished and
 // failed ones hold nothing.
 inline bool PlayUnderWay(Phase phase) { return phase == Phase::Claiming || phase == Phase::Opening || phase == Phase::InRoom; }
@@ -127,6 +146,10 @@ public:
 	const std::string& Reason() const { return reason_; }
 	// Waiting for the other fighter's room, or for the bridge's permit.
 	bool WaitingForOpponent() const { return waitingForOpponent_; }
+	RoomStep Step() const;
+	// Hosts and joins in a row that did not open the room: the set screen
+	// says it is trying again. MaxFailedOpens of them fail the match.
+	unsigned FailedOpens() const { return room_.FailedOpens(); }
 	bool WaitingForPermit() const { return waitingForPermit_; }
 	// A game's report is not saved yet. Reports go out under the current
 	// match, so another match waits until they are.
@@ -172,13 +195,15 @@ private:
 	std::string publishedInvitation_, publishingInvitation_;
 	// The room the bridge names for the match, hosting or joining it, and
 	// leaving: at once, or after the last battle of a finished match.
-	MatchRoomFollower room_{OpenTimeoutMs};
+	MatchRoomFollower room_{OpenTimeoutMs, OpenTimeoutMs};
 	// When the binding was last handed to the room. The room can refuse it for
 	// a moment (a quorum round in progress), so it is offered again, at most
 	// once a second, until the room shows it.
 	std::uint64_t boundAtMs_ = 0, offeredGeneration_ = 0, offeredRevision_ = 0;
 	std::optional<Binding> binding_;
 	bool waitingForOpponent_ = false, waitingForPermit_ = false;
+	// In the match's room on the last tick.
+	bool inRoom_ = false;
 	// Permits this fighter holds, by generation; games that started; games reported.
 	struct HeldPermit { std::string id; std::uint64_t startWindowMs = 0; };
 	std::map<std::uint64_t, HeldPermit> permits_;

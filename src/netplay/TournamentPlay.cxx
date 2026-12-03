@@ -68,6 +68,15 @@ std::vector<Output> TournamentPlay::Tick(std::uint64_t nowMs, const RoomView& ro
 	// match does meanwhile.
 	ResendReports(nowMs, out);
 	if (room_.Tick(nowMs, room)) out.push_back(Make(Output::Kind::Leave));
+	if (room_.TakeFailedHost() && PlayUnderWay(phase_)) {
+		// This game could not open the match's room: the lease goes back, and
+		// a claim at once learns who hosts next (the bridge hands the lease to
+		// the other fighter once this one's lapses).
+		leaseId_.clear();
+		fence_.clear();
+		nextClaimMs_ = (std::min)(nextClaimMs_, nowMs);
+	}
+	if (PlayUnderWay(phase_) && room_.FailedOpens() >= MaxFailedOpens) Fail(Phase::Failed, RoomNotOpenedReason);
 	if (PlayUnderWay(phase_)) {
 		// The bridge tells the tournament who has not pressed Ready, so a
 		// change goes out with a claim now rather than the next one.
@@ -86,6 +95,15 @@ std::vector<Output> TournamentPlay::Tick(std::uint64_t nowMs, const RoomView& ro
 		TrackPermits(nowMs, room, out);
 	}
 	return out;
+}
+
+RoomStep TournamentPlay::Step() const {
+	if (!PlayUnderWay(phase_)) return RoomStep::None;
+	if (inRoom_) return RoomStep::InRoom;
+	if (room_.OpenUnderWay()) return room_.HostUnderWay() ? RoomStep::Hosting : RoomStep::Joining;
+	if (room_.Aimed()) return RoomStep::Joining;
+	if (!leaseId_.empty() || !replacing_.empty()) return RoomStep::Hosting;
+	return waitingForOpponent_ ? RoomStep::WaitingForHost : RoomStep::None;
 }
 
 void TournamentPlay::OnConnectionLost(std::uint64_t generation) {
@@ -164,6 +182,7 @@ void TournamentPlay::FollowClaim(std::uint64_t nowMs, const RoomView& room, std:
 		published_ = false;
 	}
 	const auto step = room_.Follow(nowMs, room);
+	inRoom_ = step == Step::InTarget;
 	switch (step) {
 	case Step::Foreign:
 		// The player is in a room of their own: it is not left, joined over or

@@ -170,6 +170,11 @@ struct Status {
 	// Why it finished or failed: a stable code, empty otherwise.
 	std::string reason;
 	bool waitingForOpponent = false, waitingForPermit = false;
+	// Where the match's room stands, and the opens in a row that did not
+	// land (trying again while under way; MaxFailedOpens fail the match
+	// with RoomNotOpenedReason).
+	RoomStep roomStep = RoomStep::None;
+	unsigned failedOpens = 0;
 	WatchStatus watch;
 	AssignmentList list;
 	OpenedLink link, connect;

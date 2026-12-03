@@ -43,9 +43,11 @@ struct RoomView {
 
 class MatchRoomFollower {
 public:
-	// `retryMs`: how long a join or host may take before it is tried again, and
-	// how long an open still opening counts as this follower's.
-	explicit MatchRoomFollower(std::uint64_t retryMs) : retryMs_(retryMs) {}
+	// `retryMs`: how long a join or host may take before it is tried again.
+	// `abortMs`, when not zero: how long an open may stay under way before it
+	// is given up, closed (Tick asks for a Leave) and counted as failed. Without
+	// it an open that never lands holds the player for good.
+	explicit MatchRoomFollower(std::uint64_t retryMs, std::uint64_t abortMs = 0) : retryMs_(retryMs), abortMs_(abortMs) {}
 
 	// The room the bridge names. True when it is another than before: that one
 	// is joined afresh.
@@ -62,7 +64,16 @@ public:
 		requested_ = leaving_ = openUnderWay_ = false;
 		failedJoins_ = 0;
 	}
+	// Opens in a row, hosts and joins, that ended or were given up without
+	// landing in a room. Landing in one (the named room, or a hosted one)
+	// starts the count again.
+	unsigned FailedOpens() const { return failedOpens_; }
+	// A host that ended or was given up without a room, since the last call.
+	bool TakeFailedHost() { const bool failed = failedHost_; failedHost_ = false; return failed; }
 	bool Aimed() const { return !target_.empty(); }
+	// A host or join sent and not landed or failed yet.
+	bool OpenUnderWay() const { return openUnderWay_; }
+	bool HostUnderWay() const { return openUnderWay_ && hosting_; }
 	const std::string& Target() const { return target_; }
 	// Joins of the named room that failed in a row: its host may be gone.
 	unsigned FailedJoins() const { return failedJoins_; }
@@ -76,9 +87,19 @@ public:
 		if (room.joined && openUnderWay_ && hosting_) Own(room.roomId);
 		// The open has landed or failed once nothing is opening; a join that
 		// left the player in no room failed, counted against the room it was for.
-		if (!room.opening) {
-			if (openUnderWay_ && !hosting_ && !room.joined && joining_ == target_) ++failedJoins_;
-			openUnderWay_ = false;
+		if (!room.opening && openUnderWay_) {
+			if (room.joined) failedOpens_ = 0;
+			else if (!aborted_) OpenFailed();
+			openUnderWay_ = aborted_ = false;
+		}
+		// An open still under way past its bound is given up: the room is
+		// closed and the open counts as failed. Nothing else would end it.
+		if (abortMs_ && openUnderWay_ && !aborted_ && room.opening && nowMs - openedAtMs_ >= abortMs_) {
+			aborted_ = true;
+			OpenFailed();
+			// Opened again at once once the room is closed.
+			openedAtMs_ = nowMs - (std::max)(retryMs_, abortMs_);
+			return true;
 		}
 		if (wanted_) {
 			wanted_ = false;
@@ -134,10 +155,17 @@ public:
 
 private:
 	// The room the player is in, or is opening, is one this follower opened.
+	// An open older than retryMs_ is not: with abortMs_ it was given up and
+	// closed by then.
 	bool Holds(std::uint64_t nowMs, const RoomView& room) const {
 		if (room.joined) return std::find(ownRooms_.begin(), ownRooms_.end(), room.roomId) != ownRooms_.end();
 		// An open that failed is not under way: the room that opens next is someone else's.
 		return room.opening && openUnderWay_ && nowMs - openedAtMs_ < retryMs_;
+	}
+	void OpenFailed() {
+		++failedOpens_;
+		if (hosting_) failedHost_ = true;
+		else if (joining_ == target_) ++failedJoins_;
 	}
 	bool OpenDue(std::uint64_t nowMs, const RoomView& room) const {
 		return !room.opening && (!requested_ || nowMs - openedAtMs_ >= retryMs_);
@@ -151,7 +179,7 @@ private:
 		if (std::find(ownRooms_.begin(), ownRooms_.end(), roomId) == ownRooms_.end()) ownRooms_.push_back(roomId);
 	}
 
-	std::uint64_t retryMs_;
+	std::uint64_t retryMs_, abortMs_;
 	// The room the bridge names for the match, and its invitation.
 	std::string target_, invitation_;
 	// A join or host (hosting_) was sent at openedAtMs_ (paces the retry); one is
@@ -159,7 +187,9 @@ private:
 	// open's successor is never taken for it; a Leave of a room no longer named is out.
 	bool requested_ = false, openUnderWay_ = false, hosting_ = false, leaving_ = false;
 	std::uint64_t openedAtMs_ = 0;
-	unsigned failedJoins_ = 0;
+	unsigned failedJoins_ = 0, failedOpens_ = 0;
+	// The open under way was given up (its Leave sent); a host that failed.
+	bool aborted_ = false, failedHost_ = false;
 	// The room the last join asked for: its failure counts only while it is still the target.
 	std::string joining_;
 	// Every room its joins named or its hosts landed in: the only rooms it leaves.

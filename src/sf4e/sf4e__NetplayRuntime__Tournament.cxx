@@ -546,8 +546,19 @@ void TickTournament(bool helperReady) {
 	for (const auto& answer : runtime->room->TakeTournamentAnswers()) TakeAnswer(answer, now);
 	SendSetReplays(helperReady, now);
 	const auto before = runtime->tournament.GetPhase();
+	const auto failedBefore = runtime->tournament.FailedOpens();
 	const auto view = View(helperReady);
+	// What the room had reached when an open was given up, read before the
+	// Leave that closes it: the helper's room, its coordination, and why not.
+	const auto state = static_cast<int>(runtime->room->GetState());
+	const auto& coordination = runtime->room->Coordination();
 	for (const auto& output : runtime->tournament.Tick(now, view)) Execute(output, now);
+	if (runtime->tournament.FailedOpens() > failedBefore)
+		spdlog::warn("Tournament: the match's room did not open ({} of {}): room state={} id={} invitation={} "
+			"term={} writable={} rebound={} stage={} reason={}", runtime->tournament.FailedOpens(),
+			netplay::tournament::MaxFailedOpens, state, runtime->room->RoomId() != std::array<std::uint8_t, 16>{},
+			!runtime->room->Invitation().empty(), coordination.term, coordination.writable, coordination.rebound,
+			static_cast<int>(runtime->room->Stage()), runtime->room->FailureReason().empty() ? "-" : runtime->room->FailureReason());
 	for (const auto& output : runtime->watch.Tick(now, view)) ExecuteWatch(output, now);
 	const auto after = runtime->tournament.GetPhase();
 	if (after != before && (after == netplay::tournament::Phase::Finished || after == netplay::tournament::Phase::Failed))
@@ -589,6 +600,8 @@ netplay::tournament::Status TournamentStatus() {
 	status.reason = play.Reason();
 	status.waitingForOpponent = play.WaitingForOpponent();
 	status.waitingForPermit = play.WaitingForPermit();
+	status.roomStep = play.Step();
+	status.failedOpens = play.FailedOpens();
 	const auto& watch = runtime->watch;
 	status.watch.phase = watch.GetPhase();
 	status.watch.bridgeId = watch.BridgeId();
