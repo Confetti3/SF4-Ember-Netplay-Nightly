@@ -44,7 +44,8 @@ constexpr unsigned MaxFailedOpens = 4;
 // Why a match failed whose room did not open (Reason()).
 constexpr const char* RoomNotOpenedReason = "room_not_opened";
 // Joins of the match's room that fail in a row before this fighter hosts a
-// new room in its place: its host is gone (left, or closed the game).
+// new room in its place: its host is gone (left, or closed the game). One is
+// enough when the join could not reach the host at all.
 constexpr unsigned ReplaceAfterFailedJoins = 2;
 // How many times a game's report is handed to the helper before the match
 // stops as unsaved; the tries are RetryMs apart.
@@ -105,6 +106,7 @@ enum class RoomStep {
 	WaitingForHost,  // the other fighter opens the room; nothing to leave
 	Hosting,         // this game is opening the room
 	Joining,         // this game is joining the other fighter's room
+	Replacing,       // the other fighter's room is gone: this game opens a new one
 	InRoom,          // in the match's room
 };
 

@@ -1021,6 +1021,7 @@ impl Actor {
         let badge = worker.and_then(ControlWorker::badge);
         let card = worker.and_then(ControlWorker::card).map(str::to_owned);
         let (latency, latency_relay) = self.latency_route();
+        crate::helper_log!("room {epoch}: control connected to {}", peer.fmt_short());
         self.emit(Event::Connected {
             epoch,
             peer,

@@ -472,6 +472,7 @@ impl Actor {
     /// client filters events by its current epoch, so an error tagged with the
     /// helper's previous epoch would leave that attempt joining forever.
     fn error_at(&self, request_id: u64, epoch: u64, code: &str) -> io::Result<()> {
+        crate::helper_log!("room {epoch}: error {code}");
         self.emit(error_event(request_id, epoch, code))
     }
 
@@ -479,6 +480,7 @@ impl Actor {
     /// `host_unreachable`, `timeout`, `refused`, `control_lost`). The code is
     /// unchanged, so a native client that ignores reasons behaves as before.
     fn error_because(&self, request_id: u64, code: &str, reason: Option<&str>) -> io::Result<()> {
+        crate::helper_log!("room {}: error {code} reason={}", self.epoch, reason.unwrap_or("-"));
         self.emit(Event::Error {
             probe_failure: None,
             request_id,
@@ -662,6 +664,7 @@ impl Actor {
             // The IPC reader routes these to the tournament worker.
             Command::Tournament { .. } => self.error(id, "invalid_request")?,
             Command::Host { epoch, build } => {
+                crate::helper_log!("room {epoch}: host asked");
                 if !self.begin(epoch, &build) {
                     self.error_at(id, epoch, "invalid_room_state")?;
                     return Ok(true);

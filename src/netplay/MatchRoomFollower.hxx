@@ -39,6 +39,9 @@ struct RoomView {
 	const room::Snapshot* snapshot = nullptr;
 	// A game is being prepared or played on this PC (netplay::Fighting).
 	bool fighting = false;
+	// The last join, not in a room now, failed because its host could not
+	// be reached: the room has most likely closed.
+	bool hostUnreachable = false;
 };
 
 class MatchRoomFollower {

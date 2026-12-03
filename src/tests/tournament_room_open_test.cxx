@@ -29,6 +29,8 @@ struct Bridge {
 	std::optional<std::string> room;
 	int holder = -1;
 	std::uint64_t leaseUntil = 0, fence = 0;
+	// A replaced room starts a new assignment.
+	std::uint64_t generation = 1;
 	std::array<std::uint64_t, 2> claimedAt{};
 	std::array<bool, 2> claimed{};
 
@@ -45,7 +47,7 @@ struct Bridge {
 				binding.roomId = *room;
 				binding.localSlot = fighter;
 				binding.room.matchId = "emt_x";
-				binding.room.assignmentGeneration = 1;
+				binding.room.assignmentGeneration = generation;
 				binding.room.bindingRevision = 1;
 				reply.binding = binding;
 			}
@@ -69,6 +71,8 @@ struct Bridge {
 	}
 	// True when the room is now the match's.
 	bool Publish(int fighter, const Output& publish, std::uint64_t now) {
+		// A replacement, accepted while no game of the match is undecided.
+		if (room && !publish.replaces.empty() && publish.replaces == *room) { room = publish.roomId; ++generation; return true; }
 		if (room) return *room == publish.roomId;
 		if (holder != fighter || leaseUntil <= now || publish.leaseId != "lse_" + std::to_string(fence)) return false;
 		room = publish.roomId;
@@ -83,6 +87,9 @@ struct Fighter {
 	// A host from this game never comes up: it stays opening until left.
 	bool hostStuck = false;
 	bool started = false;
+	// The last join failed for a host that could not be reached.
+	bool hostUnreachable = false;
+	unsigned joins = 0;
 	enum class Room { Idle, Hosting, Joining, Joined } room = Room::Idle;
 	std::string roomId, target;
 	std::uint64_t openedAt = 0;
@@ -94,6 +101,7 @@ struct Fighter {
 	RoomView View() const {
 		RoomView view;
 		view.opening = room == Room::Hosting || room == Room::Joining;
+		view.hostUnreachable = room == Room::Idle && hostUnreachable;
 		if (room != Room::Joined) return view;
 		view.joined = true;
 		view.roomId = roomId;
@@ -127,7 +135,7 @@ struct Set {
 			// A join lands in a room whose host is in it, or fails.
 			const int host = f.target == RoomOf(0) ? 0 : 1;
 			if (Hosted(host)) { f.room = Fighter::Room::Joined; f.roomId = f.target; }
-			else f.room = Fighter::Room::Idle;
+			else { f.room = Fighter::Room::Idle; f.hostUnreachable = true; }
 		}
 	}
 	void Execute(Fighter& f, const Output& output) {
@@ -135,11 +143,11 @@ struct Set {
 		case Kind::Claim: f.claimAnswer = bridge.Claim(f.index, now); break;
 		case Kind::Publish: f.publish = output; break;
 		case Kind::Host:
-			if (f.room == Fighter::Room::Idle) { f.room = Fighter::Room::Hosting; f.openedAt = now; ++f.hosts; }
+			if (f.room == Fighter::Room::Idle) { f.room = Fighter::Room::Hosting; f.openedAt = now; ++f.hosts; f.hostUnreachable = false; }
 			break;
 		case Kind::Join:
 			if (f.room == Fighter::Room::Idle) {
-				f.room = Fighter::Room::Joining; f.openedAt = now;
+				f.room = Fighter::Room::Joining; f.openedAt = now; ++f.joins; f.hostUnreachable = false;
 				f.target = output.invitation.substr(6);
 			}
 			break;
@@ -284,6 +292,30 @@ void TestStopClosesAnOpen() {
 	EXPECT(f.leaves == 0 && f.room == Fighter::Room::Idle);
 }
 
+// The host's game closes under the match's room (3 December, 00:56). The
+// other fighter is sent to that room, which cannot be reached: it once tried
+// twice, 30 s apart, before hosting a new room. One join that cannot reach
+// the host is enough now; the new room replaces the old one at the bridge.
+void TestGoneHostIsReplacedAfterOneJoin() {
+	Set set;
+	set.Press(0);
+	set.Press(1);
+	EXPECT(set.RunUntilSeated(10000));
+	const int host = set.Hosted(0) ? 0 : 1, guest = 1 - host;
+	// The host's game shuts down: its room is gone for the guest too.
+	set.fighters[host].started = false;
+	set.fighters[host].room = set.fighters[guest].room = Fighter::Room::Idle;
+	const auto joinsBefore = set.fighters[guest].joins;
+	bool replacing = false;
+	const auto end = set.now + 15000;
+	while (set.now < end && !(set.bridge.room == RoomOf(guest) && set.fighters[guest].play.Step() == RoomStep::InRoom)) {
+		set.Step();
+		replacing |= set.fighters[guest].play.Step() == RoomStep::Replacing;
+	}
+	EXPECT(set.bridge.room == RoomOf(guest) && set.fighters[guest].play.Step() == RoomStep::InRoom);
+	EXPECT(replacing && set.fighters[guest].joins == joinsBefore + 1);
+}
+
 }
 
 int main() {
@@ -292,6 +324,7 @@ int main() {
 	TestNoRoomFailsWithAReason();
 	TestLoneStuckHostStops();
 	TestStopClosesAnOpen();
+	TestGoneHostIsReplacedAfterOneJoin();
 	if (TEST_FAILURES()) std::printf("%d failure(s)\n", TEST_FAILURES());
 	else std::printf("tournament room open tests passed\n");
 	return TEST_EXIT_CODE();

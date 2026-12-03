@@ -29,6 +29,7 @@ impl Actor {
         build: String,
         observer: bool,
     ) -> io::Result<()> {
+        crate::helper_log!("room {epoch}: join asked");
         // Consume an accepted room epoch before parsing the invitation.
         // Rejection then belongs to the caller's attempt and Leave can
         // acknowledge cancellation even though no connection was made.

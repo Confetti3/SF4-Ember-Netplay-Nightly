@@ -427,6 +427,12 @@ bool IrohRoom::ConsumeCoordinationEvent(const json& event, const std::string& ty
             room_.probe={};
             if(room_.coordination.term) {room_.invitation.clear(); room_.discordInvitation.clear();}
         }
+        // While the room is still opening, each change says how far it got:
+        // a room that never opens waits for one of these.
+        if ((room_.state==State::Hosting || room_.state==State::Joining) &&
+            (term!=room_.coordination.term || event.at("writable").get<bool>()!=room_.coordination.writable))
+            spdlog::info("Room: opening, coordination term={} writable={} leader_local={} rebound={}", term,
+                event.at("writable").get<bool>(), event.at("leader_local").get<bool>(), room_.coordination.rebound);
         room_.coordination.term=term; room_.coordination.revision=revision;
         room_.coordination.incarnation=event.at("incarnation"); room_.coordination.leader=event.at("leader");
         room_.coordination.writable=event.at("writable"); room_.coordination.leaderLocal=event.at("leader_local");
@@ -954,13 +960,17 @@ void IrohRoom::Poll() {
 				if (ready) room_.shortInvitation = link;
 				else ++shortFailures_;
 				spdlog::info("Room: short link {}", ready ? "ready" : "unavailable");
-            } else if (type == "hosted" && room_.hosting && room_.state == State::Hosting) {
+            } else if (type == "hosted" && !(room_.hosting && room_.state == State::Hosting)) {
+				// Diagnostics for a host that never opens (two-PC test, 3 December).
+				spdlog::warn("Room: hosted event ignored (state={} hosting={})", static_cast<int>(room_.state), room_.hosting);
+            } else if (type == "hosted") {
 				const auto room = event.at("room").get<std::array<std::uint8_t, 16>>();
 				if (room != room_.id) room_.localLatency = {};
 				room_.id = room;
 				ReadLocalLatency(event);
 				room_.invitation = event.at("invitation").get<std::string>();
 				ReadyIfRebound();
+				spdlog::info("Room: hosted, coordination writable={} rebound={}", room_.coordination.writable, room_.coordination.rebound);
 			} else if (type == "connected") {
 				if (!HandleConnected(event)) return;
 			} else if (type == "member_latency") {

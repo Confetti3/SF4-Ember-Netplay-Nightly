@@ -369,6 +369,9 @@ netplay::tournament::RoomView View(bool helperReady) {
 	// rather than asking for a host or join the runtime would refuse.
 	view.opening = !view.joined && (state.room != netplay::RoomState::Idle || !helperReady || !AtMainMenu() ||
 		UserApp::netplay || UserApp::server || Game::Battle::System::ggpo);
+	// The helper's stage of the last failed open stays until the next one begins.
+	view.hostUnreachable = !view.joined && !state.isHost && runtime->room &&
+		runtime->room->Stage() == session::FailureStage::HostUnreachable;
 	if (!view.joined) return view;
 	view.roomId = HexLower(runtime->room->RoomId());
 	view.invitation = runtime->room->Invitation();

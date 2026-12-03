@@ -100,9 +100,10 @@ std::vector<Output> TournamentPlay::Tick(std::uint64_t nowMs, const RoomView& ro
 RoomStep TournamentPlay::Step() const {
 	if (!PlayUnderWay(phase_)) return RoomStep::None;
 	if (inRoom_) return RoomStep::InRoom;
+	if (!replacing_.empty()) return RoomStep::Replacing;
 	if (room_.OpenUnderWay()) return room_.HostUnderWay() ? RoomStep::Hosting : RoomStep::Joining;
 	if (room_.Aimed()) return RoomStep::Joining;
-	if (!leaseId_.empty() || !replacing_.empty()) return RoomStep::Hosting;
+	if (!leaseId_.empty()) return RoomStep::Hosting;
 	return waitingForOpponent_ ? RoomStep::WaitingForHost : RoomStep::None;
 }
 
@@ -170,12 +171,13 @@ bool TournamentPlay::SeatReady(const RoomView& room) const {
 void TournamentPlay::FollowClaim(std::uint64_t nowMs, const RoomView& room, std::vector<Output>& out) {
 	using Step = MatchRoomFollower::Step;
 	waitingForOpponent_ = false;
-	// The named room could not be joined twice running: its host left or its
-	// game closed. This game hosts a new room and publishes it in that one's
+	// The named room could not be joined twice running, or once when its host
+	// could not be reached at all: its host left or its game closed. This game hosts a new room and publishes it in that one's
 	// place, which the bridge refuses while a game of the match is undecided;
 	// none is tried while this game holds a permit or a report not yet settled.
 	// Decided before Follow, so a tick never sends a join and a host at once.
-	if (room_.Aimed() && room_.FailedJoins() >= ReplaceAfterFailedJoins && !room.joined && !room.opening && AttemptsSettled()) {
+	const unsigned replaceAfter = room.hostUnreachable ? 1 : ReplaceAfterFailedJoins;
+	if (room_.Aimed() && room_.FailedJoins() >= replaceAfter && !room.joined && !room.opening && AttemptsSettled()) {
 		replacing_ = room_.Target();
 		retiredRooms_.insert(replacing_);
 		room_.Forget();

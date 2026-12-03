@@ -234,6 +234,11 @@ impl Actor {
         latency: Option<latency::LatencyEndpoint>,
     ) -> io::Result<()> {
         if epoch != self.epoch || !self.opening {
+            crate::helper_log!(
+                "room {epoch}: host answer dropped (current {}, opening {})",
+                self.epoch,
+                self.opening
+            );
             return Ok(());
         }
         self.opening = false;
@@ -262,6 +267,7 @@ impl Actor {
                     invitation: invite.encode()?,
                     secret: invite.encode_discord()?,
                 })?;
+                crate::helper_log!("room {epoch}: hosted");
                 self.hosted = Some(invite);
                 self.room_invite = self.hosted.clone();
             }

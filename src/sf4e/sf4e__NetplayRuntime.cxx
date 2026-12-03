@@ -653,7 +653,13 @@ static void SettleRoomState(bool helperReady) {
 			const bool updateAvailable = update.ok && update.updateAvailable && !update.goesBack;
 			// Without a rejection, the helper's stage says where it failed; hosting has its own wording.
 			// A public room's join is worded for it: the host locking the room or turning the player away, and a failure no stage explains.
-			Apply(netplay::EventKind::RoomFailed, rejection ?
+			// A tournament match's room whose host is gone is not a firewall
+			// problem: the match opens a new room at once (TournamentPlay).
+			const bool matchRoomGone = !state.isHost && rejection == std::nullopt &&
+				runtime->room->Stage() == session::FailureStage::HostUnreachable &&
+				netplay::tournament::PlayUnderWay(runtime->tournament.GetPhase());
+			if (matchRoomGone) Apply(netplay::EventKind::RoomFailed, loc::T("tournament.state.opening"));
+			else Apply(netplay::EventKind::RoomFailed, rejection ?
 				std::string(loc::T(runtime->room->ServerOwned() ? SessionClient::PublicJoinRejectionKey(*rejection, updateAvailable) : SessionClient::JoinRejectionKey(*rejection, updateAvailable))) :
 				runtime->room->ServerOwned() ? ui::DescribePublicOpeningFailure(runtime->room->Stage(), runtime->room->Network().relay, updateAvailable) :
 				ui::DescribeOpeningFailure(state.isHost, runtime->room->Stage(), runtime->room->Network().relay, updateAvailable));
