@@ -131,7 +131,17 @@ pub async fn read(
     let path = format!("{TOURNAMENTS}/{event}");
     let call = BridgeCall::new(Verb::Get, &path, &[200]).limit(MAX_ANSWER);
     let (_, status, body) = site_call(shared, bridge_id, &call).await?;
-    let mut sets = sets(&answer(status, &body)?);
+    let found = answer(status, &body)?;
+    let mut sets = sets(&found);
+    // What needs the organizer, each played set's messages and the sets
+    // decided last: the desk draws without them when the site cannot say.
+    let path = format!("{TOURNAMENTS}/{event}/attention");
+    let call = BridgeCall::new(Verb::Get, &path, &[200]).limit(MAX_ANSWER);
+    let attention = match site_call(shared, bridge_id, &call).await {
+        Ok((_, status, body)) => answer(status, &body).ok(),
+        Err(_) => None,
+    };
+    let board = board(&found, attention.as_ref());
     // The open set's games, from its Ember match, for the organizer to decide.
     if let Some(set) = set
         && let Some(shown) = sets.iter_mut().find(|shown| shown["id"] == set)
@@ -142,7 +152,9 @@ pub async fn read(
         let (_, status, body) = site_call(shared, bridge_id, &call).await?;
         games(shown, &answer(status, &body)?);
     }
-    Ok(Some(json!({ "event": event, "sets": sets })))
+    Ok(Some(
+        json!({ "event": event, "sets": sets, "board": board }),
+    ))
 }
 
 /// A desk action at `path`, one of the site's routes for the organizer's
@@ -235,7 +247,7 @@ fn verb_of(path: &str) -> Option<Verb> {
     let parts: Vec<&str> = rest.split('/').collect();
     match parts.as_slice() {
         [event] if is_slug(event) => Some(Verb::Patch),
-        [event, "state"] if is_slug(event) => Some(Verb::Put),
+        [event, "state" | "stream"] if is_slug(event) => Some(Verb::Put),
         [event, "sets", set, "hold" | "call" | "adjudications"]
             if is_slug(event) && is_slug(set) =>
         {
@@ -288,7 +300,11 @@ fn events(found: &Value) -> Value {
             event.insert("games_to_win".into(), number(&t["games_to_win"]));
             event.insert(
                 "format".into(),
-                json!(if t["format"] == "double" { "double" } else { "single" }),
+                json!(if t["format"] == "double" {
+                    "double"
+                } else {
+                    "single"
+                }),
             );
             // Staff mark an event official (docs/design/TOURNAMENT_CIRCUIT.md); absent is community.
             event.insert("official".into(), json!(t["official"].is_object()));
@@ -312,12 +328,22 @@ fn events(found: &Value) -> Value {
 /// What the desk shows of each set: its players by name, its score, and its
 /// state in the desk's words.
 fn sets(found: &Value) -> Vec<Value> {
-    let names: Map<String, Value> = found["entrants"]
+    let entrants = found["entrants"]
         .as_array()
-        .into_iter()
-        .flatten()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let names: Map<String, Value> = entrants
+        .iter()
         .filter_map(|e| Some((e["ember_id"].as_str()?.to_owned(), text(&e["name"]))))
         .collect();
+    // An entrant by Ember ID with their seed: the site seeds in sign-up order.
+    let entrant = |id: &str| {
+        entrants
+            .iter()
+            .enumerate()
+            .find(|(_, e)| e["ember_id"] == id)
+            .map(|(at, e)| (at + 1, e))
+    };
     let list = found["sets"]
         .as_array()
         .map(Vec::as_slice)
@@ -360,9 +386,187 @@ fn sets(found: &Value) -> Vec<Value> {
             if set["ember_match"].is_string() {
                 shown.insert("match_id".into(), text(&set["ember_match"]));
             }
+            shown.insert("position".into(), number(&set["position"]));
+            // Each player's seed, check-in and whether they play without an Ember ID.
+            let each = |slot: usize| set["entries"][slot].as_str().and_then(|id| entrant(id));
+            let slots = [each(0), each(1)];
+            shown.insert(
+                "seeds".into(),
+                json!(slots.map(|e| e.map_or(0, |(seed, _)| seed))),
+            );
+            shown.insert(
+                "checked_in".into(),
+                json!(slots.map(|e| e.is_some_and(|(_, e)| e["checked_in"] == true))),
+            );
+            shown.insert(
+                "test".into(),
+                json!(slots.map(|e| e.is_some_and(|(_, e)| e["test"] == true))),
+            );
+            shown.insert("characters".into(), characters(set));
+            shown.insert("results".into(), results(set));
+            if let Some(since) = unix_any(&set["open_since"]) {
+                shown.insert("open_since".into(), json!(since));
+            }
+            if set["forfeit"].is_string() {
+                shown.insert("forfeit".into(), text(&set["forfeit"]));
+            }
             Value::Object(shown)
         })
         .collect()
+}
+
+/// Each side's fighter code in the set's latest game that names one: the
+/// bridge's live games while it is played, the reported facts after.
+fn characters(set: &Value) -> Value {
+    let live = set["live_games"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let from_live = live.iter().rev().find_map(|game| {
+        let c = &game["characters"];
+        (c[0].is_string() || c[1].is_string()).then(|| json!([code(&c[0]), code(&c[1])]))
+    });
+    let facts = set["facts"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let from_facts = facts.iter().rev().find_map(|game| {
+        let f = &game["fighters"];
+        f.is_array()
+            .then(|| json!([code(&f[0]["character"]), code(&f[1]["character"])]))
+    });
+    from_live.or(from_facts).unwrap_or(json!([null, null]))
+}
+
+/// A fighter code (`RYU`) or null.
+fn code(value: &Value) -> Value {
+    match value.as_str() {
+        Some(c) if (2..=4).contains(&c.len()) && c.bytes().all(|b| b.is_ascii_alphanumeric()) => {
+            json!(c)
+        }
+        _ => Value::Null,
+    }
+}
+
+/// Each game so far, by the slot that won it (0 or 1) or 2 for one in
+/// review: the live games while the set is played, its reported games after.
+fn results(set: &Value) -> Value {
+    if let Some(live) = set["live_games"].as_array().filter(|live| !live.is_empty()) {
+        let shown: Vec<Value> = live
+            .iter()
+            .take(16)
+            .filter_map(|game| {
+                if game["review"] == true {
+                    return Some(json!(2));
+                }
+                game["winner"].as_u64().filter(|w| *w < 2).map(|w| json!(w))
+            })
+            .collect();
+        return json!(shown);
+    }
+    let games = set["games"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let shown: Vec<Value> = games
+        .iter()
+        .take(16)
+        .filter_map(|winner| {
+            (0..2)
+                .find(|slot| set["entries"][*slot] == *winner)
+                .map(|slot| json!(slot))
+        })
+        .collect();
+    json!(shown)
+}
+
+/// A time the site sent as `2026-11-10T20:00:00.123Z` in Unix seconds, any
+/// milliseconds dropped.
+fn unix_any(value: &Value) -> Option<u64> {
+    let at = value.as_str()?;
+    unix(&json!(format!("{}Z", at.get(..19)?)))
+}
+
+/// Names from a list the site sent, at most `most`.
+fn names(value: &Value, most: usize) -> Value {
+    json!(
+        value
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .iter()
+            .take(most)
+            .map(text)
+            .collect::<Vec<_>>()
+    )
+}
+
+/// The tournament as the desk's header and side panes show it: its format,
+/// check-in count and stream; with the site's attention answer, what needs
+/// the organizer, each played set's messages and the sets decided last.
+fn board(found: &Value, attention: Option<&Value>) -> Value {
+    let entrants = found["entrants"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let stream = &found["stream"];
+    let queue: Vec<Value> = stream["queue"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .take(8)
+        .map(text)
+        .collect();
+    let mut board = json!({
+        "title": text(&found["title"]),
+        "state": text(&found["state"]),
+        "format": text(&found["format"]),
+        "rounds": number(&found["rounds"]),
+        "games_to_win": number(&found["games_to_win"]),
+        "entrants": entrants.len(),
+        "checked_in": entrants.iter().filter(|e| e["checked_in"] == true).count(),
+        "check_in": found["check_in"] == true,
+        "stream": { "set": text(&stream["set"]), "queue": queue },
+    });
+    let Some(a) = attention else { return board };
+    let list = |key: &str| {
+        a[key]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default()
+            .to_vec()
+    };
+    let needs: Vec<Value> = list("sets")
+        .iter()
+        .take(32)
+        .map(|n| {
+            json!({ "set": text(&n["set"]), "reason": text(&n["reason"]),
+                "since": unix_any(&n["since"]).unwrap_or(0), "names": names(&n["not_reached"], 2) })
+        })
+        .collect();
+    let messages: Vec<Value> = list("messages")
+        .iter()
+        .take(MAX_SETS)
+        .map(|m| {
+            let p = &m["players"];
+            json!({ "set": text(&m["set"]),
+                "dm": [text(&p[0]["dm"]), text(&p[1]["dm"])],
+                "ready": [p[0]["ready"] == true, p[1]["ready"] == true] })
+        })
+        .collect();
+    let done: Vec<Value> = list("done")
+        .iter()
+        .take(3)
+        .map(|d| json!({ "set": text(&d["set"]), "at": unix_any(&d["at"]).unwrap_or(0) }))
+        .collect();
+    board["needs"] = json!(needs);
+    board["unlinked"] = names(&a["unlinked"], 8);
+    board["not_checked_in"] = names(&a["not_checked_in"], 8);
+    board["waiting_minutes"] = number(&a["waiting_minutes"]);
+    board["messages"] = json!(messages);
+    board["done"] = json!(done);
+    board
 }
 
 /// The set's games from its Ember match, and the match's revision a
@@ -401,6 +605,7 @@ mod tests {
         assert_eq!(verb_of("/tournaments"), Some(Verb::Post));
         assert_eq!(verb_of("/tournaments/weekly_3"), Some(Verb::Patch));
         assert_eq!(verb_of("/tournaments/weekly_3/state"), Some(Verb::Put));
+        assert_eq!(verb_of("/tournaments/weekly_3/stream"), Some(Verb::Put));
         for end in ["hold", "call", "adjudications"] {
             assert_eq!(
                 verb_of(&format!("/tournaments/w/sets/r1-2/{end}")),
@@ -459,6 +664,76 @@ mod tests {
         assert_eq!(shown[1]["round"], json!(-2));
         assert!(shown[1].get("score").is_none());
         assert!(serde_json::to_vec(&shown).unwrap().len() < 1024);
+    }
+
+    #[test]
+    fn a_set_carries_seeds_check_in_fighters_and_games() {
+        let found = json!({
+            "entrants": [
+                { "ember_id": "emb_a", "name": "Kuro", "checked_in": true },
+                { "ember_id": "emb_b", "name": "Velvet", "checked_in": false, "test": true },
+            ],
+            "sets": [
+                { "id": "r1-1", "round": 1, "position": 0, "entries": ["emb_b", "emb_a"], "winner": null, "underway": true,
+                  "status": "open", "open_since": "2026-11-12T19:00:00.250Z",
+                  "live_games": [{ "winner": 1, "characters": ["RYU", "CMY"], "review": false },
+                                 { "winner": null, "characters": [null, null], "review": true }] },
+                { "id": "r1-2", "round": 1, "position": 1, "entries": ["emb_a", "emb_b"], "winner": "emb_a",
+                  "scores": [2, 0], "games": ["emb_a", "emb_a"], "forfeit": "no_show",
+                  "facts": [null, { "fighters": [{ "character": "KEN" }, { "character": "<b>" }], "rounds": [] }] },
+            ],
+        });
+        let shown = sets(&found);
+        assert_eq!(shown[0]["seeds"], json!([2, 1]));
+        assert_eq!(shown[0]["checked_in"], json!([false, true]));
+        assert_eq!(shown[0]["test"], json!([true, false]));
+        assert_eq!(shown[0]["characters"], json!(["RYU", "CMY"]));
+        assert_eq!(shown[0]["results"], json!([1, 2]));
+        assert_eq!(shown[0]["open_since"], json!(1_794_510_000));
+        assert_eq!(shown[0]["position"], json!(0));
+        assert_eq!(shown[1]["characters"], json!(["KEN", null]));
+        assert_eq!(shown[1]["results"], json!([0, 0]));
+        assert_eq!(shown[1]["forfeit"], "no_show");
+    }
+
+    #[test]
+    fn the_board_says_what_needs_the_organizer() {
+        let found = json!({
+            "title": "Weekly", "state": "live", "format": "double", "rounds": 3, "games_to_win": 2, "check_in": true,
+            "entrants": [{ "checked_in": true }, { "checked_in": false }, { "checked_in": true }],
+            "stream": { "set": "r2-1", "queue": ["r2-2", 7] },
+        });
+        let bare = board(&found, None);
+        assert_eq!(bare["checked_in"], 2);
+        assert_eq!(bare["entrants"], 3);
+        assert_eq!(
+            bare["stream"],
+            json!({ "set": "r2-1", "queue": ["r2-2", null] })
+        );
+        assert!(bare.get("needs").is_none());
+        let attention = json!({
+            "sets": [{ "set": "r1-1", "reason": "waiting", "since": "2026-11-12T19:00:00.000Z", "players": ["a", "b"] },
+                     { "set": "r1-2", "reason": "not_reached", "since": null, "not_reached": ["Velvet"] }],
+            "unlinked": ["Test Pad 2"], "not_checked_in": [], "waiting_minutes": 5,
+            "messages": [{ "set": "r1-1", "players": [{ "dm": "delivered", "ready": true }, { "dm": null, "ready": false }] }],
+            "done": [{ "set": "r1-3", "at": "2026-11-12T19:05:00.000Z" }],
+        });
+        let full = board(&found, Some(&attention));
+        assert_eq!(
+            full["needs"][0],
+            json!({ "set": "r1-1", "reason": "waiting", "since": 1_794_510_000, "names": [] })
+        );
+        assert_eq!(full["needs"][1]["names"], json!(["Velvet"]));
+        assert_eq!(full["unlinked"], json!(["Test Pad 2"]));
+        assert_eq!(
+            full["messages"][0],
+            json!({ "set": "r1-1", "dm": ["delivered", null], "ready": [true, false] })
+        );
+        assert_eq!(
+            full["done"],
+            json!([{ "set": "r1-3", "at": 1_794_510_300 }])
+        );
+        assert_eq!(full["waiting_minutes"], 5);
     }
 
     #[test]

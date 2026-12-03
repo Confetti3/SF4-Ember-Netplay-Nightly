@@ -5374,17 +5374,9 @@ msgstr "Wacht op jou"
 msgid "desk.group.next"
 msgstr "Hierna"
 
-msgid "desk.group.playing"
-msgstr "Bezig"
 
-msgid "desk.group.held"
-msgstr "Gepauzeerd"
 
-msgid "desk.group.later"
-msgstr "Wacht op spelers"
 
-msgid "desk.group.done"
-msgstr "Klaar"
 
 msgid "desk.call_short"
 msgstr "Oproepen"
@@ -5858,11 +5850,222 @@ msgstr "De lopende sets van je evenement, wat op je wacht en de sets om op te ro
 msgid "desk.game_won"
 msgstr "G{0} {1}"
 
-msgid "desk.game_draw"
-msgstr "G{0} gelijkspel"
 
 msgid "desk.game_review"
 msgstr "G{0} in beoordeling"
+
+msgid "desk.set_title"
+msgstr "Set {0} · {1}"
+
+msgid "desk.set_versus"
+msgstr "Set {0} · {1} tegen {2}"
+
+msgid "desk.seed"
+msgstr "#{0}"
+
+msgid "desk.now"
+msgstr "Nu: {0}"
+
+msgid "desk.sets_done"
+msgstr "{0} van {1} sets klaar"
+
+msgid "desk.checked_in"
+msgstr "{0} van {1} ingecheckt"
+
+msgid "desk.waiting_for"
+msgstr "wacht {0}"
+
+msgid "desk.ago_now"
+msgstr "zojuist"
+
+msgid "desk.ago_min"
+msgstr "{0} min geleden"
+
+msgid "desk.pane.most_urgent"
+msgstr "meest dringend eerst"
+
+msgid "desk.pane.done_recently"
+msgstr "Net klaar"
+
+msgid "desk.pane.live"
+msgstr "Lopende sets"
+
+msgid "desk.pane.live_count"
+msgstr "{0} spelen of nemen plaats"
+
+msgid "desk.pane.bracket"
+msgstr "Bracket"
+
+msgid "desk.pane.next_aside"
+msgstr "A roept de set op"
+
+msgid "desk.pane.stream"
+msgstr "Stream"
+
+msgid "desk.need.review"
+msgstr "Uitslag in beoordeling"
+
+msgid "desk.need.not_checked_in"
+msgstr "Niet ingecheckt"
+
+msgid "desk.need.waiting"
+msgstr "Wacht te lang"
+
+msgid "desk.need.not_reached"
+msgstr "Geen bericht"
+
+msgid "desk.need.held"
+msgstr "Vastgehouden"
+
+msgid "desk.need.no_ember_id"
+msgstr "Geen Ember ID"
+
+msgid "desk.need.review_detail"
+msgstr "Een game eindigde met een verbroken verbinding of de twee games waren het oneens. De bracket wacht hierop."
+
+msgid "desk.need.waiting_detail"
+msgstr "Beide spelers zijn bekend en niemand heeft hem gestart."
+
+msgid "desk.need.not_reached_detail"
+msgstr "De bot kon {0} geen bericht sturen. Ze zien de match nog in Ember, onder Mijn matches."
+
+msgid "desk.need.held_detail"
+msgstr "Je houdt hem vast. De match wacht tot je hem loslaat."
+
+msgid "desk.need.no_ember_id_detail"
+msgstr "{0} schreef zich in zonder Ember ID, dus Ember kan hen geen plaats geven."
+
+msgid "desk.need.review_do"
+msgstr "Beslis de game"
+
+msgid "desk.need.waiting_do"
+msgstr "Oproepen, vasthouden of de set openen"
+
+msgid "desk.need.held_do"
+msgstr "Loslaten of de set openen"
+
+msgid "desk.need.not_reached_do"
+msgstr "De set openen"
+
+msgid "desk.need.site_do"
+msgstr "De bracketsite openen"
+
+msgid "desk.need.none"
+msgstr "Niets wacht op jou"
+
+msgid "desk.need.none_detail"
+msgstr "Sets om te beslissen, late spelers en berichten die niet aankwamen staan hier."
+
+msgid "desk.done.line"
+msgstr "Set {0} · {1} won {2}"
+
+msgid "desk.live.on_stream"
+msgstr "Op stream"
+
+msgid "desk.live.playing"
+msgstr "Game {0} bezig"
+
+msgid "desk.live.ready_check"
+msgstr "Klaarcheck"
+
+msgid "desk.live.seating"
+msgstr "Plaats nemen"
+
+msgid "desk.live.games_line"
+msgstr "Game {0}, first to {1}"
+
+msgid "desk.live.ready_line"
+msgstr "{0} is klaar, {1} nog niet"
+
+msgid "desk.live.seating_line"
+msgstr "Wacht op beide spelers in de room"
+
+msgid "desk.live.none"
+msgstr "Er wordt geen set gespeeld"
+
+msgid "desk.dm.sent"
+msgstr "Discord verstuurd"
+
+msgid "desk.dm.not_reached"
+msgstr "Discord niet bereikt"
+
+msgid "desk.next.ready"
+msgstr "beiden ingecheckt"
+
+msgid "desk.next.not_checked"
+msgstr "{0} niet ingecheckt"
+
+msgid "desk.next.waits_one"
+msgstr "Wacht op set {0}"
+
+msgid "desk.next.waits_two"
+msgstr "Wacht op sets {0} en {1}"
+
+msgid "desk.next.none"
+msgstr "Nog niets om op te roepen"
+
+msgid "desk.next.call_help"
+msgstr "Oproepen opent de room van de set, geeft beide spelers een plaats en stuurt hen een Discord-bericht."
+
+msgid "desk.stream.none"
+msgstr "Geen set op stream"
+
+msgid "desk.stream.next"
+msgstr "Volgende set op stream"
+
+msgid "desk.stream.next_detail"
+msgstr "De eerste set in de streamwachtrij gaat op stream."
+
+msgid "desk.stream.queue"
+msgstr "Streamwachtrij"
+
+msgid "desk.box.done"
+msgstr "{0} klaar"
+
+msgid "desk.box.live"
+msgstr "{0} bezig"
+
+msgid "desk.box.late"
+msgstr "{0} laat"
+
+msgid "desk.box.review"
+msgstr "{0} beoordeling"
+
+msgid "desk.box.blocked"
+msgstr "{0} geblokkeerd"
+
+msgid "desk.box.ready"
+msgstr "{0} klaar om te starten"
+
+msgid "desk.box.waits"
+msgstr "{0} wacht"
+
+msgid "desk.bracket.done_rounds"
+msgstr "{0} klaar ({1} sets, verborgen)."
+
+msgid "desk.short.final"
+msgstr "F"
+
+msgid "desk.short.semi"
+msgstr "HF"
+
+msgid "desk.short.quarter"
+msgstr "KF"
+
+msgid "desk.short.round"
+msgstr "R{0}"
+
+msgid "desk.short.winners"
+msgstr "W {0}"
+
+msgid "desk.short.losers"
+msgstr "L {0}"
+
+msgid "desk.short.grand"
+msgstr "GF"
+
+msgid "desk.short.reset"
+msgstr "GF2"
 
 msgid "tournament.needs_service"
 msgstr "Geen toernooidienst"

@@ -76,7 +76,26 @@ export function playRoutes(ctx: PlayContext): Route[] {
         const absent = tournament.state === "check_in" ? tournament.entrants.filter((each) => !each.checked_in).map((each) => each.name) : [];
         // A team event: signed-up players in no team are left out at the start.
         const alone = beforeLive(tournament) ? withoutTeam(tournament).map((each) => each.name) : [];
-        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES }];
+        // The game's desk draws each set being played with how its players' messages went and who pressed Ready, in entries order.
+        const discordOf = (entry: string | null) => tournament.entrants.find((each) => each.ember_id === entry)?.discord;
+        const messages = open
+          .filter((set) => set.ember_match)
+          .map((set) => {
+            const dms = set.dms && set.dms.ember_match === set.ember_match ? set.dms.players : [];
+            const ready = set.ready && set.ready.ember_match === set.ember_match ? set.ready.players : [];
+            const each = (entry: string | null) => {
+              const discord = discordOf(entry);
+              return { dm: dms.find((one) => one.discord === discord)?.state ?? null, ready: !!discord && ready.includes(discord) };
+            };
+            return { set: set.id, players: [each(set.entries[0]), each(set.entries[1])] };
+          });
+        // The sets decided last, newest first, for the desk's Done recently.
+        const done = (tournament.feed ?? [])
+          .filter((item) => item.kind === "set_done" && item.set)
+          .slice(-3)
+          .reverse()
+          .map((item) => ({ set: item.set!, at: item.at }));
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES, messages, done }];
       },
     ],
     [

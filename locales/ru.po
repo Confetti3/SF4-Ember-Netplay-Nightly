@@ -5374,17 +5374,9 @@ msgstr "Нужно твоё решение"
 msgid "desk.group.next"
 msgstr "Следующие"
 
-msgid "desk.group.playing"
-msgstr "Идут"
 
-msgid "desk.group.held"
-msgstr "Приостановлены"
 
-msgid "desk.group.later"
-msgstr "Ждут игроков"
 
-msgid "desk.group.done"
-msgstr "Завершены"
 
 msgid "desk.call_short"
 msgstr "Вызвать"
@@ -5858,11 +5850,222 @@ msgstr "Идущие сеты вашего события, что ждёт ва�
 msgid "desk.game_won"
 msgstr "И{0} {1}"
 
-msgid "desk.game_draw"
-msgstr "И{0} ничья"
 
 msgid "desk.game_review"
 msgstr "И{0} на проверке"
+
+msgid "desk.set_title"
+msgstr "Сет {0} · {1}"
+
+msgid "desk.set_versus"
+msgstr "Сет {0} · {1} против {2}"
+
+msgid "desk.seed"
+msgstr "#{0}"
+
+msgid "desk.now"
+msgstr "Сейчас: {0}"
+
+msgid "desk.sets_done"
+msgstr "Сыграно сетов: {0} из {1}"
+
+msgid "desk.checked_in"
+msgstr "Отметились: {0} из {1}"
+
+msgid "desk.waiting_for"
+msgstr "ждёт {0}"
+
+msgid "desk.ago_now"
+msgstr "только что"
+
+msgid "desk.ago_min"
+msgstr "{0} мин назад"
+
+msgid "desk.pane.most_urgent"
+msgstr "сначала самое срочное"
+
+msgid "desk.pane.done_recently"
+msgstr "Недавно завершено"
+
+msgid "desk.pane.live"
+msgstr "Идущие сеты"
+
+msgid "desk.pane.live_count"
+msgstr "{0} играют или рассаживаются"
+
+msgid "desk.pane.bracket"
+msgstr "Сетка"
+
+msgid "desk.pane.next_aside"
+msgstr "A вызывает сет"
+
+msgid "desk.pane.stream"
+msgstr "Трансляция"
+
+msgid "desk.need.review"
+msgstr "Результат на проверке"
+
+msgid "desk.need.not_checked_in"
+msgstr "Не отметился"
+
+msgid "desk.need.waiting"
+msgstr "Ждёт слишком долго"
+
+msgid "desk.need.not_reached"
+msgstr "Нет сообщения"
+
+msgid "desk.need.held"
+msgstr "Задержан"
+
+msgid "desk.need.no_ember_id"
+msgstr "Нет Ember ID"
+
+msgid "desk.need.review_detail"
+msgstr "Игра закончилась разрывом связи или результаты двух игр не совпали. Сетка ждёт этого решения."
+
+msgid "desk.need.waiting_detail"
+msgstr "Оба игрока известны, но никто не начал сет."
+
+msgid "desk.need.not_reached_detail"
+msgstr "Бот не смог написать {0}. Матч всё равно виден в Ember в разделе «Мои матчи»."
+
+msgid "desk.need.held_detail"
+msgstr "Ты его задерживаешь. Матч ждёт, пока ты его не отпустишь."
+
+msgid "desk.need.no_ember_id_detail"
+msgstr "{0} записался без Ember ID, поэтому Ember не может его посадить."
+
+msgid "desk.need.review_do"
+msgstr "Решить игру"
+
+msgid "desk.need.waiting_do"
+msgstr "Вызвать, задержать или открыть сет"
+
+msgid "desk.need.held_do"
+msgstr "Отпустить или открыть сет"
+
+msgid "desk.need.not_reached_do"
+msgstr "Открыть сет"
+
+msgid "desk.need.site_do"
+msgstr "Открыть сайт сетки"
+
+msgid "desk.need.none"
+msgstr "Ничего не ждёт тебя"
+
+msgid "desk.need.none_detail"
+msgstr "Здесь появляются сеты для решения, опоздавшие игроки и недоставленные сообщения."
+
+msgid "desk.done.line"
+msgstr "Сет {0} · {1} выиграл {2}"
+
+msgid "desk.live.on_stream"
+msgstr "В трансляции"
+
+msgid "desk.live.playing"
+msgstr "Идёт игра {0}"
+
+msgid "desk.live.ready_check"
+msgstr "Проверка готовности"
+
+msgid "desk.live.seating"
+msgstr "Рассадка"
+
+msgid "desk.live.games_line"
+msgstr "Игра {0}, до {1} побед"
+
+msgid "desk.live.ready_line"
+msgstr "{0} готов, {1} ещё нет"
+
+msgid "desk.live.seating_line"
+msgstr "Ждём обоих игроков в комнате"
+
+msgid "desk.live.none"
+msgstr "Сейчас не играется ни один сет"
+
+msgid "desk.dm.sent"
+msgstr "Discord отправлен"
+
+msgid "desk.dm.not_reached"
+msgstr "Discord не доставлен"
+
+msgid "desk.next.ready"
+msgstr "оба отметились"
+
+msgid "desk.next.not_checked"
+msgstr "{0} не отметился"
+
+msgid "desk.next.waits_one"
+msgstr "Ждёт сет {0}"
+
+msgid "desk.next.waits_two"
+msgstr "Ждёт сеты {0} и {1}"
+
+msgid "desk.next.none"
+msgstr "Пока нечего вызывать"
+
+msgid "desk.next.call_help"
+msgstr "Вызов открывает комнату сета, рассаживает обоих игроков и отправляет им сообщение в Discord."
+
+msgid "desk.stream.none"
+msgstr "В трансляции нет сета"
+
+msgid "desk.stream.next"
+msgstr "Следующий сет в эфир"
+
+msgid "desk.stream.next_detail"
+msgstr "Первый сет из очереди трансляции идёт в трансляцию."
+
+msgid "desk.stream.queue"
+msgstr "Очередь трансляции"
+
+msgid "desk.box.done"
+msgstr "{0} готов"
+
+msgid "desk.box.live"
+msgstr "{0} идёт"
+
+msgid "desk.box.late"
+msgstr "{0} опаздывает"
+
+msgid "desk.box.review"
+msgstr "{0} проверка"
+
+msgid "desk.box.blocked"
+msgstr "{0} заблокирован"
+
+msgid "desk.box.ready"
+msgstr "{0} можно звать"
+
+msgid "desk.box.waits"
+msgstr "{0} ждёт"
+
+msgid "desk.bracket.done_rounds"
+msgstr "{0} завершены ({1} сетов, скрыты)."
+
+msgid "desk.short.final"
+msgstr "Ф"
+
+msgid "desk.short.semi"
+msgstr "ПФ"
+
+msgid "desk.short.quarter"
+msgstr "ЧФ"
+
+msgid "desk.short.round"
+msgstr "Р{0}"
+
+msgid "desk.short.winners"
+msgstr "W {0}"
+
+msgid "desk.short.losers"
+msgstr "L {0}"
+
+msgid "desk.short.grand"
+msgstr "ГФ"
+
+msgid "desk.short.reset"
+msgstr "ГФ2"
 
 msgid "tournament.needs_service"
 msgstr "Нет турнирного сервиса"

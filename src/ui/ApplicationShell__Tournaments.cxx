@@ -9,6 +9,7 @@
 #include "QrCode.hxx"
 #include "ScreenPanel.hxx"
 #include "TournamentMatchesScreen.hxx"
+#include "TournamentDeskBoard.hxx"
 #include "TournamentDeskScreen.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
@@ -25,10 +26,12 @@ namespace {
 // The tabs, in order. The organizer's pages under Organize show none.
 constexpr const char* Tabs[] = {"tournament-matches", "tm-bracket", "tournament-desk", "tm-setup"};
 
+// The set a row is about: a set's own row, or a need about it ("dk-need:<kind>:<set>").
 const netplay::DeskSet* SetOf(const ShellView& v, const std::string& row) {
-    if (row.compare(0, 7, "dk-set:") != 0) return nullptr;
-    const auto it = std::find_if(v.identity.deskSets.begin(), v.identity.deskSets.end(), [&](const netplay::DeskSet& s) { return s.id == row.substr(7); });
-    return it == v.identity.deskSets.end() ? nullptr : &*it;
+    std::string id;
+    if (row.compare(0, 7, "dk-set:") == 0) id = row.substr(7);
+    else if (row.compare(0, 8, "dk-need:") == 0 && row.find(':', 8) != std::string::npos) id = row.substr(row.find(':', 8) + 1);
+    return id.empty() ? nullptr : desk_board::FindSet(v.identity.deskSets, id);
 }
 
 // The bracket: each side's rounds as columns, the losers under the winners,
@@ -115,6 +118,8 @@ class ApplicationShell::TournamentsScreens final : public ScreenPanel {
 public:
     bool Owns(const std::string& screen) const override { return IdentityPanel::TournamentScreen(screen); }
     std::vector<MenuEntry> Rows(const ScreenFrame& f, bool, std::string& title) const override {
+        // Organize: straight to the desk of a tournament under way.
+        if (f.screen == "tournament-desk" && f.shell.identity_.EnterLiveDesk(f.view, f.shell.menu_.navigation)) return {};
         auto rows = f.shell.identity_.Rows(f.view, f.screen, title);
         // A match link's row is focused once the matches screen lists it.
         if (f.screen == "tournament-matches") {
@@ -202,6 +207,18 @@ public:
         if (menu.tab < 0) menu.tabs.clear();
         menu.eyebrow = std::string(loc::T("screen.tournaments")) + " \xC2\xB7 " + MenuScreenName(menu.tab < 0 ? "tournament-desk" : f.screen);
         const auto* event = f.screen == "desk-event" || f.screen == "desk-draft" || f.screen == "tm-bracket" ? identity.DeskShown(f.view) : nullptr;
+        // The desk's header: the event's state, format and first-to, and who has checked in.
+        // On a narrow screen only the state fits beside the title.
+        const bool roomy = ImGui::GetIO().DisplaySize.x >= 1100 * Scale();
+        if (f.screen == "desk-event" && event)
+            menu.headerChips.push_back({identity.EventState(*event), event->status == "live" ? v2::Colors().ready : v2::Colors().muted});
+        if (f.screen == "desk-event" && event && roomy) {
+            const auto& board = f.view.identity.deskBoard;
+            menu.headerChips.push_back({loc::T(event->doubleElimination ? "tm.format.double" : "tm.format.single"), v2::Colors().muted});
+            menu.headerChips.push_back({loc::Tf("desk.draft.ft", event->gamesToWin), v2::Colors().muted});
+            if (board.event == event->id && board.checkIn && board.entrants)
+                menu.headerChips.push_back({loc::Tf("desk.checked_in", board.checkedIn, board.entrants), v2::Colors().muted});
+        }
         if (event && event->official) menu.headerChips.push_back({loc::T("tm.official"), v2::TierColor(v2::Tier::Gold).stripe});
         std::vector<std::pair<unsigned, std::string>> hints;
         const auto* set = SetOf(f.view, menu.navigation.Focus());

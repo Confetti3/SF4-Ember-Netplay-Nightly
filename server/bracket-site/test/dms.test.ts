@@ -171,6 +171,15 @@ test("the bot reports how its messages went, and a player it did not reach shows
   const missed = attention.filter((each: { reason: string }) => each.reason === "not_reached");
   assert.deepEqual(missed.map((each: { set: string; not_reached: string[] }) => [each.set, each.not_reached]), [[linked.id, [two.name]]]);
   assert.equal((await s.call("GET", "/tournaments/cup")).body.sets.find((set: { id: string }) => set.id === linked.id).dms, undefined, "kept off the public view");
+  // The game's desk: each player's message state, in the set's entries order.
+  const messages = (await s.org("GET", "/tournaments/cup/attention")).body.messages;
+  const shown = messages.find((each: { set: string }) => each.set === linked.id);
+  const entrants = (await s.call("GET", "/tournaments/cup")).body.entrants as { discord: string; ember_id: string }[];
+  const states: Record<string, string> = { [one.discord]: "delivered", [two.discord]: "refused" };
+  const expected = linked.entries.map((entry: string) => states[entrants.find((each) => each.ember_id === entry)!.discord] ?? null);
+  assert.deepEqual(shown.players.map((each: { dm: string | null }) => each.dm), expected);
+  assert.ok(expected.includes("refused"));
+  assert.deepEqual(shown.players.map((each: { ready: boolean }) => each.ready), [false, false]);
 
   // A new attempt: the old match's report no longer counts, and a late report on it is passed over.
   await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_second" });
@@ -262,6 +271,8 @@ test("a set's result in the feed has names, games, fighters and where each playe
   const sent = await s.call("POST", `/tournaments/cup/ember/sets/${linked.id}/report`, "connector", report, { "ember-brackets-contract": "1", "idempotency-key": "result-1" });
   assert.equal(sent.status, 200);
   const done = (await feed(s)).find((item: { kind: string }) => item.kind === "set_done");
+  // The game's desk lists it under Done recently.
+  assert.deepEqual((await s.org("GET", "/tournaments/cup/attention")).body.done, [{ set: linked.id, at: done.at }]);
   const names = (await s.call("GET", "/tournaments/cup")).body.entrants;
   const nameOf = (ember: string) => names.find((each: { ember_id: string }) => each.ember_id === ember).name;
   assert.deepEqual(done.result, {

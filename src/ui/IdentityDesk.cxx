@@ -11,6 +11,7 @@
 #include "IdentityRows.hxx"
 #include "BracketLayout.hxx"
 #include "NetworkFeedback.hxx"
+#include "TournamentDeskBoard.hxx"
 #include "TournamentMatchesView.hxx"
 #include "../common/Localization.hxx"
 #include "../common/JsonDump.hxx"
@@ -26,21 +27,35 @@ using netplay::IdentityRequest;
 namespace {
 constexpr double DeskReadSeconds = 10;
 constexpr const char* TournamentsPath = "/tournaments";
-// The run page's groups of sets, by the desk's state, in the order the pad
-// walks them: the desk's columns (TournamentDeskScreen.cxx) top to bottom,
-// left to right. What needs the organizer, the sets under way and done, then
-// what they call next.
-constexpr std::pair<const char*, const char*> Groups[] = {
-    {"needs_review", "desk.group.needs_you"}, {"held", "desk.group.held"}, {"playing", "desk.group.playing"},
-    {"done", "desk.group.done"}, {"waiting", "desk.group.next"}, {"not_ready", "desk.group.later"}};
 // Its column on the drawn desk: 0 what needs the organizer, 1 the sets under
-// way and done, 2 what is called next and the event's own rows.
+// way, 2 what is called next, the stream and the event's own rows.
 int DeskColumn(const MenuEntry& e, const std::vector<netplay::DeskSet>& sets) {
-    if (e.id == "dk-myset") return 0;
+    if (e.id == "dk-myset" || e.id.compare(0, 8, "dk-need:") == 0) return 0;
     if (e.id.compare(0, 7, "dk-set:") != 0) return 2;
-    const auto it = std::find_if(sets.begin(), sets.end(), [&](const netplay::DeskSet& s) { return "dk-set:" + s.id == e.id; });
-    if (it == sets.end()) return 2;
-    return it->state == "needs_review" || it->state == "held" ? 0 : it->state == "playing" || it->state == "done" ? 1 : 2;
+    const auto* set = desk_board::FindSet(sets, e.id.substr(7));
+    return set && desk_board::PaneOf(*set) == 1 ? 1 : 2;
+}
+// The set a need's row is about ("dk-need:<kind>:<set>"), empty for one about entrants.
+// A need's kind in words, as the desk's card says it.
+std::string NeedWord(desk_board::NeedKind kind) {
+    switch (kind) {
+    case desk_board::NeedKind::Review: return loc::T("desk.need.review");
+    case desk_board::NeedKind::NotCheckedIn: return loc::T("desk.need.not_checked_in");
+    case desk_board::NeedKind::Waiting: return loc::T("desk.need.waiting");
+    case desk_board::NeedKind::NotReached: return loc::T("desk.need.not_reached");
+    case desk_board::NeedKind::Held: return loc::T("desk.need.held");
+    default: return loc::T("desk.need.no_ember_id");
+    }
+}
+std::string JoinedNames(const std::vector<std::string>& names) {
+    std::string text;
+    for (const auto& n : names) text += (text.empty() ? "" : ", ") + n;
+    return text;
+}
+std::string NeedSet(const std::string& row) {
+    if (row.compare(0, 8, "dk-need:") != 0) return {};
+    const auto colon = row.find(':', 8);
+    return colon == std::string::npos ? std::string() : row.substr(colon + 1);
 }
 // The helper's or the site's word in the player's language, or as it came
 // when this build does not know it.
@@ -124,6 +139,16 @@ const netplay::DeskEvent* IdentityPanel::OrganizedLive(const ShellView& v) const
     const auto& events = v.identity.deskEvents;
     const auto live = std::find_if(events.begin(), events.end(), [](const netplay::DeskEvent& e) { return e.status == "live"; });
     return live == events.end() ? nullptr : &*live;
+}
+
+std::string IdentityPanel::EventState(const netplay::DeskEvent& event) { return EventStatus(event.status); }
+
+bool IdentityPanel::EnterLiveDesk(const ShellView& v, MenuNavigation& nav) {
+    const auto* live = OrganizedLive(v);
+    if (!live || deskEntered_ == live->id) return false;
+    deskEntered_ = deskEvent_ = live->id; deskReadAt_ = 0;
+    nav.Push("desk-event");
+    return true;
 }
 
 void IdentityPanel::OpenDesk(const ShellView& v, MenuNavigation& nav) {
@@ -233,10 +258,10 @@ void IdentityPanel::SetRows(const ShellView& v, const std::string& screen, std::
         return;
     }
     if (sets.empty()) { rows.push_back(InfoRow("dk-empty", loc::T("desk.no_sets"), {}, {})); return; }
+    // The desk: the live sets, then what to call next, as drawn; decided sets are the bracket's.
     if (screen == "desk-event") {
-        for (const auto& [state, group] : Groups)
-            for (const auto& s : sets)
-                if (s.state == state) { rows.push_back(setRow(s)); rows.back().group = loc::T(group); }
+        for (const auto& live : desk_board::LiveSets(v.identity.deskBoard, sets)) { rows.push_back(setRow(*live.set)); rows.back().group = loc::T("desk.pane.live"); }
+        for (const auto& next : desk_board::UpNext(v.identity.deskBoard, sets)) { rows.push_back(setRow(*next.set)); rows.back().group = loc::T("desk.group.next"); }
         return;
     }
     const int rounds = [&] {
@@ -308,8 +333,22 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
                     rows.push_back(std::move(mine));
                     break;
                 }
-        // The sets, then the event's own rows: on the drawn desk they close its right column.
+        // What needs the organizer, each need a row (the desk's Needs you), most urgent first.
+        if (event && id.deskEvent == event->id)
+            for (const auto& need : desk_board::Needs(id.deskBoard, id.deskSets)) {
+                const auto* set = need.set.empty() ? nullptr : desk_board::FindSet(id.deskSets, need.set);
+                auto row = Row(desk_board::NeedRowId(need), set ? Players(*set) : JoinedNames(need.names),
+                    set ? set->roundLabel : std::string(loc::T("desk.open_browser_detail")));
+                row.value = NeedWord(need.kind);
+                row.userText = true; row.group = loc::T("desk.group.needs_you");
+                rows.push_back(std::move(row));
+            }
+        // The sets, then the stream and the event's own rows: on the drawn desk they close its right column.
         SetRows(v, screen, rows);
+        if (event && id.deskEvent == event->id && !id.deskBoard.streamQueue.empty()) {
+            rows.push_back(Row("dk-stream-next", loc::T("desk.stream.next"), loc::T("desk.stream.next_detail"), !busy));
+            rows.back().group = loc::T("desk.pane.stream");
+        }
         if (event) {
             const auto group = [&] { rows.back().group = loc::T("desk.group.event"); };
             rows.push_back(InfoRow("dk-e-status", loc::T("desk.event.state"), EventStatus(event->status), loc::T("desk.site.detail"))); group();
@@ -451,6 +490,21 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
     const std::string event = std::string(TournamentsPath) + "/" + deskEvent_;
     if (a.id == "dk-start") { DeskSend(v, event + "/state", {{"action", "start"}}); return true; }
     if (a.id.compare(0, 8, "dk-move:") == 0) { DeskSend(v, event + "/state", {{"action", a.id.substr(8)}}); return true; }
+    // A need about a set opens the set, to decide, call or hold it; one about entrants, the bracket site.
+    if (a.id.compare(0, 8, "dk-need:") == 0) {
+        const auto set = NeedSet(a.id);
+        if (set.empty()) return DeskActivate({MenuAction::Activate, "dk-open"}, v, nav);
+        if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
+        deskSet_ = set; deskReadAt_ = 0;
+        nav.Push("desk-set"); return true;
+    }
+    // The next set in the stream's queue goes on stream.
+    if (a.id == "dk-stream-next") {
+        const auto& queue = v.identity.deskBoard.streamQueue;
+        if (queue.empty()) return true;
+        DeskSend(v, event + "/stream", {{"set", queue.front()}, {"queue", std::vector<std::string>(queue.begin() + 1, queue.end())}});
+        deskReadAt_ = 0; return true;
+    }
     if (a.id.compare(0, 7, "dk-set:") == 0) {
         if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
         deskSet_ = a.id.substr(7); deskReadAt_ = 0;
@@ -540,9 +594,10 @@ void IdentityPanel::DeskShortcut(const MenuAction& a, const ShellView& v, MenuNa
         }
         return;
     }
-    if ((screen != "desk-event" && screen != "tm-bracket") || focus.compare(0, 7, "dk-set:") != 0) return;
+    const std::string target = focus.compare(0, 7, "dk-set:") == 0 ? focus.substr(7) : NeedSet(focus);
+    if ((screen != "desk-event" && screen != "tm-bracket") || target.empty()) return;
     if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
-    deskSet_ = focus.substr(7);
+    deskSet_ = target;
     // Y opens the set, to decide its games; X on the run page holds it or lets it go.
     if (a.delta == MenuInput::Options) { deskReadAt_ = 0; nav.Push("desk-set"); }
     else if (screen == "desk-event") DeskActivate({MenuAction::Activate, "dk-hold"}, v, nav);
