@@ -16,7 +16,8 @@ function set(id: string, round_label: string, state: State, a: [string, number |
     characters: games.map((game) => game.characters[slot]).filter((code): code is string => !!code),
     winner: winner === slot,
   });
-  return { id, round_label, state, games_to_win, players: [player(a, 0), player(b, 1)], games };
+  const phase = state === "done" ? "done" : state === "waiting" ? "before" : state === "review" ? "between" : "game";
+  return { id, round_label, state, phase, games_to_win, players: [player(a, 0), player(b, 1)], games };
 }
 const g = (winner: 0 | 1 | null, a: string, b: string, review = false): Game => ({ winner, characters: [a, b], review });
 

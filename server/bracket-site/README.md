@@ -97,6 +97,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `POST /tournaments/{id}/sets/{set}/result` | its organizers | `{ "winner": "<ember id>", "scores": { "<ember id>": 2, "<ember id>": 1 } }` |
 | `POST /tournaments/{id}/sets/{set}/hold` | its organizers | `{ "held" }`: a held set waits for the connector (shown to it as `pending`); not once its match is made |
 | `POST /tournaments/{id}/sets/{set}/forfeit` | its organizers | `{ "winner", "why", "reason"? }` for an open set: `no_show` gives this set to `winner`; `dq` disqualifies the other player from the event. Its `scores` stay null and `forfeit` says why |
+| `POST /tournaments/{id}/sets/{set}/concede` | that set's player | gives up their own open set in a singles event: the other goes on, the bracket shows FF, standings count it as a full win (first to 2: 2-0), and the player stays in. Discord pings the opponent; the connector ends the Ember match, telling the players a player forfeited it; the desk lists it under Needs you for 30 minutes, as does a player leaving with `DELETE .../entrants/{discord}`. |
 | `POST /tournaments/{id}/entrants/{discord}/dq` | its organizers | `{ "reason"? }`: out of the live event; every set left to them is a walkover, and they earn no season points from it |
 | `PUT /tournaments/{id}/entrants/order` | its organizers | `{ "order": [<discord>, ...] }` before it is live, every entrant once: the seeding when the bracket is made in listed order |
 | `GET /tournaments/{id}/attention` | its organizers | what needs them now: sets with a game in review (asked of the bridge), sets not started 10 minutes after both players were known, held sets; before the start, who has no Ember account linked or has not checked in |
@@ -108,7 +109,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `GET /tournaments/{id}/stats` | anyone | sets live and done, placements, per player games, rounds, perfects and characters, upsets, the longest set |
 | `GET /tournaments/{id}/standings` | anyone | a Swiss or round robin event: each pool's table (wins, Buchholz or head-to-head, set and game difference), byes, the top cut |
 | `GET /tournaments/{id}/overlay?set=stream` (or `set=<set>`) | anyone | what a stream's OBS overlays read: `version` (also the `ETag`; `If-None-Match` answers `304`), the tournament (with its start time and how many players are in), `casters`, `stream_set` (the set its organizers put on stream, or null), the `set` (the stream set, else the first set being played), the `queue` (the stream queue, then sets about to start; up to 6), Swiss and round robin `standings` (ranked within each pool, with the pool's letter when there are several), the elimination `bracket`, the `podium` once finished and the last 10 feed items. Each set has its round label, state (`waiting`, `live`, `review`, `done`), both players' names, seeds, scores and fighters, and its games; a team event's tie takes its games from its legs and its score as the tie counts it. Names only: no Discord or Ember IDs |
-| `PUT /tournaments/{id}/stream` | its organizers | `{ "set"?: <set> or null, "queue"?: [<set>, ...] (up to 8), "casters"?: [<name>, ...] (up to 4, 1 to 40 characters), "url"?: <https page, up to 200 characters> or null }`, each left out unchanged; answers `{ set, queue, casters, url? }`. An unknown set is `400`, a decided one `409`. A decided stream set gives way to the first queued one. A set that goes on stream either way adds a `stream` feed item that calls its players, names the casters and carries `watch` (the url) |
+| `PUT /tournaments/{id}/stream` | its organizers | `{ "set"?: <set> or null, "queue"?: [<set>, ...] (up to 8), "casters"?: [<name>, ...] (up to 4, 1 to 40 characters), "url"?: <https page, up to 200 characters> or null, "overlay"?: { "mode": "auto" \| "manual", "pin"?: <plate> or null, "hidden"?: [<plate>, ...] } }`, each left out unchanged; answers `{ set, queue, casters, url?, overlay? }`. A plate is `scoreboard`, `queue`, `bracket`, `standings`, `podium` or `ticker`; a pin holds for the set on the overlays when it is made and ends with it. An unknown set is `400`, a decided one `409`. A decided stream set gives way to the first queued one. A set that goes on stream either way adds a `stream` feed item that calls its players, names the casters and carries `watch` (the url) |
 | `GET /tournaments/{id}/report` | anyone | once finished: podium, every player's path, stats, upsets, longest and shortest set, characters, perfects, time-outs; `null` where no game's facts say (also as a page, `/t/{id}/report`) |
 | `GET /tournaments/{id}/replays/{set}` | anyone | a public event's set: its pack, each game's file and `ember://replay` link, and each round's link where the facts say its frames |
 | `POST /tournaments/{id}/clips` | its organizers | `{ "set", "crc", "from_frame", "to_frame", "title" }` |
@@ -199,6 +200,16 @@ reads `GET /tournaments/{id}/overlay` every 2.5 s with `If-None-Match` and
 keeps showing what it had while the site cannot be reached. It loads
 nothing but the site's own font.
 
+`GET /overlay/o/{key}/{kind}` is the same page for an organizer instead of
+one event, so OBS is set up once. `{key}` is the organizer's own random
+token (the desk's Stream tab, `GET /me/overlay`), never their Discord ID.
+The page reads `GET /overlays/{key}/overlay`, which shows the event they
+pinned (`PUT /me/overlay {"pinned": id | null}`) while they still organize
+it, else their event that went live last, else `{"idle": true}` and an
+empty page. A switch reaches OBS on the next poll. `POST /me/overlay/rotate`
+gives a new key; the old links answer `404` and their pages go blank.
+Only events the key's organizer organizes are ever shown.
+
 | Query | |
 |---|---|
 | `set` | `stream` (default: the organizer's stream set, else the first live one) or a set ID |
@@ -208,12 +219,25 @@ nothing but the site's own font.
 | `motion=reduce` | no animation; the viewer's `prefers-reduced-motion` is honoured too |
 | `chroma=1` | a green background instead of a transparent one |
 | `safe=1` | the scoreboard's strips 2.5% in from the top and bottom edges, for a TV or capture that crops them; they then cover the top of the K.O. sign and the bottom of the gauges a little |
-| `scenes=1`, `live_scene`, `break_scene` | OBS switches to `live_scene` when the set goes live and to `break_scene` when it ends. Needs the source's page permissions at "Advanced access" |
+| `scenes=1`, `live_scene`, `break_scene`, `end_scene` | OBS switches scenes by phase (below): `live_scene` in a game, between games and on the result card, `end_scene` (else `break_scene`) once the event is over, `break_scene` otherwise. Needs the source's page permissions at "Advanced access" |
 | `clip=1` | OBS saves its replay buffer on an upset in the feed. Needs "Basic access" |
 
 OBS is asked only on a change after the page has loaded, so reloading a
 source switches nothing; give `scenes=1` or `clip=1` to one source only. A
 page without the permission does nothing.
+
+Through a set the pages show and hide themselves (`src/overlay-phase.ts`),
+so all the sources stay on in OBS. The overlay JSON gives each set a `phase`
+(`before` its first game, `game` while the bridge has a game permitted,
+`between` games, `done`), the set decided last (`last_done`) and the desk's
+`director`. In `auto` (the default): before a set Up next shows the two
+players big and takes turns with the bracket (or standings) every 20 s, with
+the ticker; in a game only the scoreboard; between games the scoreboard with
+the games so far; when the set on stream ends a result card on the scoreboard
+for 12 s; then the bracket or standings and the ticker; once the event is
+over the podium. A pin shows one plate alone until its set ends; hidden
+plates stay off; `manual` shows every plate always. Plates fade in over
+0.35 s and out over 0.25 s (none with `motion=reduce`). The dock says which.
 
 ## Series, seasons and teams
 

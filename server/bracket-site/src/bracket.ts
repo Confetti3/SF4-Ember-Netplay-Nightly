@@ -21,8 +21,10 @@ export interface BracketSet {
   held?: boolean;
   /** When both players were known, so a set waiting long for a no-show stands out. */
   open_since?: string;
-  /** Decided without being played: the loser did not show, was disqualified or withdrew. Its `scores` are null. */
+  /** Decided without being played: the loser did not show, was disqualified, withdrew or forfeited it. Its `scores` are null. */
   forfeit?: Forfeit;
+  /** When its player forfeited it on the site (`conceded`), for the organizers' desk. */
+  forfeited_at?: string;
   /** A Swiss or round robin set (`group.ts`): which pool, from 0. Its result moves no one on. */
   pool?: number;
   /** Its name where the round's number alone does not say ("Swiss round 2", "Pool B, round 1"). */
@@ -39,6 +41,8 @@ export interface BracketSet {
   ready?: { ember_match: string; players: string[] };
   /** While it is played: each game the bridge has so far (`overlay.ts`), so a stream's score moves per game. */
   live_games?: LiveGame[];
+  /** While it is played: a game is running now (a bridge attempt is `permitted`), so the overlays know a game from the gap between games. */
+  live_playing?: boolean;
 }
 
 /** A set's private match messages for one Ember match. */
@@ -59,8 +63,20 @@ export interface LiveGame {
 }
 
 export type Status = "pending" | "open" | "decided";
-export type Forfeit = "no_show" | "dq" | "withdrew";
-export const FORFEITS: Forfeit[] = ["no_show", "dq", "withdrew"];
+/** `conceded`: the player gave this set up themself; they stay in the event. */
+export type Forfeit = "no_show" | "dq" | "withdrew" | "conceded";
+export const FORFEITS: Forfeit[] = ["no_show", "dq", "withdrew", "conceded"];
+
+/**
+ * The games a decided set counts in standings: its scores, or for a set its
+ * player forfeited a full win for the other, as if played (first to 2: 2-0).
+ * Other walkovers count no games.
+ */
+export function countedScores(set: BracketSet, gamesToWin: number): [number, number] | null {
+  if (set.scores) return set.scores;
+  if (set.forfeit !== "conceded" || !set.winner) return null;
+  return set.entries[0] === set.winner ? [gamesToWin, 0] : [0, gamesToWin];
+}
 
 export function status(set: Pick<BracketSet, "winner" | "entries">): Status {
   if (set.winner) return "decided";
@@ -282,6 +298,7 @@ export function correct(sets: BracketSet[], setId: string, result: Result, round
   set.scores = [scores[0]!, scores[1]!];
   set.key = null;
   delete set.forfeit;
+  delete set.forfeited_at;
 }
 
 /** The set that ends the bracket, or will: the final, or the grand final or its reset. */

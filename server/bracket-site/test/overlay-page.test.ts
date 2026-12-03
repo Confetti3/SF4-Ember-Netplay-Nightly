@@ -44,10 +44,9 @@ const T = textFor("en");
 type Runtime = {
   render: (kind: string, data: unknown, labels: Record<string, string>) => string;
   word: (label: string, labels: Record<string, string>) => string;
-  cues: (memo: unknown, data: unknown, options: object) => { memo: unknown; scene: string | null; clip: boolean };
   tickerLines: (data: unknown, labels: Record<string, string>) => string[];
 };
-const runtime = new Function("FIGHTERS", `${RENDER}\nreturn { render, word, cues, tickerLines };`)(FIGHTERS) as Runtime;
+const runtime = new Function("FIGHTERS", `${RENDER}\nreturn { render, word, tickerLines };`)(FIGHTERS) as Runtime;
 const draw = (kind: OverlayKind, data: unknown) => runtime.render(kind, data, T);
 const page = (kind: OverlayKind, query = "") => overlayPage("cup", overlayOptions(kind, new URLSearchParams(query)));
 const scripts = (html: string) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((each) => each[1]!);
@@ -76,14 +75,14 @@ test("each page's script parses, loads nothing from elsewhere and polls the over
     for (const script of found) new Function(script);
     assert.doesNotMatch(html, /https?:\/\/|src=|<link/i, kind);
     for (const [, url] of html.matchAll(/url\("([^"]+)"\)/g)) assert.match(url!, /^\/assets\/inter-latin-\d+\.woff2$/);
-    assert.ok(html.includes('"/tournaments/" + encodeURIComponent(O.id) + "/overlay?set="'));
+    assert.ok(html.includes('"/tournaments/" + encodeURIComponent(O.id) + "/overlay"'));
   }
 });
 
 test("the query's options reach the page, and wrong ones fall back", () => {
   const html = page("scoreboard", "set=w2-1&theme=clean&lang=en&scale=1.5&motion=reduce&chroma=1&scenes=1&clip=1&live_scene=Game%20cam&break_scene=Break");
   assert.match(html, /<html lang="en" class="clean still chroma" style="--scale: 1.5">/);
-  assert.deepEqual(optionsOf(html), { kind: "scoreboard", set: "w2-1", theme: "clean", lang: "en", scale: 1.5, still: true, chroma: true, scenes: true, live_scene: "Game cam", break_scene: "Break", clip: true, safe: false, id: "cup" });
+  assert.deepEqual(optionsOf(html), { kind: "scoreboard", set: "w2-1", theme: "clean", lang: "en", scale: 1.5, still: true, chroma: true, scenes: true, live_scene: "Game cam", break_scene: "Break", end_scene: null, clip: true, safe: false, id: "cup" });
   const plain = optionsOf(page("dock", "set=%3Cscript%3E&theme=pink&lang=xx&scale=9&live_scene=a%0Ab"));
   assert.deepEqual([plain.set, plain.theme, plain.lang, plain.scale, plain.still, plain.chroma, plain.scenes, plain.clip, plain.live_scene], ["stream", "ember", "en", 2, false, false, false, false, null]);
   assert.equal(optionsOf(page("ticker", "scale=0.1")).scale, 0.5);
@@ -272,29 +271,11 @@ test("the fighter names are the game's own table", () => {
   assert.deepEqual(FIGHTERS, game);
 });
 
-test("OBS cues: a scene when the set goes live or ends, a clip on a new upset, nothing on the first data or unasked", () => {
-  const options = { scenes: true, clip: true, live_scene: "Game", break_scene: "Break" };
-  const waiting = { ...singleFixture(), set: { ...singleFixture().set, state: "waiting" } };
-  const first = runtime.cues(null, singleFixture(), options);
-  assert.deepEqual([first.scene, first.clip], [null, false]);
-  const memo = runtime.cues(null, waiting, options).memo;
-  const live = runtime.cues(memo, singleFixture(), options);
-  assert.equal(live.scene, "Game");
-  assert.equal(live.clip, false);
-  assert.equal(runtime.cues(live.memo, singleFixture(), options).scene, null);
-  const done = { ...singleFixture(), set: { ...singleFixture().set, state: "done" } };
-  assert.equal(runtime.cues(live.memo, done, options).scene, "Break");
-  assert.equal(runtime.cues(live.memo, { ...singleFixture(), set: null }, options).scene, "Break");
-  const upset = { ...singleFixture(), feed: [...singleFixture().feed, { n: 14, kind: "upset", text: "Upset", at: "" }] };
-  assert.equal(runtime.cues(live.memo, upset, options).clip, true);
-  assert.equal(runtime.cues(live.memo, upset, { ...options, clip: false }).clip, false);
-  assert.equal(runtime.cues(memo, singleFixture(), { ...options, scenes: false }).scene, null);
-  assert.equal(runtime.cues(memo, singleFixture(), { ...options, live_scene: null }).scene, null);
-});
-
 /** Runs a page's script with a stand-in browser: fetch answers come from `answers`, timers are kept for the test to run. */
 function browser(html: string, answers: (() => Promise<Response>)[]) {
-  const stage = { innerHTML: "", style: {} as Record<string, string>, firstElementChild: null, querySelectorAll: () => [] };
+  const classes = new Set<string>();
+  const classList = { add: (name: string) => classes.add(name), remove: (name: string) => classes.delete(name), contains: (name: string) => classes.has(name) };
+  const stage = { innerHTML: "", style: {} as Record<string, string>, firstElementChild: null, querySelectorAll: () => [], classList };
   const asked: Record<string, string>[] = [];
   const timers: (() => void)[] = [];
   const obs: unknown[][] = [];
@@ -317,7 +298,7 @@ function browser(html: string, answers: (() => Promise<Response>)[]) {
 
 test("the page polls with If-None-Match, keeps the last data on a 304 or a network error, and cues OBS", async () => {
   const json = (body: object, etag: string) => async () => new Response(JSON.stringify(body), { status: 200, headers: { etag, "content-type": "application/json" } });
-  const waiting = { ...singleFixture(), set: { ...singleFixture().set, state: "waiting" } };
+  const waiting = { ...singleFixture(), set: { ...singleFixture().set, state: "waiting", phase: "before" } };
   const upset = { ...singleFixture(), feed: [...singleFixture().feed, { n: 20, kind: "upset", text: "Upset!", at: "" }] };
   const page = browser(overlayPage("cup", overlayOptions("scoreboard", new URLSearchParams("scenes=1&clip=1&live_scene=Game&break_scene=Break"))), [
     json(waiting, '"v1"'),
@@ -344,6 +325,7 @@ test("the page polls with If-None-Match, keeps the last data on a 304 or a netwo
 
 test("with motion=reduce the ticker swaps its items less often", async () => {
   const quiet = async () => new Response(null, { status: 304 });
-  assert.deepEqual(browser(overlayPage("cup", overlayOptions("ticker", new URLSearchParams())), [quiet]).intervals, [7000]);
-  assert.deepEqual(browser(overlayPage("cup", overlayOptions("ticker", new URLSearchParams("motion=reduce"))), [quiet]).intervals, [12000]);
+  // The second is the phase clock (overlay-phase.ts).
+  assert.deepEqual(browser(overlayPage("cup", overlayOptions("ticker", new URLSearchParams())), [quiet]).intervals, [7000, 1000]);
+  assert.deepEqual(browser(overlayPage("cup", overlayOptions("ticker", new URLSearchParams("motion=reduce"))), [quiet]).intervals, [12000, 1000]);
 });

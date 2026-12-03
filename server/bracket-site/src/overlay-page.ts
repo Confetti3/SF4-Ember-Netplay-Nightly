@@ -8,6 +8,7 @@ import { SLUG } from "./http.ts";
 import { OVERLAY_TEXT, textFor } from "./overlay-text.ts";
 import { OVERLAY_STYLE } from "./overlay-style.ts";
 import { RENDER } from "./overlay-render.ts";
+import { PHASE } from "./overlay-phase.ts";
 
 export const OVERLAY_KINDS = ["scoreboard", "queue", "bracket", "standings", "podium", "ticker", "dock"] as const;
 export type OverlayKind = (typeof OVERLAY_KINDS)[number];
@@ -33,10 +34,11 @@ export interface OverlayOptions {
   still: boolean;
   /** A solid green background, for a capture without alpha. */
   chroma: boolean;
-  /** OBS: switch to live_scene when the set goes live and to break_scene when it ends. */
+  /** OBS: switch scenes by phase (overlay-phase.ts): live_scene in a game, break_scene between sets, end_scene once the event is over. */
   scenes: boolean;
   live_scene: string | null;
   break_scene: string | null;
+  end_scene: string | null;
   /** OBS: save the replay buffer on an upset. */
   clip: boolean;
   /** The scoreboard's strips 2.5% in from the top and bottom edges, for a TV or capture that crops them. */
@@ -66,6 +68,7 @@ export function overlayOptions(kind: OverlayKind, query: URLSearchParams): Overl
     scenes: query.get("scenes") === "1",
     live_scene: scene("live_scene"),
     break_scene: scene("break_scene"),
+    end_scene: scene("end_scene"),
     clip: query.get("clip") === "1",
     safe: query.get("safe") === "1",
   };
@@ -94,9 +97,9 @@ export const FIT = `function fitText(root) {
   }
 }`;
 
-/** The page's own loop: fetch, draw, fit names, cycle the ticker, and the OBS cues. */
+/** The page's own loop: fetch, draw what the phase shows (overlay-phase.ts), fit names, cycle the ticker, and the OBS cues. */
 const LOOP = `const stage = document.getElementById("stage");
-let etag = null, data = null, memo = null, failing = false, drawn = false, last = null;
+let etag = null, data = null, memo = null, seen = null, shownKey = null, failing = false, last = null;
 function obs(name, arg) {
   try {
     const studio = window.obsstudio;
@@ -117,23 +120,50 @@ function status() {
   el.className = "state" + (failing ? " stale" : "");
   el.textContent = (failing ? "\\u26a0 " : "") + (last ? last.toLocaleTimeString(O.lang) : "");
 }
-function draw() {
-  stage.innerHTML = render(O.kind, data, T) + (O.kind === "dock" ? '<p id="state" class="state"></p>' : "");
-  if (!drawn && !O.still && stage.firstElementChild) stage.firstElementChild.classList.add("fade");
-  drawn = true;
+/** Draws the page for the phase now, only when what it shows changed: a plate going off fades out, one coming on fades in. */
+function draw(force) {
+  if (!data) return;
+  const now = Date.now();
+  const phase = phaseOf(seen, data, now);
+  const on = O.kind === "dock" || platesOf(phase, data, now).includes(O.kind);
+  const key = phase + "|" + on + "|" + (data.version || "") + "|" + Math.floor(now / TURN_MS);
+  if (key === shownKey && !force) return;
+  shownKey = key;
+  if (data.idle) {
+    // Nothing live: a transparent page, and the dock says why.
+    stage.innerHTML = O.kind === "dock" ? '<p class="state">No live event. This dock follows your next one.</p>' : "";
+    return;
+  }
+  // A plate going off keeps what it showed while it fades out.
+  if (!on) { stage.classList.add("off"); if (stage.innerHTML) return; }
+  const html = drawn(O.kind, phase, seen, data, T) + (O.kind === "dock" ? '<p class="state">' + esc(directing(phase, data, T)) + '</p><p id="state" class="state"></p>' : "");
+  stage.innerHTML = html;
   fitText(stage);
+  if (on) stage.classList.remove("off");
+  status();
+}
+/** The phase's scene and the clip, once per change. */
+function cue() {
+  const c = cues(memo, data, O, phaseOf(seen, data, Date.now()));
+  memo = c.memo;
+  if (c.scene) obs("setCurrentScene", c.scene);
+  if (c.clip) obs("saveReplayBuffer");
 }
 async function poll() {
   try {
-    const r = await fetch("/tournaments/" + encodeURIComponent(O.id) + "/overlay?set=" + encodeURIComponent(O.set), { headers: etag ? { "if-none-match": etag } : {}, cache: "no-store" });
-    if (r.status === 200) {
+    // A following link (O.follow) asks for its organizer's event of the moment, which may change between polls.
+    const from = O.follow ? "/overlays/" + encodeURIComponent(O.follow) + "/overlay" : "/tournaments/" + encodeURIComponent(O.id) + "/overlay";
+    const r = await fetch(from + "?set=" + encodeURIComponent(O.set), { headers: etag ? { "if-none-match": etag } : {}, cache: "no-store" });
+    // A rotated key: the link is gone, so show nothing rather than the last event.
+    if (r.status === 404 && O.follow) { etag = null; data = { idle: true }; memo = null; seen = null; draw(true); }
+    else if (r.status === 200) {
       const next = await r.json();
       etag = r.headers.get("etag");
-      const cue = cues(memo, next, O);
-      memo = cue.memo;
-      if (cue.scene) obs("setCurrentScene", cue.scene);
-      if (cue.clip) obs("saveReplayBuffer");
+      // Another event: its scene and clip cues, and the set it followed, start over.
+      if (data && data.event !== next.event) { memo = null; seen = null; }
+      seen = follow(seen, next, Date.now());
       data = next;
+      if (!next.idle) cue();
       draw();
     } else if (r.status !== 304) throw new Error("overlay " + r.status);
     failing = false;
@@ -151,14 +181,19 @@ setInterval(() => {
   items[at].classList.remove("on");
   items[(at + 1) % items.length].classList.add("on");
 }, still() ? 12000 : 7000);
+// The result card's end and the cards' turns come with time, not with new data.
+setInterval(() => { if (data && !data.idle) { cue(); draw(); } }, 1000);
 addEventListener("resize", size);
 size();
 poll();`;
 
-/** The page for one tournament and kind. `id` is a tournament the site has. */
-export function overlayPage(id: string, options: OverlayOptions): string {
+/**
+ * The page for one tournament and kind (`id` a tournament the site has), or
+ * with `{ follow: key }` for whatever event the key's organizer shows now.
+ */
+export function overlayPage(id: string | { follow: string }, options: OverlayOptions): string {
   const classes = [options.theme === "clean" ? "clean" : "", options.still ? "still" : "", options.chroma ? "chroma" : "", options.safe ? "safe" : "", options.kind === "dock" ? "dock" : ""].filter(Boolean).join(" ");
-  const settings = { ...options, id };
+  const settings = { ...options, ...(typeof id === "string" ? { id } : { id: null, follow: id.follow }) };
   return `<!doctype html>
 <html lang="${options.lang}" class="${classes}" style="--scale: ${options.scale}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Ember ${options.kind}</title>
@@ -168,6 +203,7 @@ export function overlayPage(id: string, options: OverlayOptions): string {
 const T = ${inline(textFor(options.lang))};
 const FIGHTERS = ${inline(FIGHTERS)};
 ${RENDER}
+${PHASE}
 ${FIT}
 ${LOOP}</script>
 </body></html>`;

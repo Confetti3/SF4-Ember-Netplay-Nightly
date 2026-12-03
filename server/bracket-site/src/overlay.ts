@@ -8,7 +8,7 @@ import { champion, outPlace, roundLabel, setLabel, stage, status, type BracketSe
 import { isDouble, overall } from "./group.ts";
 import { isPrivate } from "./live.ts";
 import { placements } from "./league.ts";
-import { streamable, streamOf } from "./stream.ts";
+import { directorOf, streamable, streamOf, type Plate } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface PlayerView {
@@ -26,6 +26,8 @@ export interface SetView {
   id: string;
   round_label: string;
   state: "waiting" | "live" | "review" | "done";
+  /** Where the set is for the overlays (overlay-phase.ts): before its first game, in a game, between games, or done. */
+  phase: "before" | "game" | "between" | "done";
   games_to_win: number;
   players: [PlayerView, PlayerView];
   games: LiveGame[];
@@ -44,6 +46,10 @@ export interface Overlay {
   bracket: { rounds: { label: string; sets: SetView[] }[] } | null;
   podium: { place: number; name: string }[] | null;
   feed: { n: number; kind: string; text: string; at: string }[];
+  /** The set decided last, for the result card once the set on stream ends (the stream moves on at once). */
+  last_done: SetView | null;
+  /** The desk's say (stream.ts Director), with a pin only while the set it was made on is still on and undecided. */
+  director: { mode: "auto" | "manual"; pin: Plate | null; hidden: Plate[] };
 }
 
 const QUEUE_SHOWN = 6;
@@ -86,8 +92,24 @@ export function overlay(tournament: Tournament, set: BracketSet | null): Overlay
     bracket: bracket(tournament),
     podium: podium(tournament),
     feed: (tournament.feed ?? []).filter((item) => !isPrivate(item)).slice(-FEED_SHOWN).map(({ n, kind, text, at }) => ({ n, kind, text, at })),
+    last_done: lastDone(tournament),
+    director: director(tournament, set),
   };
   return { version: createHash("sha256").update(JSON.stringify(body)).digest("base64url").slice(0, 16), ...body };
+}
+
+/** The set the latest result in the feed is about. */
+function lastDone(tournament: Tournament): SetView | null {
+  const item = (tournament.feed ?? []).findLast((each) => each.kind === "set_done" && each.set);
+  const set = item && streamable(tournament).find((each) => each.id === item.set && each.winner);
+  return set ? setView(tournament, set) : null;
+}
+
+/** The desk's director for the overlays: a pin ends when the set it was made on ends or leaves the stream. */
+function director(tournament: Tournament, set: BracketSet | null): Overlay["director"] {
+  const { mode, pin, pin_set, hidden } = directorOf(streamOf(tournament));
+  const pinned = pin !== null && (set?.id ?? null) === pin_set && !set?.winner;
+  return { mode, pin: pinned ? pin : null, hidden };
 }
 
 /** Swiss or round robin standings, pool by pool, each ranked from 1 as the public page shows them. */
@@ -178,6 +200,7 @@ function setView(tournament: Tournament, set: BracketSet): SetView {
     id: set.id,
     round_label: setLabel(set, tournament.rounds, isDouble(tournament)),
     state: set.winner ? "done" : games.some((game) => game.review) ? "review" : underway ? "live" : "waiting",
+    phase: set.winner ? "done" : set.live_playing && underway ? "game" : underway && games.length ? "between" : "before",
     games_to_win: tournament.games_to_win,
     players: [player(0), player(1)],
     games,
@@ -225,6 +248,12 @@ function seedOf(tournament: Tournament, entry: string): number | null {
  * winner and both fighters where the reports agreed, a game in review with
  * neither. Games still being played, aborted or voided are left out.
  */
+/** Whether a game of the bridge's match is being played now: an attempt the bridge permitted and has no result for yet. */
+export function playingNow(match: Record<string, unknown>): boolean {
+  const attempts = Array.isArray(match.attempts) ? (match.attempts as Record<string, unknown>[]) : [];
+  return attempts.some((attempt) => attempt?.state === "permitted");
+}
+
 export function gamesFromMatch(match: Record<string, unknown>, set: BracketSet): LiveGame[] {
   const participants = Array.isArray(match.participants) ? (match.participants as { slot?: unknown; ember_id?: unknown }[]) : [];
   // The bridge's P1 and P2 by Ember ID; its own order when it does not say.

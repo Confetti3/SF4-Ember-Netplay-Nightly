@@ -157,4 +157,31 @@ const DOCK = `:root.dock, :root.dock body { background: #141312; overflow: auto;
 .dock .state { font-size: max(14px, .9em); color: var(--muted); font-weight: 400; }
 .dock .state.stale { color: #ffd166; }`;
 
-export const OVERLAY_STYLE = [THEMES, BASE, SCOREBOARD, QUEUE, BRACKET, STANDINGS, PODIUM, TICKER, DOCK].join("\n");
+/**
+ * Auto mode (overlay-phase.ts): the page fades its plate in and out as the
+ * phase changes; the player cards before a set (on Up next), the games so far
+ * between games and the result card when the set ends (on the scoreboard).
+ */
+const PHASES = `#stage { transition: opacity .35s ease-out; }
+#stage.off { opacity: 0; transition-duration: .25s; }
+.vs-head { left: 300px; top: 150px; width: 1320px; padding: 10px; text-align: center; }
+.vs { left: 300px; top: 230px; width: 1320px; height: 300px; display: grid; grid-template-columns: 1fr 140px 1fr; overflow: hidden; }
+.vs .vcard { padding: 40px 38px; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; }
+.vs .vcard.p2 { align-items: flex-end; text-align: right; }
+.vs .seed { color: var(--accent); font-size: 26px; letter-spacing: .1em; }
+.vs .big { font-size: 58px; line-height: 1.1; max-width: 100%; }
+.vs .mid { display: grid; place-items: center; background: var(--plate-2); border-left: 2px solid var(--line); border-right: 2px solid var(--line); }
+.vs .mid b { font-size: 64px; color: var(--accent); }
+.games { left: 50%; top: 700px; width: 800px; margin-left: -400px; padding: 18px 26px; display: flex; flex-direction: column; gap: 10px; transform-origin: 50% 0; }
+.games .row { display: grid; grid-template-columns: 110px 1fr 60px 1fr; align-items: center; gap: 10px; font-size: 26px; }
+.games .g { color: var(--muted); font-size: max(14px, calc(20px / var(--scale, 1))); letter-spacing: .1em; text-transform: uppercase; }
+.games .r { text-align: right; }
+.games .w { color: var(--accent); }
+.result { left: 50%; top: 280px; width: 1000px; margin-left: -500px; padding: 34px 40px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.result .win { font-size: 64px; max-width: 100%; }
+.result .score { font-size: 96px; line-height: 1; color: var(--accent); }
+.result .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.result .chips span { padding: 4px 14px; border: 2px solid var(--line); border-radius: 8px; font-size: 22px; }
+.result .chips span.w { border-color: var(--accent); color: var(--accent); }`;
+
+export const OVERLAY_STYLE = [THEMES, BASE, SCOREBOARD, QUEUE, BRACKET, STANDINGS, PODIUM, TICKER, DOCK, PHASES].join("\n");

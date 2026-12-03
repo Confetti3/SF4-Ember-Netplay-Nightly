@@ -85,7 +85,7 @@ export const PUBLIC = `<style>${MATCHES_CSS}
 @media (max-width: 900px) { .intro, .event, .split { grid-template-columns: 1fr; } .join { position: static; } .intro h1 { font-size: 30px; } }
 </style>`;
 
-const FORFEIT_SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD" } as const;
+const FORFEIT_SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD", conceded: "FF" } as const;
 const FORMAT_NAMES = { single: "Single elimination", double: "Double elimination", swiss: "Swiss", round_robin: "Round robin" } as const;
 const format = (t: Pick<Tournament, "format" | "games_to_win">) => `${FORMAT_NAMES[t.format ?? "single"]} · First to ${t.games_to_win}`;
 /** A UTC time the page's script turns into the reader's own. */
@@ -224,6 +224,7 @@ ${seeded ? `<div class="split">${people}${news(tournament)}</div>` : people}
 <script>
 for (const button of document.querySelectorAll("button[data-path]")) {
   button.addEventListener("click", async () => {
+    if (button.dataset.confirm && !confirm(button.dataset.confirm)) return;
     button.disabled = true;
     const answer = await fetch(button.dataset.path, { method: button.dataset.method, headers: { "content-type": "application/json" }, body: "{}" });
     if (answer.ok) location.reload();
@@ -286,7 +287,8 @@ function news(tournament: Tournament): string {
 function panel(tournament: Tournament, viewer: string | null, signIn: boolean, link: Linking): string {
   const path = `/tournaments/${encodeURIComponent(tournament.id)}`;
   const entrant = viewer ? tournament.entrants.find((each) => each.discord === viewer) : undefined;
-  const button = (label: string, method: string, to: string, kind = "primary big") => `<button class="${kind}" data-method="${method}" data-path="${to}">${label}</button>`;
+  const button = (label: string, method: string, to: string, kind = "primary big", ask = "") =>
+    `<button class="${kind}" data-method="${method}" data-path="${to}"${ask ? ` data-confirm="${escape(ask)}"` : ""}>${label}</button>`;
   const fine = '<p class="fine">You play your sets in Ember. Connect the same Discord account in the game (Settings, Online, Discord) so the bracket can place you.</p>';
   const said = '<p id="said" role="status" class="error"></p>';
   const leave = viewer ? button("Leave", "DELETE", `${path}/entrants/${viewer}`, "ghost") : "";
@@ -322,7 +324,15 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean, l
       const name = opponent ? (tournament.entrants.find((each) => each.ember_id === opponent)?.name ?? "") : "";
       body = mine
         ? `<h2>Your set is up</h2><p class="state">vs ${escape(name)}</p><p>${setLabel(mine, tournament.rounds, isDouble(tournament))}.${join ? "" : " Open Ember and go to Online, Tournaments."}</p>${join ? `<a class="button primary big" href="${escape(join)}">Join your match</a><p class="fine">Opens your match in Ember. Or in Ember: Tournaments, My matches, Play.</p>` : ""}`
-        : `<h2>In progress</h2><p>${entrant ? "You have no set to play right now." : "Follow the bracket below; it updates on its own."}</p>`;
+        : entrant?.out
+          ? `<h2>You are out</h2><p>${entrant.out.why === "dq" ? "The organizers disqualified you." : "You left this tournament."} Your results so far stay on the bracket.</p>`
+          : `<h2>In progress</h2><p>${entrant ? "You have no set to play right now." : "Follow the bracket below; it updates on its own."}</p>`;
+      // A singles player can give up this set (they stay in) or the whole event; a team event's are its organizers' to decide.
+      if (entrant && !entrant.out && !tournament.team) {
+        const give = mine ? button("Forfeit this set", "POST", `${path}/sets/${encodeURIComponent(mine.id)}/concede`, "ghost", `Forfeit this set? ${name} goes on and the bracket shows FF. You stay in the tournament.`) : "";
+        const quit = button("Leave the tournament", "DELETE", `${path}/entrants/${viewer}`, "ghost", "Leave the tournament? Every set you have left goes to your opponent. Your results so far stay.");
+        body += `<div class="row">${give}${quit}</div>${said}`;
+      }
       break;
     }
     case "finished":

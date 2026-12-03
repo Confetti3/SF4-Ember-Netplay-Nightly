@@ -14,6 +14,8 @@ import { beforeLive, checkIn, reorder, tidy, withdraw, type Entrant, type Tourna
 
 /** A set nobody has started this long after both players were known needs its organizers: a no-show, most likely. */
 export const WAITING_MINUTES = 10;
+/** How long the desk shows that a player forfeited a set or left the event on the site. */
+export const GAVE_UP_MINUTES = 30;
 
 export interface PlayContext {
   found: (id: string) => Tournament;
@@ -95,7 +97,14 @@ export function playRoutes(ctx: PlayContext): Route[] {
           .slice(-3)
           .reverse()
           .map((item) => ({ set: item.set!, at: item.at }));
-        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES, messages, done }];
+        // What players gave up on the site lately: nothing to decide, but its organizers should know.
+        const since = Date.parse(now()) - GAVE_UP_MINUTES * 60_000;
+        const recent = (at: string | undefined) => tournament.state === "live" && !!at && Date.parse(at) >= since;
+        const gaveUp = [
+          ...tournament.sets.filter((set) => set.forfeit === "conceded" && recent(set.forfeited_at)).map((set) => ({ ...item(set, "conceded", null), since: set.forfeited_at!, name: name(set.entries.find((entry) => entry !== set.winner) ?? null) })),
+          ...tournament.entrants.filter((each) => each.out?.why === "withdrew" && each.out.by === each.discord && recent(each.out.at)).map((each) => ({ name: each.name, reason: "left", since: each.out!.at })),
+        ].sort((a, b) => b.since.localeCompare(a.since));
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], gave_up: gaveUp, unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES, messages, done }];
       },
     ],
     [
@@ -142,6 +151,29 @@ export function playRoutes(ctx: PlayContext): Route[] {
           }
         });
         return [200, ctx.view(tournament)];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/concede$/,
+      (request, [id, setId]) => {
+        // A player gives up their own open set: the other goes on, shown FF, and they stay in the event.
+        // The connector sees the set decided and ends its Ember match.
+        const discord = ctx.signedIn(request).discord ?? fail(401, "sign in first");
+        change(id!, null, (tournament) => {
+          if (tournament.state !== "live") fail(409, `the tournament is ${tournament.state}`);
+          if (tournament.team) fail(409, "a team event's sets are its teams'; ask its organizers");
+          const entrant = tournament.entrants.find((each) => each.discord === discord) ?? fail(403, "only its players may");
+          const set = tournament.sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+          if (!entrant.ember_id || !set.entries.includes(entrant.ember_id)) fail(403, "only its players may");
+          if (status(set) !== "open") fail(409, "only a set waiting for its result");
+          const at = now();
+          walkover(tournament.sets, set.id, set.entries.find((entry) => entry !== entrant.ember_id)!, "conceded", tournament.rounds, isDouble(tournament));
+          set.forfeited_at = at;
+          setForfeited(tournament, set, at);
+          tidy(tournament, at);
+        });
+        return [204];
       },
     ],
     [

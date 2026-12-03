@@ -2,7 +2,7 @@
 // stage of ordinary 1v1 sets made one round at a time, standings by match
 // wins, and an optional top cut into single elimination. Pure functions;
 // the sets live in `tournament.sets` beside the cut's, marked with `pool`.
-import { champion, generate, outPlace, type BracketSet } from "./bracket.ts";
+import { champion, countedScores, generate, outPlace, type BracketSet } from "./bracket.ts";
 import type { Tournament } from "./tournament.ts";
 
 export type GroupFormat = "swiss" | "round_robin";
@@ -238,7 +238,8 @@ export function table(tournament: Tournament, pool: number): Row[] {
       const row = rows.get(entry!)!;
       if (entry === set.winner) row.wins += 1;
       else row.losses += 1;
-      if (set.scores) row.game_diff += set.scores[slot]! - set.scores[1 - slot]!;
+      const scores = countedScores(set, tournament.games_to_win);
+      if (scores) row.game_diff += scores[slot]! - scores[1 - slot]!;
     });
   }
   for (const row of rows.values()) row.set_diff = row.wins - row.losses;

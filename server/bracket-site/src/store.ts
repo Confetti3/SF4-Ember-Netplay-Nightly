@@ -21,7 +21,29 @@ export class Store {
       CREATE TABLE IF NOT EXISTS series (id TEXT PRIMARY KEY, doc TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS teams (id TEXT PRIMARY KEY, doc TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS awards (discord TEXT NOT NULL, kind TEXT NOT NULL, given_for TEXT NOT NULL, doc TEXT NOT NULL,
-        PRIMARY KEY (discord, kind, given_for))`);
+        PRIMARY KEY (discord, kind, given_for));
+      CREATE TABLE IF NOT EXISTS overlay_keys (discord TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, pinned TEXT)`);
+  }
+
+  /** An organizer's overlay key (`overlay-follow.ts`) and pinned event, made with `fresh` the first time. */
+  overlayKey(discord: string, fresh: () => string): { key: string; pinned: string | null } {
+    this.db.prepare("INSERT OR IGNORE INTO overlay_keys (discord, key) VALUES (?, ?)").run(discord, fresh());
+    return this.db.prepare("SELECT key, pinned FROM overlay_keys WHERE discord = ?").get(discord) as { key: string; pinned: string | null };
+  }
+
+  /** A new key for the organizer: links with the old one stop working. */
+  rotateOverlayKey(discord: string, key: string): void {
+    this.db.prepare("INSERT INTO overlay_keys (discord, key) VALUES (?, ?) ON CONFLICT (discord) DO UPDATE SET key = excluded.key").run(discord, key);
+  }
+
+  pinOverlay(discord: string, pinned: string | null, fresh: () => string): void {
+    this.overlayKey(discord, fresh);
+    this.db.prepare("UPDATE overlay_keys SET pinned = ? WHERE discord = ?").run(pinned, discord);
+  }
+
+  /** Whose overlay key `key` is, with their pinned event. */
+  overlayOwner(key: string): { discord: string; pinned: string | null } | undefined {
+    return this.db.prepare("SELECT discord, pinned FROM overlay_keys WHERE key = ?").get(key) as { discord: string; pinned: string | null } | undefined;
   }
 
   get(id: string): Tournament | undefined {

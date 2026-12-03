@@ -366,6 +366,7 @@ mod tests {
                 phase: Phase::new(Some("Top 8"), Some("p8".into())),
                 event: None,
                 organizer: None,
+                conceded: false,
             },
         };
         let placed = placement(&set);
@@ -398,6 +399,7 @@ mod tests {
                 phase: None,
                 event: Some("Ember Winter Cup #4".into()),
                 organizer: Some("Taelman".into()),
+                conceded: false,
             },
         };
         let placed = placement(&set);
