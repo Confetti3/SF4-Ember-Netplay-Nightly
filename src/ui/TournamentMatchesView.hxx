@@ -40,10 +40,27 @@ Opponent OpponentOf(const netplay::tournament::Assignment& match, Flow flow, boo
 struct Sorted { std::vector<std::size_t> now, coming, done; };
 Sorted SortMatches(const std::vector<netplay::tournament::Assignment>& items, std::uint64_t unixNow, const std::string& current);
 
+// The matches to tell the player of: those playable now, in the bridge's
+// order, except the one this PC already plays (`current`), whose own steps say it.
+std::vector<std::size_t> ReadyToTell(const std::vector<netplay::tournament::Assignment>& items, std::uint64_t unixNow, const std::string& current);
+
+// Whether the assigned matches are read on their timer on this screen: on
+// every screen but those choosing the service they are read from (the Ember
+// ID, its backup, Linked accounts and Connect Discord), where the service may
+// change under the read. `identityScreen`: one of the Ember ID panel's
+// screens; `tournamentScreen`: one of its tournament screens (My matches,
+// Bracket, Organize, Setup and the desk).
+inline bool ReadsOnTimer(bool identityScreen, bool tournamentScreen) { return !identityScreen || tournamentScreen; }
+
 // The opponent's name for the screen: the name the bridge sent, else the
 // fingerprint of their Ember ID (an older bridge, or a player nobody named).
 // Named: the first one.
 struct OpponentLabel { std::string text; bool named = false; };
 OpponentLabel OpponentLabelOf(const netplay::tournament::Assignment& match);
+// "Winners semifinal vs Velvet Fox": the round, else Match, and the opponent.
+std::string VersusLine(const netplay::tournament::Assignment& match);
+// "Ember Winter Cup #4 · Organizer: Taelman": what the bridge named of the
+// event and its organizer, empty when it named neither.
+std::string EventLine(const netplay::tournament::Assignment& match);
 
 } } }

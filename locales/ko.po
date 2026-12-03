@@ -5795,6 +5795,15 @@ msgstr "vs"
 msgid "tournament.more"
 msgstr "더 보기"
 
+msgid "tournament.organized_by"
+msgstr "주최: {0}"
+
+msgid "tournament.fact.organizer"
+msgstr "주최"
+
+msgid "tournament.ready_status"
+msgstr "경기 준비 완료: {0}"
+
 msgid "tournament.needs_service"
 msgstr "대회 서비스 없음"
 
@@ -5880,7 +5889,7 @@ msgid "tournament.link_opened"
 msgstr "대회 사이트가 경기를 열었습니다. 준비되는 대로 Ember가 경기 방에 들어갑니다."
 
 msgid "tournament.assigned_notice"
-msgstr "대회 경기가 준비되었습니다. Ember ID를 연 다음 대회 경기를 여세요."
+msgstr "대회 경기가 준비되었습니다."
 
 msgid "tournament.link_waiting"
 msgstr "대회 경기 링크가 도착했습니다. 지금 방에서 나간 다음 대회 경기에서 플레이하세요."

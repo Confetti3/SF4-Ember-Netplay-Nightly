@@ -8,6 +8,7 @@
 #include "MenuGlyphs.hxx"
 #include "../common/Localization.hxx"
 #include <imgui_internal.h>
+#include <cstring>
 #include <algorithm>
 #include <utility>
 
@@ -195,6 +196,8 @@ void ApplicationShell::AnswerToast(const ShellView& v,double now,const Submit& s
  const std::size_t index=(std::min)(asked,item->actions.size()-1);
  const ToastAction act=item->actions[index];
  if(toastFocus_==id)toastFocus_=0;
+ // A ready match's Play opens My matches on it and plays it; Later only puts the card away.
+ if(item->source==IdentityPanel::MatchNoticeSource){if(index==0)identity_.PlayNotice(v,item->key,menu_.navigation);return;}
  if(item->source==FriendsPanel::Source){
   // A request's View (its second of three buttons) opens the Friends screen on that request; Accept and Later are the panel's.
   if(HasPrefix(item->key,friends_panel::RequestPrefix)&&index==1){
@@ -231,6 +234,10 @@ public:
     bool Activate(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
         // Friends opens the screen, so Back returns here.
         if (a.id == "notifications-friends") { f.shell.menu_.navigation.Push(FriendsPanel::Screen); return true; }
+        if (a.id.compare(0, std::strlen(IdentityPanel::MatchNoticeSource) + 1, std::string(IdentityPanel::MatchNoticeSource) + ":") == 0) {
+            f.shell.identity_.PlayNotice(f.view, a.id, f.shell.menu_.navigation);
+            return true;
+        }
         return friends_panel::NotificationRow(a.id) && f.shell.friends_.Activate(f.view, a, f.shell.menu_.navigation, submit);
     }
     bool Choose(const ScreenFrame& f, const MenuAction& a, const Submit& submit) const override {
@@ -268,6 +275,11 @@ std::vector<MenuEntry> ApplicationShell::NotificationRows(const ShellView& v,dou
  title=loc::T("home.news");
  std::vector<MenuEntry> rows;
  for(const auto* t:notices_.Listed()){
+  // A ready match's row plays it, as its card's Play does (NotificationScreens::Activate).
+  if(t->Sourced()&&t->source==IdentityPanel::MatchNoticeSource){
+   auto row=Row(t->key,t->Head(),t->text.substr((std::min)(t->text.size(),t->Head().size()+1)));
+   row.value=loc::T("tournament.play");row.valueHighlighted=true;rows.push_back(std::move(row));continue;
+  }
   if(t->Sourced()){if(auto row=friends_.RowOf(v,t->key))rows.push_back(std::move(*row));continue;}
   // Its kind over the words, so a long notice reads whole in its detail.
   static const char* const kinds[]={"notice.title","toast.kind.invitation","toast.kind.room","toast.kind.update","toast.kind.match","toast.kind.system"};

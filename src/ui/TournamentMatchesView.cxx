@@ -1,5 +1,6 @@
 // My matches as data (TournamentMatchesView.hxx).
 #include "TournamentMatchesView.hxx"
+#include "../common/Localization.hxx"
 
 namespace sf4e { namespace ui { namespace tournament_matches {
 using netplay::tournament::Phase;
@@ -45,9 +46,27 @@ Sorted SortMatches(const std::vector<netplay::tournament::Assignment>& items, st
     return sorted;
 }
 
+std::vector<std::size_t> ReadyToTell(const std::vector<netplay::tournament::Assignment>& items, std::uint64_t unixNow, const std::string& current) {
+    std::vector<std::size_t> ready;
+    for (std::size_t i = 0; i < items.size(); ++i)
+        if (items[i].Playable(unixNow) && (current.empty() || items[i].matchId != current)) ready.push_back(i);
+    return ready;
+}
+
 OpponentLabel OpponentLabelOf(const netplay::tournament::Assignment& match) {
     if (!match.opponentName.empty()) return {match.opponentName, true};
     return {match.opponentFingerprint.empty() ? std::string("?") : match.opponentFingerprint, false};
+}
+
+std::string VersusLine(const netplay::tournament::Assignment& match) {
+    const std::string round = match.roundLabel.empty() ? std::string(loc::T("tournament.match")) : match.roundLabel;
+    return round + " " + loc::T("tournament.versus") + " " + OpponentLabelOf(match).text;
+}
+
+std::string EventLine(const netplay::tournament::Assignment& match) {
+    std::string line = match.eventName;
+    if (!match.organizerName.empty()) line += (line.empty() ? "" : " \xC2\xB7 ") + loc::Tf("tournament.organized_by", match.organizerName);
+    return line;
 }
 
 } } }

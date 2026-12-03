@@ -9,6 +9,7 @@
 #include "RoomFeedback.hxx"
 #include "RoomInvite.hxx"
 #include "RoomPanelBoard.hxx"
+#include "TournamentMatchesView.hxx"
 #include "RowId.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
@@ -152,7 +153,10 @@ public:
             if (f.screen == "room" && f.shell.TournamentSetOf(v).shown) {
                 const auto& items = v.tournament.list.items;
                 const auto match = std::find_if(items.begin(), items.end(), [&](const netplay::tournament::Assignment& a) { return a.matchId == v.room.tournament.matchId; });
-                menu.eyebrow = match != items.end() && !match->roundLabel.empty() ? match->roundLabel : std::string(loc::T("tournament.set.title"));
+                // The event, its organizer and the round, so the fighters know which tournament this set is.
+                std::string where = match != items.end() ? tournament_matches::EventLine(*match) : std::string();
+                if (match != items.end() && !match->roundLabel.empty()) where += (where.empty() ? "" : " \xC2\xB7 ") + match->roundLabel;
+                menu.eyebrow = where.empty() ? std::string(loc::T("tournament.set.title")) : where;
                 menu.headerChips.clear();
                 if (v.room.tournament.gamesToWin)
                     menu.headerChips.push_back({loc::Tf("tournament.set.first_to", v.room.tournament.gamesToWin), ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending))});

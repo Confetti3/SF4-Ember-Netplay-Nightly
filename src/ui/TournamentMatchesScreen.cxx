@@ -24,11 +24,7 @@ const Assignment* MatchOf(const ShellView& v, const std::string& id) {
     const auto it = std::find_if(items.begin(), items.end(), [&](const Assignment& m) { return m.matchId == id.substr(8); });
     return it == items.end() ? nullptr : &*it;
 }
-// "Winners semifinal vs Velvet Fox": the round, else Match, and the opponent by name.
-std::string VersusLine(const Assignment& m) {
-    const std::string round = m.roundLabel.empty() ? std::string(loc::T("tournament.match")) : m.roundLabel;
-    return round + " " + loc::T("tournament.versus") + " " + tournament_matches::OpponentLabelOf(m).text;
-}
+using tournament_matches::VersusLine;
 std::string OpponentWords(Opponent o, const std::string& name) {
     switch (o) {
     case Opponent::Waiting: return loc::Tf("tournament.opp.waiting", name);
@@ -106,7 +102,7 @@ void DrawMyMatches(const ShellView& v, const std::vector<MenuEntry>& rows, MenuN
             flow == Flow::InRoom ? ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Success)) :
             current && flow != Flow::Finished ? ImGui::ColorConvertFloat4ToU32(ToneColor(Tone::Pending)) : c.accent;
         const std::string eye = current ? current->label : std::string(loc::T("tournament.your_match"));
-        const std::string event = heroMatch && !heroMatch->eventName.empty() ? heroMatch->eventName : std::string();
+        const std::string event = heroMatch ? tournament_matches::EventLine(*heroMatch) : std::string();
         const std::string title = heroMatch ? VersusLine(*heroMatch) : current ? current->value : hero->label;
         const float titleSize = (small ? 24 : 34) * s, saySize = (small ? 15 : 18) * s;
         const std::string say = current ? current->detail : LastParagraph(hero->detail);
@@ -172,7 +168,7 @@ void DrawMyMatches(const ShellView& v, const std::vector<MenuEntry>& rows, MenuN
         v2::CardGround(d, b, focused, hit.hovered, e.enabled);
         const v2::Box in = v2::Inset(b, 14 * s, 10 * s);
         const float valueW = (std::min)(in.W() * .4f, 220 * s);
-        const std::string event = m && !m->eventName.empty() ? m->eventName : std::string();
+        const std::string event = m ? tournament_matches::EventLine(*m) : std::string();
         if (!event.empty()) v2::Text(d, in.min, in.W() - valueW - 12 * s, event, 13 * s, c.muted, HeadingFont(), false, false);
         v2::Text(d, ImVec2(in.min.x, in.min.y + (event.empty() ? 10 : 20) * s), in.W() - valueW - 12 * s, m ? VersusLine(*m) : e.label, (small ? 16 : 18) * s, c.text,
                  HeadingFont(), false, false);
@@ -232,6 +228,7 @@ void DrawMyMatches(const ShellView& v, const std::vector<MenuEntry>& rows, MenuN
             const std::pair<const char*, std::string> facts[] = {
                 {"tournament.fact.event", m->eventName},
                 {"tournament.fact.round", m->roundLabel},
+                {"tournament.fact.organizer", m->organizerName},
                 {"tournament.fact.set", m->gamesToWin ? loc::Tf("tournament.set.first_to", m->gamesToWin) : std::string()},
                 {"tournament.fact.seat", m->slot == 0 || m->slot == 1 ? loc::Tf("tournament.fact.seat_value", m->slot + 1) : std::string()}};
             for (const auto& fact : facts) {

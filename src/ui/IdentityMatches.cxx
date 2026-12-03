@@ -1,7 +1,8 @@
 // The tournament matches screen: the matches a service assigned, which the
 // player plays from here, the match a link named, and the reads that keep the
-// list fresh (every minute away from the screen, and every few seconds after
-// a match ended for a lost connection, when the bridge may set it up again).
+// list fresh (every half minute on any screen but those choosing the service,
+// and every few seconds after a match ended for a lost connection, when the
+// bridge may set it up again), and the notice of a match ready to play.
 #include "IdentityPanel.hxx"
 #include "IdentityRows.hxx"
 #include "TournamentMatchesView.hxx"
@@ -14,8 +15,10 @@ namespace sf4e { namespace ui {
 using netplay::IdentityOp;
 using netplay::IdentityRequest;
 namespace {
-// Away from the matches screen, the assigned matches are read this often.
-constexpr double AssignmentsSeconds = 60;
+// The assigned matches are read this often, so a set the organizer calls is
+// told within it wherever the player is (gap 18: a minute, and never on the
+// tournament screens, left an organizer on the desk untold).
+constexpr double AssignmentsSeconds = 30;
 // After a match ended for a lost connection, the bridge may set up a new one:
 // the matches are read this often, from any screen, for this long.
 constexpr double RestartPollSeconds = 5, RestartWatchSeconds = 180;
@@ -103,9 +106,51 @@ int IdentityPanel::ReadyMatches(const ShellView& v) const {
         [&](const netplay::tournament::Assignment& match) { return match.Playable(v.unixNow); }));
 }
 
-bool IdentityPanel::TakeAssigned(const ShellView& v) {
+bool IdentityPanel::PublishReady(const ShellView& v, const std::string& screen, Notifications& notices, double now) {
+    const auto& t = v.tournament;
+    const auto& list = t.list;
+    const bool fresh = announced_.Take(list, v.unixNow);
+    // Only an answered list says what waits: while one loads or failed, the notices stay as they were.
+    if (list.loading || !list.error.empty()) return false;
+    std::vector<Notifications::Item> items;
+    if (v.identity.state == "ready") {
+        for (const auto i : tournament_matches::ReadyToTell(list.items, v.unixNow, Playing(t) ? t.matchId : std::string())) {
+            const auto& match = list.items[i];
+            Notifications::Item item;
+            item.key = std::string(MatchNoticeSource) + ":" + list.bridge + ":" + match.matchId;
+            // Which match, against whom, in which event and whose: the player need not look it up.
+            item.text = std::string(loc::T("tournament.assigned_notice")) + "\n" + tournament_matches::VersusLine(match);
+            if (const std::string event = tournament_matches::EventLine(match); !event.empty()) item.text += "\n" + event;
+            item.tone = Tone::Success;
+            item.kind = ToastKind::Match;
+            item.actions = {{loc::T("tournament.play"), "tournament-matches", "tm-play:" + match.matchId}, {loc::T("updates.launch_later")}};
+            items.push_back(std::move(item));
+        }
+    }
     // A player waiting for the match set up again is told on the matches screen too.
-    return announced_.Take(v.tournament.list, v.unixNow) && (lastScreen_ != "tournament-matches" || now_ < restartWatchUntil_);
+    const bool quiet = !fresh || (screen == "tournament-matches" && now_ >= restartWatchUntil_);
+    const bool carded = !quiet && !items.empty();
+    notices.Publish(MatchNoticeSource, std::move(items), now, quiet);
+    return carded;
+}
+
+void IdentityPanel::PlayNotice(const ShellView& v, const std::string& key, MenuNavigation& nav) {
+    // "tournament:<service>:<match>"; neither ID holds a colon.
+    const std::string prefix = std::string(MatchNoticeSource) + ":";
+    if (key.compare(0, prefix.size(), prefix) != 0) return;
+    const std::string rest = key.substr(prefix.size());
+    const auto colon = rest.find(':');
+    if (colon == std::string::npos) return;
+    OpenMatch(rest.substr(0, colon), rest.substr(colon + 1), LinkMayPlay(v));
+    // Tournament matches sits under Online play, so Back goes there.
+    if (nav.Screen() != "tournament-matches") { nav.Push("online"); nav.Push("tournament-matches"); }
+}
+
+std::string IdentityPanel::ReadyStatus(const ShellView& v) const {
+    const auto& t = v.tournament;
+    if (v.identity.state != "ready" || t.list.loading) return {};
+    const auto ready = tournament_matches::ReadyToTell(t.list.items, v.unixNow, Playing(t) ? t.matchId : std::string());
+    return ready.empty() ? std::string() : loc::Tf("tournament.ready_status", tournament_matches::VersusLine(t.list.items[ready.front()]));
 }
 
 std::string IdentityPanel::TakeFocus(const std::vector<MenuEntry>& rows) {
@@ -177,7 +222,8 @@ void IdentityPanel::SendTournament(const ShellView& v, const std::string& screen
     if (play_) {
         action.tournament = std::move(*play_);
         play_.reset();
-    } else if ((wantAssignments_ && screen == "tournament-matches" || (watching || linking || !Owns(screen)) && now_ >= assignmentsAt_ && servicesKnown_) &&
+    } else if ((wantAssignments_ && screen == "tournament-matches" ||
+                (watching || linking || tournament_matches::ReadsOnTimer(Owns(screen), TournamentScreen(screen))) && now_ >= assignmentsAt_ && servicesKnown_) &&
                FindBridge(v, bridge_) && !t.list.loading) {
         wantAssignments_ = false; assignmentsAt_ = now_ + (watching || linking ? RestartPollSeconds : AssignmentsSeconds);
         action.tournament.op = Command::Op::Refresh;
@@ -206,7 +252,9 @@ MenuEntry MatchRow(const ShellView& v, const netplay::tournament::Assignment& ma
     const auto own = slotKnown ? match.wins[static_cast<std::size_t>(match.slot)] : 0u;
     const auto other = slotKnown ? match.wins[static_cast<std::size_t>(1 - match.slot)] : 0u;
     const auto opponent = tournament_matches::OpponentLabelOf(match);
-    std::string detail = match.eventName.empty() ? std::string() : match.eventName + "\n";
+    // The event and its organizer over the rest, so the player knows which tournament it is.
+    const std::string event = tournament_matches::EventLine(match);
+    std::string detail = event.empty() ? std::string() : event + "\n";
     detail += loc::Tf("tournament.row_detail", opponent.text, match.slot + 1);
     const auto state = OpponentState(tournament_matches::OpponentOf(match, Flow::None, false), opponent.text);
     if (!state.empty() && !match.Finished()) detail += " " + state + ".";

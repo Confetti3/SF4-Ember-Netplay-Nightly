@@ -278,8 +278,46 @@ void RestartWatch(){
  t.list.items={next};h.Frame(0,2);
  Check(h.status==loc::T("tournament.assigned_notice"),"The match set up again was not told on the matches screen");
  h.Frame(0,200,1.f);
+ // Past the watch it is read on the half-minute timer, as every screen is.
  const auto later=reads();h.Frame(0,30,1.f);
- Check(reads()==later,"The matches screen was still read every few seconds minutes later");
+ Check(reads()<=later+1,"The matches screen was still read every few seconds minutes later");
+}
+// A set the organizer calls is told wherever the player is (gap 18 of the
+// 3 December test): the matches are read every half minute on the
+// organizer's own screens too, and a ready match is a card in a room as well,
+// naming the round, the opponent, the event and its organizer. It then waits
+// behind the bell, the hint bar names it, and its Play opens My matches on it.
+void CalledSet(){
+ using namespace sf4e;using netplay::tournament::Command;
+ Journey h;auto& id=h.view.identity;id.known=true;h.ready();
+ id.bridges={{"brg_1",SF4E_EMBER_SERVICE,"Ember"}};
+ h.Screen("home");h.Frame(0,2);h.answer();h.Frame(0,2);
+ const auto reads=[&]{const auto all=h.played();return std::count_if(all.begin(),all.end(),[](const Command* c){return c->op==Command::Op::Refresh;});};
+ h.Screen("tm-setup");for(int i=0;i<4;++i)h.answer();
+ const auto before=reads();h.Frame(0,35,1.f);
+ Check(reads()>before,"The organizer's screens never read the matches again");
+ h.view.session.room=netplay::RoomState::Joined;h.Screen("home");h.Frame(0,2);
+ auto& t=h.view.tournament;t.list.bridge="brg_1";
+ netplay::tournament::Assignment m;m.matchId="emt_9";m.state="ready";m.profile="ember-room-v1";m.gamesToWin=2;
+ m.roundLabel="Winners semifinal";m.opponentName="Velvet Fox";m.eventName="Ember Winter Cup #4";m.organizerName="Taelman";
+ t.list.items={m};h.Frame(0,2);
+ const auto notice=[&]()->const ui::Notifications::Item*{for(const auto* i:h.shell.Notices().Listed())if(i->key=="tournament:brg_1:emt_9")return i;return nullptr;};
+ Check(notice()&&notice()->until>notice()->at,"A called set was not told in a room");
+ Check(notice()->text.find("Winners semifinal vs Velvet Fox")!=std::string::npos&&notice()->text.find("Ember Winter Cup #4")!=std::string::npos&&
+  notice()->text.find(loc::Tf("tournament.organized_by","Taelman"))!=std::string::npos,"The notice does not say which match, event and organizer");
+ Check(notice()->actions.size()==2&&notice()->actions[0].label==loc::T("tournament.play"),"The notice has no Play");
+ Check(h.status==loc::T("tournament.assigned_notice"),"The status line did not tell the called set");
+ h.view.session.room=netplay::RoomState::Idle;h.Frame(0,2);h.Wait(20);h.Frame(0,2);
+ Check(h.status==loc::Tf("tournament.ready_status","Winners semifinal vs Velvet Fox"),"The hint bar does not name the ready match");
+ Check(notice()&&notice()->Waits(),"The ready match does not wait behind the bell");
+ h.Screen("notifications");h.Frame(0,2);
+ Check(h.row("tournament:brg_1:emt_9"),"Notifications does not list the ready match");
+ h.Choose("tournament:brg_1:emt_9");h.Frame(0,3);
+ Check(h.shell.Navigation().Screen()=="tournament-matches","Play on the notice did not open My matches");
+ // Once this PC plays it, it is no longer told: its own steps say it.
+ t.matchId="emt_9";t.bridgeId="brg_1";t.phase=netplay::tournament::Phase::Opening;h.Frame(0,2);
+ Check(!notice()||!notice()->Waits(),"A match this PC plays is still told as ready");
+ t.phase=netplay::tournament::Phase::Idle;t.matchId.clear();
 }
 // A room bound to a tournament match offers no seat, rules or kick changes at
 // its table, and its status says what the next game waits for.
@@ -431,5 +469,5 @@ void RoomLinks(){
  h.view.pendingJoinDirect=false;h.shell.Navigation().Home();h.Frame(0,3);
  Check(h.shell.Navigation().Screen()=="join"&&h.actions.size()==before,"A stale room link did not just fill the Join screen");
 }
-int main(){try{IdentityJourneys();PlayRechecks();RestartWatch();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
+int main(){try{IdentityJourneys();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

@@ -5795,6 +5795,15 @@ msgstr "vs"
 msgid "tournament.more"
 msgstr "Další"
 
+msgid "tournament.organized_by"
+msgstr "Pořadatel: {0}"
+
+msgid "tournament.fact.organizer"
+msgstr "Pořadatel"
+
+msgid "tournament.ready_status"
+msgstr "Zápas připraven: {0}"
+
 msgid "tournament.needs_service"
 msgstr "Žádná turnajová služba"
 
@@ -5880,7 +5889,7 @@ msgid "tournament.link_opened"
 msgstr "Stránka turnaje otevřela váš zápas. Ember se připojí do jeho místnosti, jakmile to půjde."
 
 msgid "tournament.assigned_notice"
-msgstr "Máte připravený turnajový zápas. Otevřete Ember ID a pak Turnajové zápasy."
+msgstr "Máte připravený turnajový zápas."
 
 msgid "tournament.link_waiting"
 msgstr "Přišel odkaz na turnajový zápas. Opusťte svou místnost a hrajte ho z části Turnajové zápasy."

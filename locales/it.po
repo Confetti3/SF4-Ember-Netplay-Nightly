@@ -5795,6 +5795,15 @@ msgstr "vs"
 msgid "tournament.more"
 msgstr "Altro"
 
+msgid "tournament.organized_by"
+msgstr "Organizzatore: {0}"
+
+msgid "tournament.fact.organizer"
+msgstr "Organizzatore"
+
+msgid "tournament.ready_status"
+msgstr "Partita pronta: {0}"
+
 msgid "tournament.needs_service"
 msgstr "Nessun servizio tornei"
 
@@ -5880,7 +5889,7 @@ msgid "tournament.link_opened"
 msgstr "Il sito del torneo ha aperto la tua partita. Ember entra nella sua sala appena può."
 
 msgid "tournament.assigned_notice"
-msgstr "Una partita del torneo è pronta per te. Apri Ember ID, poi Partite del torneo."
+msgstr "Una partita del torneo è pronta per te."
 
 msgid "tournament.link_waiting"
 msgstr "È arrivato un link di una partita del torneo. Esci dalla tua sala, poi giocala da Partite del torneo."

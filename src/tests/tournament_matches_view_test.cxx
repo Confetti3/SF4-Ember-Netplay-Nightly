@@ -3,6 +3,7 @@
 // opponent, the order Now, Coming up and Done, and the opponent's name.
 #include "../ui/TournamentMatchesView.hxx"
 #include "test_support.hxx"
+#include "../common/Localization.hxx"
 
 #include <cstdio>
 #include <string>
@@ -71,11 +72,32 @@ void TestNames() {
 }
 }
 
+void TestReady() {
+    const std::vector<Assignment> items = {Match("done", "completed"), Match("a", "ready"), Match("started", "provisioning"), Match("b", "ready")};
+    // The playable ones (claimed by the opponent too), but not the match this PC already plays.
+    const auto ready = ReadyToTell(items, 0, "b");
+    EXPECT(ready.size() == 2 && ready[0] == 1 && ready[1] == 2);
+    EXPECT(ReadyToTell(items, 0, "").size() == 3);
+    // Read on the timer everywhere but the screens that choose the service (the desk included: gap 18).
+    EXPECT(ReadsOnTimer(false, false) && ReadsOnTimer(true, true) && !ReadsOnTimer(true, false));
+    auto m = Match("m", "ready");
+    m.eventName = "Ember Winter Cup #4";
+    EXPECT(EventLine(m) == "Ember Winter Cup #4");
+    m.organizerName = "Taelman";
+    EXPECT(EventLine(m) == "Ember Winter Cup #4 \xC2\xB7 " + loc::Tf("tournament.organized_by", "Taelman"));
+    m.eventName.clear();
+    EXPECT(EventLine(m) == loc::Tf("tournament.organized_by", "Taelman"));
+    m.roundLabel = "Final";
+    m.opponentName = "Velvet Fox";
+    EXPECT(VersusLine(m) == "Final " + std::string(loc::T("tournament.versus")) + " Velvet Fox");
+}
+
 int main() {
     TestFlow();
     TestOpponent();
     TestSort();
     TestNames();
+    TestReady();
     if (TEST_FAILURES()) std::printf("%d failure(s)\n", TEST_FAILURES());
     else std::printf("TournamentMatchesView tests passed\n");
     return TEST_EXIT_CODE();

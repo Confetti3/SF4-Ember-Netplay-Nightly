@@ -5,6 +5,7 @@
 #include "ShellAction.hxx"
 #include "MenuNavigation.hxx"
 #include "MatchAnnouncements.hxx"
+#include "Notifications.hxx"
 #include "PublicRoomsSetup.hxx"
 #include "SignInSites.hxx"
 #include "../netplay/DiscordLink.hxx"
@@ -116,11 +117,20 @@ public:
     // Tournament matches ready to play on the service the matches are read
     // from; 0 without a ready ID and a service. Home shows a row while any are.
     int ReadyMatches(const ShellView& view) const;
-    // A playable match the player has not been told about yet: true once for
-    // each new one, except while the matches screen already shows them, unless
-    // a match that ended for a lost connection is being set up again (see
-    // MatchAnnouncements, which remembers them across restarts).
-    bool TakeAssigned(const ShellView& view);
+    // The matches ready to play, as notices of the source MatchNoticeSource,
+    // published every frame: each waits behind the bell, with Play and Later,
+    // while it can be played and this PC does not play it already. One the
+    // player has not been told of yet is a card on any screen, in a room too;
+    // except while the matches screen already shows it, unless a match that
+    // ended for a lost connection is being set up again (MatchAnnouncements
+    // remembers those told across restarts). True when a card came up.
+    static constexpr const char* MatchNoticeSource = "tournament";
+    bool PublishReady(const ShellView& view, const std::string& screen, Notifications& notices, double now);
+    // A ready match's notice or row answered with Play (`key` is the notice's):
+    // My matches opens on it, and it plays as a match link's does when nothing holds the player.
+    void PlayNotice(const ShellView& view, const std::string& key, MenuNavigation& navigation);
+    // The hint bar's words while a match is ready and nothing else is said there; empty for none.
+    std::string ReadyStatus(const ShellView& view) const;
     // Where the matches told are kept; the platform store unless a test supplies its own.
     using AnnouncedLoader = MatchAnnouncements::Loader;
     using AnnouncedSaver = MatchAnnouncements::Saver;

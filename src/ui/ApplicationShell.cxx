@@ -383,6 +383,8 @@ std::pair<std::string,Tone> ApplicationShell::UpdateStatus(const ShellView& v,co
      ((!RoomActionsAvailable(v)&&!RoomCheckpointPending(v))||(roomUpdateVisible_&&!seatedTableStatus)) && !committedMatchStatus &&
      !v.controllerUnavailable&&sessionProblem.empty()&&v.error.empty()&&error_.empty())))
   {status=RoomWaitReason(v);statusTone=Tone::Pending;}
+ // Nothing else to say: a tournament match ready to play, on every screen; the bell beside it leads to its Play.
+ if(status.empty())if(std::string ready=identity_.ReadyStatus(v);!ready.empty()){status=std::move(ready);statusTone=Tone::Success;}
  return {status,statusTone};
 }
 void ApplicationShell::PublishPlayerCard(const ShellView& v) {
@@ -748,10 +750,12 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   }else{notice_=loc::T("tournament.link_waiting");noticeTone_=Tone::Pending;}
   noticeUntil_=now+15;
  }
- // A match newly assigned is announced outside a room, so the player never
- // has to go looking for it.
- if(v.session.room==RoomState::Idle&&identity_.TakeAssigned(v)){
-  Say(loc::T("tournament.assigned_notice"),Tone::Success,15,ToastKind::Match,{{loc::T("toast.open"),"tournament-matches",""},{loc::T("updates.launch_later")}});
+ // A match ready to play is told on any screen, in a room too, and waits
+ // behind the bell with its Play until it is played, so the player never has
+ // to go looking for it (IdentityPanel::PublishReady).
+ // The status line says it too for a while; as the card's own words, it is not a second toast.
+ if(identity_.PublishReady(v,nav.Screen(),notices_,now)){
+  notice_=loc::T("tournament.assigned_notice");noticeTone_=Tone::Success;noticeUntil_=now+15;noticeSeen_=notice_;
  }
  // A Discord connect link opens Connect Discord for its service, where the
  // player decides. In a room it waits until the room closes.

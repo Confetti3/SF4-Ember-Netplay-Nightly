@@ -5795,6 +5795,15 @@ msgstr "contre"
 msgid "tournament.more"
 msgstr "Plus"
 
+msgid "tournament.organized_by"
+msgstr "Organisateur : {0}"
+
+msgid "tournament.fact.organizer"
+msgstr "Organisateur"
+
+msgid "tournament.ready_status"
+msgstr "Match prêt : {0}"
+
 msgid "tournament.needs_service"
 msgstr "Aucun service de tournoi"
 
@@ -5880,7 +5889,7 @@ msgid "tournament.link_opened"
 msgstr "Le site du tournoi a ouvert votre match. Ember rejoint son salon dès que possible."
 
 msgid "tournament.assigned_notice"
-msgstr "Un match du tournoi vous attend. Ouvrez Ember ID, puis Matchs du tournoi."
+msgstr "Un match du tournoi vous attend."
 
 msgid "tournament.link_waiting"
 msgstr "Un lien de match du tournoi est arrivé. Quittez votre salon, puis jouez-le depuis Matchs du tournoi."

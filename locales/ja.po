@@ -5795,6 +5795,15 @@ msgstr "vs"
 msgid "tournament.more"
 msgstr "その他"
 
+msgid "tournament.organized_by"
+msgstr "主催: {0}"
+
+msgid "tournament.fact.organizer"
+msgstr "主催"
+
+msgid "tournament.ready_status"
+msgstr "試合の準備完了: {0}"
+
 msgid "tournament.needs_service"
 msgstr "大会サービスがありません"
 
@@ -5880,7 +5889,7 @@ msgid "tournament.link_opened"
 msgstr "大会サイトがあなたの試合を開きました。準備ができ次第、Emberがそのルームに参加します。"
 
 msgid "tournament.assigned_notice"
-msgstr "大会の試合の準備ができました。「Ember ID」、「大会の試合」の順に開いてください。"
+msgstr "大会の試合の準備ができました。"
 
 msgid "tournament.link_waiting"
 msgstr "大会の試合リンクが届きました。今のルームから退出し、大会の試合からプレイしてください。"

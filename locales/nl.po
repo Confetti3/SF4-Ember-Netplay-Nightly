@@ -5795,6 +5795,15 @@ msgstr "tegen"
 msgid "tournament.more"
 msgstr "Meer"
 
+msgid "tournament.organized_by"
+msgstr "Organisator: {0}"
+
+msgid "tournament.fact.organizer"
+msgstr "Organisator"
+
+msgid "tournament.ready_status"
+msgstr "Wedstrijd klaar: {0}"
+
 msgid "tournament.needs_service"
 msgstr "Geen toernooidienst"
 
@@ -5880,7 +5889,7 @@ msgid "tournament.link_opened"
 msgstr "De toernooisite heeft je wedstrijd geopend. Ember gaat naar de kamer zodra het kan."
 
 msgid "tournament.assigned_notice"
-msgstr "Er staat een toernooiwedstrijd voor je klaar. Open Ember ID en dan Toernooiwedstrijden."
+msgstr "Er staat een toernooiwedstrijd voor je klaar."
 
 msgid "tournament.link_waiting"
 msgstr "Er kwam een toernooiwedstrijdlink binnen. Verlaat je kamer en speel hem via Toernooiwedstrijden."
