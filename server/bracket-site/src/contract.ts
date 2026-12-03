@@ -160,6 +160,11 @@ function statusFor(set: BracketSet): string {
   return set.held && status(set) === "open" ? "pending" : status(set);
 }
 
+function organizerName(tournament: Tournament): Json {
+  const named = tournament.organizers.map((id) => tournament.entrants.find((each) => each.discord === id)?.name).find((name) => name);
+  return named ? { organizer_name: named } : {};
+}
+
 function contractSet(tournament: Tournament, set: BracketSet): Json {
   const [one, two] = set.entries;
   // The entrant's name and the event's title are what the players' games show for the match.
@@ -172,6 +177,8 @@ function contractSet(tournament: Tournament, set: BracketSet): Json {
     round: set.round,
     round_label: setLabel(set, tournament.rounds, isDouble(tournament)),
     event_name: tournament.title,
+    // The organizer's name as the site knows it: an organizer who entered the event.
+    ...organizerName(tournament),
     status: statusFor(set),
     entries: one && two ? [entry(one), entry(two)] : null,
     underway: set.underway,

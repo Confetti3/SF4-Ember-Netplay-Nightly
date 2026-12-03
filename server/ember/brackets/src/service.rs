@@ -90,6 +90,9 @@ struct WireSet {
     /// anything but a string is passed over.
     #[serde(default)]
     event_name: Option<Value>,
+    /// The organizer's name, shown with the event. Optional, as `event_name`.
+    #[serde(default)]
+    organizer_name: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -307,6 +310,7 @@ impl WireSet {
             extras: Extras {
                 phase: self.phase.and_then(|phase| Phase::new(Some(&phase), None)),
                 event: shown(self.event_name),
+                organizer: shown(self.organizer_name),
             },
         })
     }
@@ -609,10 +613,12 @@ mod tests {
             "id": "s",
             "status": "open",
             "event_name": " Ember Winter Cup #4 ",
+            "organizer_name": "Taelman",
             "entries": [{ "id": "e1", "name": "Kurogane" }, { "id": "e2", "name": 7 }],
         }))
         .unwrap();
         assert_eq!(read.extras.event.as_deref(), Some("Ember Winter Cup #4"));
+        assert_eq!(read.extras.organizer.as_deref(), Some("Taelman"));
         let [one, two] = read.entries.unwrap();
         assert_eq!(one.name.as_deref(), Some("Kurogane"));
         // Not a string: the set still plays, without the name.

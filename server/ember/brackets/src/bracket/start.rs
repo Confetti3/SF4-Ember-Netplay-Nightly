@@ -323,6 +323,12 @@ fn placement(set: &Set) -> BTreeMap<String, String> {
     if let Some(event) = &set.extras.event {
         metadata.insert("event_name".to_owned(), round_label(event).to_owned());
     }
+    if let Some(organizer) = &set.extras.organizer {
+        metadata.insert(
+            "organizer_name".to_owned(),
+            round_label(organizer).to_owned(),
+        );
+    }
     for (slot, entry) in set.entries.iter().flatten().enumerate() {
         if let Some(name) = &entry.name {
             metadata.insert(format!("entry_name_{slot}"), round_label(name).to_owned());
@@ -359,6 +365,7 @@ mod tests {
             extras: Extras {
                 phase: Phase::new(Some("Top 8"), Some("p8".into())),
                 event: None,
+                organizer: None,
             },
         };
         let placed = placement(&set);
@@ -390,10 +397,12 @@ mod tests {
             extras: Extras {
                 phase: None,
                 event: Some("Ember Winter Cup #4".into()),
+                organizer: Some("Taelman".into()),
             },
         };
         let placed = placement(&set);
         assert_eq!(placed["event_name"], "Ember Winter Cup #4");
+        assert_eq!(placed["organizer_name"], "Taelman");
         assert_eq!(placed["entry_name_0"], "Kurogane");
         assert!(!placed.contains_key("entry_name_1"));
     }

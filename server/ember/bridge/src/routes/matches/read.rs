@@ -209,6 +209,7 @@ pub async fn assignments(State(state): State<AppState>, headers: HeaderMap) -> R
                     "native_rules_profile": rules.get("native_rules_profile"),
                     "round_label": metadata.get("round_label"),
                     "event_name": metadata.get("event_name"),
+                    "organizer_name": metadata.get("organizer_name"),
                     "opponent": { "ember_id": opponent, "fingerprint": opponent.fingerprint(), "name": opponent_name },
                     "wins": wins,
                     "created_at": created_at,

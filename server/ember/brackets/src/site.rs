@@ -73,6 +73,8 @@ pub struct Extras {
     pub phase: Option<Phase>,
     /// The event's name as players know it (the service's `event_name`).
     pub event: Option<String>,
+    /// The organizer's name (the service's `organizer_name`).
+    pub organizer: Option<String>,
 }
 
 /// The longest phase name a round rule or an http service's set may give.

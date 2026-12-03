@@ -177,6 +177,8 @@ test("the connector plays the live bracket and reports; the site finishes it", a
   );
   // The players' games name the event and the opponent from these.
   assert.deepEqual([open[0].event_name, open[0].entries.map((entry: { name: string }) => entry.name)], ["Weekly <1>", ["Player 2", "Player 1"]]);
+  // The organizer entered the event, so the games name them too.
+  assert.equal(open[0].organizer_name, "Player 1");
   // Held by its organizers, a set waits for the connector; called, its players are told again.
   const set = (what: string, body: object = {}) => organizer("POST", `/tournaments/weekly/sets/r1-2/${what}`, body);
   assert.equal((await set("hold", { held: true })).status, 200);

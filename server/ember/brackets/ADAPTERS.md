@@ -205,6 +205,7 @@ fields in your answers are ignored, so you may add fields freely.
 | `entries[].name` | no | The name the site shows for the entry. It goes into the match's metadata as `entry_name_<slot>`, and the opponent's game shows it. Anything but a string is passed over. |
 | `entries[].accounts` | no | `{ "discord": "<Discord user ID>" }`; the first is used, and any other kind of account is passed over. An entry without one waits, with the reason logged once. |
 | `event_name` | no | The event's name as players know it, into the match's metadata as `event_name` and shown in the players' games. Anything but a string is passed over. |
+| `organizer_name` | no | The organizer's name, shown with the event in the players' games (metadata `organizer_name`). Anything but a string is passed over. |
 | `underway` | no (`false`) | |
 | `winner` | no | The winning entry's `id`, once decided |
 | `phase` | no | The stage of the event the set is in (`"Pools"`, `"Top 8"`), 1 to 64 characters once the spaces around it are dropped. A tournament's round rules can name it; a set without one is covered only by rules without `phase`. A blank or whitespace `phase` is read as none (the set is kept, and the connector logs it once). A `phase` over 64 characters, or one that is not a string, is out of shape: the set is left out of the read, logged once, like any other. Added in contract 1 as an optional field, so a service without it stays valid. |

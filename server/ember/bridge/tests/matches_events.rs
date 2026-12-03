@@ -65,7 +65,7 @@ fn create_body(f: &Fixture, external: &str, profile: &str) -> Value {
         "observer_policy": "authorized_only",
         "result_policy": "two_player_agreement_or_review",
         "required_build_id": "test-build",
-        "metadata": { "round_label": "Winners round 1", "event_name": "Weekly", "entry_name_0": "Kurogane" },
+        "metadata": { "round_label": "Winners round 1", "event_name": "Weekly", "organizer_name": "Taelman", "entry_name_0": "Kurogane" },
     })
 }
 
@@ -222,6 +222,7 @@ async fn match_creation_is_validated_and_idempotent() {
     // The event and the opponent by name, as the site gave them; a player the
     // site named nothing has no name (nor a Discord account here).
     assert_eq!(assignments["assignments"][0]["event_name"], "Weekly");
+    assert_eq!(assignments["assignments"][0]["organizer_name"], "Taelman");
     assert_eq!(
         assignments["assignments"][0]["opponent"]["name"],
         "Kurogane"
