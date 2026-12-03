@@ -349,6 +349,10 @@ void IrohRoom::PumpCheckpoint() {
     if (!replica_.pendingCheckpointAck.is_null() && helper_.Send(DumpJson(replica_.pendingCheckpointAck))) replica_.pendingCheckpointAck=nullptr;
     if (replica_.checkpointReceiver.Expired(now) && replica_.pendingCommittedMarker.is_null()) {
         ++replica_.checkpointTimeouts;
+        // A match's setup waits for the room (ReadyForMatch) until this
+        // happens: on 3 December two 15 s waits before a game dial.
+        spdlog::warn("Room: checkpoint receive timed out after 15 s at {} of {} bytes, timeouts={}",
+            replica_.checkpointReceiver.Offset(), replica_.checkpointReceiver.Identity().length, replica_.checkpointTimeouts);
         replica_.checkpointReceiver.Reset();
     }
     if (sender_.bytes.empty()) return;
@@ -356,7 +360,11 @@ void IrohRoom::PumpCheckpoint() {
         now-sender_.startedMs>=15000) {
         if(sender_.identity.term!=room_.coordination.term) sender_.status="term_changed";
         else if(!room_.coordination.writable) sender_.status="coordination_not_writable";
-        else { ++sender_.timeouts; sender_.status="transfer_timeout"; }
+        else {
+            ++sender_.timeouts; sender_.status="transfer_timeout";
+            spdlog::warn("Room: checkpoint send timed out after 15 s at {} of {} bytes, timeouts={}",
+                sender_.acknowledged, sender_.bytes.size(), sender_.timeouts);
+        }
         sender_.bytes.clear(); sender_.begun=sender_.ended=false; return;
     }
     if (!sender_.begun) {

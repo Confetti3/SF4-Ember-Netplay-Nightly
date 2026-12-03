@@ -29,6 +29,13 @@ mod with_proof;
 pub(crate) use with_proof::{accept_control_with, connect_public_on_proof};
 
 pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a game dial tries in all, and each attempt at most. One attempt
+/// that never finished its handshake used the whole 10 s on 3 December
+/// (game 2 of org-test-1) while the listener waited 60 s: an attempt that
+/// hangs gives way to a fresh one, the later ones by the peer's ID alone so
+/// discovery and the relays can find it when a remembered address went stale.
+pub const GAME_DIAL_TIMEOUT: Duration = Duration::from_secs(16);
+pub const GAME_ATTEMPT_TIMEOUT: Duration = Duration::from_secs(4);
 /// A prepared listener precedes the separately committed game-connect phase.
 /// Keep that authorization bounded, while allowing the room journal enough
 /// time to replicate every participant's prepared acknowledgement.
@@ -740,7 +747,7 @@ pub async fn connect_game(
     if address.id != auth.peer {
         return Err(failed());
     }
-    let deadline = Instant::now() + HANDSHAKE_TIMEOUT;
+    let deadline = Instant::now() + GAME_DIAL_TIMEOUT;
     let mut attempts = 0u32;
     let mut last = String::from("no attempt finished");
     loop {
@@ -749,13 +756,19 @@ pub async fn connect_game(
             return Err(dial_timed_out(attempts, &last));
         }
         attempts += 1;
+        let target = if attempts == 1 {
+            address.clone()
+        } else {
+            EndpointAddr::new(address.id)
+        };
         let Ok((result, connection)) = timeout(
-            remaining,
-            connect_game_once(endpoint, address.clone(), auth.clone()),
+            remaining.min(GAME_ATTEMPT_TIMEOUT),
+            connect_game_once(endpoint, target, auth.clone()),
         )
         .await
         else {
-            return Err(dial_timed_out(attempts, &last));
+            last = format!("attempt {attempts} did not finish in {}s", GAME_ATTEMPT_TIMEOUT.as_secs());
+            continue;
         };
         match result {
             Ok(game) => return Ok(game),
@@ -789,7 +802,7 @@ fn dial_timed_out(attempts: u32, last: &str) -> io::Error {
         io::ErrorKind::TimedOut,
         format!(
             "game dial timed out after {}s and {attempts} attempt(s), last: {last}",
-            HANDSHAKE_TIMEOUT.as_secs()
+            GAME_DIAL_TIMEOUT.as_secs()
         ),
     )
 }
