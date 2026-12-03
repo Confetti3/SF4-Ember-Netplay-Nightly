@@ -51,6 +51,35 @@ struct DeskSet {
     int round = 0;
     bool held = false, scored = false;
     std::vector<DeskGame> games;
+    // Where in its round, from 0 (-1 unknown); each player's seed (0 none),
+    // check-in, whether they play without an Ember ID, and latest fighter code.
+    int position = -1;
+    int seeds[2] = {0, 0};
+    bool checkedIn[2] = {false, false}, test[2] = {false, false};
+    std::string characters[2];
+    // Each game so far by the slot that won it, 2 for one in review.
+    std::vector<int> results;
+    // When both players were known (Unix seconds, 0 unknown); why it was given away.
+    std::uint64_t openSince = 0;
+    std::string forfeit;
+};
+// A reason the site gives for a set to look at now (`attention`): review,
+// waiting, held or not_reached, since when, and who was not reached.
+struct DeskNeed { std::string set, reason; std::uint64_t since = 0; std::vector<std::string> names; };
+// A played set's Discord messages and Ready, per player in entries order.
+struct DeskMessages { std::string set; std::string dm[2]; bool ready[2] = {false, false}; };
+// The tournament the desk shows: its header, side panes and what needs the
+// organizer. `attention`: the site answered for what needs them.
+struct DeskBoard {
+    std::string event, title, state, format, streamSet;
+    int rounds = 0, gamesToWin = 2;
+    std::uint64_t entrants = 0, checkedIn = 0;
+    bool checkIn = false, attention = false;
+    std::vector<std::string> streamQueue, unlinked, notCheckedIn;
+    std::vector<DeskNeed> needs;
+    std::vector<DeskMessages> messages;
+    std::vector<std::pair<std::string, std::uint64_t>> done;
+    int waitingMinutes = 0;
 };
 // Whether the site takes organizers by invitation, and whether this
 // player redeemed one.
@@ -91,6 +120,7 @@ struct IdentityView {
     std::vector<DeskEvent> deskEvents;
     std::string deskEvent;
     std::vector<DeskSet> deskSets;
+DeskBoard deskBoard;
     // Tournament Mode on the site: known once the desk was read.
     DeskAccess deskAccess;
     // The tournament the last desk action made, by ID.
