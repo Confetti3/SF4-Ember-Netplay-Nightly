@@ -14,9 +14,6 @@ WORKDIR /src
 COPY server/ember server/ember
 # The chat filter's word lists, which the bridge embeds to check room names.
 COPY assets/chat-filter assets/chat-filter
-# The catalogs, whose Discord message text (bot.*) the notifier and the
-# bridge embed (server/ember/discord-look).
-COPY locales locales
 # The image's own toolchain: rust-toolchain.toml would have rustup fetch the
 # Windows target the client build needs.
 RUN export RUSTUP_TOOLCHAIN="$(rustup default | cut -d' ' -f1)" \

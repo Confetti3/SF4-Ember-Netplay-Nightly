@@ -68,50 +68,53 @@ pub fn alert_dm(alert: &Alert, state: &State) -> Value {
     let mut fields = Vec::new();
     if let Some(from) = alert.from {
         fields.push(field(
-            t(lang, "bot.alert.from"),
+            t(lang, "discord.alert.from"),
             &escape_markdown(from),
             true,
         ));
     }
     if let Some(text) = alert.text {
         fields.push(field(
-            t(lang, "bot.alert.said"),
+            t(lang, "discord.alert.said"),
             &escape_markdown(text),
             false,
         ));
     }
     let mut embed = json!({
-        "author": { "name": t(lang, "bot.alert.author") },
-        "title": tf(lang, "bot.alert.title", &[&round, &a, &b]),
+        "author": { "name": t(lang, "discord.alert.author") },
+        "title": tf(lang, "discord.alert.title", &[&round, &a, &b]),
         "fields": fields,
         "footer": { "text": alert.event },
     });
-    let desk = link_button(t(lang, "bot.button.desk"), alert.desk);
+    let desk = link_button(t(lang, "discord.button.desk"), alert.desk);
     let (line, buttons) = match state {
         State::Open(id) => {
             embed["color"] = json!(BAD);
             let mut buttons: Vec<Value> = [
-                (Action::Call, "bot.button.call", PRIMARY),
-                (Action::Hold, "bot.button.hold", SECONDARY),
-                (Action::Done, "bot.button.handled", SUCCESS),
+                (Action::Call, "discord.button.call", PRIMARY),
+                (Action::Hold, "discord.button.hold", SECONDARY),
+                (Action::Done, "discord.button.handled", SUCCESS),
             ]
             .into_iter()
             .filter_map(|(action, key, style)| button(t(lang, key), style, &id(action), false))
             .collect();
             buttons.push(desk);
-            (tf(lang, "bot.alert.line", &[&round, &a, &b]), buttons)
+            (tf(lang, "discord.alert.line", &[&round, &a, &b]), buttons)
         }
         State::Handled { by, action } => {
             embed["color"] = json!(DONE);
             let did = match action {
-                Action::Call => t(lang, "bot.alert.did.call"),
-                Action::Hold => t(lang, "bot.alert.did.hold"),
-                Action::Done => t(lang, "bot.alert.did.done"),
+                Action::Call => t(lang, "discord.alert.did.call"),
+                Action::Hold => t(lang, "discord.alert.did.hold"),
+                Action::Done => t(lang, "discord.alert.did.done"),
             };
-            embed["description"] =
-                json!(tf(lang, "bot.alert.handled", &[&escape_markdown(by), did]));
+            embed["description"] = json!(tf(
+                lang,
+                "discord.alert.handled",
+                &[&escape_markdown(by), did]
+            ));
             (
-                tf(lang, "bot.alert.handled_line", &[&round, &a, &b]),
+                tf(lang, "discord.alert.handled_line", &[&round, &a, &b]),
                 vec![desk],
             )
         }

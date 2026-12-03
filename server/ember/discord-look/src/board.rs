@@ -55,43 +55,47 @@ pub struct Board {
 pub fn board(board: &Board) -> Value {
     let lang = board.lang.as_str();
     let state = match board.state.as_str() {
-        "planned" => t(lang, "bot.board.state.planned"),
-        "sign_ups" => t(lang, "bot.board.state.sign_ups"),
-        "check_in" => t(lang, "bot.board.state.check_in"),
-        "live" => t(lang, "bot.board.state.live"),
-        "cancelled" => t(lang, "bot.board.state.cancelled"),
-        _ => t(lang, "bot.board.state.finished"),
+        "planned" => t(lang, "discord.board.state.planned"),
+        "sign_ups" => t(lang, "discord.board.state.sign_ups"),
+        "check_in" => t(lang, "discord.board.state.check_in"),
+        "live" => t(lang, "discord.board.state.live"),
+        "cancelled" => t(lang, "discord.board.state.cancelled"),
+        _ => t(lang, "discord.board.state.finished"),
     };
     let format = match board.format.as_str() {
-        "double" => t(lang, "bot.format.double"),
-        "swiss" => t(lang, "bot.format.swiss"),
-        "round_robin" => t(lang, "bot.format.round_robin"),
-        _ => t(lang, "bot.format.single"),
+        "double" => t(lang, "discord.format.double"),
+        "swiss" => t(lang, "discord.format.swiss"),
+        "round_robin" => t(lang, "discord.format.round_robin"),
+        _ => t(lang, "discord.format.single"),
     };
     let mut about = [
         format.to_owned(),
-        tf(lang, "bot.board.players", &[&board.entrants.to_string()]),
-        tf(lang, "bot.first_to", &[&board.games_to_win.to_string()]),
+        tf(
+            lang,
+            "discord.board.players",
+            &[&board.entrants.to_string()],
+        ),
+        tf(lang, "discord.first_to", &[&board.games_to_win.to_string()]),
     ]
     .join(" · ");
     if let Some(at) = board.starts_at.filter(|_| board.state != "live") {
         about.push('\n');
         about.push_str(&tf(
             lang,
-            "bot.board.starts",
+            "discord.board.starts",
             &[&timestamp(at, 'F'), &timestamp(at, 'R')],
         ));
     }
     about.push('\n');
     about.push_str(&tf(
         lang,
-        "bot.board.updated",
+        "discord.board.updated",
         &[&timestamp(board.updated, 'R')],
     ));
     let mut fields = Vec::new();
     if let Some(set) = &board.stream {
         fields.push(field(
-            t(lang, "bot.board.on_stream"),
+            t(lang, "discord.board.on_stream"),
             &format!("{}\n{}", score_line(lang, set), escape_markdown(&set.round)),
             false,
         ));
@@ -121,21 +125,21 @@ pub fn board(board: &Board) -> Value {
         )
     };
     fields.extend(list(
-        t(lang, "bot.board.playing"),
+        t(lang, "discord.board.playing"),
         &board.playing,
         &with_round,
     ));
-    fields.extend(list(t(lang, "bot.board.next"), &board.next, &pairing));
+    fields.extend(list(t(lang, "discord.board.next"), &board.next, &pairing));
     fields.extend(list(
-        t(lang, "bot.board.results"),
+        t(lang, "discord.board.results"),
         &board.results,
         &with_round,
     ));
     for (place, name) in &board.podium {
         let label = match place {
-            1 => t(lang, "bot.place.1"),
-            2 => t(lang, "bot.place.2"),
-            _ => t(lang, "bot.place.3"),
+            1 => t(lang, "discord.place.1"),
+            2 => t(lang, "discord.place.2"),
+            _ => t(lang, "discord.place.3"),
         };
         fields.push(field(label, &escape_markdown(name), true));
     }
@@ -147,14 +151,14 @@ pub fn board(board: &Board) -> Value {
     json!({
         "content": "",
         "embeds": [{
-            "author": { "name": t(lang, "bot.board.author") },
+            "author": { "name": t(lang, "discord.board.author") },
             "title": format!("{} · {state}", escape_markdown(&board.title)),
             "url": board.page,
             "description": about,
             "color": color,
             "fields": fields,
         }],
-        "components": rows(vec![link_button(t(lang, "bot.button.bracket"), &board.page)]),
+        "components": rows(vec![link_button(t(lang, "discord.button.bracket"), &board.page)]),
         "allowed_mentions": { "parse": [] },
     })
 }
@@ -179,7 +183,7 @@ pub fn score_line(lang: &str, set: &SetLine) -> String {
     );
     if set.review {
         line.push_str(" · ");
-        line.push_str(t(lang, "bot.board.review"));
+        line.push_str(t(lang, "discord.board.review"));
     }
     line
 }
@@ -189,7 +193,7 @@ fn lines(lang: &str, all: Vec<String>) -> String {
     let mut out = String::new();
     for (n, line) in all.iter().enumerate() {
         let more = all.len() - n;
-        let tail = tf(lang, "bot.board.more", &[&more.to_string()]);
+        let tail = tf(lang, "discord.board.more", &[&more.to_string()]);
         let fits = out.len() + line.len() + 1 + tail.len() < MAX_FIELD;
         if n == MAX_LINES || !fits {
             out.push_str(&tail);

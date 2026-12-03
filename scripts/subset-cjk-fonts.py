@@ -52,16 +52,11 @@ USER_TEXT = {
 
 
 def msgstrs(path):
-    """Every msgstr body in a catalog the game draws, with PO escapes decoded:
-    not the Discord bot's (`bot.*`, server/ember/discord-look)."""
-    text, out, current, bot = path.read_text(encoding="utf-8"), [], None, False
+    """Every msgstr body in a catalog, with PO escapes decoded."""
+    text, out, current = path.read_text(encoding="utf-8"), [], None
     for line in text.splitlines():
         line = line.strip()
-        if line.startswith("msgid "):
-            bot = line.startswith('msgid "bot.')
-        if line.startswith("msgstr ") and bot:
-            current = None
-        elif line.startswith("msgstr "):
+        if line.startswith("msgstr "):
             current = [line[7:]]
             out.append(current)
         elif line.startswith('"') and current is not None:
