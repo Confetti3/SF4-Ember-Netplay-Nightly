@@ -16,6 +16,7 @@ use ember_protocol::{
         Permit, Prepare, PrepareAnswer, PublishRoom, SignedBinding, SignedPermit, TABLE,
         WATCH_FEATURE,
     },
+    facts::{GamePlayed, PLAYED_FEATURE},
     friends::{FRIENDS_FEATURE, PRESENCE_V2_FEATURE},
     levels::{CLASS_BONUS_FEATURE, POINTS_FEATURE, PROFILES_FEATURE},
     moderation_people::FEATURE as REPORTS_FEATURE,
@@ -91,6 +92,9 @@ pub(super) struct Features {
     /// It takes the player's Steam ticket, and a proved Steam account opens
     /// the door of its public rooms (`steam::FEATURE`).
     pub steam_proof: bool,
+    /// It takes reports of version 3, with how a game was played
+    /// (`facts::PLAYED_FEATURE`).
+    pub played: bool,
     /// Where its public replay archive lists its games, when it says
     /// (`Capabilities::archive`).
     pub archive: Option<String>,
@@ -112,6 +116,7 @@ impl Features {
             room_area: lists(AREA_FEATURE),
             reports: lists(REPORTS_FEATURE),
             steam_proof: lists(STEAM_PROOF_FEATURE),
+            played: lists(PLAYED_FEATURE),
             archive: capabilities.archive.clone(),
         }
     }
@@ -650,8 +655,19 @@ pub async fn report_game(
     result: GameOutcome,
     capture_frame: Option<Counter>,
     confirmed_input_frame: Option<Counter>,
+    played: Option<GamePlayed>,
 ) -> Outcome {
     check_match_id(match_id)?;
+    // How the game was played goes only to a bridge that takes it; when its
+    // capabilities cannot be read now, the result goes without it.
+    let played = match played.filter(|played| played.check().is_ok()) {
+        Some(played) => {
+            let bridge = client::approved(shared, bridge_id)?;
+            let offered = features(shared, &bridge, Need::Nothing).await.ok();
+            offered.filter(|offered| offered.played).map(|_| played)
+        }
+        None => None,
+    };
     let permit = shared
         .play
         .locked()?
@@ -677,6 +693,10 @@ pub async fn report_game(
             .ok_or_else(|| Failure::new(Code::IdentityUnavailable))?;
         permit
             .report(signer.ember_id(), observation)
+            .and_then(|report| match played {
+                Some(played) => report.with_played(played),
+                None => Ok(report),
+            })
             .and_then(|report| report.sign(signer))
             .map_err(|_| Failure::new(Code::InvalidRequest))?
     };

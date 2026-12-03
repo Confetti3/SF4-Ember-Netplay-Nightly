@@ -234,6 +234,9 @@ fn a_bridge_offers_what_its_capabilities_list() {
     assert!(!social.friends_presence_v2);
     let presence = Features::of(&capabilities(&[FRIENDS_FEATURE, PRESENCE_V2_FEATURE]));
     assert!(presence.friends && presence.friends_presence_v2);
+    // How a game was played goes in reports only to a bridge that lists it.
+    assert!(Features::of(&capabilities(&[PLAYED_FEATURE])).played);
+    assert!(!social.played);
     assert!(Features::of(&capabilities(&[POINTS_FEATURE])).levels);
     assert!(!Features::of(&capabilities(&[POINTS_FEATURE])).friends);
     // The class bonus is listed beside points by a bridge that counts it.

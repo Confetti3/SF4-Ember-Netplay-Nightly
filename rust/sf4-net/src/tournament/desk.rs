@@ -423,6 +423,9 @@ fn sets(found: &Value) -> Vec<Value> {
             );
             shown.insert("characters".into(), characters(set));
             shown.insert("results".into(), results(set));
+            if let Some(link) = link(set) {
+                shown.insert("link".into(), link);
+            }
             if let Some(since) = unix_any(&set["open_since"]) {
                 shown.insert("open_since".into(), json!(since));
             }
@@ -455,6 +458,33 @@ fn characters(set: &Value) -> Value {
             .then(|| json!([code(&f[0]["character"]), code(&f[1]["character"])]))
     });
     from_live.or(from_facts).unwrap_or(json!([null, null]))
+}
+
+/// The connection in the set's latest live game that says one, as the desk
+/// shows it: relayed when either side's game went through a relay, and the
+/// longer of the two round trips. None when no game said.
+fn link(set: &Value) -> Option<Value> {
+    let live = set["live_games"].as_array()?;
+    live.iter().rev().find_map(|game| {
+        let sides: Vec<(bool, u64)> = game["links"]
+            .as_array()?
+            .iter()
+            .take(2)
+            .filter_map(|side| {
+                let rtt = side["rtt_ms"]
+                    .as_u64()
+                    .filter(|rtt| (1..=999).contains(rtt))?;
+                match side["path"].as_str()? {
+                    "direct" => Some((false, rtt)),
+                    "relayed" => Some((true, rtt)),
+                    _ => None,
+                }
+            })
+            .collect();
+        let rtt = sides.iter().map(|(_, rtt)| *rtt).max()?;
+        let relayed = sides.iter().any(|(relayed, _)| *relayed);
+        Some(json!({ "relayed": relayed, "rtt_ms": rtt }))
+    })
 }
 
 /// A fighter code (`RYU`) or null.
@@ -695,8 +725,10 @@ mod tests {
             "sets": [
                 { "id": "r1-1", "round": 1, "position": 0, "entries": ["emb_b", "emb_a"], "winner": null, "underway": true,
                   "status": "open", "open_since": "2026-11-12T19:00:00.250Z",
-                  "live_games": [{ "winner": 1, "characters": ["RYU", "CMY"], "review": false },
-                                 { "winner": null, "characters": [null, null], "review": true }] },
+                  "live_games": [{ "winner": 1, "characters": ["RYU", "CMY"], "review": false,
+                                   "links": [{ "path": "direct", "rtt_ms": 38 }, { "path": "relayed", "rtt_ms": 61 }] },
+                                 { "winner": null, "characters": [null, null], "review": true,
+                                   "links": [{ "path": "lan", "rtt_ms": 5 }, null] }] },
                 { "id": "r1-2", "round": 1, "position": 1, "entries": ["emb_a", "emb_b"], "winner": "emb_a",
                   "scores": [2, 0], "games": ["emb_a", "emb_a"], "forfeit": "no_show",
                   "facts": [null, { "fighters": [{ "character": "KEN" }, { "character": "<b>" }], "rounds": [] }] },
@@ -710,6 +742,10 @@ mod tests {
         assert_eq!(shown[0]["results"], json!([1, 2]));
         assert_eq!(shown[0]["open_since"], json!(1_794_510_000));
         assert_eq!(shown[0]["position"], json!(0));
+        // The latest game that says how it was played: relayed on either
+        // side is relayed, and the longer round trip shows.
+        assert_eq!(shown[0]["link"], json!({ "relayed": true, "rtt_ms": 61 }));
+        assert!(shown[1].get("link").is_none());
         assert_eq!(shown[1]["characters"], json!(["KEN", null]));
         assert_eq!(shown[1]["results"], json!([0, 0]));
         assert_eq!(shown[1]["forfeit"], "no_show");

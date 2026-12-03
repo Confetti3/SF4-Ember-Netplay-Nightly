@@ -321,6 +321,10 @@ pub enum Request {
         capture_frame: Option<Counter>,
         #[serde(default)]
         confirmed_input_frame: Option<Counter>,
+        /// The fighters, the path and the round trip of the game, which a
+        /// bridge that takes them gets in the report.
+        #[serde(default)]
+        played: Option<ember_protocol::facts::GamePlayed>,
     },
     MatchLeave {
         match_id: String,
@@ -1339,6 +1343,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             result,
             capture_frame,
             confirmed_input_frame,
+            played,
         } => {
             play::report_game(
                 shared,
@@ -1348,6 +1353,7 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
                 result,
                 capture_frame,
                 confirmed_input_frame,
+                played,
             )
             .await
         }
