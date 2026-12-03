@@ -180,7 +180,7 @@ void TournamentsArea(){
  Check(h.until(IdentityOp::DeskAct)&&sent()->target=="/tournaments/t1/sets/r1-1/hold"&&sent()->command==R"({"held":true})","X on a set did not hold it");
  for(int i=0;i<3;++i)h.answer();
  h.FocusOn("dk-set:r1-1");h.Press(MenuInput::Options);
- Check(h.shell.Navigation().Screen()=="desk-set","Y on a set did not open it");
+ Check(h.shell.Navigation().Screen()=="desk-event"&&h.row("dk-close")&&!h.row("dk-set:r1-1"),"Y on a set did not open its card in place");
  // An organizer who also plays (gap 15): their own set says so, its decisions
  // warn, the run page leads back to it, and their matches lead to the desk.
  Check(!h.row("dk-own"),"Another's set was taken for the organizer's own");
@@ -191,7 +191,9 @@ void TournamentsArea(){
  Check(h.row("dk-win:0:att_1")&&h.row("dk-win:0:att_1")->detail==loc::T("desk.own_decide_detail"),"Deciding their own set does not warn the organizer");
  netplay::DeskSet other;other.id="r1-2";other.round=1;other.players[0]="Ash";other.players[1]="Minnow";other.state="waiting";other.revision="1";
  id.deskSets.push_back(other);
- h.shell.Navigation().Return();h.Frame(0,3);
+ // Close on the card (a toast about the organizer's own match may hold B here).
+ h.Choose("dk-close");h.Frame(0,3);
+ Check(h.shell.Navigation().Screen()=="desk-event"&&!h.row("dk-close"),"Close did not close the set's card");
  Check(h.row("dk-myset")&&h.index("dk-myset")==0,"The run page does not lead the organizer back to their set");
  // The drawn desk's columns: Right from what needs the organizer reaches the live sets, then Up next.
  Check(h.row("dk-myset")->right=="dk-set:r1-1"&&h.row("dk-set:r1-1")->left=="dk-myset"&&h.row("dk-set:r1-1")->right=="dk-set:r1-2",
@@ -249,19 +251,69 @@ void DeskInGame(){
  Check(sent()->target=="/tournaments/t9/state"&&sent()->command==R"({"action":"start"})","Start was not sent");
  id.deskEvents[0].status="live";id.deskEvents[0].actions={"reset","cancel"};
  netplay::DeskSet set;set.id="r1-1";set.roundLabel="Final";set.round=1;set.players[0]="Kuro";set.players[1]="Velvet";set.state="needs_review";
- set.matchId="emt_1";set.revision="4";set.games={{"att_1","","review"}};
+ set.matchId="emt_1";set.revision="4";set.games={{"att_1","","review"}};set.entries[0]="emb_kuro";set.entries[1]="emb_velvet";
  id.deskEvent="t9";id.deskSets={set};settle();
  Check(!h.row("dk-edit")&&h.row("dk-set:r1-1"),"A live tournament's sets are not shown, or its settings still change");
  h.Choose("dk-set:r1-1");
  Check(h.until(IdentityOp::DeskRead)&&sent()->target=="t9"&&sent()->command=="r1-1","The set's games were not read");
  settle();
- h.Choose("dk-hold");h.Press(MenuInput::Right);h.Press(MenuInput::Select);
- Check(sent()->target=="/tournaments/t9/sets/r1-1/hold"&&sent()->command==R"({"held":true})","Hold was not sent");
+ // A set being played is held game by game, put on stream and watched; it is not called.
+ Check(!h.row("dk-call")&&!h.row("dk-hold")&&h.row("dk-hold-start")&&h.row("dk-hold-start")->label==loc::T("desk.hold_start"),
+  "A set being played does not offer to hold its next game");
+ // On the card, an action that cannot be taken back asks once more on its own button.
+ const auto sentBefore=h.sent().size();
+ h.Choose("dk-hold-start");
+ Check(h.sent().size()==sentBefore&&h.row("dk-hold-start")->label==loc::Tf("desk.card.confirm",loc::T("desk.hold_start")),"Hold start did not ask once more on its button");
+ h.Choose("dk-hold-start");
+ Check(sent()->target=="/tournaments/t9/sets/r1-1/hold"&&sent()->command==R"({"held":true})","Hold start was not sent");
+ id.deskSets[0].startHeld=true;settle();
+ Check(h.row("dk-hold-start")&&h.row("dk-hold-start")->label==loc::T("desk.release_start"),"A held start does not offer to let it go");
+ id.deskBoard.event="t9";id.deskBoard.streamSet="r2-1";id.deskBoard.streamQueue={"r1-1","r3-1"};
+ h.Choose("dk-stream-this");
+ Check(sent()->target=="/tournaments/t9/stream"&&sent()->command==R"({"queue":["r3-1"],"set":"r1-1"})","Put on stream did not switch the stream set");
  settle();
- h.Choose("dk-draw:att_1");h.Press(MenuInput::Right);h.Press(MenuInput::Select);
+ const auto plays=h.played().size();
+ h.Choose("dk-watch");
+ Check(sent()->target=="/tournaments/t9/sets/r1-1/watch"&&h.played().size()==plays,"Watch did not ask the site first, or watched before it said yes");
+ h.answer();
+ Check(h.played().size()==plays+1&&h.played().back()->op==netplay::tournament::Command::Op::Watch&&h.played().back()->matchId=="emt_1",
+  "Watch did not watch the set's match once the site let the organizer in");
+ Check(h.played().back()->event=="t9","A watch from the desk does not follow the event's stream");
+ settle();
+ h.Choose("dk-draw:att_1");h.Choose("dk-draw:att_1");
  const auto decided=nlohmann::json::parse(sent()->command);
  Check(sent()->target=="/tournaments/t9/sets/r1-1/adjudications"&&decided.value("kind","")=="game_result"&&decided.value("draw",false)&&
   decided.value("attempt_id","")=="att_1"&&decided.value("expected_revision","")=="4","A draw was not sent for the game");
+ settle();
+ // Fix result turns the card into its draft: a score stepped makes its player the winner, Save asks once more; B drops the draft.
+ h.Choose("dk-fix");
+ Check(h.row("dk-fix-score:0")&&h.row("dk-fix-save")&&!h.row("dk-fix-save")->enabled,"Fix result did not open its draft on the card");
+ h.FocusOn("dk-fix-score:1");h.Press(MenuInput::Right);
+ Check(h.row("dk-fix-score:1")->value=="1"&&h.row("dk-fix-score:1")->valueHighlighted&&h.row("dk-fix-save")->enabled,"A score step did not make its player the winner");
+ h.Choose("dk-fix-dq:0");h.Choose("dk-fix-save");
+ Check(h.row("dk-fix-save")->label==loc::Tf("desk.card.confirm",loc::Tf("desk.fix.change_dq","Kuro"))&&!h.row("dk-fix-score:0")->enabled,
+  "A disqualification did not stop the score, or Save did not ask once more");
+ h.Press(MenuInput::Back);h.Frame(0,3);
+ Check(h.row("dk-fix")&&!h.row("dk-fix-save"),"B did not drop the draft");
+ // Saved, the fix goes to the site's route, naming players by Ember ID, and the card closes.
+ h.Choose("dk-fix");h.FocusOn("dk-fix-score:1");h.Press(MenuInput::Right);h.Press(MenuInput::Right);
+ h.Choose("dk-fix-save");h.Choose("dk-fix-save");
+ const auto fixed=nlohmann::json::parse(sent()->command);
+ Check(sent()->target=="/tournaments/t9/sets/r1-1/fix"&&fixed.value("action","")=="score"&&fixed["scores"]==nlohmann::json({{"emb_kuro",0},{"emb_velvet",2}}),
+  "The fixed score was not sent by the players' Ember IDs");
+ settle();
+ Check(!h.row("dk-fix-save")&&h.row("dk-set:r1-1"),"Saving the fix did not close the card");
+ h.Choose("dk-set:r1-1");settle();h.Choose("dk-fix");h.Choose("dk-fix-dq:1");h.Choose("dk-fix-save");h.Choose("dk-fix-save");
+ Check(nlohmann::json::parse(sent()->command)==nlohmann::json({{"action","dq"},{"player","emb_velvet"},{"reason","Fixed at the tournament desk"}}),
+  "A disqualification was not sent by the player's Ember ID");
+ settle();
+ // On deck: Go now lets its hold go; the break steps from 1 min to 2 min.
+ id.deskBoard.onDeck.set="r1-1";id.deskBoard.onDeck.breakSeconds=60;settle();
+ h.Choose("dk-go-now");
+ Check(sent()->target=="/tournaments/t9/sets/r1-1/hold"&&sent()->command==R"({"held":false})","Go now did not let the set on deck start");
+ settle();
+ h.FocusOn("dk-break");h.Press(MenuInput::Right);
+ Check(sent()->target=="/tournaments/t9/stream"&&sent()->command==R"({"break_secs":120})","The break was not stepped on the site");
  settle();
  // A draft is deleted from its setup.
  netplay::DeskEvent other;other.id="t10";other.title="Friday";other.status="draft";id.deskEvents={other};

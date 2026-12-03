@@ -109,6 +109,7 @@ bool IdentityPanel::Superseded() const {
 }
 
 void IdentityPanel::ReadFailed() {
+    if (sentDeskWatch_) deskWatch_.clear();
     if (DeskScreen(lastScreen_) && (sentOp_ == IdentityOp::DeskRead || sentOp_ == IdentityOp::BridgeInspect || sentOp_ == IdentityOp::BridgeList))
         deskFailed_ = true;
     // A background read on Home is tried again a little later.
@@ -346,6 +347,8 @@ void IdentityPanel::Send(const ShellView& v, const Submit& submit, double now) {
     action.identity.ticket = ++nextTicket_;
     const auto ticket = action.identity.ticket;
     sentOp_ = action.identity.op; sentBridge_ = action.identity.bridge; sentOrigin_ = action.identity.origin;
+    const auto& target = action.identity.target;
+    sentDeskWatch_ = sentOp_ == IdentityOp::DeskAct && target.size() > 6 && target.compare(target.size() - 6, 6, "/watch") == 0;
     if (submit(std::move(action))) { sent_ = ticket; sentAt_ = now; }
     else if (sentOwner_ == Owner::PublicSetup) setup_.Fail(loc::T("error.queue_failed"));
     else if (!IsCleanup(sentOp_)) { Say(loc::T("error.queue_failed"), Tone::Error); ReadFailed(); DropQueue(); }
@@ -497,6 +500,13 @@ void IdentityPanel::Finish(const ShellView& v) {
         // opens on its screen.
         Say(loc::T("desk.done"), Tone::Success, 4); deskReadAt_ = 0;
         if (!id.deskMade.empty()) deskEvent_ = id.deskMade;
+        if (sentDeskWatch_ && !deskWatch_.empty()) {
+            // A watch from the desk follows its event's stream on to the next set when this one ends.
+            netplay::tournament::Command watch{netplay::tournament::Command::Op::Watch, deskWatchBridge_, deskWatch_};
+            watch.event = deskEvent_;
+            play_ = std::move(watch);
+            deskWatch_.clear();
+        }
         break;
     case IdentityOp::DeskStop: Say(loc::T("desk.done"), Tone::Success, 4); deskReadAt_ = 0; break;
     case IdentityOp::DeskOpen:

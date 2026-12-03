@@ -5172,30 +5172,17 @@ msgstr "Usar otra cuenta de Discord"
 msgid "connect.change_detail"
 msgstr "Abre Discord en tu navegador para conectar otra cuenta. Tu web de torneos deberá usar entonces esa cuenta."
 
-
-
-
-
-
-
 msgid "desk.none"
 msgstr "Aún no hay eventos"
 
 msgid "desk.none_detail"
 msgstr "Elige Nuevo torneo para crear uno; desde entonces aparece aquí."
 
-
 msgid "desk.view.queue"
 msgstr "Sets"
 
 msgid "desk.view.bracket"
 msgstr "Bracket"
-
-
-
-
-
-
 
 msgid "desk.loading"
 msgstr "Leyendo los sets"
@@ -5245,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, empates {2}"
 
-msgid "desk.set_gone"
-msgstr "Este set ya no forma parte del evento"
-
 msgid "desk.state"
 msgstr "Estado"
 
@@ -5268,6 +5252,96 @@ msgstr "Soltar"
 
 msgid "desk.release_detail"
 msgstr "Ember vuelve a jugar este set."
+
+msgid "desk.watch"
+msgstr "Ver este set"
+
+msgid "desk.watch_detail"
+msgstr "Entra en la sala de este set como espectador. Sal desde la sala, como cualquier espectador."
+
+msgid "desk.hold_start"
+msgstr "Retener la siguiente partida para el stream"
+
+msgid "desk.hold_start_detail"
+msgstr "Los jugadores esperan en la comprobación de listos hasta que la sueltes. Nadie pierde por incomparecencia."
+
+msgid "desk.release_start"
+msgstr "Dejar empezar la siguiente partida"
+
+msgid "desk.release_start_detail"
+msgstr "La comprobación de listos sigue y empieza la siguiente partida."
+
+msgid "desk.fix"
+msgstr "Corregir resultado"
+
+msgid "desk.fix_detail"
+msgstr "Cambia el marcador o el ganador, descalifica a un jugador o reinicia el set para jugarlo de nuevo. Nada cambia hasta que confirmes Guardar."
+
+msgid "desk.fix.games"
+msgstr "Partidas de {0}"
+
+msgid "desk.fix.winner"
+msgstr "Ganador"
+
+msgid "desk.fix.swap"
+msgstr "Invertir los lados"
+
+msgid "desk.fix.swap_detail"
+msgstr "Para un resultado introducido al revés: invierte el marcador y el ganador."
+
+msgid "desk.fix.dq"
+msgstr "Descalificar a {0}"
+
+msgid "desk.fix.dq_detail"
+msgstr "{0} queda fuera del torneo y {1} sigue como ganador."
+
+msgid "desk.fix.reset"
+msgstr "Reiniciar el set para jugarlo de nuevo"
+
+msgid "desk.fix.reset_detail"
+msgstr "El marcador vuelve a 0-0 y se llama de nuevo a ambos jugadores. Los sets que dependían de él vuelven a esperar."
+
+msgid "desk.fix.save_detail"
+msgstr "Sustituye el resultado en el bracket y en Ember. Los sets que dependían de él se ajustan."
+
+msgid "desk.fix.unchanged"
+msgstr "Nada que guardar todavía"
+
+msgid "desk.fix.save"
+msgstr "Guardar: {0}"
+
+msgid "desk.fix.change_win"
+msgstr "gana {0} {1}-{2}"
+
+msgid "desk.fix.change_dq"
+msgstr "{0} descalificado"
+
+msgid "desk.fix.change_reset"
+msgstr "jugar el set de nuevo"
+
+msgid "desk.fix.dq_chip"
+msgstr "DQ"
+
+msgid "desk.fix.cancel"
+msgstr "Cancelar"
+
+msgid "desk.card.close"
+msgstr "Cerrar"
+
+msgid "desk.card.confirm"
+msgstr "Confirmar: {0}"
+
+msgid "desk.stream_this"
+msgstr "Poner en stream"
+
+msgid "desk.stream_this_detail"
+msgstr "Hace de este el set del stream. El set que está en stream sale del stream."
+
+msgid "desk.live.held_stream"
+msgstr "Retenido para el stream"
+
+msgid "desk.live.held_after"
+msgstr "Retenido para el stream, empieza después del set {0}"
 
 msgid "desk.decide"
 msgstr "Partida {0}: gana {1}"
@@ -5373,10 +5447,6 @@ msgstr "Te necesita"
 
 msgid "desk.group.next"
 msgstr "A continuación"
-
-
-
-
 
 msgid "desk.call_short"
 msgstr "Llamar"
@@ -5645,7 +5715,6 @@ msgstr "Es el ID que ya hay en este ordenador. Al restaurarlo se define una nuev
 msgid "identity.failure.already_answered"
 msgstr "El sitio ya respondió a esa solicitud, así que no se ha cancelado. Tus vínculos de abajo muestran lo que decidió."
 
-
 msgid "tournament.current"
 msgstr "Partida actual"
 
@@ -5850,7 +5919,6 @@ msgstr "Los sets en curso de tu evento, lo que te espera y los sets por llamar."
 msgid "desk.game_won"
 msgstr "P{0} {1}"
 
-
 msgid "desk.game_review"
 msgstr "P{0} en revisión"
 
@@ -6018,6 +6086,48 @@ msgstr "El primer set de la cola del stream pasa al stream."
 
 msgid "desk.stream.queue"
 msgstr "Cola del stream"
+
+msgid "desk.stream.now"
+msgstr "Ahora en stream"
+
+msgid "desk.stream.on_deck"
+msgstr "En espera"
+
+msgid "desk.stream.player_ready"
+msgstr "Listo"
+
+msgid "desk.stream.player_waiting"
+msgstr "Aún no está listo"
+
+msgid "desk.stream.starts_after"
+msgstr "Empieza {0} después de que acabe el set {1}"
+
+msgid "desk.stream.starts_after_go"
+msgstr "Espera a Empezar ya cuando acabe el set {0}"
+
+msgid "desk.stream.starts_in"
+msgstr "Empieza en {0}"
+
+msgid "desk.stream.go_now"
+msgstr "Empezar ya"
+
+msgid "desk.stream.go_now_detail"
+msgstr "Empieza ahora el set en espera, sin esperar el descanso."
+
+msgid "desk.stream.break"
+msgstr "Descanso entre sets del stream"
+
+msgid "desk.stream.break_detail"
+msgstr "Cuánto espera el set en espera tras acabar el set del stream. Desactivado espera a Empezar ya."
+
+msgid "desk.stream.break_off"
+msgstr "Desactivado"
+
+msgid "desk.stream.seconds"
+msgstr "{0} s"
+
+msgid "desk.stream.minutes"
+msgstr "{0} min"
 
 msgid "desk.box.done"
 msgstr "{0} terminado"
@@ -9394,10 +9504,6 @@ msgid "country.ZW"
 msgstr "Zimbabue"
 
 #. End of the generated country names.
-
-
-
-
 
 msgid "desk.mode_invite_detail"
 msgstr "De momento el modo torneo es solo con invitación. Introduce la invitación que has recibido; cada una funciona una sola vez."

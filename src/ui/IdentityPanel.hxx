@@ -53,6 +53,11 @@ public:
     // X holds or lets go of the focused set, Y opens it; on the bracket X
     // shows the next tournament.
     void DeskShortcut(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
+    // The set card open on the desk (IdentityDeskCard.cxx): its set, and
+    // whether its result is being fixed; an empty set when none is open.
+    // While one is open the desk takes Back, to close it.
+    struct DeskCardOpen { std::string set; bool fixing = false; };
+    DeskCardOpen DeskCard() const { return {deskOpen_, !deskOpen_.empty() && fix_.set == deskOpen_}; }
     // The tournament the Bracket tab and an organizer's pages show, or null.
     const netplay::DeskEvent* DeskShown(const ShellView& view) const;
     // An organizer who also plays (gap 15): the live tournament they run, once
@@ -261,6 +266,16 @@ private:
     void DraftRows(const ShellView& view, std::vector<MenuEntry>& rows, std::string& title, bool busy) const;
     bool DeskActivate(const MenuAction& a, const ShellView& view, MenuNavigation& navigation);
     bool DeskAccept(const MenuAction& a, const ShellView& view);
+    // A set's actions (call, hold, watch, stream, decide or void a game),
+    // as desk-set lists them and the desk's open card shows them.
+    void SetActionRows(const ShellView& view, const netplay::DeskSet& set, std::vector<MenuEntry>& rows, bool busy) const;
+    // The open set card (IdentityDeskCard.cxx): its actions in place, or its
+    // result being fixed. Opening keeps the row it came from, to go back to.
+    void OpenCard(const std::string& set, const std::string& from, MenuNavigation& navigation);
+    void CardRows(const ShellView& view, const netplay::DeskSet& set, std::vector<MenuEntry>& rows, bool busy) const;
+    bool CardActivate(const MenuAction& a, const ShellView& view, MenuNavigation& navigation);
+    bool FixAdjust(const MenuAction& a);
+    void StartFix(const netplay::DeskSet& set, int gamesToWin);
     // A desk action at `path` with `command` as its body.
     void DeskSend(const ShellView& view, const std::string& path, const nlohmann::json& command);
     // Says so when the list a link's refresh brought back lacks its match.
@@ -374,6 +389,17 @@ private:
     std::map<std::pair<SignInSource, std::string>, SiteAccount> accounts_;
     // The desk's event and set on screen, and when the desk is read next.
     std::string deskEvent_, deskSet_, deskEntered_;
+    // The match a desk Watch asked the site to let this organizer watch, and
+    // its service: watched once the site says yes.
+    std::string deskWatch_, deskWatchBridge_;
+    bool sentDeskWatch_ = false;
+    // Fix result's draft: each side's games (at most `most`; the one ahead
+    // wins) and what they were, a disqualified slot (-1 none), or a reset to replay.
+    struct ResultFix { std::string set; int score[2] = {0, 0}, from[2] = {0, 0}; int most = 2, dq = -1; bool reset = false; };
+    ResultFix fix_;
+    // The set card open on the desk, the row it was opened from, and the
+    // action that asks once more before it acts (its button says Confirm).
+    std::string deskOpen_, deskOpenFrom_, deskArmed_;
     double deskReadAt_ = 0;
     // The desk's last read of the bracket site, or of the service that names
     // it, failed or timed out: Organize and Bracket say so with a retry instead of waiting.

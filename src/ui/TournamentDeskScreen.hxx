@@ -8,13 +8,22 @@
 
 #include "MenuNavigation.hxx"
 #include "ShellView.hxx"
+#include <imgui.h>
+#include <string>
 #include <vector>
 
 namespace sf4e { namespace ui {
 
 // Whether `rows` are a run page with sets, which this draws.
 bool DrawsDesk(const std::vector<MenuEntry>& rows);
+// The set card open in place (IdentityPanel::DeskCard): its set, empty when
+// none, and whether its result is being fixed. The rows are then the card's own.
+struct DeskCardState { std::string set; bool fixing = false; };
 // `changed`: the focus moved since the last frame, so its card scrolls into view.
-void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed);
+void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed, const DeskCardState& card = {});
+// The open card, drawn over the desk at `anchor` (its place there), as wide as it needs between `left` and
+// `right` (TournamentDeskCard.cxx). Returns where it ends.
+float DrawDeskCard(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed,
+    const DeskCardState& card, ImVec2 anchor, float anchorW, float left, float right);
 
 } }

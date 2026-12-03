@@ -40,7 +40,8 @@ void ShootTournaments(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
     const auto set=[](const char* setId,int round,const char* a,const char* b,const char* state,int sa=0,int sb=0){
         netplay::DeskSet s;s.id=setId;s.round=round;s.players[0]=a;s.players[1]=b;s.state=state;
         s.roundLabel=round<0?"Losers Round "+std::to_string(-round):"Round "+std::to_string(round);
-        s.score[0]=sa;s.score[1]=sb;s.scored=sa||sb;s.revision="1";if(*a&&*b)s.matchId=std::string("emt_")+setId;return s;};
+        s.score[0]=sa;s.score[1]=sb;s.scored=sa||sb;s.revision="1";if(*a&&*b)s.matchId=std::string("emt_")+setId;
+        if(*a)s.entries[0]=std::string("emb_")+a;if(*b)s.entries[1]=std::string("emb_")+b;return s;};
     id.deskSets={set("r1-1",1,"Ashgrove","Minnow","done",2,0),set("r1-2",1,"Kuro","Velvet","done",1,2),set("r1-3",1,"Daigo Fan","Ryu Main","done",2,1),
         set("r1-4",1,"Pinwheel","Okonomi","done",0,2),set("r2-1",2,"Ashgrove","Velvet","playing",1,1),set("r2-2",2,"Daigo Fan","Okonomi","waiting"),
         set("r3-1",3,"","","not_ready")};
@@ -52,6 +53,13 @@ void ShootTournaments(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
     id.deskSets={set("r1-1",1,"Ashgrove","Minnow","done",2,0),set("r1-2",1,"Kuro","Velvet","done",1,2),set("r2-1",2,"Ashgrove","Velvet","done",2,1),
         set("l1-1",-1,"Minnow","Kuro","done",0,2),set("l2-1",-2,"Velvet","Kuro","playing",1,0),set("r3-1",3,"Ashgrove","","not_ready")};
     page("tm-bracket");draw(nullptr,0,6);draw("tourn-bracket-double");
+    // Y on a bracket card opens the set's card in place over the bracket; B closes it.
+    {std::vector<MenuEntry> shown;const auto probe=[&]{SetMenuEntriesProbe([&](const std::vector<MenuEntry>& e){shown=e;});draw(nullptr,0,1);SetMenuEntriesProbe({});};
+     probe();shell.Navigation().Focus("dk-set:l2-1",shown);draw(nullptr,MenuInput::Options,1);draw(nullptr,0,6);
+     probe();Require(shell.Navigation().Screen()=="tm-bracket"&&!shown.empty()&&shown.back().id=="dk-close","Y on a bracket card did not open it in place");
+     draw("tourn-bracket-card");
+     draw(nullptr,MenuInput::Back,1);draw(nullptr,0,4);
+     probe();Require(std::any_of(shown.begin(),shown.end(),[](const MenuEntry& e){return e.id=="dk-set:l2-1";}),"B did not close the bracket's card");}
     // The desk of an 8-player double elimination in its second round: a set in
     // review, one waiting too long, a player Discord missed, two live sets, the stream.
     {
@@ -64,9 +72,10 @@ void ShootTournaments(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
         for(int i=0;i<8;++i){auto& s=id.deskSets[i];s.position=i<4?i:i-4;s.characters[0]=codes[i][0];s.characters[1]=codes[i][1];s.seeds[0]=i+1;s.seeds[1]=8-i;}
         id.deskSets[6].position=0;id.deskSets[7].position=1;
         id.deskSets[4].results={0,1};id.deskSets[5].results={0,2};id.deskSets[7].openSince=now-420;
-        id.deskSets[4].linkRttMs=42;id.deskSets[6].linkRttMs=88;id.deskSets[6].linkRelayed=true;
+        id.deskSets[4].linkRttMs=42;id.deskSets[6].linkRttMs=88;id.deskSets[6].linkRelayed=true;id.deskSets[6].startHeld=true;
         auto& b=id.deskBoard;b=netplay::DeskBoard{};b.event="t1";b.title="Ember Weekly #13";b.state="live";b.format="double";b.rounds=3;b.gamesToWin=2;
         b.entrants=8;b.checkedIn=8;b.checkIn=true;b.attention=true;b.streamSet="r2-1";b.streamQueue={"l1-1","l1-2"};
+        b.onDeck.set="l1-1";b.onDeck.ready[0]=true;b.onDeck.breakSeconds=60;
         b.needs={{"r2-2","review",now-180,{}},{"l1-2","waiting",now-420,{}},{"l1-1","not_reached",now-60,{"Kuro"}}};
         b.messages={{"l1-1",{"delivered","refused"},{true,false}},{"r2-1",{"delivered","delivered"},{true,true}}};
         b.done={{"r1-4",now-240},{"r1-3",now-600},{"r1-2",now-900}};
@@ -78,14 +87,31 @@ void ShootTournaments(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
         std::vector<std::string> ids;for(const auto& e:shown)if(e.id.compare(0,3,"dk-")==0)ids.push_back(e.id);
         Require(ids.size()>3&&ids[0]=="dk-need:review:r2-2"&&ids[1]=="dk-need:waiting:l1-2","The desk's rows are not in the drawn order");
         Require(std::find(ids.begin(),ids.end(),"dk-set:r1-1")==ids.end()&&std::find(ids.begin(),ids.end(),"dk-stream-next")!=ids.end(),"The desk shows a decided set or no stream row");
+        // The set on stream opened in place: its actions on the card. Fix result
+        // turns the card into its draft: Velvet disqualified, then Save asks once more.
+        {const auto probe=[&]{SetMenuEntriesProbe([&](const std::vector<MenuEntry>& e){shown=e;});draw(nullptr,0,1);SetMenuEntriesProbe({});};
+         const auto press=[&](const char* row){probe();shell.Navigation().Focus(row,shown);draw(nullptr,MenuInput::Select,1);draw(nullptr,0,4);};
+         probe();shell.Navigation().Focus("dk-set:r2-1",shown);draw(nullptr,MenuInput::Options,1);draw(nullptr,0,6);
+         probe();Require(shell.Navigation().Screen()=="desk-event"&&!shown.empty()&&shown.back().id=="dk-close","The set's card did not open in place");
+         draw("tourn-card");
+         press("dk-fix");draw("tourn-fix");
+         probe();Require(std::any_of(shown.begin(),shown.end(),[](const MenuEntry& e){return e.id=="dk-fix-score:0";}),"Fix result did not turn the card into its draft");
+         press("dk-fix-dq:1");draw("tourn-fix-dq");
+         press("dk-fix-save");draw("tourn-fix-confirm");
+         probe();Require(std::any_of(shown.begin(),shown.end(),[](const MenuEntry& e){return e.id=="dk-fix-save"&&e.valueHighlighted;}),"Save did not ask once more on its button");
+         // B drops the draft, then closes the card: the desk's own rows again.
+         draw(nullptr,MenuInput::Back,1);draw(nullptr,0,2);draw(nullptr,MenuInput::Back,1);draw(nullptr,0,4);
+         probe();Require(std::any_of(shown.begin(),shown.end(),[](const MenuEntry& e){return e.id=="dk-set:r2-1";}),"B did not close the card");}
         id.deskBoard=netplay::DeskBoard{};view.unixNow=0;
     }
-    // Y on a set of the run page opens it, to decide its games.
+    // Y on a set of the run page opens its card in place, to decide its games; B closes it.
     id.deskSets[4].games={{"att_3","p1_win","accepted"},{"att_4","","review"}};id.deskSets[4].state="needs_review";
     std::vector<MenuEntry> rows;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});
     page("desk-event");draw(nullptr,0,6);SetMenuEntriesProbe({});
     shell.Navigation().Focus("dk-set:l2-1",rows);draw(nullptr,MenuInput::Options,1);draw(nullptr,0,6);draw("tourn-set");
-    Require(shell.Navigation().Screen()=="desk-set","Y on a set did not open it");
+    SetMenuEntriesProbe([&](const std::vector<MenuEntry>& shown){rows=shown;});draw(nullptr,0,1);SetMenuEntriesProbe({});
+    Require(shell.Navigation().Screen()=="desk-event"&&!rows.empty()&&rows.back().id=="dk-close","Y on a set did not open its card in place");
+    draw(nullptr,MenuInput::Back,1);draw(nullptr,0,2);
     id=netplay::IdentityView{};
 }
 }

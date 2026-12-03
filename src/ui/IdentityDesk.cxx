@@ -106,6 +106,9 @@ std::string CapText(std::uint64_t cap) { return cap ? std::to_string(cap) : std:
 std::string FormatText(bool doubleElimination) { return loc::T(doubleElimination ? "tm.format.double" : "tm.format.single"); }
 // The set a waiting card's Select calls.
 bool Callable(const netplay::DeskSet& s) { return s.state == "waiting" && !s.held; }
+// A set whose Ember match is being played: watched, put on stream and held
+// for it on the bridge, game by game.
+bool Played(const netplay::DeskSet& s) { return !s.matchId.empty() && s.state != "done"; }
 // `at` moved by `days` on the player's calendar, the same clock time across
 // a summer time change; 0 (not set) starts tomorrow at 20:00.
 std::uint64_t DaysLater(std::uint64_t at, int days) {
@@ -123,7 +126,7 @@ bool IdentityPanel::DeskOffered(const ShellView& v) const {
 }
 
 bool IdentityPanel::DeskScreen(const std::string& screen) {
-    return screen == "tournament-desk" || screen == "desk-event" || screen == "desk-set" || screen == "desk-draft" || screen == "tm-bracket";
+    return screen == "tournament-desk" || screen == "desk-event" || screen == "desk-draft" || screen == "tm-bracket";
 }
 
 const netplay::DeskEvent* IdentityPanel::DeskShown(const ShellView& v) const {
@@ -301,13 +304,17 @@ void IdentityPanel::DeskPoll(const ShellView& v, const std::string& screen) {
     IdentityRequest read; read.op = IdentityOp::DeskRead; read.bridge = ember->id;
     // The tournaments (each one's state, settings and moves), and the sets
     // of the one open, with the games of the set open.
-    if (screen != "desk-set") Queue(IdentityRequest(read));
+    // A set card open in place reads its set's games first, then the rest.
+    const bool card = !deskOpen_.empty();
+    IdentityRequest list = read;
+    if (!card) Queue(IdentityRequest(list));
     const auto* shown = DeskShown(v);
-    if ((screen == "desk-event" || screen == "desk-set" || screen == "tm-bracket") && shown) {
+    if ((screen == "desk-event" || screen == "tm-bracket") && shown) {
         read.target = shown->id;
-        if (screen == "desk-set") read.command = deskSet_;
+        read.command = deskOpen_;
         Queue(std::move(read));
     }
+    if (card) Queue(std::move(list));
 }
 
 void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std::vector<MenuEntry>& rows, std::string& title) const {
@@ -317,6 +324,9 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
     if (screen == "desk-draft") { DraftRows(v, rows, title, busy); return; }
     const auto* event = DeskShown(v);
     title = !event ? std::string(loc::T("desk.view.bracket")) : event->title;
+    // A set card open in place, on the desk or the bracket: only its own rows, the rest drawn still.
+    if (!deskOpen_.empty() && event && id.deskEvent == event->id)
+        if (const auto* open = desk_board::FindSet(id.deskSets, deskOpen_)) { CardRows(v, *open, rows, busy); return; }
     if (screen == "tm-bracket") {
         if (!event && deskFailed_) rows.push_back(Row("dk-retry", loc::T("desk.read_failed"), loc::T("desk.read_failed_detail")));
         else if (!event) rows.push_back(InfoRow("dk-no-bracket", loc::T("tm.bracket.none"), {}, loc::T("tm.bracket.none_detail")));
@@ -345,6 +355,15 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
             }
         // The sets, then the stream and the event's own rows: on the drawn desk they close its right column.
         SetRows(v, screen, rows);
+        // The set on deck: started now, or after the break the organizer sets.
+        if (event && id.deskEvent == event->id && !id.deskBoard.onDeck.set.empty()) {
+            rows.push_back(Row("dk-go-now", loc::T("desk.stream.go_now"), loc::T("desk.stream.go_now_detail"), !busy));
+            rows.back().group = loc::T("desk.pane.stream");
+            const auto seconds = id.deskBoard.onDeck.breakSeconds;
+            rows.push_back(Value("dk-break", loc::T("desk.stream.break"),
+                seconds ? loc::Tf("desk.stream.seconds", seconds) : std::string(loc::T("desk.stream.break_off")), loc::T("desk.stream.break_detail")));
+            rows.back().group = loc::T("desk.pane.stream");
+        }
         if (event && id.deskEvent == event->id && !id.deskBoard.streamQueue.empty()) {
             rows.push_back(Row("dk-stream-next", loc::T("desk.stream.next"), loc::T("desk.stream.next_detail"), !busy));
             rows.back().group = loc::T("desk.pane.stream");
@@ -369,20 +388,25 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
         }
         return;
     }
-    // desk-set: the set, then what the organizer can do with it.
-    const bool current = event && id.deskEvent == event->id;
-    const auto* s = current ? DeskSelected(v) : nullptr;
-    if (!s) { rows.push_back(InfoRow("dk-gone", loc::T("desk.set_gone"), {}, {})); return; }
-    auto players = InfoRow("dk-players", Players(*s), Score(*s), s->roundLabel);
-    players.userText = true; rows.push_back(std::move(players));
-    // Deciding their own set is the organizer's call to make with care: said here and at each decision.
+}
+
+void IdentityPanel::SetActionRows(const ShellView& v, const netplay::DeskSet& set, std::vector<MenuEntry>& rows, bool busy) const {
+    const auto& id = v.identity;
+    const auto* s = &set;
     const bool own = OwnSet(v, *s);
-    if (own) rows.push_back(InfoRow("dk-own", loc::T("desk.own_warning"), {}, loc::T("desk.own_warning_detail")));
     const auto decides = [&](std::string detail) { return own ? std::string(loc::T("desk.own_decide_detail")) : detail; };
-    rows.push_back(InfoRow("dk-state", loc::T("desk.state"), StateText(*s), {}));
-    rows.push_back(Row("dk-call", loc::T("desk.call"), loc::T("desk.call_detail"), !busy && !s->held));
-    rows.push_back(ConfirmRow("dk-hold", loc::T(s->held ? "desk.release" : "desk.hold"),
-        loc::T(s->held ? "desk.release_detail" : "desk.hold_detail"), !busy));
+    if (Played(*s)) {
+        // Being played: watch it, put it on stream, hold its next game for the stream.
+        const bool free = v.session.room == netplay::RoomState::Idle && !v.tournament.MatchRoomActive();
+        if (!own) rows.push_back(Row("dk-watch", loc::T("desk.watch"), loc::T("desk.watch_detail"), !busy && free));
+        if (id.deskBoard.streamSet != s->id) rows.push_back(Row("dk-stream-this", loc::T("desk.stream_this"), loc::T("desk.stream_this_detail"), !busy));
+        rows.push_back(ConfirmRow("dk-hold-start", loc::T(s->startHeld ? "desk.release_start" : "desk.hold_start"),
+            loc::T(s->startHeld ? "desk.release_start_detail" : "desk.hold_start_detail"), !busy));
+    } else {
+        rows.push_back(Row("dk-call", loc::T("desk.call"), loc::T("desk.call_detail"), !busy && !s->held));
+        rows.push_back(ConfirmRow("dk-hold", loc::T(s->held ? "desk.release" : "desk.hold"),
+            loc::T(s->held ? "desk.release_detail" : "desk.hold_detail"), !busy));
+    }
     // A set with an Ember match: each game the organizer can decide or void,
     // and a game they add when one was played outside Ember's count.
     if (s->matchId.empty() || s->revision.empty()) return;
@@ -444,6 +468,7 @@ void IdentityPanel::DraftRows(const ShellView& v, std::vector<MenuEntry>& rows, 
 }
 
 bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
+    if (CardActivate(a, v, nav)) return true;
     if (a.id.compare(0, 9, "dk-event:") == 0) {
         deskEvent_ = a.id.substr(9); deskReadAt_ = 0;
         const auto* e = FindEvent(v.identity, deskEvent_);
@@ -496,8 +521,16 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
         if (set.empty()) return DeskActivate({MenuAction::Activate, "dk-open"}, v, nav);
         if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
         deskSet_ = set; deskReadAt_ = 0;
-        nav.Push("desk-set"); return true;
+        OpenCard(set, a.id, nav);
+        return true;
     }
+    // On deck: Go now lets its hold go; Select on the break steps it, as Right does.
+    if (a.id == "dk-go-now") {
+        const auto& deck = v.identity.deskBoard.onDeck.set;
+        if (!deck.empty()) DeskSend(v, event + "/sets/" + deck + "/hold", {{"held", false}});
+        deskReadAt_ = 0; return true;
+    }
+    if (a.id == "dk-break") return DeskAccept({MenuAction::Adjust, "dk-break", {}, 1}, v);
     // The next set in the stream's queue goes on stream.
     if (a.id == "dk-stream-next") {
         const auto& queue = v.identity.deskBoard.streamQueue;
@@ -510,7 +543,8 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
         deskSet_ = a.id.substr(7); deskReadAt_ = 0;
         // A set waiting for its players is called from the run page; any other opens.
         if (const auto* s = DeskSelected(v); s && Callable(*s) && nav.Screen() == "desk-event") return DeskActivate({MenuAction::Activate, "dk-call"}, v, nav);
-        nav.Push("desk-set"); return true;
+        OpenCard(deskSet_, a.id, nav);
+        return true;
     }
     if (a.id == "dk-open" && ember) {
         IdentityRequest open; open.op = IdentityOp::DeskOpen; open.bridge = ember->id;
@@ -522,6 +556,23 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
     const std::string set = event + "/sets/" + s->id;
     if (a.id == "dk-call") { DeskSend(v, set + "/call", nlohmann::json::object()); return true; }
     if (a.id == "dk-hold") { DeskSend(v, set + "/hold", {{"held", !s->held}}); return true; }
+    // The site holds a set under way on the bridge, game by game.
+    if (a.id == "dk-hold-start") { DeskSend(v, set + "/hold", {{"held", !s->startHeld}}); return true; }
+    if (a.id == "dk-stream-this") {
+        // This set goes on stream; the rest of the stream queue stays in order.
+        std::vector<std::string> queue;
+        for (const auto& next : v.identity.deskBoard.streamQueue) if (next != s->id) queue.push_back(next);
+        DeskSend(v, event + "/stream", {{"set", s->id}, {"queue", queue}});
+        return true;
+    }
+    if (a.id == "dk-watch") {
+        // The site lets this organizer's Ember ID into the match's room; the
+        // watch itself starts when it says so.
+        if (v.session.room != netplay::RoomState::Idle || v.tournament.MatchRoomActive()) return true;
+        deskWatch_ = s->matchId; deskWatchBridge_ = ember->id;
+        DeskSend(v, set + "/watch", nlohmann::json::object());
+        return true;
+    }
     if (a.id.compare(0, 7, "dk-win:") != 0 && a.id.compare(0, 8, "dk-void:") != 0 && a.id.compare(0, 7, "dk-add:") != 0 &&
         a.id.compare(0, 8, "dk-draw:") != 0)
         return false;
@@ -553,6 +604,18 @@ bool IdentityPanel::DeskAccept(const MenuAction& a, const ShellView& v) {
         return true;
     }
     if (a.kind != MenuAction::Adjust) return false;
+    if (FixAdjust(a)) return true;
+    // The break between stream sets: Off (wait for Go), 30 s, 1 min or 2 min, in turn.
+    if (a.id == "dk-break") {
+        constexpr unsigned breaks[] = {0, 30, 60, 120};
+        const auto now = v.identity.deskBoard.onDeck.breakSeconds;
+        int at = 0;
+        while (at < 3 && breaks[at + 1] <= now) ++at;
+        at = (std::max)(0, (std::min)(3, at + (a.delta > 0 ? 1 : -1)));
+        DeskSend(v, std::string(TournamentsPath) + "/" + deskEvent_ + "/stream", {{"break_secs", breaks[at]}});
+        deskReadAt_ = 0;
+        return true;
+    }
     if (a.id.compare(0, 5, "dk-d-") == 0) {
         const auto* e = FindEvent(v.identity, deskEvent_);
         if (!e) return true;
@@ -599,7 +662,10 @@ void IdentityPanel::DeskShortcut(const MenuAction& a, const ShellView& v, MenuNa
     if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
     deskSet_ = target;
     // Y opens the set, to decide its games; X on the run page holds it or lets it go.
-    if (a.delta == MenuInput::Options) { deskReadAt_ = 0; nav.Push("desk-set"); }
+    if (a.delta == MenuInput::Options) {
+        deskReadAt_ = 0;
+        OpenCard(target, focus, nav);
+    }
     else if (screen == "desk-event") DeskActivate({MenuAction::Activate, "dk-hold"}, v, nav);
 }
 } }

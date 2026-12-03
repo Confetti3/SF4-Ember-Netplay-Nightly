@@ -5172,30 +5172,17 @@ msgstr "Een ander Discord-account gebruiken"
 msgid "connect.change_detail"
 msgstr "Opent Discord in je browser om in plaats daarvan een ander account te koppelen. Je toernooisite moet dan dat account gebruiken."
 
-
-
-
-
-
-
 msgid "desk.none"
 msgstr "Nog geen events"
 
 msgid "desk.none_detail"
 msgstr "Kies Nieuw toernooi om er een te maken; het staat daarna hier."
 
-
 msgid "desk.view.queue"
 msgstr "Sets"
 
 msgid "desk.view.bracket"
 msgstr "Bracket"
-
-
-
-
-
-
 
 msgid "desk.loading"
 msgstr "Sets worden gelezen"
@@ -5245,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, gelijk {2}"
 
-msgid "desk.set_gone"
-msgstr "Deze set hoort niet meer bij het event"
-
 msgid "desk.state"
 msgstr "Status"
 
@@ -5268,6 +5252,96 @@ msgstr "Loslaten"
 
 msgid "desk.release_detail"
 msgstr "Ember speelt deze set weer."
+
+msgid "desk.watch"
+msgstr "Naar deze set kijken"
+
+msgid "desk.watch_detail"
+msgstr "Gaat als kijker de kamer van deze set in. Verlaat hem via de kamer, zoals elke kijker."
+
+msgid "desk.hold_start"
+msgstr "Volgende game vasthouden voor stream"
+
+msgid "desk.hold_start_detail"
+msgstr "De spelers wachten bij de klaar-check tot je hem loslaat. Niemand verliest reglementair."
+
+msgid "desk.release_start"
+msgstr "Volgende game laten starten"
+
+msgid "desk.release_start_detail"
+msgstr "De klaar-check gaat verder en de volgende game start."
+
+msgid "desk.fix"
+msgstr "Uitslag corrigeren"
+
+msgid "desk.fix_detail"
+msgstr "Verander de stand of de winnaar, diskwalificeer een speler of zet de set terug om hem opnieuw te spelen. Er verandert niets tot je Opslaan bevestigt."
+
+msgid "desk.fix.games"
+msgstr "Games van {0}"
+
+msgid "desk.fix.winner"
+msgstr "Winnaar"
+
+msgid "desk.fix.swap"
+msgstr "Kanten omwisselen"
+
+msgid "desk.fix.swap_detail"
+msgstr "Voor een uitslag die verkeerd om is ingevoerd: wisselt stand en winnaar om."
+
+msgid "desk.fix.dq"
+msgstr "{0} diskwalificeren"
+
+msgid "desk.fix.dq_detail"
+msgstr "{0} ligt uit het toernooi en {1} gaat door als winnaar."
+
+msgid "desk.fix.reset"
+msgstr "Set terugzetten en opnieuw spelen"
+
+msgid "desk.fix.reset_detail"
+msgstr "De stand gaat terug naar 0-0 en beide spelers worden opnieuw opgeroepen. Sets die ervan afhingen wachten weer."
+
+msgid "desk.fix.save_detail"
+msgstr "Vervangt de uitslag in de bracket en in Ember. Sets die ervan afhingen volgen."
+
+msgid "desk.fix.unchanged"
+msgstr "Nog niets om op te slaan"
+
+msgid "desk.fix.save"
+msgstr "Opslaan: {0}"
+
+msgid "desk.fix.change_win"
+msgstr "{0} wint {1}-{2}"
+
+msgid "desk.fix.change_dq"
+msgstr "{0} gediskwalificeerd"
+
+msgid "desk.fix.change_reset"
+msgstr "set opnieuw spelen"
+
+msgid "desk.fix.dq_chip"
+msgstr "DQ"
+
+msgid "desk.fix.cancel"
+msgstr "Annuleren"
+
+msgid "desk.card.close"
+msgstr "Sluiten"
+
+msgid "desk.card.confirm"
+msgstr "Bevestigen: {0}"
+
+msgid "desk.stream_this"
+msgstr "Op stream zetten"
+
+msgid "desk.stream_this_detail"
+msgstr "Maakt dit de streamset. De set die nu op stream is, gaat eraf."
+
+msgid "desk.live.held_stream"
+msgstr "Vastgehouden voor stream"
+
+msgid "desk.live.held_after"
+msgstr "Vastgehouden voor stream, start na set {0}"
 
 msgid "desk.decide"
 msgstr "Game {0}: {1} wint"
@@ -5373,10 +5447,6 @@ msgstr "Wacht op jou"
 
 msgid "desk.group.next"
 msgstr "Hierna"
-
-
-
-
 
 msgid "desk.call_short"
 msgstr "Oproepen"
@@ -5645,7 +5715,6 @@ msgstr "Dit is de ID die al op deze pc staat. Herstellen stelt een nieuwe wachtw
 msgid "identity.failure.already_answered"
 msgstr "De site heeft dit verzoek al beantwoord, dus het is niet geannuleerd. Je koppelingen hieronder tonen de uitkomst."
 
-
 msgid "tournament.current"
 msgstr "Huidige wedstrijd"
 
@@ -5850,7 +5919,6 @@ msgstr "De lopende sets van je evenement, wat op je wacht en de sets om op te ro
 msgid "desk.game_won"
 msgstr "G{0} {1}"
 
-
 msgid "desk.game_review"
 msgstr "G{0} in beoordeling"
 
@@ -6018,6 +6086,48 @@ msgstr "De eerste set in de streamwachtrij gaat op stream."
 
 msgid "desk.stream.queue"
 msgstr "Streamwachtrij"
+
+msgid "desk.stream.now"
+msgstr "Nu op stream"
+
+msgid "desk.stream.on_deck"
+msgstr "Staat klaar"
+
+msgid "desk.stream.player_ready"
+msgstr "Klaar"
+
+msgid "desk.stream.player_waiting"
+msgstr "Nog niet klaar"
+
+msgid "desk.stream.starts_after"
+msgstr "Start {0} nadat set {1} eindigt"
+
+msgid "desk.stream.starts_after_go"
+msgstr "Wacht op Nu starten nadat set {0} eindigt"
+
+msgid "desk.stream.starts_in"
+msgstr "Start over {0}"
+
+msgid "desk.stream.go_now"
+msgstr "Nu starten"
+
+msgid "desk.stream.go_now_detail"
+msgstr "Start de klaarstaande set nu, zonder de pauze af te wachten."
+
+msgid "desk.stream.break"
+msgstr "Pauze tussen streamsets"
+
+msgid "desk.stream.break_detail"
+msgstr "Hoe lang de klaarstaande set wacht nadat de streamset eindigt. Uit wacht op Nu starten."
+
+msgid "desk.stream.break_off"
+msgstr "Uit"
+
+msgid "desk.stream.seconds"
+msgstr "{0} s"
+
+msgid "desk.stream.minutes"
+msgstr "{0} min"
 
 msgid "desk.box.done"
 msgstr "{0} klaar"
@@ -9394,10 +9504,6 @@ msgid "country.ZW"
 msgstr "Zimbabwe"
 
 #. End of the generated country names.
-
-
-
-
 
 msgid "desk.mode_invite_detail"
 msgstr "Toernooimodus is voorlopig alleen op uitnodiging. Vul de uitnodiging in die je kreeg; elke uitnodiging werkt maar één keer."

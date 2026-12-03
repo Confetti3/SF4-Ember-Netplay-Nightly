@@ -5172,30 +5172,17 @@ msgstr "使用其他 Discord 账号"
 msgid "connect.change_detail"
 msgstr "在浏览器中打开 Discord，改为关联另一个账号。之后你的赛事网站必须使用该账号。"
 
-
-
-
-
-
-
 msgid "desk.none"
 msgstr "暂无赛事"
 
 msgid "desk.none_detail"
 msgstr "选择“新大会”来创建一个，之后会显示在这里。"
 
-
 msgid "desk.view.queue"
 msgstr "对局"
 
 msgid "desk.view.bracket"
 msgstr "对阵表"
-
-
-
-
-
-
 
 msgid "desk.loading"
 msgstr "正在读取对局"
@@ -5245,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}，平局 {2}"
 
-msgid "desk.set_gone"
-msgstr "此对局已不在赛事中"
-
 msgid "desk.state"
 msgstr "状态"
 
@@ -5268,6 +5252,96 @@ msgstr "取消暂停"
 
 msgid "desk.release_detail"
 msgstr "Ember 重新进行此对局。"
+
+msgid "desk.watch"
+msgstr "观战此场"
+
+msgid "desk.watch_detail"
+msgstr "以观众身份进入此场的房间。和其他观众一样从房间离开。"
+
+msgid "desk.hold_start"
+msgstr "为直播暂停下一局"
+
+msgid "desk.hold_start_detail"
+msgstr "在你放行之前，选手会在准备确认处等待。不会判负。"
+
+msgid "desk.release_start"
+msgstr "让下一局开始"
+
+msgid "desk.release_start_detail"
+msgstr "准备确认继续，下一局开始。"
+
+msgid "desk.fix"
+msgstr "修正结果"
+
+msgid "desk.fix_detail"
+msgstr "修改比分或胜者、取消选手资格，或重置此场以重新比赛。确认保存之前不会改变。"
+
+msgid "desk.fix.games"
+msgstr "{0} 的胜局"
+
+msgid "desk.fix.winner"
+msgstr "胜者"
+
+msgid "desk.fix.swap"
+msgstr "交换双方"
+
+msgid "desk.fix.swap_detail"
+msgstr "用于录反的结果：交换比分和胜者。"
+
+msgid "desk.fix.dq"
+msgstr "取消 {0} 的资格"
+
+msgid "desk.fix.dq_detail"
+msgstr "{0} 退出比赛，{1} 作为胜者晋级。"
+
+msgid "desk.fix.reset"
+msgstr "重置此场并重新比赛"
+
+msgid "desk.fix.reset_detail"
+msgstr "比分回到 0-0，并重新呼叫双方选手。依赖此场的场次将重新等待。"
+
+msgid "desk.fix.save_detail"
+msgstr "替换对阵图和 Ember 中的结果。依赖此场的场次随之更新。"
+
+msgid "desk.fix.unchanged"
+msgstr "暂无可保存的更改"
+
+msgid "desk.fix.save"
+msgstr "保存：{0}"
+
+msgid "desk.fix.change_win"
+msgstr "{0} 以 {1}-{2} 获胜"
+
+msgid "desk.fix.change_dq"
+msgstr "取消 {0} 的资格"
+
+msgid "desk.fix.change_reset"
+msgstr "重新比赛此场"
+
+msgid "desk.fix.dq_chip"
+msgstr "取消资格"
+
+msgid "desk.fix.cancel"
+msgstr "取消"
+
+msgid "desk.card.close"
+msgstr "关闭"
+
+msgid "desk.card.confirm"
+msgstr "确认：{0}"
+
+msgid "desk.stream_this"
+msgstr "上直播"
+
+msgid "desk.stream_this_detail"
+msgstr "将此场设为直播场。当前直播的场将下直播。"
+
+msgid "desk.live.held_stream"
+msgstr "因直播暂停"
+
+msgid "desk.live.held_after"
+msgstr "因直播暂停，第 {0} 场后开始"
 
 msgid "desk.decide"
 msgstr "第 {0} 局：{1} 获胜"
@@ -5373,10 +5447,6 @@ msgstr "需要你处理"
 
 msgid "desk.group.next"
 msgstr "下一场"
-
-
-
-
 
 msgid "desk.call_short"
 msgstr "呼叫"
@@ -5645,7 +5715,6 @@ msgstr "这就是此电脑上已有的 ID。恢复时会为此电脑设置新密
 msgid "identity.failure.already_answered"
 msgstr "网站已回应此请求，因此未能取消。请在下方的绑定列表中查看结果。"
 
-
 msgid "tournament.current"
 msgstr "当前对局"
 
@@ -5850,7 +5919,6 @@ msgstr "你主办赛事中正在进行的场次、需要你处理的事项和待
 msgid "desk.game_won"
 msgstr "第{0}局 {1}"
 
-
 msgid "desk.game_review"
 msgstr "第{0}局 审核中"
 
@@ -6018,6 +6086,48 @@ msgstr "直播队列中的第一场开始直播。"
 
 msgid "desk.stream.queue"
 msgstr "直播队列"
+
+msgid "desk.stream.now"
+msgstr "正在直播"
+
+msgid "desk.stream.on_deck"
+msgstr "下一场"
+
+msgid "desk.stream.player_ready"
+msgstr "已准备"
+
+msgid "desk.stream.player_waiting"
+msgstr "尚未准备"
+
+msgid "desk.stream.starts_after"
+msgstr "第 {1} 场结束 {0} 后开始"
+
+msgid "desk.stream.starts_after_go"
+msgstr "第 {0} 场结束后等待立即开始"
+
+msgid "desk.stream.starts_in"
+msgstr "{0} 后开始"
+
+msgid "desk.stream.go_now"
+msgstr "立即开始"
+
+msgid "desk.stream.go_now_detail"
+msgstr "不等休息，立即开始下一场。"
+
+msgid "desk.stream.break"
+msgstr "直播场次间休息"
+
+msgid "desk.stream.break_detail"
+msgstr "直播场结束后下一场等待的时间。关闭则等待立即开始。"
+
+msgid "desk.stream.break_off"
+msgstr "关闭"
+
+msgid "desk.stream.seconds"
+msgstr "{0} 秒"
+
+msgid "desk.stream.minutes"
+msgstr "{0} 分钟"
 
 msgid "desk.box.done"
 msgstr "{0} 完成"
@@ -9394,10 +9504,6 @@ msgid "country.ZW"
 msgstr "津巴布韦"
 
 #. End of the generated country names.
-
-
-
-
 
 msgid "desk.mode_invite_detail"
 msgstr "赛事模式目前仅限邀请。请输入你收到的邀请码；每个邀请码只能使用一次。"

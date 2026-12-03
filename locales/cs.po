@@ -5172,30 +5172,17 @@ msgstr "Použít jiný účet Discord"
 msgid "connect.change_detail"
 msgstr "Otevře Discord ve vašem prohlížeči a připojí místo toho jiný účet. Váš turnajový web pak musí používat tento účet."
 
-
-
-
-
-
-
 msgid "desk.none"
 msgstr "Zatím žádné události"
 
 msgid "desk.none_detail"
 msgstr "Vyber Nový turnaj a vytvoř ho; od té doby se ukazuje tady."
 
-
 msgid "desk.view.queue"
 msgstr "Sety"
 
 msgid "desk.view.bracket"
 msgstr "Pavouk"
-
-
-
-
-
-
 
 msgid "desk.loading"
 msgstr "Načítání setů"
@@ -5245,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, remízy {2}"
 
-msgid "desk.set_gone"
-msgstr "Tento set už do události nepatří"
-
 msgid "desk.state"
 msgstr "Stav"
 
@@ -5268,6 +5252,96 @@ msgstr "Uvolnit"
 
 msgid "desk.release_detail"
 msgstr "Ember tento set znovu hraje."
+
+msgid "desk.watch"
+msgstr "Sledovat tento set"
+
+msgid "desk.watch_detail"
+msgstr "Připojí se do místnosti setu jako divák. Opustíš ji z místnosti jako každý divák."
+
+msgid "desk.hold_start"
+msgstr "Pozdržet další hru kvůli streamu"
+
+msgid "desk.hold_start_detail"
+msgstr "Hráči čekají u kontroly připravenosti, dokud hru nepustíš. Nic se neprohrává kontumačně."
+
+msgid "desk.release_start"
+msgstr "Pustit další hru"
+
+msgid "desk.release_start_detail"
+msgstr "Kontrola připravenosti pokračuje a další hra začne."
+
+msgid "desk.fix"
+msgstr "Opravit výsledek"
+
+msgid "desk.fix_detail"
+msgstr "Změň skóre nebo vítěze, diskvalifikuj hráče nebo vrať set, aby se hrál znovu. Nic se nezmění, dokud nepotvrdíš Uložit."
+
+msgid "desk.fix.games"
+msgstr "Hry hráče {0}"
+
+msgid "desk.fix.winner"
+msgstr "Vítěz"
+
+msgid "desk.fix.swap"
+msgstr "Prohodit strany"
+
+msgid "desk.fix.swap_detail"
+msgstr "Pro výsledek zadaný obráceně: prohodí skóre i vítěze."
+
+msgid "desk.fix.dq"
+msgstr "Diskvalifikovat {0}"
+
+msgid "desk.fix.dq_detail"
+msgstr "{0} vypadává z akce a {1} postupuje jako vítěz."
+
+msgid "desk.fix.reset"
+msgstr "Vrátit set a hrát znovu"
+
+msgid "desk.fix.reset_detail"
+msgstr "Skóre se vrátí na 0-0 a oba hráči jsou vyvoláni znovu. Sety, které na něm závisí, znovu čekají."
+
+msgid "desk.fix.save_detail"
+msgstr "Nahradí výsledek v pavouku i v Emberu. Sety, které na něm závisí, se upraví."
+
+msgid "desk.fix.unchanged"
+msgstr "Zatím není co uložit"
+
+msgid "desk.fix.save"
+msgstr "Uložit: {0}"
+
+msgid "desk.fix.change_win"
+msgstr "{0} vyhrává {1}-{2}"
+
+msgid "desk.fix.change_dq"
+msgstr "{0} diskvalifikován"
+
+msgid "desk.fix.change_reset"
+msgstr "hrát set znovu"
+
+msgid "desk.fix.dq_chip"
+msgstr "DQ"
+
+msgid "desk.fix.cancel"
+msgstr "Zrušit"
+
+msgid "desk.card.close"
+msgstr "Zavřít"
+
+msgid "desk.card.confirm"
+msgstr "Potvrdit: {0}"
+
+msgid "desk.stream_this"
+msgstr "Dát do streamu"
+
+msgid "desk.stream_this_detail"
+msgstr "Udělá z tohoto setu set pro stream. Set ve streamu ze streamu odejde."
+
+msgid "desk.live.held_stream"
+msgstr "Pozdrženo kvůli streamu"
+
+msgid "desk.live.held_after"
+msgstr "Pozdrženo kvůli streamu, začne po setu {0}"
 
 msgid "desk.decide"
 msgstr "Hra {0}: vítěz {1}"
@@ -5373,10 +5447,6 @@ msgstr "Čeká na tebe"
 
 msgid "desk.group.next"
 msgstr "Na řadě"
-
-
-
-
 
 msgid "desk.call_short"
 msgstr "Vyvolat"
@@ -5645,7 +5715,6 @@ msgstr "Toto ID už v tomto počítači je. Obnovením nastavíte nové heslo pr
 msgid "identity.failure.already_answered"
 msgstr "Web na tuto žádost už odpověděl, takže nebyla zrušena. Vaše propojení níže ukazují, jak rozhodl."
 
-
 msgid "tournament.current"
 msgstr "Aktuální zápas"
 
@@ -5850,7 +5919,6 @@ msgstr "Probíhající sety vaší akce, co čeká na vás a sety k vyvolání."
 msgid "desk.game_won"
 msgstr "H{0} {1}"
 
-
 msgid "desk.game_review"
 msgstr "H{0} se posuzuje"
 
@@ -6018,6 +6086,48 @@ msgstr "První set ve frontě streamu jde do streamu."
 
 msgid "desk.stream.queue"
 msgstr "Fronta streamu"
+
+msgid "desk.stream.now"
+msgstr "Teď ve streamu"
+
+msgid "desk.stream.on_deck"
+msgstr "Na řadě"
+
+msgid "desk.stream.player_ready"
+msgstr "Připraven"
+
+msgid "desk.stream.player_waiting"
+msgstr "Ještě nepřipraven"
+
+msgid "desk.stream.starts_after"
+msgstr "Začne {0} po konci setu {1}"
+
+msgid "desk.stream.starts_after_go"
+msgstr "Po konci setu {0} čeká na Spustit teď"
+
+msgid "desk.stream.starts_in"
+msgstr "Začne za {0}"
+
+msgid "desk.stream.go_now"
+msgstr "Spustit teď"
+
+msgid "desk.stream.go_now_detail"
+msgstr "Spustí set na řadě hned, bez čekání na přestávku."
+
+msgid "desk.stream.break"
+msgstr "Přestávka mezi sety ve streamu"
+
+msgid "desk.stream.break_detail"
+msgstr "Jak dlouho set na řadě čeká po konci setu ve streamu. Vypnuto čeká na Spustit teď."
+
+msgid "desk.stream.break_off"
+msgstr "Vypnuto"
+
+msgid "desk.stream.seconds"
+msgstr "{0} s"
+
+msgid "desk.stream.minutes"
+msgstr "{0} min"
 
 msgid "desk.box.done"
 msgstr "{0} hotovo"
@@ -9394,10 +9504,6 @@ msgid "country.ZW"
 msgstr "Zimbabwe"
 
 #. End of the generated country names.
-
-
-
-
 
 msgid "desk.mode_invite_detail"
 msgstr "Turnajový režim je zatím jen na pozvánku. Zadej pozvánku, kterou jsi dostal; každá funguje jen jednou."

@@ -276,7 +276,6 @@ msgstr "An update is available: {0}"
 msgid "services.go_back_available"
 msgstr "Going back to {0} is available"
 
-
 msgid "services.up_to_date"
 msgstr "You are up to date."
 
@@ -1005,9 +1004,6 @@ msgstr "Leaves Ember's menu for the game's Battle Log, where replays play."
 
 msgid "replays.open_log_room"
 msgstr "Leave the room first."
-
-
-
 
 msgid "replays.set_value"
 msgstr "{0} replays · {1} rooms"
@@ -2040,8 +2036,6 @@ msgstr "Borderless"
 
 msgid "player.borderless_detail"
 msgstr "The game fills the screen in a window without a frame, drawn at the screen's own resolution in 16:9, with black bars on a wider or taller screen. While it is on, Alt+Enter and the game's own resolution and fullscreen options do nothing; the game keeps your choice there for when it is off. It only affects this PC. Changes apply the next time the game starts."
-
-
 
 msgid "size.small"
 msgstr "Small"
@@ -4772,30 +4766,17 @@ msgstr "Use a different Discord account"
 msgid "connect.change_detail"
 msgstr "Opens Discord in your browser to connect another account instead. Your tournament site must then use that account."
 
-
-
-
-
-
-
 msgid "desk.none"
 msgstr "No events yet"
 
 msgid "desk.none_detail"
 msgstr "Select New tournament to make one; it shows here from then on."
 
-
 msgid "desk.view.queue"
 msgstr "Sets"
 
 msgid "desk.view.bracket"
 msgstr "Bracket"
-
-
-
-
-
-
 
 msgid "desk.loading"
 msgstr "Reading the sets"
@@ -4845,9 +4826,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, drawn {2}"
 
-msgid "desk.set_gone"
-msgstr "This set is no longer in the event"
-
 msgid "desk.state"
 msgstr "State"
 
@@ -4868,6 +4846,96 @@ msgstr "Let go"
 
 msgid "desk.release_detail"
 msgstr "Ember plays this set again."
+
+msgid "desk.watch"
+msgstr "Watch this set"
+
+msgid "desk.watch_detail"
+msgstr "Joins this set's room as a watcher. Leave it from the room, as any watcher does."
+
+msgid "desk.hold_start"
+msgstr "Hold the next game for stream"
+
+msgid "desk.hold_start_detail"
+msgstr "The players wait at the ready check until you let it start. Nothing is forfeited."
+
+msgid "desk.release_start"
+msgstr "Let the next game start"
+
+msgid "desk.release_start_detail"
+msgstr "The players' ready check goes on and their next game starts."
+
+msgid "desk.fix"
+msgstr "Fix result"
+
+msgid "desk.fix_detail"
+msgstr "Change the score or the winner, disqualify a player, or reset the set to play it again. Nothing changes until you confirm Save."
+
+msgid "desk.fix.games"
+msgstr "{0}'s games"
+
+msgid "desk.fix.winner"
+msgstr "Winner"
+
+msgid "desk.fix.swap"
+msgstr "Swap the two sides"
+
+msgid "desk.fix.swap_detail"
+msgstr "For a result entered the wrong way round: swaps the score and the winner."
+
+msgid "desk.fix.dq"
+msgstr "Disqualify {0}"
+
+msgid "desk.fix.dq_detail"
+msgstr "{0} is out of the event and {1} goes on as the winner."
+
+msgid "desk.fix.reset"
+msgstr "Reset the set to play it again"
+
+msgid "desk.fix.reset_detail"
+msgstr "The score goes back to 0-0 and both players are called again. Sets that depended on it wait again."
+
+msgid "desk.fix.save_detail"
+msgstr "Replaces the result on the bracket and in Ember. Sets that depended on it follow."
+
+msgid "desk.fix.unchanged"
+msgstr "Nothing to save yet"
+
+msgid "desk.fix.save"
+msgstr "Save: {0}"
+
+msgid "desk.fix.change_win"
+msgstr "{0} wins {1}-{2}"
+
+msgid "desk.fix.change_dq"
+msgstr "{0} disqualified"
+
+msgid "desk.fix.change_reset"
+msgstr "play the set again"
+
+msgid "desk.fix.dq_chip"
+msgstr "DQ"
+
+msgid "desk.fix.cancel"
+msgstr "Cancel"
+
+msgid "desk.card.close"
+msgstr "Close"
+
+msgid "desk.card.confirm"
+msgstr "Confirm: {0}"
+
+msgid "desk.stream_this"
+msgstr "Put on stream"
+
+msgid "desk.stream_this_detail"
+msgstr "Makes this the stream set. The set on stream now leaves the stream."
+
+msgid "desk.live.held_stream"
+msgstr "Held for stream"
+
+msgid "desk.live.held_after"
+msgstr "Held for stream, starts after set {0}"
 
 msgid "desk.decide"
 msgstr "Game {0}: {1} wins"
@@ -4901,11 +4969,6 @@ msgstr "Open in browser"
 
 msgid "desk.open_browser_detail"
 msgstr "Opens the bracket site in this PC's browser. Sign in there with Discord."
-
-
-
-
-
 
 msgid "desk.opened"
 msgstr "The bracket site opened in your browser."
@@ -4978,10 +5041,6 @@ msgstr "Needs you"
 
 msgid "desk.group.next"
 msgstr "Next up"
-
-
-
-
 
 msgid "desk.call_short"
 msgstr "Call"
@@ -5250,7 +5309,6 @@ msgstr "It is the ID already on this PC. Restoring it sets a new passphrase for 
 msgid "identity.failure.already_answered"
 msgstr "The site already answered that request, so it was not cancelled. Your links below show what it decided."
 
-
 msgid "tournament.current"
 msgstr "Current match"
 
@@ -5455,7 +5513,6 @@ msgstr "The live sets of the event you run, what needs you and the sets to call.
 msgid "desk.game_won"
 msgstr "G{0} {1}"
 
-
 msgid "desk.game_review"
 msgstr "G{0} in review"
 
@@ -5623,6 +5680,48 @@ msgstr "The first set in the stream queue goes on stream."
 
 msgid "desk.stream.queue"
 msgstr "Stream queue"
+
+msgid "desk.stream.now"
+msgstr "Now on stream"
+
+msgid "desk.stream.on_deck"
+msgstr "On deck"
+
+msgid "desk.stream.player_ready"
+msgstr "Ready"
+
+msgid "desk.stream.player_waiting"
+msgstr "Not ready yet"
+
+msgid "desk.stream.starts_after"
+msgstr "Starts {0} after set {1} ends"
+
+msgid "desk.stream.starts_after_go"
+msgstr "Waits for Go now after set {0} ends"
+
+msgid "desk.stream.starts_in"
+msgstr "Starts in {0}"
+
+msgid "desk.stream.go_now"
+msgstr "Go now"
+
+msgid "desk.stream.go_now_detail"
+msgstr "Starts the set on deck now, without waiting for the break."
+
+msgid "desk.stream.break"
+msgstr "Break between stream sets"
+
+msgid "desk.stream.break_detail"
+msgstr "How long the set on deck waits after the set on stream ends. Off waits for Go now."
+
+msgid "desk.stream.break_off"
+msgstr "Off"
+
+msgid "desk.stream.seconds"
+msgstr "{0} s"
+
+msgid "desk.stream.minutes"
+msgstr "{0} min"
 
 msgid "desk.box.done"
 msgstr "{0} done"
@@ -7575,7 +7674,6 @@ msgstr "The button pictures Ember shows. Automatic matches the controller you pl
 msgid "player.prompts_auto"
 msgstr "Automatic"
 
-
 msgid "controller.brand.stick"
 msgstr "Fight buttons"
 
@@ -7617,8 +7715,6 @@ msgstr "{0} connected"
 
 msgid "player.controllers_detail"
 msgstr "You play with {0}. See every connected controller, test its buttons, and set up ones Ember does not know yet."
-
-
 
 msgid "player.game_reads"
 msgstr "Let the game read controllers"
@@ -9004,10 +9100,6 @@ msgstr "Zimbabwe"
 
 #. End of the generated country names.
 
-
-
-
-
 msgid "desk.mode_invite_detail"
 msgstr "Tournament Mode is by invitation while it is new. Enter the invite you were given; each invite works once."
 
@@ -9913,7 +10005,6 @@ msgstr "Archive"
 
 msgid "replays.set_matches"
 msgstr "{0} matches"
-
 
 msgid "replays.fact.fighters"
 msgstr "Fighters"

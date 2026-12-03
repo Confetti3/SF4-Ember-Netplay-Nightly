@@ -5172,30 +5172,17 @@ msgstr "다른 Discord 계정 사용"
 msgid "connect.change_detail"
 msgstr "브라우저에서 Discord를 열어 다른 계정을 대신 연결합니다. 그러면 대회 사이트에서도 그 계정을 사용해야 합니다."
 
-
-
-
-
-
-
 msgid "desk.none"
 msgstr "아직 이벤트가 없습니다"
 
 msgid "desk.none_detail"
 msgstr "새 대회를 선택해 만들면 여기에 표시됩니다."
 
-
 msgid "desk.view.queue"
 msgstr "세트"
 
 msgid "desk.view.bracket"
 msgstr "대진표"
-
-
-
-
-
-
 
 msgid "desk.loading"
 msgstr "세트를 읽는 중"
@@ -5245,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, 무승부 {2}"
 
-msgid "desk.set_gone"
-msgstr "이 세트는 더 이상 이벤트에 없습니다"
-
 msgid "desk.state"
 msgstr "상태"
 
@@ -5268,6 +5252,96 @@ msgstr "보류 해제"
 
 msgid "desk.release_detail"
 msgstr "Ember가 이 세트를 다시 진행합니다."
+
+msgid "desk.watch"
+msgstr "이 세트 관전"
+
+msgid "desk.watch_detail"
+msgstr "이 세트의 방에 관전자로 들어갑니다. 다른 관전자처럼 방에서 나가세요."
+
+msgid "desk.hold_start"
+msgstr "방송을 위해 다음 경기 보류"
+
+msgid "desk.hold_start_detail"
+msgstr "해제할 때까지 선수들은 준비 확인에서 기다립니다. 몰수패는 없습니다."
+
+msgid "desk.release_start"
+msgstr "다음 경기 시작 허용"
+
+msgid "desk.release_start_detail"
+msgstr "준비 확인이 이어지고 다음 경기가 시작됩니다."
+
+msgid "desk.fix"
+msgstr "결과 수정"
+
+msgid "desk.fix_detail"
+msgstr "점수나 승자를 바꾸거나, 선수를 실격시키거나, 세트를 초기화해 다시 치르게 합니다. 저장을 확인하기 전에는 바뀌지 않습니다."
+
+msgid "desk.fix.games"
+msgstr "{0}의 승리 수"
+
+msgid "desk.fix.winner"
+msgstr "승자"
+
+msgid "desk.fix.swap"
+msgstr "양쪽 바꾸기"
+
+msgid "desk.fix.swap_detail"
+msgstr "반대로 입력된 결과용: 점수와 승자를 바꿉니다."
+
+msgid "desk.fix.dq"
+msgstr "{0} 실격"
+
+msgid "desk.fix.dq_detail"
+msgstr "{0}은(는) 대회에서 빠지고 {1}이(가) 승자로 올라갑니다."
+
+msgid "desk.fix.reset"
+msgstr "세트를 초기화해 다시 치르기"
+
+msgid "desk.fix.reset_detail"
+msgstr "점수가 0-0으로 돌아가고 두 선수를 다시 호출합니다. 이 세트에 달린 세트는 다시 기다립니다."
+
+msgid "desk.fix.save_detail"
+msgstr "대진표와 Ember의 결과를 바꿉니다. 이 세트에 달린 세트도 따라 바뀝니다."
+
+msgid "desk.fix.unchanged"
+msgstr "아직 저장할 내용이 없습니다"
+
+msgid "desk.fix.save"
+msgstr "저장: {0}"
+
+msgid "desk.fix.change_win"
+msgstr "{0} 승리 {1}-{2}"
+
+msgid "desk.fix.change_dq"
+msgstr "{0} 실격"
+
+msgid "desk.fix.change_reset"
+msgstr "세트 다시 치르기"
+
+msgid "desk.fix.dq_chip"
+msgstr "실격"
+
+msgid "desk.fix.cancel"
+msgstr "취소"
+
+msgid "desk.card.close"
+msgstr "닫기"
+
+msgid "desk.card.confirm"
+msgstr "확인: {0}"
+
+msgid "desk.stream_this"
+msgstr "방송에 올리기"
+
+msgid "desk.stream_this_detail"
+msgstr "이 세트를 방송 세트로 합니다. 지금 방송 중인 세트는 방송에서 빠집니다."
+
+msgid "desk.live.held_stream"
+msgstr "방송을 위해 보류됨"
+
+msgid "desk.live.held_after"
+msgstr "방송을 위해 보류됨, 세트 {0} 후 시작"
 
 msgid "desk.decide"
 msgstr "{0}번째 게임: {1} 승리"
@@ -5373,10 +5447,6 @@ msgstr "확인 필요"
 
 msgid "desk.group.next"
 msgstr "다음 차례"
-
-
-
-
 
 msgid "desk.call_short"
 msgstr "호출"
@@ -5645,7 +5715,6 @@ msgstr "이미 이 PC에 있는 ID입니다. 복원하면 이 PC의 새 암호�
 msgid "identity.failure.already_answered"
 msgstr "사이트가 이미 이 요청에 응답했으므로 취소되지 않았습니다. 아래 연동 목록에서 결과를 확인하세요."
 
-
 msgid "tournament.current"
 msgstr "현재 경기"
 
@@ -5850,7 +5919,6 @@ msgstr "주최하는 이벤트의 진행 중인 세트, 처리할 일, 호출할
 msgid "desk.game_won"
 msgstr "{0}경기 {1}"
 
-
 msgid "desk.game_review"
 msgstr "{0}경기 검토 중"
 
@@ -6018,6 +6086,48 @@ msgstr "방송 대기열의 첫 세트를 방송합니다."
 
 msgid "desk.stream.queue"
 msgstr "방송 대기열"
+
+msgid "desk.stream.now"
+msgstr "지금 방송 중"
+
+msgid "desk.stream.on_deck"
+msgstr "다음 순서"
+
+msgid "desk.stream.player_ready"
+msgstr "준비 완료"
+
+msgid "desk.stream.player_waiting"
+msgstr "아직 준비 안 됨"
+
+msgid "desk.stream.starts_after"
+msgstr "세트 {1} 종료 {0} 후 시작"
+
+msgid "desk.stream.starts_after_go"
+msgstr "세트 {0} 종료 후 지금 시작을 기다립니다"
+
+msgid "desk.stream.starts_in"
+msgstr "{0} 후 시작"
+
+msgid "desk.stream.go_now"
+msgstr "지금 시작"
+
+msgid "desk.stream.go_now_detail"
+msgstr "휴식을 기다리지 않고 다음 세트를 지금 시작합니다."
+
+msgid "desk.stream.break"
+msgstr "방송 세트 사이 휴식"
+
+msgid "desk.stream.break_detail"
+msgstr "방송 중인 세트가 끝난 뒤 다음 세트가 기다리는 시간. 끔은 지금 시작을 기다립니다."
+
+msgid "desk.stream.break_off"
+msgstr "끔"
+
+msgid "desk.stream.seconds"
+msgstr "{0}초"
+
+msgid "desk.stream.minutes"
+msgstr "{0}분"
 
 msgid "desk.box.done"
 msgstr "{0} 완료"
@@ -9394,10 +9504,6 @@ msgid "country.ZW"
 msgstr "짐바브웨"
 
 #. End of the generated country names.
-
-
-
-
 
 msgid "desk.mode_invite_detail"
 msgstr "대회 모드는 당분간 초대제로 운영됩니다. 받은 초대 코드를 입력하세요. 각 초대는 한 번만 사용할 수 있습니다."

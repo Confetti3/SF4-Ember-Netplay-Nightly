@@ -5172,30 +5172,17 @@ msgstr "別のDiscordアカウントを使う"
 msgid "connect.change_detail"
 msgstr "ブラウザーでDiscordを開き、代わりに別のアカウントを連携します。その後は、大会サイトでもそのアカウントを使う必要があります。"
 
-
-
-
-
-
-
 msgid "desk.none"
 msgstr "イベントはまだありません"
 
 msgid "desk.none_detail"
 msgstr "「新しい大会」を選んで作成すると、ここに表示されます。"
 
-
 msgid "desk.view.queue"
 msgstr "セット"
 
 msgid "desk.view.bracket"
 msgstr "ブラケット"
-
-
-
-
-
-
 
 msgid "desk.loading"
 msgstr "セットを読み込み中"
@@ -5245,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}、引き分け{2}"
 
-msgid "desk.set_gone"
-msgstr "このセットはイベントにありません"
-
 msgid "desk.state"
 msgstr "状態"
 
@@ -5268,6 +5252,96 @@ msgstr "保留を解除"
 
 msgid "desk.release_detail"
 msgstr "Ember が再びこのセットを進めます。"
+
+msgid "desk.watch"
+msgstr "このセットを観戦"
+
+msgid "desk.watch_detail"
+msgstr "このセットのルームに観戦者として入ります。退出は他の観戦者と同じくルームから行います。"
+
+msgid "desk.hold_start"
+msgstr "次の試合を配信のために保留"
+
+msgid "desk.hold_start_detail"
+msgstr "解除するまで、選手は準備確認で待機します。不戦敗にはなりません。"
+
+msgid "desk.release_start"
+msgstr "次の試合を開始させる"
+
+msgid "desk.release_start_detail"
+msgstr "準備確認が再開され、次の試合が始まります。"
+
+msgid "desk.fix"
+msgstr "結果を修正"
+
+msgid "desk.fix_detail"
+msgstr "スコアや勝者の変更、選手の失格、セットのリセット（再試合）ができます。保存を確定するまで何も変わりません。"
+
+msgid "desk.fix.games"
+msgstr "{0}の勝利数"
+
+msgid "desk.fix.winner"
+msgstr "勝者"
+
+msgid "desk.fix.swap"
+msgstr "左右を入れ替える"
+
+msgid "desk.fix.swap_detail"
+msgstr "逆に入力された結果用：スコアと勝者を入れ替えます。"
+
+msgid "desk.fix.dq"
+msgstr "{0}を失格にする"
+
+msgid "desk.fix.dq_detail"
+msgstr "{0}は大会から外れ、{1}が勝者として進みます。"
+
+msgid "desk.fix.reset"
+msgstr "セットをリセットして再試合"
+
+msgid "desk.fix.reset_detail"
+msgstr "スコアが0-0に戻り、両選手が再度呼び出されます。このセットに依存するセットは再び待機します。"
+
+msgid "desk.fix.save_detail"
+msgstr "ブラケットとEmberの結果を置き換えます。依存するセットも更新されます。"
+
+msgid "desk.fix.unchanged"
+msgstr "保存する変更はまだありません"
+
+msgid "desk.fix.save"
+msgstr "保存：{0}"
+
+msgid "desk.fix.change_win"
+msgstr "{0}の勝利 {1}-{2}"
+
+msgid "desk.fix.change_dq"
+msgstr "{0}を失格"
+
+msgid "desk.fix.change_reset"
+msgstr "セットを再試合"
+
+msgid "desk.fix.dq_chip"
+msgstr "失格"
+
+msgid "desk.fix.cancel"
+msgstr "キャンセル"
+
+msgid "desk.card.close"
+msgstr "閉じる"
+
+msgid "desk.card.confirm"
+msgstr "確定：{0}"
+
+msgid "desk.stream_this"
+msgstr "配信に出す"
+
+msgid "desk.stream_this_detail"
+msgstr "このセットを配信セットにします。現在配信中のセットは配信から外れます。"
+
+msgid "desk.live.held_stream"
+msgstr "配信のため保留中"
+
+msgid "desk.live.held_after"
+msgstr "配信のため保留中、セット{0}の後に開始"
 
 msgid "desk.decide"
 msgstr "第 {0} ゲーム：{1} の勝ち"
@@ -5373,10 +5447,6 @@ msgstr "対応が必要"
 
 msgid "desk.group.next"
 msgstr "次の試合"
-
-
-
-
 
 msgid "desk.call_short"
 msgstr "呼び出す"
@@ -5645,7 +5715,6 @@ msgstr "このPCにすでにあるIDと同じです。復元するとこのPCの
 msgid "identity.failure.already_answered"
 msgstr "サイトがすでにこのリクエストに応答したため、キャンセルされませんでした。下の連携一覧で結果を確認してください。"
 
-
 msgid "tournament.current"
 msgstr "現在の試合"
 
@@ -5850,7 +5919,6 @@ msgstr "主催するイベントの進行中のセット、対応が必要なこ
 msgid "desk.game_won"
 msgstr "第{0}戦 {1}"
 
-
 msgid "desk.game_review"
 msgstr "第{0}戦 判定待ち"
 
@@ -6018,6 +6086,48 @@ msgstr "配信キューの最初のセットを配信します。"
 
 msgid "desk.stream.queue"
 msgstr "配信キュー"
+
+msgid "desk.stream.now"
+msgstr "配信中"
+
+msgid "desk.stream.on_deck"
+msgstr "次に配信"
+
+msgid "desk.stream.player_ready"
+msgstr "準備完了"
+
+msgid "desk.stream.player_waiting"
+msgstr "まだ準備未完了"
+
+msgid "desk.stream.starts_after"
+msgstr "セット{1}の終了から{0}後に開始"
+
+msgid "desk.stream.starts_after_go"
+msgstr "セット{0}の終了後、今すぐ開始を待ちます"
+
+msgid "desk.stream.starts_in"
+msgstr "{0}後に開始"
+
+msgid "desk.stream.go_now"
+msgstr "今すぐ開始"
+
+msgid "desk.stream.go_now_detail"
+msgstr "休憩を待たずに次のセットを今すぐ開始します。"
+
+msgid "desk.stream.break"
+msgstr "配信セット間の休憩"
+
+msgid "desk.stream.break_detail"
+msgstr "配信中のセットが終わってから次のセットが待つ時間。オフは今すぐ開始を待ちます。"
+
+msgid "desk.stream.break_off"
+msgstr "オフ"
+
+msgid "desk.stream.seconds"
+msgstr "{0}秒"
+
+msgid "desk.stream.minutes"
+msgstr "{0}分"
 
 msgid "desk.box.done"
 msgstr "{0} 終了"
@@ -9394,10 +9504,6 @@ msgid "country.ZW"
 msgstr "ジンバブエ"
 
 #. End of the generated country names.
-
-
-
-
 
 msgid "desk.mode_invite_detail"
 msgstr "大会モードは当面招待制です。受け取った招待コードを入力してください。各コードは1回だけ使えます。"

@@ -39,7 +39,9 @@ const netplay::DeskSet* SetOf(const ShellView& v, const std::string& row) {
 // set to the one its winner goes on to. The cards are the rows, so the pad
 // and speech move over them as over any list (IdentityPanel::SetRows).
 // `changed`: the focus moved since the last frame, so its card scrolls into view.
-void DrawBracket(const ShellView& v, const netplay::DeskEvent& event, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed) {
+// With a set card open (`opened`) the rows are its own: the bracket is drawn still, dimmed, and the card over it at its set.
+void DrawBracket(const ShellView& v, const netplay::DeskEvent& event, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed,
+    const DeskCardState& opened) {
     const float s = Scale();
     const auto& c = v2::Colors();
     std::vector<int> played;
@@ -49,12 +51,14 @@ void DrawBracket(const ShellView& v, const netplay::DeskEvent& event, const std:
     std::vector<Card> cards;
     int columns = 1;
     float winnersRows = 0;
-    for (const auto& row : rows)
-        if (const auto* set = SetOf(v, row.id)) {
-            cards.push_back({&row, set, bracket::PlaceOf(set->round, bracket::PositionOf(set->id), rounds)});
-            columns = (std::max)(columns, cards.back().at.column + 1);
-            if (!cards.back().at.losers) winnersRows = (std::max)(winnersRows, cards.back().at.row + 1);
-        }
+    const bool open = !opened.set.empty();
+    for (const auto& set : v.identity.deskSets) {
+        const auto row = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == "dk-set:" + set.id; });
+        if ((row == rows.end() && !open) || bracket::PositionOf(set.id) < 0) continue;
+        cards.push_back({row == rows.end() ? nullptr : &*row, &set, bracket::PlaceOf(set.round, bracket::PositionOf(set.id), rounds)});
+        columns = (std::max)(columns, cards.back().at.column + 1);
+        if (!cards.back().at.losers) winnersRows = (std::max)(winnersRows, cards.back().at.row + 1);
+    }
     if (cards.empty()) return;
     // The columns share the width; a row is a card and the line over it for its state.
     const float pitch = (std::min)(260 * s, ImGui::GetContentRegionAvail().x / columns), width = (std::max)(120 * s, pitch - 36 * s);
@@ -87,8 +91,8 @@ void DrawBracket(const ShellView& v, const netplay::DeskEvent& event, const std:
     for (const auto& k : cards) {
         const auto box = boxOf(k.at);
         bottom = (std::max)(bottom, box.max.y - origin.y);
-        const bool focused = k.row->id == nav.Focus();
-        const auto hit = PressEntry(nav, rows, *k.row, box, action, focused && changed);
+        const bool focused = k.row && k.row->id == nav.Focus();
+        const auto hit = k.row ? PressEntry(nav, rows, *k.row, box, action, focused && changed) : EntryHit{false, false};
         const auto& set = *k.set;
         v2::CardGround(d, box, focused, hit.hovered, set.state == "playing" || set.state == "needs_review");
         // Live and disputed sets say so over the card, in words.
@@ -109,6 +113,14 @@ void DrawBracket(const ShellView& v, const netplay::DeskEvent& event, const std:
         }
         if (focused) v2::Focus(d, box.min, box.max);
     }
+    // The open card over the dimmed bracket, from its set's place.
+    if (open) {
+        const float right = origin.x + (std::max)(columns * pitch, ImGui::GetContentRegionAvail().x);
+        d->AddRectFilled(ImVec2(origin.x - 4 * s, origin.y - 4 * s), ImVec2(right, origin.y + bottom + 8 * s), v2::color::Alpha(c.ink, .62f));
+        const auto at = std::find_if(cards.begin(), cards.end(), [&](const Card& k) { return k.set->id == opened.set; });
+        const auto box = at == cards.end() ? v2::Box{origin, ImVec2(origin.x + width, origin.y)} : boxOf(at->at);
+        bottom = (std::max)(bottom, DrawDeskCard(v, rows, nav, action, changed, opened, box.min, box.W(), origin.x, right) - origin.y);
+    }
     ImGui::SetCursorScreenPos(origin);
     ImGui::Dummy(ImVec2(columns * pitch, bottom + 8 * s));
 }
@@ -126,6 +138,11 @@ public:
             const auto focus = f.shell.identity_.TakeFocus(rows);
             if (!focus.empty()) f.shell.menu_.navigation.Focus(focus, rows);
         }
+        // A set card just opened on the desk, or a row gone from it: its first button takes the focus.
+        auto& nav = f.shell.menu_.navigation;
+        if ((f.screen == "desk-event" || f.screen == "tm-bracket") && !f.shell.identity_.DeskCard().set.empty() && !rows.empty() &&
+            std::none_of(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == nav.Focus(); }))
+            if (const auto first = std::find_if(rows.begin(), rows.end(), [](const MenuEntry& e) { return !e.info; }); first != rows.end()) nav.Focus(first->id, rows);
         return rows;
     }
     void Status(const ScreenFrame& f, std::string& status, Tone& tone) const override {
@@ -182,19 +199,22 @@ public:
         // The run page: what needs the organizer, the live sets and what to call next, as the desk.
         if (f.screen == "desk-event" && f.rows && DrawsDesk(*f.rows)) {
             const ShellView* view = &f.view; std::string* drawn = &deskFocus_;
-            return [view, drawn](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float, const MenuVisualFeedback&) {
+            const auto card = f.shell.identity_.DeskCard();
+            return [view, drawn, card](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float, const MenuVisualFeedback&) {
                 const bool changed = nav.Focus() != *drawn;
                 *drawn = nav.Focus();
-                DrawDesk(*view, rows, nav, action, changed);
+                DrawDesk(*view, rows, nav, action, changed, {card.set, card.fixing});
             };
         }
-        if (f.screen != "tm-bracket" || !f.rows || std::none_of(f.rows->begin(), f.rows->end(), [](const MenuEntry& e) { return e.id.compare(0, 7, "dk-set:") == 0; }))
+        const auto card = f.shell.identity_.DeskCard();
+        if (f.screen != "tm-bracket" || !f.rows ||
+            (card.set.empty() && std::none_of(f.rows->begin(), f.rows->end(), [](const MenuEntry& e) { return e.id.compare(0, 7, "dk-set:") == 0; })))
             return {};
         ApplicationShell* shell = &f.shell; const ShellView* view = &f.view; std::string* drawn = &bracketFocus_;
-        return [shell, view, drawn](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float, const MenuVisualFeedback&) {
+        return [shell, view, drawn, card](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float, const MenuVisualFeedback&) {
             const bool changed = nav.Focus() != *drawn;
             *drawn = nav.Focus();
-            if (const auto* event = shell->identity_.DeskShown(*view)) DrawBracket(*view, *event, rows, nav, action, changed);
+            if (const auto* event = shell->identity_.DeskShown(*view)) DrawBracket(*view, *event, rows, nav, action, changed, {card.set, card.fixing});
         };
     }
     // The tabs, where the screen sits, an official tournament's badge, and what X and Y do here.
@@ -220,6 +240,8 @@ public:
                 menu.headerChips.push_back({loc::Tf("desk.checked_in", board.checkedIn, board.entrants), v2::Colors().muted});
         }
         if (event && event->official) menu.headerChips.push_back({loc::T("tm.official"), v2::TierColor(v2::Tier::Gold).stripe});
+        // An open set card takes B, to close it or drop its draft.
+        if ((f.screen == "desk-event" || f.screen == "tm-bracket") && !identity.DeskCard().set.empty()) menu.ownsBack = true;
         std::vector<std::pair<unsigned, std::string>> hints;
         const auto* set = SetOf(f.view, menu.navigation.Focus());
         if (f.screen == "tm-setup" && !identity.SetupNext(f.view).empty()) hints.push_back({MenuInput::Fighter, loc::T("tm.setup.fix_all")});
