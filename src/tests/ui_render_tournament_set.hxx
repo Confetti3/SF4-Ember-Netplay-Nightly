@@ -45,6 +45,9 @@ void ShootTournamentSet(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& v
      const auto has=[&](const char* id){return std::any_of(rows.begin(),rows.end(),[&](const MenuEntry& e){return e.id==id;});};
      Require(has("ready")&&has("selection")&&has("room-chat")&&!has("table-0"),"A fighter of a bound match did not get the set screen's rows");}
     draw("tourn-set-ready");
+    // Next on stream: the organizer holds the set until the stream's set ends.
+    view.tournament.heldForStream=true;table.ready[0]=true;draw(nullptr,0,4);draw("tourn-set-stream");
+    view.tournament.heldForStream=false;table.ready[0]=false;
     // Game 1 on, then won by P1: the history keeps it with the ping before it.
     table.phase=room::TablePhase::Playing;table.matchGeneration=1;table.ready[0]=true;draw(nullptr,0,2);draw("tourn-set-playing");
     table.phase=room::TablePhase::Waiting;table.score[0]=1;table.ready[1]=false;

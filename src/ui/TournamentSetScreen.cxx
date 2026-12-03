@@ -70,6 +70,8 @@ ImU32 PingTone(const PingNow& ping) {
 struct StateWords { std::string eye, title, detail; };
 StateWords WordsOf(const SetView& set, const std::string& opponent) {
     const auto games = set.nextGame;
+    // Held for the stream: the players stay in the room until the set on stream ends.
+    if (set.heldForStream) return {loc::T("tournament.set.eye.on_deck"), loc::T("tournament.set.stream.title"), loc::T("tournament.set.stream.detail")};
     switch (set.state) {
     case State::Seating: return {loc::T("tournament.set.band.seating"), loc::T("tournament.set.seating.title"), loc::T("tournament.set.seating.detail")};
     case State::ReadyUp:
@@ -191,7 +193,7 @@ void ApplicationShell::DrawTournamentSet(const ShellView& v, const std::vector<M
     // The state line: what is happening and what the player does next.
     {
         const v2::Box b = box(layout.state);
-        const ImU32 tone = StateTone(set.state);
+        const ImU32 tone = set.heldForStream ? ToneOf(Tone::Pending) : StateTone(set.state);
         d->AddRectFilled(b.min, b.max, v2::color::Alpha(tone, .12f), 4 * s);
         d->AddRect(b.min, b.max, v2::color::Alpha(tone, .7f), 4 * s, 0, s);
         d->AddRectFilled(b.min, ImVec2(b.min.x + 4 * s, b.max.y), tone, 4 * s);

@@ -123,6 +123,7 @@ SetView DescribeSet(const SetInputs& in) {
     view.readyOffered = view.state == State::ReadyUp || view.state == State::Waiting || view.state == State::Starting ||
         (view.state == State::OpponentLeft && seatedHere);
     view.fighterOpen = view.state != State::Playing && view.state != State::Won && view.state != State::Lost;
+    view.heldForStream = in.heldForStream && (view.state == State::ReadyUp || view.state == State::Waiting || view.state == State::Starting);
 
     // The games: counted before this PC saw them, then each one it saw, the
     // one under way or next, and what may follow until the set's longest.

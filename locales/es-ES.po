@@ -6283,6 +6283,15 @@ msgstr "El rival se ha ido"
 msgid "tournament.set.eye.over"
 msgstr "Set terminado"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "Siguiente en el stream"
+
+msgid "tournament.set.stream.title"
+msgstr "Eres el siguiente en el stream"
+
+msgid "tournament.set.stream.detail"
+msgstr "Quédate en la sala. Tu set empieza cuando acabe el set del stream. Mientras tanto puedes quitar Listo."
+
 msgid "tournament.set.seating.title"
 msgstr "Situándote para tu set..."
 

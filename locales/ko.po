@@ -6283,6 +6283,15 @@ msgstr "상대가 나감"
 msgid "tournament.set.eye.over"
 msgstr "세트 종료"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "다음 방송"
+
+msgid "tournament.set.stream.title"
+msgstr "다음 방송은 당신입니다"
+
+msgid "tournament.set.stream.detail"
+msgstr "방에 머물러 주세요. 지금 방송 중인 세트가 끝나면 당신의 세트가 시작됩니다. 그동안 준비를 취소할 수 있습니다."
+
 msgid "tournament.set.seating.title"
 msgstr "세트 자리를 준비하는 중..."
 

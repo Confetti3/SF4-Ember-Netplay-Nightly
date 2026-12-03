@@ -75,6 +75,8 @@ struct SetInputs {
     const room::Snapshot* room = nullptr;
     netplay::tournament::Phase phase = netplay::tournament::Phase::Idle;
     bool waitingForPermit = false;
+    // The organizer holds the set's next game: it is next on stream.
+    bool heldForStream = false;
     std::string assignmentState;
     const SetHistory* history = nullptr;
 };
@@ -95,6 +97,8 @@ struct SetView {
     std::vector<GameCard> games;
     // Ready (or Cancel ready) is offered, and the fighter can be changed.
     bool readyOffered = false, fighterOpen = false;
+    // Its next game waits for the stream: said instead of the ready check.
+    bool heldForStream = false;
     int OpponentSlot() const { return localSlot < 0 ? -1 : 1 - localSlot; }
 };
 

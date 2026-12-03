@@ -6283,6 +6283,15 @@ msgstr "Соперник ушёл"
 msgid "tournament.set.eye.over"
 msgstr "Сет окончен"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "Следующий в эфире"
+
+msgid "tournament.set.stream.title"
+msgstr "Ты следующий в эфире"
+
+msgid "tournament.set.stream.detail"
+msgstr "Оставайся в комнате. Твой сет начнётся, когда закончится сет в эфире. До тех пор можно отменить «Готов»."
+
 msgid "tournament.set.seating.title"
 msgstr "Рассаживаем вас на сет..."
 

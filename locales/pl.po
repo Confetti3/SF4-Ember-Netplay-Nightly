@@ -6283,6 +6283,15 @@ msgstr "Przeciwnik wyszedł"
 msgid "tournament.set.eye.over"
 msgstr "Set zakończony"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "Następny na streamie"
+
+msgid "tournament.set.stream.title"
+msgstr "Jesteś następny na streamie"
+
+msgid "tournament.set.stream.detail"
+msgstr "Zostań w pokoju. Twój set zacznie się, gdy skończy się set na streamie. Do tego czasu możesz cofnąć Gotowy."
+
 msgid "tournament.set.seating.title"
 msgstr "Rozsadzamy cię do setu..."
 

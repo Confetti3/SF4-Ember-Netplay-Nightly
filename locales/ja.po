@@ -6283,6 +6283,15 @@ msgstr "対戦相手が退出"
 msgid "tournament.set.eye.over"
 msgstr "セット終了"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "次に配信"
+
+msgid "tournament.set.stream.title"
+msgstr "次はあなたが配信されます"
+
+msgid "tournament.set.stream.detail"
+msgstr "ルームにいてください。配信中のセットが終わるとあなたのセットが始まります。それまで準備完了は取り消せます。"
+
 msgid "tournament.set.seating.title"
 msgstr "セットの席を用意しています..."
 

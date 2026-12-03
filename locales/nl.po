@@ -6283,6 +6283,15 @@ msgstr "Tegenstander vertrokken"
 msgid "tournament.set.eye.over"
 msgstr "Set voorbij"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "Volgende op stream"
+
+msgid "tournament.set.stream.title"
+msgstr "Jij bent de volgende op stream"
+
+msgid "tournament.set.stream.detail"
+msgstr "Blijf in de kamer. Je set start als de huidige streamset eindigt. Tot dan kun je Klaar terugnemen."
+
 msgid "tournament.set.seating.title"
 msgstr "Je wordt geplaatst voor je set..."
 

@@ -6283,6 +6283,15 @@ msgstr "Soupeř odešel"
 msgid "tournament.set.eye.over"
 msgstr "Set skončil"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "Další ve streamu"
+
+msgid "tournament.set.stream.title"
+msgstr "Jsi další na řadě ve streamu"
+
+msgid "tournament.set.stream.detail"
+msgstr "Zůstaň v místnosti. Tvůj set začne, až skončí set ve streamu. Do té doby můžeš připravenost zrušit."
+
 msgid "tournament.set.seating.title"
 msgstr "Usazujeme vás k setu..."
 

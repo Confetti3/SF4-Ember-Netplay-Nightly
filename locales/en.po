@@ -5888,6 +5888,15 @@ msgstr "Opponent left"
 msgid "tournament.set.eye.over"
 msgstr "Set over"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "Next on stream"
+
+msgid "tournament.set.stream.title"
+msgstr "You're next on stream"
+
+msgid "tournament.set.stream.detail"
+msgstr "Stay in the room. Your set starts when the current stream set ends. You can take Ready back meanwhile."
+
 msgid "tournament.set.seating.title"
 msgstr "Seating you for your set..."
 

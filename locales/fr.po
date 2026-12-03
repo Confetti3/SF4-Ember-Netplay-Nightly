@@ -6283,6 +6283,15 @@ msgstr "Adversaire parti"
 msgid "tournament.set.eye.over"
 msgstr "Set terminé"
 
+msgid "tournament.set.eye.on_deck"
+msgstr "Prochain en stream"
+
+msgid "tournament.set.stream.title"
+msgstr "Tu es le prochain en stream"
+
+msgid "tournament.set.stream.detail"
+msgstr "Reste dans la salle. Ton set commence quand le set en stream se termine. D'ici là, tu peux retirer Prêt."
+
 msgid "tournament.set.seating.title"
 msgstr "Placement pour votre set..."
 
