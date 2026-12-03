@@ -12,6 +12,7 @@ import type { BracketSet } from "./bracket.ts";
 import { fail, readJson, type Route } from "./http.ts";
 import { setOnStream } from "./live.ts";
 import { chosenSet, gamesFromMatch, overlay } from "./overlay.ts";
+import { followRoutes } from "./overlay-follow.ts";
 import type { Store } from "./store.ts";
 import { MAX_CASTERS, MAX_QUEUE, streamable, streamOf, type Stream } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
@@ -23,6 +24,8 @@ export interface OverlayContext {
   change: (id: string, request: IncomingMessage | null, change: (tournament: Tournament) => void) => Tournament;
   bridge: Pick<BridgeClient, "getMatch">;
   now: () => string;
+  /** The signed-in organizer asking, if any (their Discord user ID), for their own overlay key. */
+  organizer: (request: IncomingMessage) => string | null;
 }
 
 /** How often one set's match is read from the bridge, however many overlays ask. */
@@ -61,6 +64,17 @@ export function overlayRoutes(context: OverlayContext): Route[] {
     return done;
   }
 
+  /** The overlay data of tournament `id` for the set `which` ("stream" or a set ID), its live score read first. */
+  async function overlayOf(id: string, which: string) {
+    const before = found(id);
+    const set = chosenSet(before, which);
+    if (set === undefined) fail(404, `no set ${which}`);
+    const stream = streamOf(before).queue.map((each) => streamable(before).find((one) => one.id === each)).filter((each) => !!each);
+    await refresh(before, [...(set ? [set] : []), ...stream]);
+    const tournament = found(id);
+    return overlay(tournament, chosenSet(tournament, which) ?? null);
+  }
+
   async function refresh(tournament: Tournament, sets: BracketSet[]): Promise<void> {
     const at = Date.parse(context.now());
     const due = sets.filter((set) => set.underway && !set.winner && set.ember_match && at - (asked.get(`${tournament.id} ${set.id}`) ?? -Infinity) >= REFRESH_MS);
@@ -72,18 +86,12 @@ export function overlayRoutes(context: OverlayContext): Route[] {
   }
 
   return [
+    ...followRoutes(context, overlayOf),
     [
       "GET",
       /^\/tournaments\/([^/]+)\/overlay$/,
       async (request, [id], url) => {
-        const which = url.searchParams.get("set") || "stream";
-        const before = found(id!);
-        const set = chosenSet(before, which);
-        if (set === undefined) fail(404, `no set ${which}`);
-        const stream = streamOf(before).queue.map((each) => streamable(before).find((one) => one.id === each)).filter((each) => !!each);
-        await refresh(before, [...(set ? [set] : []), ...stream]);
-        const tournament = found(id!);
-        const shown = overlay(tournament, chosenSet(tournament, which) ?? null);
+        const shown = await overlayOf(id!, url.searchParams.get("set") || "stream");
         const etag = `"${shown.version}"`;
         const headers = { etag, "cache-control": "no-cache" };
         if (fresh(request.headers["if-none-match"], etag)) return [304, undefined, headers];

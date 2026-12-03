@@ -199,6 +199,16 @@ reads `GET /tournaments/{id}/overlay` every 2.5 s with `If-None-Match` and
 keeps showing what it had while the site cannot be reached. It loads
 nothing but the site's own font.
 
+`GET /overlay/o/{key}/{kind}` is the same page for an organizer instead of
+one event, so OBS is set up once. `{key}` is the organizer's own random
+token (the desk's Stream tab, `GET /me/overlay`), never their Discord ID.
+The page reads `GET /overlays/{key}/overlay`, which shows the event they
+pinned (`PUT /me/overlay {"pinned": id | null}`) while they still organize
+it, else their event that went live last, else `{"idle": true}` and an
+empty page. A switch reaches OBS on the next poll. `POST /me/overlay/rotate`
+gives a new key; the old links answer `404` and their pages go blank.
+Only events the key's organizer organizes are ever shown.
+
 | Query | |
 |---|---|
 | `set` | `stream` (default: the organizer's stream set, else the first live one) or a set ID |

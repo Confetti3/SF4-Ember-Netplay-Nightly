@@ -20,6 +20,7 @@ import { formatOf, groupRuleOf, leagueRoutes, teamRule } from "./league-routes.t
 import { teamRoutes } from "./team-routes.ts";
 import { eventTeamRoutes } from "./event-team-routes.ts";
 import { dashRoutes } from "./dash-routes.ts";
+import { KEY } from "./overlay-follow.ts";
 import { overlayRoutes } from "./overlay-routes.ts";
 import { isPrivate, push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
@@ -207,7 +208,7 @@ export function bracketSite(options: Options): Server {
     ...teamManageRoutes(leagues),
     ...teamRoutes({ ...leagues, change }),
     ...eventTeamRoutes({ ...leagues, change }),
-    ...overlayRoutes({ store, found, change, bridge: options.bridge, now }),
+    ...overlayRoutes({ store, found, change, bridge: options.bridge, now, organizer: (request) => { const who = actor(request); return who?.organizer && who.discord ? who.discord : null; } }),
     ...(options.ember?.routes(signedIn, operator) ?? []),
     ...(options.admin?.routes(signedIn) ?? []),
     ...playRoutes(play),
@@ -727,6 +728,14 @@ export function bracketSite(options: Options): Server {
       });
       if (shown && request.method === "GET") {
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
+        return;
+      }
+      // An OBS browser source that follows an organizer (overlay-follow.ts): their key, then the kind.
+      const follow = /^\/overlay\/o\/([^/]+)\/([a-z]+)$/.exec(url.pathname);
+      if (follow && request.method === "GET") {
+        const [key, kind] = [decodeURIComponent(follow[1]!), follow[2]!];
+        if (!isOverlayKind(kind) || !KEY.test(key) || !store.overlayOwner(key)) fail(404, "no such overlay");
+        response.writeHead(200, OVERLAY_HEADERS).end(overlayPage({ follow: key }, overlayOptions(kind, url.searchParams)));
         return;
       }
       // An OBS browser source: public, as the bracket page is (overlay-page.ts).

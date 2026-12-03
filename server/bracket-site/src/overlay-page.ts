@@ -118,6 +118,11 @@ function status() {
   el.textContent = (failing ? "\\u26a0 " : "") + (last ? last.toLocaleTimeString(O.lang) : "");
 }
 function draw() {
+  if (data && data.idle) {
+    // Nothing live: a transparent page, and the dock says why.
+    stage.innerHTML = O.kind === "dock" ? '<p class="state">No live event. This dock follows your next one.</p>' : "";
+    return;
+  }
   stage.innerHTML = render(O.kind, data, T) + (O.kind === "dock" ? '<p id="state" class="state"></p>' : "");
   if (!drawn && !O.still && stage.firstElementChild) stage.firstElementChild.classList.add("fade");
   drawn = true;
@@ -125,11 +130,17 @@ function draw() {
 }
 async function poll() {
   try {
-    const r = await fetch("/tournaments/" + encodeURIComponent(O.id) + "/overlay?set=" + encodeURIComponent(O.set), { headers: etag ? { "if-none-match": etag } : {}, cache: "no-store" });
-    if (r.status === 200) {
+    // A following link (O.follow) asks for its organizer's event of the moment, which may change between polls.
+    const from = O.follow ? "/overlays/" + encodeURIComponent(O.follow) + "/overlay" : "/tournaments/" + encodeURIComponent(O.id) + "/overlay";
+    const r = await fetch(from + "?set=" + encodeURIComponent(O.set), { headers: etag ? { "if-none-match": etag } : {}, cache: "no-store" });
+    // A rotated key: the link is gone, so show nothing rather than the last event.
+    if (r.status === 404 && O.follow) { etag = null; data = { idle: true }; memo = null; draw(); }
+    else if (r.status === 200) {
       const next = await r.json();
       etag = r.headers.get("etag");
-      const cue = cues(memo, next, O);
+      // Another event: its scene and clip cues start over.
+      if (data && data.event !== next.event) memo = null;
+      const cue = next.idle ? { memo: null, scene: null, clip: false } : cues(memo, next, O);
       memo = cue.memo;
       if (cue.scene) obs("setCurrentScene", cue.scene);
       if (cue.clip) obs("saveReplayBuffer");
@@ -155,10 +166,13 @@ addEventListener("resize", size);
 size();
 poll();`;
 
-/** The page for one tournament and kind. `id` is a tournament the site has. */
-export function overlayPage(id: string, options: OverlayOptions): string {
+/**
+ * The page for one tournament and kind (`id` a tournament the site has), or
+ * with `{ follow: key }` for whatever event the key's organizer shows now.
+ */
+export function overlayPage(id: string | { follow: string }, options: OverlayOptions): string {
   const classes = [options.theme === "clean" ? "clean" : "", options.still ? "still" : "", options.chroma ? "chroma" : "", options.safe ? "safe" : "", options.kind === "dock" ? "dock" : ""].filter(Boolean).join(" ");
-  const settings = { ...options, id };
+  const settings = { ...options, ...(typeof id === "string" ? { id } : { id: null, follow: id.follow }) };
   return `<!doctype html>
 <html lang="${options.lang}" class="${classes}" style="--scale: ${options.scale}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Ember ${options.kind}</title>

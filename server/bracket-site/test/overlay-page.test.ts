@@ -76,7 +76,7 @@ test("each page's script parses, loads nothing from elsewhere and polls the over
     for (const script of found) new Function(script);
     assert.doesNotMatch(html, /https?:\/\/|src=|<link/i, kind);
     for (const [, url] of html.matchAll(/url\("([^"]+)"\)/g)) assert.match(url!, /^\/assets\/inter-latin-\d+\.woff2$/);
-    assert.ok(html.includes('"/tournaments/" + encodeURIComponent(O.id) + "/overlay?set="'));
+    assert.ok(html.includes('"/tournaments/" + encodeURIComponent(O.id) + "/overlay"'));
   }
 });
 

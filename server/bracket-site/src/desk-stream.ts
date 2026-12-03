@@ -31,7 +31,12 @@ const STREAM_CASTERS_MAX = 4;
 const STREAM_DEFAULTS = { theme: "ember", lang: "en", scale: "1", motion: false, chroma: false, scenes: false, clip: false, safe: false };
 /** The OBS scenes the guide asks for: the overlay switches to the first when the set goes live, to the second when it ends. */
 const STREAM_SCENES = { live: "Game", break: "Intermission" };
-/** One overlay page's link. Scene switching and clips ride on the scoreboard only, so they fire once however many sources there are; the dock takes only the language. */
+/**
+ * One overlay page's link: for tournament id, or with id { follow: key } the
+ * organizer's own link, which follows their pinned or live event. Scene
+ * switching and clips ride on the scoreboard only, so they fire once however
+ * many sources there are; the dock takes only the language.
+ */
 function streamLink(origin, id, kind, options) {
   const o = { ...STREAM_DEFAULTS, ...options };
   const q = [];
@@ -51,7 +56,8 @@ function streamLink(origin, id, kind, options) {
     if (o.scenes) { add("scenes", "1"); add("live_scene", STREAM_SCENES.live); add("break_scene", STREAM_SCENES.break); }
     if (o.clip) add("clip", "1");
   }
-  return origin + "/overlay/" + encodeURIComponent(id) + "/" + kind + (q.length ? "?" + q.join("&") : "");
+  const page = id && typeof id === "object" ? "/overlay/o/" + encodeURIComponent(id.follow) : "/overlay/" + encodeURIComponent(id);
+  return origin + page + "/" + kind + (q.length ? "?" + q.join("&") : "");
 }
 /** The kinds worth adding for this format: standings only for Swiss and round robin, the bracket for elimination and a cut. */
 function streamKinds(t) {
@@ -100,6 +106,8 @@ function streamOnAir(t, setId) {
 }`;
 
 export const STREAM_DESK = `${STREAM_LOGIC}
+/** The signed-in organizer's overlay key and what their overlays show (GET /me/overlay), once loaded. */
+let streamMine = null;
 /** The link options picked, remembered in this browser only. */
 let streamOptions = (() => { try { return { ...STREAM_DEFAULTS, ...JSON.parse(localStorage.getItem("desk.stream") || "{}") }; } catch { return { ...STREAM_DEFAULTS }; } })();
 function streamRemember() { try { localStorage.setItem("desk.stream", JSON.stringify(streamOptions)); } catch {} }
@@ -132,7 +140,14 @@ function streamGuide(t) {
   const o = streamOptions;
   const select = (key, label, options) => '<label>' + label + ' <select data-stream-opt="' + key + '">' + options.map(([v, l]) => '<option value="' + esc(v) + '"' + (String(o[key]) === v ? " selected" : "") + '>' + esc(l) + '</option>').join("") + '</select></label>';
   const check = (key, label) => '<label><input type="checkbox" data-stream-opt="' + key + '"' + (o[key] ? " checked" : "") + '> ' + label + '</label>';
-  const row = (kind, title, note) => '<li class="row"><span class="grow"><b>' + esc(title) + '</b> <span class="note">' + esc(note) + '</span><br><input readonly class="stream-link" id="stream-link-' + kind + '" value="' + esc(streamLink(location.origin, t.id, kind, o)) + '" aria-label="' + esc(title) + ' link"></span><button data-stream-copy="' + kind + '">Copy</button></li>';
+  // The organizer's own links follow their event; this event's links stay for one-off use.
+  const target = streamMine ? { follow: streamMine.key } : t.id;
+  const row = (kind, title, note, id = target, prefix = "") => '<li class="row"><span class="grow"><b>' + esc(title) + '</b> <span class="note">' + esc(note) + '</span><br><input readonly class="stream-link" id="stream-link-' + prefix + kind + '" value="' + esc(streamLink(location.origin, id, kind, o)) + '" aria-label="' + esc(title) + ' link"></span><button data-stream-copy="' + prefix + kind + '">Copy</button></li>';
+  const pinnedHere = streamMine && streamMine.pinned === t.id;
+  const follows = streamMine ? '<div class="panel" style="background: var(--deep)"><p><b>Set these once in OBS.</b> These links are yours and not tied to one event: they show the event you pin here, else your live event, else nothing. Switching events needs no change in OBS.</p>'
+    + '<p class="row"><span class="grow note">Your overlays now show: ' + (streamMine.showing ? '<b>' + esc(streamMine.showing.title) + '</b>' : "nothing (no live event)") + '</span>'
+    + (pinnedHere ? '<button data-stream-pin="">Follow my live event</button>' : '<button class="primary" data-stream-pin="' + esc(t.id) + '">Show this event</button>')
+    + '<button class="danger" data-stream-rotate>New links</button></p><p class="note">New links stop the old ones, for when a link got out. Then paste the new ones in OBS.</p></div>' : '<p class="note">Loading your own overlay links…</p>';
   const big = t.format === "swiss" || t.format === "round_robin" ? "Standings" : "Bracket";
   return '<section id="stream-guide"><h3>Set up OBS</h3>'
     + '<p class="note">Every link is public and shows only what the public bracket page shows. Paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent.</p>'
@@ -140,7 +155,10 @@ function streamGuide(t) {
     + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + check("safe", "Keep the scoreboard 2.5% in from the edges (for a TV or capture that crops them)") + '</div>'
     + '<div class="row">' + check("scenes", "Switch scenes: Intermission between sets, Game when one goes live") + check("clip", "Save the replay buffer on an upset") + '</div>'
     + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes \' + STREAM_SCENES.live + \' and \' + STREAM_SCENES.break : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
-    + '<ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
+    + follows
+    // Your own links serve every event, so every kind; this event's only the kinds its format has.
+    + '<ul>' + (streamMine ? STREAM_KINDS : streamKinds(t)).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
+    + (streamMine ? '<details><summary>Links for this event only</summary><p class="note">They always show ' + esc(t.title) + ', whatever you pin.</p><ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note, t.id, "event-")).join("") + '</ul></details>' : "")
     + '<h3>Recommended layout</h3><ol class="note">'
     + '<li>Scene "Game": a Game Capture of SSFIV.exe on the stream PC, which watches the stream set in Ember as a spectator. Above it the Scoreboard and the Ticker.</li>'
     + '<li>Scene "Intermission": the ' + big + ' with Up next on top.</li>'
@@ -171,6 +189,14 @@ function streamHandlers(t, again) {
     const guide = $("stream-guide");
     guide.outerHTML = streamGuide(t);
     streamHandlers(t, again);
+  };
+  const mineAgain = (answer) => { streamMine = answer; const guide = $("stream-guide"); if (guide) { guide.outerHTML = streamGuide(t); streamHandlers(t, again); } };
+  if (!streamMine) api("GET", "/me/overlay").then(mineAgain, () => {});
+  for (const b of document.querySelectorAll("[data-stream-pin]")) b.onclick = () => act("PUT", "/me/overlay", { pinned: b.dataset.streamPin || null }).then(mineAgain, () => {});
+  const rotate = document.querySelector("[data-stream-rotate]");
+  if (rotate) rotate.onclick = async () => {
+    if (!confirm("Make new overlay links? The ones in OBS now stop working until you paste the new ones.")) return;
+    act("POST", "/me/overlay/rotate", {}).then(mineAgain, () => {});
   };
   for (const b of document.querySelectorAll("[data-stream-copy]")) b.onclick = () => {
     const input = $("stream-link-" + b.dataset.streamCopy);
