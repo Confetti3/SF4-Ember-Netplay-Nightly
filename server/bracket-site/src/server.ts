@@ -513,6 +513,8 @@ export function bracketSite(options: Options): Server {
         const entrant: Entrant = { discord, name, ember_id: null, checked_in: false };
         enterOrFail(found(id!), entrant, organizer);
         entrant.ember_id = (await lookup([discord])).get(discord) ?? null;
+        // A sign-up from Discord's button needs the Ember link the matches open with: nothing is changed without it.
+        if (body.require_ember === true && !entrant.ember_id) fail(412, "link your Ember ID first");
         change(id!, null, (tournament) => enter(tournament, entrant, organizer));
         return [201, entrant];
       },
@@ -849,7 +851,7 @@ function shuffle<T>(items: T[]): void {
 /** The tournament as anyone may see it, with the actions its state allows; `test_players` when unlinked players join as test players. */
 function viewOf(tournament: Tournament, testPlayers: boolean, bridgeId?: string): Json {
   // The feed, report, clips and vote have routes of their own; a vote's ballots are never shown.
-  const { feed: _, report: __, clips: ___, vote: ____, discord_webhook: webhook, ties, ...shown } = tournament;
+  const { feed: _, report: __, clips: ___, vote: ____, discord_webhook: webhook, discord_problem: _____, ties, ...shown } = tournament;
   return {
     ...shown,
     // A tie's orders stay hidden until both are in; a leg's private message results, like a set's, are for the desk.

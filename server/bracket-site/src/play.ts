@@ -76,7 +76,23 @@ export function playRoutes(ctx: PlayContext): Route[] {
         const absent = tournament.state === "check_in" ? tournament.entrants.filter((each) => !each.checked_in).map((each) => each.name) : [];
         // A team event: signed-up players in no team are left out at the start.
         const alone = beforeLive(tournament) ? withoutTeam(tournament).map((each) => each.name) : [];
-        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES }];
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], ...(tournament.discord_problem ? { discord_problem: tournament.discord_problem } : {}), unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES }];
+      },
+    ],
+    [
+      "PUT",
+      /^\/tournaments\/([^/]+)\/discord-problem$/,
+      async (request, [id]) => {
+        // The bot's notifier: why it cannot post the event's panels in its Discord channel, or null once it can.
+        if (!ctx.isBot(request)) fail(401, "only the bot's notifier");
+        const body = await readJson(request);
+        const problem = body.problem;
+        if (problem !== null && (typeof problem !== "string" || problem.length < 1 || problem.length > 200)) fail(400, "problem is 1 to 200 characters, or null");
+        change(id!, null, (tournament) => {
+          if (problem) tournament.discord_problem = problem;
+          else delete tournament.discord_problem;
+        });
+        return [204];
       },
     ],
     [
