@@ -75,6 +75,9 @@ pub struct Extras {
     pub event: Option<String>,
     /// The organizer's name (the service's `organizer_name`).
     pub organizer: Option<String>,
+    /// Decided because a player forfeited it themself (the service's
+    /// `forfeit` is `conceded`), which is what ending its match tells them.
+    pub conceded: bool,
 }
 
 /// The longest phase name a round rule or an http service's set may give.

@@ -106,6 +106,7 @@ pub fn result_embed(set: &SetResult) -> Value {
             let key = match why {
                 "dq" => "discord.result.dq",
                 "withdrew" => "discord.result.withdrew",
+                "conceded" => "discord.result.conceded",
                 _ => "discord.result.no_show",
             };
             tf(lang, key, &[&format!("**{}**", name(w)), &name(l)])
@@ -239,6 +240,17 @@ mod tests {
         assert_eq!(
             result_embed(&gone)["description"],
             "**Kaito** goes on: Rook\\_1 did not show."
+        );
+    }
+
+    #[test]
+    fn a_set_its_player_forfeited_says_so() {
+        let mut gone = set();
+        gone.scores = None;
+        gone.forfeit = Some("conceded".into());
+        assert_eq!(
+            result_embed(&gone)["description"],
+            "**Kaito** goes on: Rook\\_1 forfeited the set."
         );
     }
 

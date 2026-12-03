@@ -180,6 +180,20 @@ impl From<rusqlite::Error> for SiteError {
 }
 
 /// The playable sets of a read, in a form that compares.
+/// What an Ember match ended by a change on the site tells its players.
+const ORGANIZER_CHANGED: &str = "The organizer changed this set.";
+const PLAYER_FORFEITED: &str = "A player forfeited this set on the tournament page.";
+
+/// Why a set's match is ended: a player gave the set up on the site, or the
+/// organizer changed it (also when the set is gone).
+fn ended_why(set: Option<&Set>) -> &'static str {
+    if set.is_some_and(|set| set.extras.conceded) {
+        PLAYER_FORFEITED
+    } else {
+        ORGANIZER_CHANGED
+    }
+}
+
 fn fingerprint(sets: &[Set]) -> Vec<(String, [String; 2])> {
     sets.iter()
         .filter_map(|set| Some((set.id.clone(), set.playable_ids()?.map(str::to_owned))))
@@ -325,7 +339,7 @@ impl Bracket {
         match self.context.bridge.create(&command).await {
             Ok(match_id) => {
                 tracked.match_id = Some(match_id);
-                self.close(set_id, tracked, seen).await
+                self.close(set_id, tracked, seen, ORGANIZER_CHANGED).await
             }
             // Tried again on the next read.
             Err(BridgeError::Unavailable) => Ok(false),
@@ -530,9 +544,10 @@ impl Bracket {
                     continue;
                 }
             };
+            let why = ended_why(set.as_ref());
             match seen(set.as_ref(), &tracked.entries) {
                 Seen::Unchanged => {}
-                seen => changed |= self.close(&set_id, tracked, seen).await?,
+                seen => changed |= self.close(&set_id, tracked, seen, why).await?,
             }
         }
         // A creation never answered, whose set is not open as it was: the
@@ -581,15 +596,17 @@ impl Bracket {
     /// Cancels the Ember match of a set the organizer decided or changed
     /// (`seen`). A cancel that fails is tried again on the next read, and
     /// logged once. Returns whether it ended.
-    async fn close(&self, set_id: &str, tracked: Tracked, seen: Seen) -> Result<bool, SiteError> {
+    async fn close(
+        &self,
+        set_id: &str,
+        tracked: Tracked,
+        seen: Seen,
+        why: &str,
+    ) -> Result<bool, SiteError> {
         let Some(match_id) = tracked.match_id.clone() else {
             return Ok(false);
         };
-        let cancelled = self
-            .context
-            .bridge
-            .cancel(&match_id, "The organizer changed this set.")
-            .await;
+        let cancelled = self.context.bridge.cancel(&match_id, why).await;
         let first_failure = {
             let mut failing = self
                 .cancel_failing
@@ -882,6 +899,27 @@ mod tests {
             played_out: false,
             window_end_logged: false,
         }
+    }
+
+    #[test]
+    fn a_match_ended_by_a_players_forfeit_says_so() {
+        use crate::site::{Extras, Status};
+        let set = |conceded| Set {
+            id: "s".into(),
+            round: 1,
+            round_label: String::new(),
+            entries: None,
+            status: Status::Decided,
+            underway: false,
+            winner: Some("e2".into()),
+            extras: Extras {
+                conceded,
+                ..Extras::default()
+            },
+        };
+        assert_eq!(ended_why(Some(&set(true))), PLAYER_FORFEITED);
+        assert_eq!(ended_why(Some(&set(false))), ORGANIZER_CHANGED);
+        assert_eq!(ended_why(None), ORGANIZER_CHANGED);
     }
 
     #[test]

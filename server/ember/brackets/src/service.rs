@@ -93,6 +93,9 @@ struct WireSet {
     /// The organizer's name, shown with the event. Optional, as `event_name`.
     #[serde(default)]
     organizer_name: Option<Value>,
+    /// Why a decided set was given away unplayed. Optional, as `event_name`.
+    #[serde(default)]
+    forfeit: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -311,6 +314,7 @@ impl WireSet {
                 phase: self.phase.and_then(|phase| Phase::new(Some(&phase), None)),
                 event: shown(self.event_name),
                 organizer: shown(self.organizer_name),
+                conceded: self.forfeit.as_ref().and_then(Value::as_str) == Some("conceded"),
             },
         })
     }
@@ -625,6 +629,21 @@ mod tests {
         assert_eq!(two.name, None);
         let blank = set(json!({ "id": "s", "status": "open", "event_name": "  " })).unwrap();
         assert_eq!(blank.extras.event, None);
+    }
+
+    #[test]
+    fn only_a_conceded_forfeit_says_a_player_gave_the_set_up() {
+        let conceded = |forfeit: Value| {
+            set(json!({ "id": "s", "status": "decided", "winner": "e2", "forfeit": forfeit }))
+                .unwrap()
+                .extras
+                .conceded
+        };
+        assert!(conceded(json!("conceded")));
+        assert!(!conceded(json!("no_show")));
+        assert!(!conceded(json!(7)));
+        let plain = set(json!({ "id": "s", "status": "decided", "winner": "e2" })).unwrap();
+        assert!(!plain.extras.conceded);
     }
 
     #[test]

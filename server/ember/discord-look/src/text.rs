@@ -124,6 +124,10 @@ pub(crate) const EN: &[(&str, &str)] = &[
     ("discord.result.no_show", "{0} goes on: {1} did not show."),
     ("discord.result.dq", "{0} goes on: {1} is disqualified."),
     ("discord.result.withdrew", "{0} goes on: {1} withdrew."),
+    (
+        "discord.result.conceded",
+        "{0} goes on: {1} forfeited the set.",
+    ),
     ("discord.result.next", "{0} plays {1} next"),
     ("discord.result.out", "{0} is out"),
     ("discord.field.characters", "Characters"),
