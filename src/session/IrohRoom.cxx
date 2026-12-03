@@ -911,6 +911,10 @@ void IrohRoom::Poll() {
 					continue;
 				}
 				ApplyTournamentEvent(event, identity_);
+				// The desk's answers: the screens say a failure, the log keeps it.
+				if (identity_.op.compare(0, 5, "desk_") == 0)
+					spdlog::info("Desk: {} {} events={} sets={}{}", identity_.op, identity_.ok ? "ok" : "failed: " + identity_.failure,
+						identity_.deskEvents.size(), identity_.deskSets.size(), identity_.deskEvent.empty() ? "" : " event=" + identity_.deskEvent);
 				continue;
 			}
 			if (event.value("epoch", std::uint64_t(0)) != epoch_) continue;
