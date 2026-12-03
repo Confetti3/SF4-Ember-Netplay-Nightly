@@ -311,7 +311,12 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
                 const int ready = messages->ready[0] ? 0 : 1;
                 line = loc::Tf("desk.live.ready_line", Name(set.players[ready]), Name(set.players[1 - ready]));
             } else line = loc::T("desk.live.seating_line");
-            v2::Text(d, ImVec2(in.min.x, in.min.y + 172 * s), in.W(), line, 14 * s, c.muted, nullptr, false, false);
+            // The connection, as the players' games last measured it.
+            std::string route;
+            if (set.linkRttMs) route = set.linkRelayed ? loc::Tf("tournament.set.route.relayed", set.linkRttMs) : loc::Tf("tournament.set.route.direct", set.linkRttMs);
+            const float routeW = route.empty() ? 0 : ImGui::CalcTextSize(route.c_str()).x * 14 * s / ImGui::GetFontSize() + 12 * s;
+            v2::Text(d, ImVec2(in.min.x, in.min.y + 172 * s), in.W() - routeW, line, 14 * s, c.muted, nullptr, false, false);
+            if (!route.empty()) v2::TextEnd(d, ImVec2(in.min.x, in.min.y + 172 * s), in.W(), route, 14 * s, set.linkRelayed ? ToneOf(Tone::Pending) : c.muted);
             // Whether Discord reached both players.
             if (messages && (!messages->dm[0].empty() || !messages->dm[1].empty())) {
                 const bool missed = messages->dm[0] == "refused" || messages->dm[0] == "stale" || messages->dm[1] == "refused" || messages->dm[1] == "stale";

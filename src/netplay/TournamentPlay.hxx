@@ -90,6 +90,20 @@ struct PrepareReply {
 	std::uint64_t retryAfterMs = 0;
 };
 
+// How this fighter's game saw a game played, for the report to a bridge that
+// takes it: both fighters' three-letter codes by side, whether the inputs
+// went through a relay at its end, and the median round trip. Empty when the
+// game did not know all three.
+struct GamePlayed {
+	std::array<std::string, 2> fighters;
+	bool relayed = false;
+	unsigned rttMs = 0;
+	bool Valid() const {
+		const auto code = [](const std::string& c) { return c.size() == 3; };
+		return code(fighters[0]) && code(fighters[1]) && rttMs >= 1 && rttMs <= 999;
+	}
+};
+
 struct Output {
 	enum class Kind {
 		Claim, Publish, Prepare, Report,  // helper requests
@@ -105,6 +119,7 @@ struct Output {
 	std::uint64_t startWindowMs = 0;              // PermitReady
 	std::string result;                           // Report: p1_win, p2_win, draw, abort or cancel
 	std::uint64_t captureFrame = 0, confirmedFrame = 0;  // Report; zero when absent
+	GamePlayed played;                            // Report; sent only when Valid
 	room::TournamentBinding binding;              // Bind
 };
 
@@ -145,7 +160,8 @@ public:
 	// The helper did not save generation's report.
 	void OnReportFailed(std::uint64_t generation, const std::string& code, std::uint64_t nowMs);
 	// A rollback-confirmed native result of the bound table's game.
-	void OnTerminal(std::uint64_t generation, room::MatchResult result, std::uint64_t captureFrame, std::uint64_t confirmedFrame);
+	void OnTerminal(std::uint64_t generation, room::MatchResult result, std::uint64_t captureFrame, std::uint64_t confirmedFrame,
+		const GamePlayed& played = {});
 	// This fighter's game of `generation` lost its link to the other fighter.
 	// Said before the game ends, whichever fighter's abort the room takes.
 	void OnConnectionLost(std::uint64_t generation);

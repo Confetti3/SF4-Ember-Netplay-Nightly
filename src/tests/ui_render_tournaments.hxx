@@ -64,6 +64,7 @@ void ShootTournaments(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
         for(int i=0;i<8;++i){auto& s=id.deskSets[i];s.position=i<4?i:i-4;s.characters[0]=codes[i][0];s.characters[1]=codes[i][1];s.seeds[0]=i+1;s.seeds[1]=8-i;}
         id.deskSets[6].position=0;id.deskSets[7].position=1;
         id.deskSets[4].results={0,1};id.deskSets[5].results={0,2};id.deskSets[7].openSince=now-420;
+        id.deskSets[4].linkRttMs=42;id.deskSets[6].linkRttMs=88;id.deskSets[6].linkRelayed=true;
         auto& b=id.deskBoard;b=netplay::DeskBoard{};b.event="t1";b.title="Ember Weekly #13";b.state="live";b.format="double";b.rounds=3;b.gamesToWin=2;
         b.entrants=8;b.checkedIn=8;b.checkIn=true;b.attention=true;b.streamSet="r2-1";b.streamQueue={"l1-1","l1-2"};
         b.needs={{"r2-2","review",now-180,{}},{"l1-2","waiting",now-420,{}},{"l1-1","not_reached",now-60,{"Kuro"}}};

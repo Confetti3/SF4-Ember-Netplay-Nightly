@@ -168,6 +168,13 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
             for (const auto& r : set.value("results", nlohmann::json::array()))
                 if (r.is_number_unsigned() && r.get<std::uint64_t>() <= 2 && d.results.size() < 16) d.results.push_back(static_cast<int>(r.get<std::uint64_t>()));
             d.openSince = Number(set, "open_since"); d.forfeit = Text(set, "forfeit", 16);
+            if (const auto link = set.find("link"); link != set.end() && link->is_object()) {
+                const auto rtt = link->value("rtt_ms", nlohmann::json());
+                if (rtt.is_number_unsigned() && rtt.get<std::uint64_t>() >= 1 && rtt.get<std::uint64_t>() <= 999) {
+                    d.linkRttMs = static_cast<unsigned>(rtt.get<std::uint64_t>());
+                    d.linkRelayed = link->value("relayed", false);
+                }
+            }
             for (const auto& game : set.value("games", nlohmann::json::array()))
                 if (game.is_object() && d.games.size() < 16)
                     d.games.push_back({Text(game, "attempt_id", 64), Text(game, "outcome", 32), Text(game, "state", 32)});

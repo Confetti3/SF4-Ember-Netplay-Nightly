@@ -4,7 +4,11 @@
 // drained, so a game's end reaches the state machine on the tick it commits.
 #include "sf4e__NetplayRuntime.hxx"
 #include "../session/TournamentAnswers.hxx"
+#include "../common/FighterCatalog.hxx"
 #include "../common/HexText.hxx"
+#include "../common/NetworkRoute.hxx"
+#include "../Dimps/Dimps__Game.hxx"
+#include "../Dimps/Dimps__Game__Battle__System.hxx"
 #include "../platform/ReplaySets.hxx"
 #include "../platform/Utf8.hxx"
 
@@ -16,6 +20,48 @@ using nlohmann::json;
 
 json Counter(std::uint64_t value) { return value ? json(std::to_string(value)) : json(nullptr); }
 json OptionalText(const std::string& text) { return text.empty() ? json(nullptr) : json(text); }
+
+// How the report says the game was played, or null when the game did not
+// know it: the helper adds it only for a bridge that takes it.
+json Played(const netplay::tournament::GamePlayed& played) {
+	if (!played.Valid()) return nullptr;
+	return {{"fighters", {played.fighters[0], played.fighters[1]}}, {"path", played.relayed ? "relayed" : "direct"},
+		{"rtt_ms", played.rttMs}};
+}
+
+// How this game saw generation's game played, read when its result is
+// confirmed: the fighters from the battle's request, the median round trip
+// GGPO measured (kept past teardown in finishedGame) and the game link's
+// path to the opponent. Anything unknown leaves it invalid, and unsent.
+netplay::tournament::GamePlayed PlayedNow(std::uint64_t generation) {
+	using rSystem = Dimps::Game::Battle::System;
+	netplay::tournament::GamePlayed played;
+	rSystem* system = rSystem::staticMethods.GetSingleton ? rSystem::staticMethods.GetSingleton() : nullptr;
+	auto** request = system ? rSystem::GetRequest(system) : nullptr;
+	for (int side = 0; side < 2; ++side) {
+		const auto* fighter = request && *request ? selection::FindFighter(Dimps::Game::Request::GetFighterId(*request, side)) : nullptr;
+		if (fighter) played.fighters[side] = fighter->code;
+	}
+	std::string opponent;
+	int median = 0;
+	if (runtime->match && runtime->match->Generation() == generation) {
+		opponent = runtime->match->OpponentPeer();
+		median = Game::Battle::System::matchTelemetry.pings.Summarize().medianMs;
+	} else if (runtime->finishedGame && runtime->finishedGame->generation == generation) {
+		opponent = runtime->finishedGame->opponent;
+		median = runtime->finishedGame->ping.medianMs;
+	}
+	played.rttMs = median > 0 ? static_cast<unsigned>(median) : 0;
+	auto route = RouteKind::Unknown;
+	if (runtime->room) {
+		const auto& games = runtime->room->Games();
+		const auto link = games.find(opponent);
+		if (link != games.end()) route = ClassifyRoute(link->second.route);
+	}
+	if (route == RouteKind::Unknown) played.rttMs = 0;
+	played.relayed = route == RouteKind::Relayed;
+	return played;
+}
 
 // The helper request for an output, or null for outputs that are not one.
 json Request(const Output& output) {
@@ -34,7 +80,8 @@ json Request(const Output& output) {
 	case Output::Kind::Report:
 		return {{"op", "game_report"}, {"bridge_id", play.BridgeId()}, {"match_id", play.MatchId()},
 			{"match_generation", std::to_string(output.generation)}, {"result", output.result},
-			{"capture_frame", Counter(output.captureFrame)}, {"confirmed_input_frame", Counter(output.confirmedFrame)}};
+			{"capture_frame", Counter(output.captureFrame)}, {"confirmed_input_frame", Counter(output.confirmedFrame)},
+			{"played", Played(output.played)}};
 	case Output::Kind::Forget:
 		return {{"op", "match_leave"}, {"match_id", play.MatchId()}};
 	default:
@@ -607,7 +654,8 @@ void ObserveTournamentTerminal(const room::Event& event, netplay::MatchResultOut
 		spdlog::warn("Tournament: generation {} ended without a confirmed local result; not reporting it", event.matchGeneration);
 		return;
 	}
-	runtime->tournament.OnTerminal(event.matchGeneration, capture->result, capture->captureFrame, capture->confirmedFrame);
+	runtime->tournament.OnTerminal(event.matchGeneration, capture->result, capture->captureFrame, capture->confirmedFrame,
+		PlayedNow(event.matchGeneration));
 }
 
 netplay::tournament::Status TournamentStatus() {

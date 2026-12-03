@@ -485,7 +485,8 @@ void TournamentPlay::OnFailure(Output::Kind request, const std::string& code, st
 	}
 }
 
-void TournamentPlay::OnTerminal(std::uint64_t generation, room::MatchResult result, std::uint64_t captureFrame, std::uint64_t confirmedFrame) {
+void TournamentPlay::OnTerminal(std::uint64_t generation, room::MatchResult result, std::uint64_t captureFrame, std::uint64_t confirmedFrame,
+	const GamePlayed& played) {
 	if (!permits_.count(generation) || reported_.count(generation)) return;
 	auto report = Make(Output::Kind::Report);
 	report.generation = generation;
@@ -493,6 +494,7 @@ void TournamentPlay::OnTerminal(std::uint64_t generation, room::MatchResult resu
 	const bool native = result == room::MatchResult::P1Win || result == room::MatchResult::P2Win || result == room::MatchResult::Draw;
 	report.captureFrame = native ? captureFrame : 0;
 	report.confirmedFrame = native ? confirmedFrame : 0;
+	if (native && played.Valid()) report.played = played;
 	// An abort of a battle that had begun names the frame it broke at.
 	if (result == room::MatchResult::Abort && generation == brokeGeneration_) report.captureFrame = brokeFrame_;
 	reported_.insert(generation);

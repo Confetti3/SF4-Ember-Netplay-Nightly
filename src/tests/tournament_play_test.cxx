@@ -333,11 +333,23 @@ static void TestPermitsAndReports() {
 	table.permitGeneration = 0;
 	table.permits = {};
 	EXPECT(Count(play.Tick(8000, Joined(RoomA, &snapshot, false)), Kind::Report) == 0);
-	play.OnTerminal(7, room::MatchResult::P2Win, 900, 899);
+	// How the game was played rides on its report.
+	GamePlayed played;
+	played.fighters = {"RYU", "BLR"};
+	played.relayed = true;
+	played.rttMs = 42;
+	play.OnTerminal(7, room::MatchResult::P2Win, 900, 899, played);
 	play.OnTerminal(7, room::MatchResult::P2Win, 900, 899);
 	out = play.Tick(9000, Joined(RoomA, &snapshot, false));
 	const auto* report = Find(out, Kind::Report);
 	EXPECT(Count(out, Kind::Report) == 1 && report->result == "p2_win" && report->captureFrame == 900 && report->confirmedFrame == 899);
+	EXPECT(report->played.Valid() && report->played.fighters[1] == "BLR" && report->played.relayed && report->played.rttMs == 42);
+	// A round trip the game never measured, or a missing fighter, sends none.
+	played.rttMs = 0;
+	EXPECT(!played.Valid());
+	played.rttMs = 42;
+	played.fighters[0].clear();
+	EXPECT(!played.Valid());
 	// A game this fighter held no permit for is not reported.
 	play.OnTerminal(8, room::MatchResult::P1Win, 1, 1);
 	EXPECT(Count(play.Tick(9100, Joined(RoomA, &snapshot, false)), Kind::Report) == 0);

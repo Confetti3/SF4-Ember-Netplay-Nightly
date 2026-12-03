@@ -62,6 +62,10 @@ struct DeskSet {
     // When both players were known (Unix seconds, 0 unknown); why it was given away.
     std::uint64_t openSince = 0;
     std::string forfeit;
+    // The latest game's connection as the players' games measured it: relayed
+    // on either side, and the longer round trip; 0 when no game said.
+    unsigned linkRttMs = 0;
+    bool linkRelayed = false;
 };
 // A reason the site gives for a set to look at now (`attention`): review,
 // waiting, held or not_reached, since when, and who was not reached.
