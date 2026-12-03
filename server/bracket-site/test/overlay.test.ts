@@ -106,15 +106,16 @@ test("the overlay has the contract's shape and nothing private", async () => {
   const [status, body, headers] = await overlay(id);
   assert.equal(status, 200);
   assert.equal(headers.get("etag"), `"${body.version}"`);
-  assert.deepEqual(Object.keys(body).sort(), ["bracket", "casters", "feed", "podium", "queue", "set", "standings", "stream_set", "tournament", "version"]);
+  assert.deepEqual(Object.keys(body).sort(), ["bracket", "casters", "director", "feed", "last_done", "podium", "queue", "set", "standings", "stream_set", "tournament", "version"]);
+  assert.deepEqual([body.last_done, body.director], [null, { mode: "auto", pin: null, hidden: [] }], "no result yet; Auto with nothing pinned until the desk says");
   assert.deepEqual(body.tournament, { id, title: "Shape", format: "single", state: "live", games_to_win: 2, team: null, starts_at: null, entrants: 4 });
   assert.equal(body.stream_set, null, "the organizers put nothing on stream");
   assert.deepEqual([body.set, body.casters, body.standings, body.podium], [null, [], null, null], "nothing on stream, nothing being played");
   // Both first round sets are about to start.
   assert.deepEqual(body.queue.map((each: { id: string }) => each.id), ["r1-1", "r1-2"]);
   const first = body.queue[0];
-  assert.deepEqual(Object.keys(first).sort(), ["games", "games_to_win", "id", "players", "round_label", "state"]);
-  assert.deepEqual([first.round_label, first.state, first.games_to_win, first.games], ["Semifinals", "waiting", 2, []]);
+  assert.deepEqual(Object.keys(first).sort(), ["games", "games_to_win", "id", "phase", "players", "round_label", "state"]);
+  assert.deepEqual([first.round_label, first.state, first.phase, first.games_to_win, first.games], ["Semifinals", "waiting", "before", 2, []]);
   assert.deepEqual(first.players[0], { name: "Player 2", seed: 1, score: 0, characters: [], winner: false });
   assert.deepEqual(body.bracket.rounds.map((round: { label: string; sets: unknown[] }) => [round.label, round.sets.length]), [["Semifinals", 2], ["Final", 1]]);
   assert.deepEqual(body.bracket.rounds[1].sets[0].players.map((each: { name: string; seed: null }) => [each.name, each.seed]), [["TBD", null], ["TBD", null]]);
@@ -150,6 +151,7 @@ test("the score moves per game from the bridge; a game in review counts for no o
   let [, body, headers] = await overlay(id);
   assert.equal(body.set.id, "r1-1", "the first set being played, with no stream set");
   assert.equal(body.set.state, "review");
+  assert.equal(body.set.phase, "game", "attempt a3 is permitted: a game is running");
   assert.deepEqual(body.set.games, [
     { winner: 1, characters: ["KEN", "RYU"], review: false },
     { winner: null, characters: [null, null], review: true },
@@ -170,6 +172,7 @@ test("the score moves per game from the bridge; a game in review counts for no o
   assert.notEqual(headers.get("etag"), etag);
   assert.equal(body.set.state, "live");
   assert.deepEqual(body.set.players.map((each: { score: number }) => each.score), [1, 1]);
+  assert.equal(body.set.phase, "between", "no game permitted now: between games");
   // The site's own page shows the same games.
   const kept = (await sets(id)).find((each) => each.id === "r1-1") as unknown as { live_games: unknown[] };
   assert.equal(kept.live_games.length, 2);
@@ -314,4 +317,25 @@ test("a round robin's pools keep their own ranks, each row named by its pool", a
   ]);
   const one = await event("One pool", [2, 3, 4, 5], { format: "round_robin" });
   assert.deepEqual((await overlay(one))[1].standings.map((row: { rank: number; pool: string | null }) => [row.rank, row.pool]), [[1, null], [2, null], [3, null], [4, null]]);
+});
+
+test("the desk's director: Auto or Manual, a pin on the set on stream that ends with it, plates hidden; the result stays as last_done", async () => {
+  const id = await event("Director", [2, 3, 4, 5]);
+  const put = (body: object) => call("org", "PUT", `/tournaments/${id}/stream`, body);
+  assert.equal((await put({ overlay: { mode: "loud" } }))[0], 400);
+  assert.equal((await put({ overlay: { mode: "auto", pin: "dock" } }))[0], 400);
+  assert.equal((await put({ overlay: { mode: "auto", hidden: ["ticker", "nope"] } }))[0], 400);
+  assert.equal((await call("p2", "PUT", `/tournaments/${id}/stream`, { overlay: { mode: "manual" } }))[0], 403);
+  const [status, stream] = await put({ set: "r1-1", overlay: { mode: "auto", pin: "bracket", hidden: ["ticker", "ticker"] } });
+  assert.equal(status, 200);
+  assert.deepEqual(stream.overlay, { mode: "auto", pin: "bracket", pin_set: "r1-1", hidden: ["ticker"] });
+  assert.deepEqual((await overlay(id))[1].director, { mode: "auto", pin: "bracket", hidden: ["ticker"] });
+  assert.deepEqual((await put({ casters: ["Solo"] }))[1].overlay.pin, "bracket", "another change keeps it");
+  // The set ends: the stream moves on, the pin is over and the result is there for the result card.
+  await win(id, "r1-1", "k-director-1");
+  const body = (await overlay(id))[1];
+  assert.equal(body.director.pin, null);
+  assert.deepEqual([body.last_done.id, body.last_done.phase], ["r1-1", "done"]);
+  assert.deepEqual((await put({ overlay: { mode: "manual" } }))[1].overlay, { mode: "manual", pin: null, pin_set: null, hidden: [] });
+  assert.equal((await overlay(id))[1].director.mode, "manual");
 });

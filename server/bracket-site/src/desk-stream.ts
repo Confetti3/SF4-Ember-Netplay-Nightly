@@ -30,7 +30,7 @@ const STREAM_CASTERS_MAX = 4;
 /** The link options a streamer picks; defaults are left out of the links so they stay short. */
 const STREAM_DEFAULTS = { theme: "ember", lang: "en", scale: "1", motion: false, chroma: false, scenes: false, clip: false, safe: false };
 /** The OBS scenes the guide asks for: the overlay switches to the first when the set goes live, to the second when it ends. */
-const STREAM_SCENES = { live: "Game", break: "Intermission" };
+const STREAM_SCENES = { live: "Game", break: "Intermission", end: "Podium" };
 /**
  * One overlay page's link: for tournament id, or with id { follow: key } the
  * organizer's own link, which follows their pinned or live event. Scene
@@ -53,7 +53,7 @@ function streamLink(origin, id, kind, options) {
     if (o.safe) add("safe", "1");
   }
   if (kind === "scoreboard") {
-    if (o.scenes) { add("scenes", "1"); add("live_scene", STREAM_SCENES.live); add("break_scene", STREAM_SCENES.break); }
+    if (o.scenes) { add("scenes", "1"); add("live_scene", STREAM_SCENES.live); add("break_scene", STREAM_SCENES.break); add("end_scene", STREAM_SCENES.end); }
     if (o.clip) add("clip", "1");
   }
   const page = id && typeof id === "object" ? "/overlay/o/" + encodeURIComponent(id.follow) : "/overlay/" + encodeURIComponent(id);
@@ -69,7 +69,9 @@ function streamCandidates(t) {
   return t.sets.filter((s) => s.status !== "decided").sort((a, b) => (b.underway ? 1 : 0) - (a.underway ? 1 : 0) || bySet(a, b));
 }
 /** The tournament's stream object, or an empty one before any was saved. */
-const streamOf = (t) => ({ set: t.stream?.set ?? null, queue: t.stream?.queue ?? [], casters: t.stream?.casters ?? [], ...(t.stream?.url ? { url: t.stream.url } : {}) });
+const streamOf = (t) => ({ set: t.stream?.set ?? null, queue: t.stream?.queue ?? [], casters: t.stream?.casters ?? [], ...(t.stream?.url ? { url: t.stream.url } : {}), ...(t.stream?.overlay ? { overlay: t.stream.overlay } : {}) });
+/** How the overlays behave through a set: Auto unless the organizers chose Manual, nothing pinned or hidden. */
+const streamDirector = (s) => ({ mode: s.overlay?.mode ?? "auto", pin: s.overlay?.pin ?? null, pin_set: s.overlay?.pin_set ?? null, hidden: s.overlay?.hidden ?? [] });
 /** The queue with entry i moved by d (-1 up, 1 down); unchanged at the ends. */
 function streamMove(queue, i, d) {
   const j = i + d;
@@ -96,7 +98,7 @@ function streamWatch(value) {
 async function streamSave(t, change) {
   if (change.queue && change.queue.length > STREAM_QUEUE_MAX) throw new Error("At most " + STREAM_QUEUE_MAX + " sets in the queue.");
   const saved = await act("PUT", T(t.id) + "/stream", change);
-  t.stream = { set: saved.set ?? null, queue: saved.queue ?? [], casters: saved.casters ?? [], ...(saved.url ? { url: saved.url } : {}) };
+  t.stream = { set: saved.set ?? null, queue: saved.queue ?? [], casters: saved.casters ?? [], ...(saved.url ? { url: saved.url } : {}), ...(saved.overlay ? { overlay: saved.overlay } : {}) };
   return t.stream;
 }
 /** Puts a set on stream; it leaves the queue when it was in it. */
@@ -133,7 +135,20 @@ function streamPanel(t, name) {
   const casterInputs = [0, 1, 2, 3].map((i) => '<input name="caster" maxlength="40" aria-label="Caster ' + (i + 1) + '" value="' + esc(s.casters[i] ?? "") + '">').join("");
   const watch = '<label>Watch link <input name="watch" type="url" maxlength="200" placeholder="https://twitch.tv/yourchannel" value="' + esc(s.url ?? "") + '"></label><p class="note">When a set goes on stream, Discord calls its players and posts this link with the casters.</p>';
   const casters = '<form id="stream-casters"><h3>Casters</h3><p class="note">Up to ' + STREAM_CASTERS_MAX + ' names as they want them on screen, shown on the overlays.</p><div class="row">' + casterInputs + '</div>' + watch + '<p class="actions"><button class="primary">Save casters and link</button></p></form>';
-  return onAir + queue + casters + streamGuide(t);
+  return onAir + streamDirectorPanel(t, s) + queue + casters + streamGuide(t);
+}
+/** The overlays through a set: Auto or Manual, a pin until the set on stream ends, and plates kept off. */
+function streamDirectorPanel(t, s) {
+  const d = streamDirector(s);
+  const kinds = STREAM_KINDS.filter(([kind]) => kind !== "dock");
+  const mode = (value, label, note) => '<label><input type="radio" name="director-mode" value="' + value + '"' + (d.mode === value ? " checked" : "") + '> <b>' + label + '</b> <span class="note">' + note + '</span></label>';
+  const pinned = d.pin ? kinds.find(([kind]) => kind === d.pin) : null;
+  return '<section id="stream-director"><h3>Overlays through a set</h3>'
+    + '<fieldset class="choice">' + mode("auto", "Auto", "each overlay shows itself when it fits: player cards and the bracket before a set, the scoreboard alone in a game, the games so far between games, the result when it ends, the podium at the end") + mode("manual", "Manual", "every overlay always shows; you switch them in OBS") + '</fieldset>'
+    + '<p class="row"><label>Pin <select id="director-pin"><option value="">Nothing pinned</option>' + kinds.map(([kind, title]) => '<option value="' + kind + '"' + (d.pin === kind ? " selected" : "") + '>' + esc(title) + ' only</option>').join("") + '</select></label>'
+    + '<span class="note">' + (pinned ? "Showing " + esc(pinned[1]) + " alone until the set on stream ends." : "A pin shows one overlay alone until the set on stream ends.") + '</span></p>'
+    + '<div class="row"><span class="note">Keep off in Auto:</span>' + kinds.map(([kind, title]) => '<label><input type="checkbox" data-director-hide="' + kind + '"' + (d.hidden.includes(kind) ? " checked" : "") + '> ' + esc(title) + '</label>').join("") + '</div>'
+    + '<p class="note">Add every overlay below to your scene once and leave them on in OBS; Auto fades each in and out. With Switch scenes on, the Scoreboard also switches OBS to Game in a game, Intermission between sets and Podium at the end.</p></section>';
 }
 /** The setup guide: options that rebuild the links, the links with Copy buttons, the layout and the dock. */
 function streamGuide(t) {
@@ -153,8 +168,8 @@ function streamGuide(t) {
     + '<p class="note">Every link is public and shows only what the public bracket page shows. Paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent.</p>'
     + '<div class="row">' + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
     + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + check("safe", "Keep the scoreboard 2.5% in from the edges (for a TV or capture that crops them)") + '</div>'
-    + '<div class="row">' + check("scenes", "Switch scenes: Intermission between sets, Game when one goes live") + check("clip", "Save the replay buffer on an upset") + '</div>'
-    + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes \' + STREAM_SCENES.live + \' and \' + STREAM_SCENES.break : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
+    + '<div class="row">' + check("scenes", "Switch scenes: Game in a game, Intermission between sets, Podium at the end") + check("clip", "Save the replay buffer on an upset") + '</div>'
+    + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes \' + STREAM_SCENES.live + \', \' + STREAM_SCENES.break + \' and \' + STREAM_SCENES.end : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
     + follows
     // Your own links serve every event, so every kind; this event's only the kinds its format has.
     + '<ul>' + (streamMine ? STREAM_KINDS : streamKinds(t)).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
@@ -176,6 +191,14 @@ function streamHandlers(t, again) {
   for (const b of document.querySelectorAll("[data-stream-up]")) b.onclick = () => save({ queue: streamMove(s.queue, Number(b.dataset.streamUp), -1) });
   for (const b of document.querySelectorAll("[data-stream-down]")) b.onclick = () => save({ queue: streamMove(s.queue, Number(b.dataset.streamDown), 1) });
   for (const b of document.querySelectorAll("[data-stream-drop]")) b.onclick = () => save({ queue: s.queue.filter((_, i) => i !== Number(b.dataset.streamDrop)) });
+  const director = (change) => { const d = streamDirector(s); save({ overlay: { mode: d.mode, pin: d.pin, hidden: d.hidden, ...change } }); };
+  for (const r of document.querySelectorAll("input[name=director-mode]")) r.onchange = () => director({ mode: r.value });
+  if ($("director-pin")) $("director-pin").onchange = () => director({ pin: $("director-pin").value || null });
+  for (const c of document.querySelectorAll("[data-director-hide]")) c.onchange = () => {
+    const kind = c.dataset.directorHide;
+    const hidden = streamDirector(s).hidden.filter((each) => each !== kind);
+    director({ hidden: c.checked ? [...hidden, kind] : hidden });
+  };
   const form = $("stream-casters");
   if (form) form.onsubmit = (e) => {
     e.preventDefault();

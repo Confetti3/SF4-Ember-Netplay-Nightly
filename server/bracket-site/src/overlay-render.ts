@@ -194,22 +194,4 @@ const KINDS = { scoreboard, queue, bracket, standings, podium, ticker, dock };
 
 function render(kind, d, T) {
   return d && KINDS[kind] ? KINDS[kind](d, T) : "";
-}
-
-/**
- * What OBS should do now that the JSON changed, for a page given ?scenes=1 or ?clip=1:
- * the scene when the shown set goes live or ends, the replay buffer on a new upset.
- * The first JSON a page sees sets the memo only, so reloading a source switches nothing.
- */
-function cues(memo, d, O) {
-  const s = d.set;
-  const on = !!s && (s.state === "live" || s.state === "review");
-  const top = (d.feed || []).reduce((n, f) => Math.max(n, f.n || 0), 0);
-  const next = { set: s ? s.id : null, on: on, feed: top };
-  if (!memo) return { memo: next, scene: null, clip: false };
-  let scene = null;
-  if (O.scenes && on && !memo.on && O.live_scene) scene = O.live_scene;
-  if (O.scenes && !on && memo.on && O.break_scene) scene = O.break_scene;
-  const clip = !!O.clip && (d.feed || []).some((f) => f.kind === "upset" && (f.n || 0) > memo.feed);
-  return { memo: next, scene: scene, clip: clip };
 }`;

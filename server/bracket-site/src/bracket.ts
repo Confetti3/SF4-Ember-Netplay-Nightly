@@ -41,6 +41,8 @@ export interface BracketSet {
   ready?: { ember_match: string; players: string[] };
   /** While it is played: each game the bridge has so far (`overlay.ts`), so a stream's score moves per game. */
   live_games?: LiveGame[];
+  /** While it is played: a game is running now (a bridge attempt is `permitted`), so the overlays know a game from the gap between games. */
+  live_playing?: boolean;
 }
 
 /** A set's private match messages for one Ember match. */

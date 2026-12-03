@@ -11,10 +11,10 @@ import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import type { BracketSet } from "./bracket.ts";
 import { fail, readJson, type Route } from "./http.ts";
 import { setOnStream } from "./live.ts";
-import { chosenSet, gamesFromMatch, overlay } from "./overlay.ts";
+import { chosenSet, gamesFromMatch, overlay, playingNow } from "./overlay.ts";
 import { followRoutes } from "./overlay-follow.ts";
 import type { Store } from "./store.ts";
-import { MAX_CASTERS, MAX_QUEUE, streamable, streamOf, type Stream } from "./stream.ts";
+import { MAX_CASTERS, MAX_QUEUE, PLATES, streamable, streamOf, type Plate, type Stream } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface OverlayContext {
@@ -54,8 +54,10 @@ export function overlayRoutes(context: OverlayContext): Route[] {
         const now = tournament && streamable(tournament).find((each) => each.id === set.id);
         if (!now || now.winner || now.ember_match !== set.ember_match) return;
         const games = gamesFromMatch(match as Record<string, unknown>, now);
-        if (JSON.stringify(games) === JSON.stringify(now.live_games ?? [])) return;
+        const playing = playingNow(match as Record<string, unknown>);
+        if (JSON.stringify(games) === JSON.stringify(now.live_games ?? []) && playing === !!now.live_playing) return;
         now.live_games = games;
+        now.live_playing = playing;
         store.save(tournament!);
       })
       .catch((error: unknown) => console.error(`the bridge's match ${set.ember_match} for ${key}: ${error instanceof Error ? error.message : error}`))
@@ -129,6 +131,16 @@ export function overlayRoutes(context: OverlayContext): Route[] {
           stream.queue = stream.queue.filter((each) => each !== stream.set);
           const before = streamOf(tournament).set;
           tournament.stream = stream;
+          if (body.overlay !== undefined) {
+            const o = (body.overlay ?? {}) as Record<string, unknown>;
+            const plate = (value: unknown): value is Plate => (PLATES as readonly unknown[]).includes(value);
+            if (o.mode !== "auto" && o.mode !== "manual") fail(400, 'overlay.mode is "auto" or "manual"');
+            if (o.pin !== null && o.pin !== undefined && !plate(o.pin)) fail(400, `overlay.pin is one of ${PLATES.join(", ")}, or null`);
+            if (o.hidden !== undefined && !(Array.isArray(o.hidden) && o.hidden.every(plate))) fail(400, `overlay.hidden lists plates: ${PLATES.join(", ")}`);
+            const pin = (o.pin ?? null) as Plate | null;
+            // A pin holds for the set on the overlays now, and ends with it.
+            stream.overlay = { mode: o.mode, pin, pin_set: pin ? (chosenSet(tournament, "stream")?.id ?? null) : null, hidden: [...new Set((o.hidden ?? []) as Plate[])] };
+          }
           const now = stream.set !== before ? sets.find((each) => each.id === stream.set) : undefined;
           if (now) setOnStream(tournament, now, new Date().toISOString());
         });
