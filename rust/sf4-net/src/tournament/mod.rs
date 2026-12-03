@@ -1145,6 +1145,22 @@ async fn local_request(shared: &Arc<Shared>, order: u64, request: Request) -> Ou
     }
 }
 
+/// A desk request's outcome, with a line in the helper log saying what was
+/// asked of the bracket site and how it ended: the desk's reads fail on the
+/// player's screen, and this is where they are found again.
+fn desk_logged(what: &str, outcome: Outcome) -> Outcome {
+    match &outcome {
+        Ok(Some(found)) => crate::helper_log!(
+            "desk: {what} ok (events={} sets={})",
+            found["events"].as_array().map_or(0, Vec::len),
+            found["sets"].as_array().map_or(0, Vec::len)
+        ),
+        Ok(None) => crate::helper_log!("desk: {what} ok"),
+        Err(failure) => crate::helper_log!("desk: {what} failed: {}", failure.as_str()),
+    }
+    outcome
+}
+
 /// A request to a bridge. `order` is the request's `Job::order`.
 async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> Outcome {
     match request {
@@ -1202,15 +1218,30 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             bridge_id,
             event,
             set,
-        } => desk::read(shared, &bridge_id, event.as_deref(), set.as_deref()).await,
+        } => {
+            let what = format!("read {}", event.as_deref().unwrap_or("list"));
+            let outcome = desk::read(shared, &bridge_id, event.as_deref(), set.as_deref()).await;
+            desk_logged(&what, outcome)
+        }
         Request::DeskAct {
             bridge_id,
             path,
             command,
-        } => desk::act(shared, &bridge_id, &path, command).await,
-        Request::DeskStop { bridge_id, event } => desk::stop(shared, &bridge_id, &event).await,
-        Request::DeskOpen { bridge_id } => desk::open(shared, &bridge_id).await,
-        Request::DeskRedeem { bridge_id, code } => desk::redeem(shared, &bridge_id, &code).await,
+        } => {
+            let what = format!("act {path}");
+            desk_logged(&what, desk::act(shared, &bridge_id, &path, command).await)
+        }
+        Request::DeskStop { bridge_id, event } => {
+            let what = format!("stop {event}");
+            desk_logged(&what, desk::stop(shared, &bridge_id, &event).await)
+        }
+        Request::DeskOpen { bridge_id } => {
+            desk_logged("open site", desk::open(shared, &bridge_id).await)
+        }
+        Request::DeskRedeem { bridge_id, code } => desk_logged(
+            "redeem invite",
+            desk::redeem(shared, &bridge_id, &code).await,
+        ),
         Request::MatchClaim {
             bridge_id,
             match_id,
