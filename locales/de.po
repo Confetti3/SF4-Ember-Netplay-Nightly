@@ -5669,11 +5669,131 @@ msgstr "Spiel beendet"
 msgid "tournament.state.failed"
 msgstr "Angehalten"
 
-msgid "tournament.stop"
-msgstr "Nicht mehr spielen"
+msgid "tournament.flow.asking"
+msgstr "Raum Ihres Sets wird erfragt"
 
-msgid "tournament.stop_detail"
-msgstr "Verlässt den Raum des Spiels. Sie können das Spiel über diese Liste erneut spielen."
+msgid "tournament.flow.asking_detail"
+msgstr "Der Turnierdienst wird gefragt, welchen Raum Ihr Set nutzt."
+
+msgid "tournament.flow.waiting"
+msgstr "Warten auf den Raum"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "Der Raum Ihres Sets öffnet, wenn {0} Spielen drückt. Sie können auf jedem Bildschirm bleiben; Ember holt Sie dazu."
+
+msgid "tournament.flow.opening"
+msgstr "Raum Ihres Sets wird geöffnet"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember öffnet den Raum oder tritt dem bei, den {0} geöffnet hat."
+
+msgid "tournament.flow.in_room"
+msgstr "Im Raum Ihres Sets"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "Der Set-Bildschirm zeigt Stand, Bereitschaft und Chat."
+
+msgid "tournament.flow.failed"
+msgstr "Der Raum hat sich nicht geöffnet"
+
+msgid "tournament.flow.failed_detail"
+msgstr "Versuchen Sie es erneut. Klappt es weiter nicht, sagen Sie es dem Veranstalter, der dieses Set ebenfalls warten sieht."
+
+msgid "tournament.cancel"
+msgstr "Abbrechen"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "Beendet die Anfrage. Sie sind noch in keinem Raum."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "Beendet das Warten. Sie sind noch in keinem Raum, also wird nichts verlassen."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "Beendet das Öffnen oder Beitreten. Das Set bleibt offen: Spielen bringt Sie zurück."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "Beendet die Versuche. Sie sind in keinem Raum."
+
+msgid "tournament.back_to_set"
+msgstr "Zurück zum Set"
+
+msgid "tournament.back_to_set_detail"
+msgstr "Öffnet den Raumbildschirm Ihres Sets."
+
+msgid "tournament.leave_set_room"
+msgstr "Raum verlassen"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "Verlässt den Raum Ihres Sets. Das Set bleibt offen: Spielen bringt Sie zurück."
+
+msgid "tournament.try_again"
+msgstr "Erneut versuchen"
+
+msgid "tournament.try_again_detail"
+msgstr "Fragt erneut nach dem Raum Ihres Sets."
+
+msgid "tournament.opp.waiting"
+msgstr "{0} hat Spielen gedrückt und wartet"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} hat noch nicht Spielen gedrückt"
+
+msgid "tournament.opp.here"
+msgstr "{0} ist im Raum"
+
+msgid "tournament.opp.playing"
+msgstr "Ein Spiel läuft"
+
+msgid "tournament.result.won"
+msgstr "Gewonnen"
+
+msgid "tournament.result.lost"
+msgstr "Verloren"
+
+msgid "tournament.result.cancelled"
+msgstr "Abgesagt"
+
+msgid "tournament.section.now"
+msgstr "Jetzt"
+
+msgid "tournament.section.coming"
+msgstr "Als Nächstes"
+
+msgid "tournament.section.done"
+msgstr "Fertig"
+
+msgid "tournament.your_match"
+msgstr "Ihr Match"
+
+msgid "tournament.opponent"
+msgstr "Gegner"
+
+msgid "tournament.fact.event"
+msgstr "Event"
+
+msgid "tournament.fact.round"
+msgstr "Runde"
+
+msgid "tournament.fact.set"
+msgstr "Set"
+
+msgid "tournament.fact.seat"
+msgstr "Platz"
+
+msgid "tournament.fact.seat_value"
+msgstr "Sie sind P{0}, laut Turnierbaum"
+
+msgid "tournament.nothing_now"
+msgstr "Gerade kein Match zu spielen"
+
+msgid "tournament.nothing_now_detail"
+msgstr "Wenn ein Veranstalter Ihr nächstes Set aufruft, steht es hier oben, mit Spielen."
+
+msgid "tournament.versus"
+msgstr "vs"
+
+msgid "tournament.more"
+msgstr "Mehr"
 
 msgid "tournament.needs_service"
 msgstr "Kein Turnierdienst"

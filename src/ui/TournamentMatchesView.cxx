@@ -1,0 +1,53 @@
+// My matches as data (TournamentMatchesView.hxx).
+#include "TournamentMatchesView.hxx"
+
+namespace sf4e { namespace ui { namespace tournament_matches {
+using netplay::tournament::Phase;
+
+Flow FlowOf(Phase phase, bool waitingForOpponent) {
+    switch (phase) {
+    // Claiming covers both asking and, once the bridge says the opponent holds
+    // the room's lease, waiting for their game to open it.
+    case Phase::Claiming: return waitingForOpponent ? Flow::WaitingForRoom : Flow::Asking;
+    case Phase::Opening: return Flow::Opening;
+    case Phase::InRoom: return Flow::InRoom;
+    case Phase::Failed: return Flow::Failed;
+    case Phase::Finished: return Flow::Finished;
+    case Phase::Idle: break;
+    }
+    return Flow::None;
+}
+
+Opponent OpponentOf(const netplay::tournament::Assignment& match, Flow flow, bool waitingForOpponent) {
+    // This PC's own play knows best: in the room, the opponent is there unless it waits for them.
+    if (flow == Flow::InRoom) return waitingForOpponent ? Opponent::NotYet : Opponent::Here;
+    if (flow == Flow::WaitingForRoom) return Opponent::NotYet;
+    if (match.state == "running") return Opponent::Playing;
+    // Claimed, published or between games while this PC is not there: the other fighter is.
+    if (flow == Flow::None && (match.state == "provisioning" || match.state == "ready" || match.state == "between_games")) return Opponent::Waiting;
+    if (match.state == "awaiting_players") return Opponent::NotYet;
+    return Opponent::Unknown;
+}
+
+Sorted SortMatches(const std::vector<netplay::tournament::Assignment>& items, std::uint64_t unixNow, const std::string& current) {
+    Sorted sorted;
+    for (std::size_t i = 0; i < items.size(); ++i) {
+        const auto& match = items[i];
+        if (!current.empty() && match.matchId == current) {
+            sorted.now.insert(sorted.now.begin(), i);
+            continue;
+        }
+        const bool live = match.state == "running" || match.state == "awaiting_reports" || match.state == "needs_review";
+        if (match.Finished() || match.ExpiredBy(unixNow)) sorted.done.push_back(i);
+        else if (match.Playable(unixNow) || (live && match.PlayedInEmber())) sorted.now.push_back(i);
+        else sorted.coming.push_back(i);
+    }
+    return sorted;
+}
+
+OpponentLabel OpponentLabelOf(const netplay::tournament::Assignment& match) {
+    if (!match.opponentName.empty()) return {match.opponentName, true};
+    return {match.opponentFingerprint.empty() ? std::string("?") : match.opponentFingerprint, false};
+}
+
+} } }

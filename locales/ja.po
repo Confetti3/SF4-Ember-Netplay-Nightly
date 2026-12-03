@@ -5669,11 +5669,131 @@ msgstr "試合終了"
 msgid "tournament.state.failed"
 msgstr "停止しました"
 
-msgid "tournament.stop"
-msgstr "プレイをやめる"
+msgid "tournament.flow.asking"
+msgstr "セットのルームを確認中"
 
-msgid "tournament.stop_detail"
-msgstr "試合のルームから退出します。この一覧から試合をもう一度プレイできます。"
+msgid "tournament.flow.asking_detail"
+msgstr "大会サービスにセットのルームを問い合わせています。"
+
+msgid "tournament.flow.waiting"
+msgstr "ルーム待ち"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "{0}がプレイを押すとルームが開きます。どの画面にいても、Emberが案内します。"
+
+msgid "tournament.flow.opening"
+msgstr "セットのルームを開いています"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Emberがルームを開くか、{0}が開いたルームに参加します。"
+
+msgid "tournament.flow.in_room"
+msgstr "セットのルームにいます"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "セット画面にスコア、準備、チャットがあります。"
+
+msgid "tournament.flow.failed"
+msgstr "ルームが開きませんでした"
+
+msgid "tournament.flow.failed_detail"
+msgstr "もう一度試してください。失敗が続く場合は主催者に伝えてください。主催者にもこのセットの待機が見えています。"
+
+msgid "tournament.cancel"
+msgstr "キャンセル"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "問い合わせを止めます。まだどのルームにもいません。"
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "待機をやめます。まだルームにいないので、退出するものはありません。"
+
+msgid "tournament.cancel.opening_detail"
+msgstr "ルームを開く・参加するのをやめます。セットは開いたままで、プレイで戻れます。"
+
+msgid "tournament.cancel.failed_detail"
+msgstr "再試行をやめます。どのルームにもいません。"
+
+msgid "tournament.back_to_set"
+msgstr "セットに戻る"
+
+msgid "tournament.back_to_set_detail"
+msgstr "セットのルーム画面を開きます。"
+
+msgid "tournament.leave_set_room"
+msgstr "ルームを退出"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "セットのルームを退出します。セットは開いたままで、プレイで戻れます。"
+
+msgid "tournament.try_again"
+msgstr "再試行"
+
+msgid "tournament.try_again_detail"
+msgstr "セットのルームをもう一度要求します。"
+
+msgid "tournament.opp.waiting"
+msgstr "{0}はプレイを押して待っています"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0}はまだプレイを押していません"
+
+msgid "tournament.opp.here"
+msgstr "{0}はルームにいます"
+
+msgid "tournament.opp.playing"
+msgstr "試合中"
+
+msgid "tournament.result.won"
+msgstr "勝利"
+
+msgid "tournament.result.lost"
+msgstr "敗北"
+
+msgid "tournament.result.cancelled"
+msgstr "中止"
+
+msgid "tournament.section.now"
+msgstr "今"
+
+msgid "tournament.section.coming"
+msgstr "この後"
+
+msgid "tournament.section.done"
+msgstr "終了"
+
+msgid "tournament.your_match"
+msgstr "あなたの試合"
+
+msgid "tournament.opponent"
+msgstr "対戦相手"
+
+msgid "tournament.fact.event"
+msgstr "イベント"
+
+msgid "tournament.fact.round"
+msgstr "ラウンド"
+
+msgid "tournament.fact.set"
+msgstr "セット"
+
+msgid "tournament.fact.seat"
+msgstr "席"
+
+msgid "tournament.fact.seat_value"
+msgstr "トーナメント表によりあなたはP{0}"
+
+msgid "tournament.nothing_now"
+msgstr "今プレイできる試合はありません"
+
+msgid "tournament.nothing_now_detail"
+msgstr "主催者が次のセットを呼ぶと、ここの一番上にプレイ付きで表示されます。"
+
+msgid "tournament.versus"
+msgstr "vs"
+
+msgid "tournament.more"
+msgstr "その他"
 
 msgid "tournament.needs_service"
 msgstr "大会サービスがありません"

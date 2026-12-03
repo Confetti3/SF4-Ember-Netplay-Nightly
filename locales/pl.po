@@ -5669,11 +5669,131 @@ msgstr "Mecz zakończony"
 msgid "tournament.state.failed"
 msgstr "Zatrzymano"
 
-msgid "tournament.stop"
-msgstr "Przestań grać"
+msgid "tournament.flow.asking"
+msgstr "Pytanie o pokój twojego setu"
 
-msgid "tournament.stop_detail"
-msgstr "Opuszcza pokój meczu. Mecz można rozegrać ponownie z tej listy."
+msgid "tournament.flow.asking_detail"
+msgstr "Pytanie usługi turniejowej, którego pokoju używa twój set."
+
+msgid "tournament.flow.waiting"
+msgstr "Czekanie na pokój"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "Pokój setu otworzy się, gdy {0} naciśnie Graj. Możesz zostać na dowolnym ekranie; Ember cię wprowadzi."
+
+msgid "tournament.flow.opening"
+msgstr "Otwieranie pokoju setu"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember otwiera pokój lub dołącza do pokoju, który otworzył {0}."
+
+msgid "tournament.flow.in_room"
+msgstr "W pokoju setu"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "Ekran setu pokazuje wynik, gotowość i czat."
+
+msgid "tournament.flow.failed"
+msgstr "Pokój się nie otworzył"
+
+msgid "tournament.flow.failed_detail"
+msgstr "Spróbuj ponownie. Jeśli dalej się nie udaje, powiedz organizatorowi, który też widzi, że ten set czeka."
+
+msgid "tournament.cancel"
+msgstr "Anuluj"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "Przestaje pytać. Nie jesteś jeszcze w żadnym pokoju."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "Przestaje czekać. Nie jesteś jeszcze w pokoju, więc niczego nie opuszczasz."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "Przestaje otwierać pokój lub do niego dołączać. Set zostaje otwarty: Graj cię przywróci."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "Przestaje próbować. Nie jesteś w żadnym pokoju."
+
+msgid "tournament.back_to_set"
+msgstr "Wróć do setu"
+
+msgid "tournament.back_to_set_detail"
+msgstr "Otwiera ekran pokoju setu."
+
+msgid "tournament.leave_set_room"
+msgstr "Opuść pokój"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "Opuszcza pokój setu. Set zostaje otwarty: Graj cię przywróci."
+
+msgid "tournament.try_again"
+msgstr "Spróbuj ponownie"
+
+msgid "tournament.try_again_detail"
+msgstr "Ponownie prosi o pokój setu."
+
+msgid "tournament.opp.waiting"
+msgstr "{0} nacisnął Graj i czeka"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} jeszcze nie nacisnął Graj"
+
+msgid "tournament.opp.here"
+msgstr "{0} jest w pokoju"
+
+msgid "tournament.opp.playing"
+msgstr "Trwa gra"
+
+msgid "tournament.result.won"
+msgstr "Wygrana"
+
+msgid "tournament.result.lost"
+msgstr "Przegrana"
+
+msgid "tournament.result.cancelled"
+msgstr "Odwołany"
+
+msgid "tournament.section.now"
+msgstr "Teraz"
+
+msgid "tournament.section.coming"
+msgstr "Wkrótce"
+
+msgid "tournament.section.done"
+msgstr "Zakończone"
+
+msgid "tournament.your_match"
+msgstr "Twój mecz"
+
+msgid "tournament.opponent"
+msgstr "Przeciwnik"
+
+msgid "tournament.fact.event"
+msgstr "Wydarzenie"
+
+msgid "tournament.fact.round"
+msgstr "Runda"
+
+msgid "tournament.fact.set"
+msgstr "Set"
+
+msgid "tournament.fact.seat"
+msgstr "Miejsce"
+
+msgid "tournament.fact.seat_value"
+msgstr "Jesteś P{0} według drabinki"
+
+msgid "tournament.nothing_now"
+msgstr "Teraz brak meczu do rozegrania"
+
+msgid "tournament.nothing_now_detail"
+msgstr "Gdy organizator wywoła twój następny set, pojawi się tu na górze, z przyciskiem Graj."
+
+msgid "tournament.versus"
+msgstr "vs"
+
+msgid "tournament.more"
+msgstr "Więcej"
 
 msgid "tournament.needs_service"
 msgstr "Brak serwisu turniejowego"

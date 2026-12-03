@@ -5669,11 +5669,131 @@ msgstr "Partida concluída"
 msgid "tournament.state.failed"
 msgstr "Interrompida"
 
-msgid "tournament.stop"
-msgstr "Parar de jogar"
+msgid "tournament.flow.asking"
+msgstr "Pedindo a sala do seu set"
 
-msgid "tournament.stop_detail"
-msgstr "Sai da sala da partida. Você pode jogar a partida de novo por esta lista."
+msgid "tournament.flow.asking_detail"
+msgstr "Perguntando ao serviço do torneio qual sala o seu set usa."
+
+msgid "tournament.flow.waiting"
+msgstr "Aguardando a sala"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "A sala do seu set abre quando {0} apertar Jogar. Você pode ficar em qualquer tela; o Ember leva você."
+
+msgid "tournament.flow.opening"
+msgstr "Abrindo a sala do seu set"
+
+msgid "tournament.flow.opening_detail"
+msgstr "O Ember abre a sala ou entra na que {0} abriu."
+
+msgid "tournament.flow.in_room"
+msgstr "Na sala do seu set"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "A tela do set mostra o placar, o pronto e o chat."
+
+msgid "tournament.flow.failed"
+msgstr "A sala não abriu"
+
+msgid "tournament.flow.failed_detail"
+msgstr "Tente de novo. Se continuar falhando, avise o organizador, que também vê este set aguardando."
+
+msgid "tournament.cancel"
+msgstr "Cancelar"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "Para de perguntar. Você ainda não está em nenhuma sala."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "Para de esperar. Você ainda não está em nenhuma sala, então não sai de nada."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "Para de abrir ou entrar na sala. O set continua aberto: Jogar traz você de volta."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "Para de tentar. Você não está em nenhuma sala."
+
+msgid "tournament.back_to_set"
+msgstr "Voltar ao set"
+
+msgid "tournament.back_to_set_detail"
+msgstr "Abre a tela da sala do seu set."
+
+msgid "tournament.leave_set_room"
+msgstr "Sair da sala"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "Sai da sala do seu set. O set continua aberto: Jogar traz você de volta."
+
+msgid "tournament.try_again"
+msgstr "Tentar de novo"
+
+msgid "tournament.try_again_detail"
+msgstr "Pede a sala do seu set de novo."
+
+msgid "tournament.opp.waiting"
+msgstr "{0} apertou Jogar e está aguardando"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} ainda não apertou Jogar"
+
+msgid "tournament.opp.here"
+msgstr "{0} está na sala"
+
+msgid "tournament.opp.playing"
+msgstr "Há um jogo em andamento"
+
+msgid "tournament.result.won"
+msgstr "Venceu"
+
+msgid "tournament.result.lost"
+msgstr "Perdeu"
+
+msgid "tournament.result.cancelled"
+msgstr "Cancelado"
+
+msgid "tournament.section.now"
+msgstr "Agora"
+
+msgid "tournament.section.coming"
+msgstr "A seguir"
+
+msgid "tournament.section.done"
+msgstr "Concluídas"
+
+msgid "tournament.your_match"
+msgstr "Sua partida"
+
+msgid "tournament.opponent"
+msgstr "Oponente"
+
+msgid "tournament.fact.event"
+msgstr "Evento"
+
+msgid "tournament.fact.round"
+msgstr "Rodada"
+
+msgid "tournament.fact.set"
+msgstr "Set"
+
+msgid "tournament.fact.seat"
+msgstr "Lugar"
+
+msgid "tournament.fact.seat_value"
+msgstr "Você é P{0}, pela chave"
+
+msgid "tournament.nothing_now"
+msgstr "Nenhuma partida para jogar agora"
+
+msgid "tournament.nothing_now_detail"
+msgstr "Quando um organizador chamar seu próximo set, ele aparece aqui primeiro, com Jogar."
+
+msgid "tournament.versus"
+msgstr "vs"
+
+msgid "tournament.more"
+msgstr "Mais"
 
 msgid "tournament.needs_service"
 msgstr "Nenhum serviço de torneios"

@@ -5669,11 +5669,131 @@ msgstr "Match terminé"
 msgid "tournament.state.failed"
 msgstr "Arrêté"
 
-msgid "tournament.stop"
-msgstr "Arrêter de jouer"
+msgid "tournament.flow.asking"
+msgstr "Demande du salon de votre set"
 
-msgid "tournament.stop_detail"
-msgstr "Quitte le salon du match. Vous pourrez rejouer le match depuis cette liste."
+msgid "tournament.flow.asking_detail"
+msgstr "Ember demande au service du tournoi quel salon votre set utilise."
+
+msgid "tournament.flow.waiting"
+msgstr "En attente du salon"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "Le salon de votre set s'ouvre quand {0} appuie sur Jouer. Restez sur l'écran de votre choix ; Ember vous y amène."
+
+msgid "tournament.flow.opening"
+msgstr "Ouverture du salon de votre set"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember ouvre le salon, ou rejoint celui que {0} a ouvert."
+
+msgid "tournament.flow.in_room"
+msgstr "Dans le salon de votre set"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "L'écran du set affiche le score, les prêts et le chat."
+
+msgid "tournament.flow.failed"
+msgstr "Le salon ne s'est pas ouvert"
+
+msgid "tournament.flow.failed_detail"
+msgstr "Réessayez. Si l'échec continue, prévenez l'organisateur, qui voit aussi ce set en attente."
+
+msgid "tournament.cancel"
+msgstr "Annuler"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "Arrête la demande. Vous n'êtes encore dans aucun salon."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "Arrête l'attente. Vous n'êtes encore dans aucun salon, vous ne quittez donc rien."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "Arrête d'ouvrir ou de rejoindre le salon. Le set reste ouvert : Jouer vous y ramène."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "Arrête les essais. Vous n'êtes dans aucun salon."
+
+msgid "tournament.back_to_set"
+msgstr "Retour au set"
+
+msgid "tournament.back_to_set_detail"
+msgstr "Ouvre l'écran du salon de votre set."
+
+msgid "tournament.leave_set_room"
+msgstr "Quitter le salon"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "Quitte le salon de votre set. Le set reste ouvert : Jouer vous y ramène."
+
+msgid "tournament.try_again"
+msgstr "Réessayer"
+
+msgid "tournament.try_again_detail"
+msgstr "Redemande le salon de votre set."
+
+msgid "tournament.opp.waiting"
+msgstr "{0} a appuyé sur Jouer et attend"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} n'a pas encore appuyé sur Jouer"
+
+msgid "tournament.opp.here"
+msgstr "{0} est dans le salon"
+
+msgid "tournament.opp.playing"
+msgstr "Une manche est en cours"
+
+msgid "tournament.result.won"
+msgstr "Gagné"
+
+msgid "tournament.result.lost"
+msgstr "Perdu"
+
+msgid "tournament.result.cancelled"
+msgstr "Annulé"
+
+msgid "tournament.section.now"
+msgstr "Maintenant"
+
+msgid "tournament.section.coming"
+msgstr "À venir"
+
+msgid "tournament.section.done"
+msgstr "Terminés"
+
+msgid "tournament.your_match"
+msgstr "Votre match"
+
+msgid "tournament.opponent"
+msgstr "Adversaire"
+
+msgid "tournament.fact.event"
+msgstr "Événement"
+
+msgid "tournament.fact.round"
+msgstr "Tour"
+
+msgid "tournament.fact.set"
+msgstr "Set"
+
+msgid "tournament.fact.seat"
+msgstr "Place"
+
+msgid "tournament.fact.seat_value"
+msgstr "Vous êtes P{0}, selon le tableau"
+
+msgid "tournament.nothing_now"
+msgstr "Aucun match à jouer pour l'instant"
+
+msgid "tournament.nothing_now_detail"
+msgstr "Quand un organisateur appelle votre prochain set, il apparaît ici en premier, avec Jouer."
+
+msgid "tournament.versus"
+msgstr "contre"
+
+msgid "tournament.more"
+msgstr "Plus"
 
 msgid "tournament.needs_service"
 msgstr "Aucun service de tournoi"

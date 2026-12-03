@@ -5669,11 +5669,131 @@ msgstr "Wedstrijd voltooid"
 msgid "tournament.state.failed"
 msgstr "Gestopt"
 
-msgid "tournament.stop"
-msgstr "Stoppen met spelen"
+msgid "tournament.flow.asking"
+msgstr "Ruimte van je set opvragen"
 
-msgid "tournament.stop_detail"
-msgstr "Verlaat de kamer van de wedstrijd. Je kunt de wedstrijd opnieuw spelen vanuit deze lijst."
+msgid "tournament.flow.asking_detail"
+msgstr "De toernooidienst wordt gevraagd welke ruimte je set gebruikt."
+
+msgid "tournament.flow.waiting"
+msgstr "Wachten op de ruimte"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "De ruimte van je set opent als {0} op Spelen drukt. Je kunt op elk scherm blijven; Ember brengt je erheen."
+
+msgid "tournament.flow.opening"
+msgstr "Ruimte van je set openen"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember opent de ruimte, of gaat naar de ruimte die {0} opende."
+
+msgid "tournament.flow.in_room"
+msgstr "In de ruimte van je set"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "Het setscherm toont de stand, klaar en de chat."
+
+msgid "tournament.flow.failed"
+msgstr "De ruimte ging niet open"
+
+msgid "tournament.flow.failed_detail"
+msgstr "Probeer het opnieuw. Blijft het mislukken, meld het dan aan de organisator, die deze set ook ziet wachten."
+
+msgid "tournament.cancel"
+msgstr "Annuleren"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "Stopt met vragen. Je zit nog in geen ruimte."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "Stopt met wachten. Je zit nog in geen ruimte, dus je verlaat niets."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "Stopt met openen of binnengaan. De set blijft open: Spelen brengt je terug."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "Stopt met proberen. Je zit in geen ruimte."
+
+msgid "tournament.back_to_set"
+msgstr "Terug naar de set"
+
+msgid "tournament.back_to_set_detail"
+msgstr "Opent het ruimtescherm van je set."
+
+msgid "tournament.leave_set_room"
+msgstr "Ruimte verlaten"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "Verlaat de ruimte van je set. De set blijft open: Spelen brengt je terug."
+
+msgid "tournament.try_again"
+msgstr "Opnieuw proberen"
+
+msgid "tournament.try_again_detail"
+msgstr "Vraagt opnieuw om de ruimte van je set."
+
+msgid "tournament.opp.waiting"
+msgstr "{0} drukte op Spelen en wacht"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} heeft nog niet op Spelen gedrukt"
+
+msgid "tournament.opp.here"
+msgstr "{0} is in de ruimte"
+
+msgid "tournament.opp.playing"
+msgstr "Er loopt een game"
+
+msgid "tournament.result.won"
+msgstr "Gewonnen"
+
+msgid "tournament.result.lost"
+msgstr "Verloren"
+
+msgid "tournament.result.cancelled"
+msgstr "Afgelast"
+
+msgid "tournament.section.now"
+msgstr "Nu"
+
+msgid "tournament.section.coming"
+msgstr "Straks"
+
+msgid "tournament.section.done"
+msgstr "Klaar"
+
+msgid "tournament.your_match"
+msgstr "Jouw wedstrijd"
+
+msgid "tournament.opponent"
+msgstr "Tegenstander"
+
+msgid "tournament.fact.event"
+msgstr "Evenement"
+
+msgid "tournament.fact.round"
+msgstr "Ronde"
+
+msgid "tournament.fact.set"
+msgstr "Set"
+
+msgid "tournament.fact.seat"
+msgstr "Plaats"
+
+msgid "tournament.fact.seat_value"
+msgstr "Jij bent P{0}, volgens het schema"
+
+msgid "tournament.nothing_now"
+msgstr "Nu geen wedstrijd te spelen"
+
+msgid "tournament.nothing_now_detail"
+msgstr "Als een organisator je volgende set oproept, staat die hier bovenaan, met Spelen."
+
+msgid "tournament.versus"
+msgstr "tegen"
+
+msgid "tournament.more"
+msgstr "Meer"
 
 msgid "tournament.needs_service"
 msgstr "Geen toernooidienst"

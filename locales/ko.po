@@ -5669,11 +5669,131 @@ msgstr "경기 완료"
 msgid "tournament.state.failed"
 msgstr "중지됨"
 
-msgid "tournament.stop"
-msgstr "플레이 그만하기"
+msgid "tournament.flow.asking"
+msgstr "세트 룸을 요청하는 중"
 
-msgid "tournament.stop_detail"
-msgstr "경기 방에서 나갑니다. 이 목록에서 경기를 다시 플레이할 수 있습니다."
+msgid "tournament.flow.asking_detail"
+msgstr "대회 서비스에 세트가 쓰는 룸을 묻는 중입니다."
+
+msgid "tournament.flow.waiting"
+msgstr "룸 대기 중"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "{0}님이 플레이를 누르면 룸이 열립니다. 어느 화면에 있어도 Ember가 데려갑니다."
+
+msgid "tournament.flow.opening"
+msgstr "세트 룸을 여는 중"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember가 룸을 열거나 {0}님이 연 룸에 들어갑니다."
+
+msgid "tournament.flow.in_room"
+msgstr "세트 룸에 있음"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "세트 화면에 점수, 준비, 채팅이 있습니다."
+
+msgid "tournament.flow.failed"
+msgstr "룸이 열리지 않았습니다"
+
+msgid "tournament.flow.failed_detail"
+msgstr "다시 시도하세요. 계속 실패하면 주최자에게 알리세요. 주최자도 이 세트가 대기 중인 것을 봅니다."
+
+msgid "tournament.cancel"
+msgstr "취소"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "요청을 멈춥니다. 아직 어떤 룸에도 없습니다."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "대기를 멈춥니다. 아직 룸에 없으므로 나가는 것은 없습니다."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "룸 열기나 입장을 멈춥니다. 세트는 열려 있으며 플레이로 돌아올 수 있습니다."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "시도를 멈춥니다. 어떤 룸에도 없습니다."
+
+msgid "tournament.back_to_set"
+msgstr "세트로 돌아가기"
+
+msgid "tournament.back_to_set_detail"
+msgstr "세트 룸 화면을 엽니다."
+
+msgid "tournament.leave_set_room"
+msgstr "룸 나가기"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "세트 룸을 나갑니다. 세트는 열려 있으며 플레이로 돌아올 수 있습니다."
+
+msgid "tournament.try_again"
+msgstr "다시 시도"
+
+msgid "tournament.try_again_detail"
+msgstr "세트 룸을 다시 요청합니다."
+
+msgid "tournament.opp.waiting"
+msgstr "{0}님이 플레이를 누르고 기다리는 중"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0}님이 아직 플레이를 누르지 않음"
+
+msgid "tournament.opp.here"
+msgstr "{0}님이 룸에 있음"
+
+msgid "tournament.opp.playing"
+msgstr "게임 진행 중"
+
+msgid "tournament.result.won"
+msgstr "승리"
+
+msgid "tournament.result.lost"
+msgstr "패배"
+
+msgid "tournament.result.cancelled"
+msgstr "취소됨"
+
+msgid "tournament.section.now"
+msgstr "지금"
+
+msgid "tournament.section.coming"
+msgstr "다음"
+
+msgid "tournament.section.done"
+msgstr "완료"
+
+msgid "tournament.your_match"
+msgstr "내 경기"
+
+msgid "tournament.opponent"
+msgstr "상대"
+
+msgid "tournament.fact.event"
+msgstr "이벤트"
+
+msgid "tournament.fact.round"
+msgstr "라운드"
+
+msgid "tournament.fact.set"
+msgstr "세트"
+
+msgid "tournament.fact.seat"
+msgstr "자리"
+
+msgid "tournament.fact.seat_value"
+msgstr "대진표에 따라 P{0}입니다"
+
+msgid "tournament.nothing_now"
+msgstr "지금 할 경기가 없습니다"
+
+msgid "tournament.nothing_now_detail"
+msgstr "주최자가 다음 세트를 부르면 여기 맨 위에 플레이와 함께 표시됩니다."
+
+msgid "tournament.versus"
+msgstr "vs"
+
+msgid "tournament.more"
+msgstr "더 보기"
 
 msgid "tournament.needs_service"
 msgstr "대회 서비스 없음"

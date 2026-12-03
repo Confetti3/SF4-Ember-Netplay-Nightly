@@ -378,6 +378,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 #include "ui_render_rankings.hxx"
 #include "ui_render_tournaments.hxx"
 #include "ui_render_tournament_set.hxx"
+#include "ui_render_my_matches.hxx"
 #include "ui_render_profile.hxx"
 #include "ui_render_friends.hxx"
 #include "ui_render_player.hxx"
@@ -1249,6 +1250,8 @@ int main(int argc, char** argv) {
                 t.phase=netplay::tournament::Phase::InRoom;t.matchId="emt_1";t.waitingForPermit=true;
                 page("tournament-matches");draw(nullptr,0,4);draw("tournament-matches");
                 Require(shell.Navigation().Screen()=="tournament-matches","Tournament matches did not open");
+                // My matches through Play, the steps to the room and a room that did not open (ui_render_my_matches.hxx).
+                ShootMyMatches(shell,view,draw,page);
                 t=netplay::tournament::Status{};t.list.bridge=id.bridges[0].id;
                 page("tournament-matches");draw(nullptr,0,4);draw("tournament-matches-none");
                 id.state="disabled";page("linked-accounts");draw("linked-accounts-no-id");

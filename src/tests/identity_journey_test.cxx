@@ -117,12 +117,29 @@ void IdentityJourneys() {
  h.Choose("tm-play:emt_1");h.Frame();
  Check(h.played().back()->op==Command::Op::Play&&h.played().back()->matchId=="emt_1"&&h.played().back()->bridgeId=="brg_1",
   "Play did not name its match and service");
- t.phase=netplay::tournament::Phase::InRoom;t.matchId="emt_1";t.waitingForOpponent=true;h.Frame();
- Check(h.row("tm-current")&&h.row("tm-current")->value==loc::T("tournament.state.waiting_opponent")&&h.row("tm-stop"),
-  "The match being played is not shown");
- Check(!h.row("tm-play:emt_1")->enabled,"A second match can start while one is played");
+ // On the way to the room, each step has its own words, and Cancel stops it at once: there is no room to leave yet.
+ t.matchId="emt_1";
+ const std::pair<bool,const char*> steps[]={{false,"tournament.flow.asking"},{true,"tournament.flow.waiting"}};
+ for(const auto& step:steps){
+  t.phase=netplay::tournament::Phase::Claiming;t.waitingForOpponent=step.first;h.Frame();
+  Check(h.row("tm-current")&&h.row("tm-current")->label==loc::T(step.second)&&h.row("tm-current")->value=="abcd1234-efgh5678","A step to the room is not named");
+  Check(h.row("tm-stop")&&h.row("tm-stop")->label==loc::T("tournament.cancel")&&!h.row("tm-stop")->confirm&&!h.has("tm-play:emt_1"),
+   "Before the room, the started match does not offer a plain Cancel");
+  const auto sent=h.played().size();
+  h.Choose("tm-stop");h.Frame();
+  Check(h.played().size()==sent+1&&h.played().back()->op==Command::Op::Stop,"Cancel did not stop the match on its way to the room");
+ }
+ t.phase=netplay::tournament::Phase::InRoom;t.waitingForOpponent=true;h.Frame();
+ Check(h.row("tm-current")&&h.row("tm-current")->label==loc::T("tournament.flow.in_room")&&h.row("tm-room")&&h.row("tm-stop")&&h.row("tm-stop")->confirm&&
+  h.row("tm-stop")->label==loc::T("tournament.leave_set_room"),"The match being played is not shown");
+ Check(!h.has("tm-play:emt_1")&&!h.row("tm-play:emt_2")->enabled,"A second match can start while one is played");
  h.Choose("tm-stop");h.Press(MenuInput::Right);h.Press(MenuInput::Select);
  Check(h.played().back()->op==Command::Op::Stop,"Stop playing did not stop the match");
+ // A room that did not open says so, with Try again and Cancel.
+ t.phase=netplay::tournament::Phase::Failed;t.reason="room_unavailable";h.Frame();
+ Check(h.row("tm-current")&&h.row("tm-current")->label==loc::T("tournament.flow.failed")&&h.row("tm-play:emt_1")&&
+  h.row("tm-play:emt_1")->label==loc::T("tournament.try_again")&&h.row("tm-stop")&&!h.row("tm-stop")->confirm,"A room that did not open offers no Try again");
+ t.phase=netplay::tournament::Phase::Idle;t.reason.clear();h.Frame();
  h.Screen("home");
  t.phase=netplay::tournament::Phase::Failed;t.reason="incompatible_build";h.Frame(0,2);
  Check(h.status==loc::Tf("tournament.stopped_notice",loc::T("tournament.failure.build")),"A stopped match was not announced");

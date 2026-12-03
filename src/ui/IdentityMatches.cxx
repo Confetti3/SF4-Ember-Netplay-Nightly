@@ -4,6 +4,7 @@
 // a match ended for a lost connection, when the bridge may set it up again).
 #include "IdentityPanel.hxx"
 #include "IdentityRows.hxx"
+#include "TournamentMatchesView.hxx"
 #include "../common/Localization.hxx"
 #include "../common/TournamentLink.hxx"
 #include <imgui.h>
@@ -22,6 +23,46 @@ constexpr double RestartPollSeconds = 5, RestartWatchSeconds = 180;
 constexpr double LinkPlaySeconds = 120;
 
 bool Playing(const netplay::tournament::Status& t) { return netplay::tournament::PlayUnderWay(t.phase); }
+using tournament_matches::Flow;
+using tournament_matches::Opponent;
+// The started match's card: what is happening, in its own words.
+std::string FlowTitle(Flow flow) {
+    switch (flow) {
+    case Flow::Asking: return loc::T("tournament.flow.asking");
+    case Flow::WaitingForRoom: return loc::T("tournament.flow.waiting");
+    case Flow::Opening: return loc::T("tournament.flow.opening");
+    case Flow::InRoom: return loc::T("tournament.flow.in_room");
+    case Flow::Failed: return loc::T("tournament.flow.failed");
+    default: return loc::T("tournament.current");
+    }
+}
+std::string FlowDetail(Flow flow, const std::string& opponent) {
+    switch (flow) {
+    case Flow::Asking: return loc::T("tournament.flow.asking_detail");
+    case Flow::WaitingForRoom: return loc::Tf("tournament.flow.waiting_detail", opponent);
+    case Flow::Opening: return loc::Tf("tournament.flow.opening_detail", opponent);
+    case Flow::InRoom: return loc::T("tournament.flow.in_room_detail");
+    default: return loc::T("tournament.current_detail");
+    }
+}
+// What Cancel leaves: nothing before the room, the room once on the way to it.
+std::string CancelDetail(Flow flow) {
+    switch (flow) {
+    case Flow::Asking: return loc::T("tournament.cancel.asking_detail");
+    case Flow::WaitingForRoom: return loc::T("tournament.cancel.waiting_detail");
+    case Flow::Opening: return loc::T("tournament.cancel.opening_detail");
+    default: return loc::T("tournament.cancel.failed_detail");
+    }
+}
+std::string OpponentState(Opponent opponent, const std::string& name) {
+    switch (opponent) {
+    case Opponent::Waiting: return loc::Tf("tournament.opp.waiting", name);
+    case Opponent::NotYet: return loc::Tf("tournament.opp.not_yet", name);
+    case Opponent::Here: return loc::Tf("tournament.opp.here", name);
+    case Opponent::Playing: return loc::T("tournament.opp.playing");
+    default: return {};
+    }
+}
 std::string PlayState(const netplay::tournament::Status& t) {
     using netplay::tournament::Phase;
     switch (t.phase) {
@@ -148,6 +189,49 @@ void IdentityPanel::SendTournament(const ShellView& v, const std::string& screen
     if (!submit(std::move(action))) Say(loc::T("error.queue_failed"), Tone::Error);
 }
 
+namespace {
+// How a finished match ended for this player, for its Done row.
+std::string ResultOf(const netplay::tournament::Assignment& match, unsigned own, unsigned other, std::uint64_t unixNow) {
+    if (match.ExpiredBy(unixNow)) return loc::T("tournament.expired");
+    if (match.state == "cancelled") return loc::T("tournament.result.cancelled");
+    if (match.state == "completed" && own != other) return loc::T(own > other ? "tournament.result.won" : "tournament.result.lost");
+    return loc::T("tournament.state.finished");
+}
+
+// One of the player's matches: Play with its round when it can be played now,
+// else its round; the score (or how it ended) as its value; and the event, the
+// opponent by name and what the opponent is doing in its words.
+MenuEntry MatchRow(const ShellView& v, const netplay::tournament::Assignment& match, bool free) {
+    const bool slotKnown = match.slot == 0 || match.slot == 1;
+    const auto own = slotKnown ? match.wins[static_cast<std::size_t>(match.slot)] : 0u;
+    const auto other = slotKnown ? match.wins[static_cast<std::size_t>(1 - match.slot)] : 0u;
+    const auto opponent = tournament_matches::OpponentLabelOf(match);
+    std::string detail = match.eventName.empty() ? std::string() : match.eventName + "\n";
+    detail += loc::Tf("tournament.row_detail", opponent.text, match.slot + 1);
+    const auto state = OpponentState(tournament_matches::OpponentOf(match, Flow::None, false), opponent.text);
+    if (!state.empty() && !match.Finished()) detail += " " + state + ".";
+    detail += "\n\n";
+    // Expired by the bridge's word, or by this PC's clock while it waits for its players; a
+    // match running or in review keeps the bridge's state and has no Play until it waits again.
+    const bool expired = match.ExpiredBy(v.unixNow);
+    const bool playable = match.Playable(v.unixNow);
+    detail += expired ? loc::T("tournament.expired_detail") : match.Finished() ? loc::T("tournament.finished_detail") :
+        !match.PlayedInEmber() ? loc::T("tournament.organizer_detail") : !playable ? loc::T("tournament.state.waiting_permit") :
+        free ? loc::T("tournament.play_detail") : loc::T("tournament.leave_room_detail");
+    // A match the player can play now reads as the button it is: Play, with its round.
+    const bool canPlay = playable && free;
+    const std::string label = canPlay ? (match.roundLabel.empty() ? std::string(loc::T("tournament.play")) : loc::Tf("tournament.play_round", match.roundLabel)) :
+        match.roundLabel.empty() ? std::string(loc::T("tournament.match")) : match.roundLabel;
+    auto row = Row("tm-play:" + match.matchId, label, std::move(detail), canPlay);
+    row.value = match.Finished() || expired ? ResultOf(match, own, other, v.unixNow) + (expired ? std::string() : " " + std::to_string(own) + "-" + std::to_string(other))
+                                            : loc::Tf("tournament.score", own, other, match.gamesToWin);
+    row.userText = !match.roundLabel.empty();
+    row.hint = loc::T("tournament.play");
+    if (!playable) row.info = true;
+    return row;
+}
+}
+
 void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows) const {
     const bool ready = v.identity.state == "ready";
     if (!ready) {
@@ -159,12 +243,22 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
         return;
     }
     const auto& t = v.tournament;
-    const bool playing = Playing(t);
-    if (!t.matchId.empty() && t.phase != netplay::tournament::Phase::Idle) {
-        const bool failed = t.phase == netplay::tournament::Phase::Failed;
-        rows.push_back(InfoRow("tm-current", loc::T("tournament.current"), PlayState(t),
-            failed ? TournamentFailure(t.reason) : std::string(loc::T("tournament.current_detail"))));
-        if (playing) rows.push_back(ConfirmRow("tm-stop", loc::T("tournament.stop"), loc::T("tournament.stop_detail")));
+    // The match this PC started: its card, then what Cancel, Try again or Back to the set do now.
+    const auto flow = tournament_matches::FlowOf(t.phase, t.waitingForOpponent);
+    if (!t.matchId.empty() && flow != Flow::None) {
+        const auto started = std::find_if(t.list.items.begin(), t.list.items.end(), [&](const netplay::tournament::Assignment& m) { return m.matchId == t.matchId; });
+        const auto opponent = started != t.list.items.end() ? tournament_matches::OpponentLabelOf(*started).text : std::string("?");
+        const bool failed = flow == Flow::Failed, finished = flow == Flow::Finished;
+        auto card = InfoRow("tm-current", FlowTitle(flow), finished ? PlayState(t) : opponent,
+            failed ? TournamentFailure(t.reason) + "\n\n" + loc::T("tournament.flow.failed_detail") : finished ? std::string(loc::T("tournament.current_detail")) : FlowDetail(flow, opponent));
+        rows.push_back(std::move(card));
+        if (flow == Flow::InRoom) {
+            rows.push_back(Row("tm-room", loc::T("tournament.back_to_set"), loc::T("tournament.back_to_set_detail")));
+            rows.push_back(ConfirmRow("tm-stop", loc::T("tournament.leave_set_room"), loc::T("tournament.leave_set_room_detail")));
+        } else if (failed) {
+            if (CanPlay(v, t.matchId)) rows.push_back(Row("tm-play:" + t.matchId, loc::T("tournament.try_again"), loc::T("tournament.try_again_detail")));
+            rows.push_back(Row("tm-stop", loc::T("tournament.cancel"), CancelDetail(flow)));
+        } else if (!finished) rows.push_back(Row("tm-stop", loc::T("tournament.cancel"), CancelDetail(flow)));
     }
     AppendWatchState(v, rows);
     const auto* bridge = FindBridge(v, bridge_);
@@ -180,31 +274,14 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
     rows.push_back(ServiceRow(v, *bridge));
     if (t.list.bridge == bridge_) {
         const bool free = v.session.room == netplay::RoomState::Idle && !t.MatchRoomActive();
-        for (const auto& match : t.list.items) {
-            const bool slotKnown = match.slot == 0 || match.slot == 1;
-            const auto own = slotKnown ? match.wins[static_cast<std::size_t>(match.slot)] : 0u;
-            const auto other = slotKnown ? match.wins[static_cast<std::size_t>(1 - match.slot)] : 0u;
-            std::string detail = loc::Tf("tournament.row_detail",
-                match.opponentFingerprint.empty() ? std::string("?") : match.opponentFingerprint, match.slot + 1);
-            detail += "\n\n";
-            // Expired by the bridge's word, or by this PC's clock while it waits for its players; a
-            // match running or in review keeps the bridge's state and has no Play until it waits again.
-            const bool expired = match.ExpiredBy(v.unixNow);
-            const bool playable = match.Playable(v.unixNow);
-            detail += expired ? loc::T("tournament.expired_detail") : match.Finished() ? loc::T("tournament.finished_detail") :
-                !match.PlayedInEmber() ? loc::T("tournament.organizer_detail") : !playable ? loc::T("tournament.state.waiting_permit") :
-                free ? loc::T("tournament.play_detail") : loc::T("tournament.leave_room_detail");
-            // A match the player can play now reads as the button it is: Play, with its round.
-            const bool canPlay = playable && free;
-            const std::string label = canPlay ? (match.roundLabel.empty() ? std::string(loc::T("tournament.play")) : loc::Tf("tournament.play_round", match.roundLabel)) :
-                match.roundLabel.empty() ? std::string(loc::T("tournament.match")) : match.roundLabel;
-            auto row = Row("tm-play:" + match.matchId, label, std::move(detail), canPlay);
-            row.value = expired ? std::string(loc::T("tournament.expired")) : loc::Tf("tournament.score", own, other, match.gamesToWin);
-            row.userText = !match.roundLabel.empty();
-            row.hint = loc::T("tournament.play");
-            if (!playable) row.info = true;
-            rows.push_back(std::move(row));
-        }
+        // Now, Coming up and Done, in that order; the started match is its card above.
+        const auto sorted = tournament_matches::SortMatches(t.list.items, v.unixNow, flow != Flow::None && flow != Flow::Finished ? t.matchId : std::string());
+        for (const auto* group : {&sorted.now, &sorted.coming, &sorted.done})
+            for (const auto index : *group) {
+                const auto& match = t.list.items[index];
+                if (flow != Flow::None && flow != Flow::Finished && match.matchId == t.matchId) continue;
+                rows.push_back(MatchRow(v, match, free));
+            }
         if (const auto watch = WatchEntry(v)) rows.push_back(*watch);
         if (t.list.items.empty() && !t.list.loading && t.list.error.empty())
             rows.push_back(InfoRow("tm-none", loc::T("tournament.none"), {}, loc::T("tournament.none_detail")));
@@ -215,6 +292,7 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
 }
 
 bool IdentityPanel::MatchesActivate(const MenuAction& a, const ShellView& v) {
+    if (a.id == "tm-room") return true;  // IdentityPanel::Activate opens the room screen.
     if (a.id == "tm-refresh") { wantAssignments_ = true; message_.clear(); return true; }
     // The player's own Play, Stop or Watch replaces what a link was waiting to play.
     if (a.id == "tm-stop" || a.id.compare(0, 8, "tm-play:") == 0 || a.id.compare(0, 9, "tm-watch:") == 0) linkedPlay_.reset();

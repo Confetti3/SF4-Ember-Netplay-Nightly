@@ -746,6 +746,8 @@ void IdentityPanel::Activate(const MenuAction& a, const ShellView& v, MenuNaviga
     if (a.id == DiscordConnectScreen && nav.Parent() == DiscordConnectScreen) { nav.Return(); return; }
     if (a.id == DiscordConnectScreen) { NewJourney(); connectBridge_.clear(); }
     if (a.id == "identity" || a.id == "linked-accounts" || a.id == "identity-backup" || a.id == DiscordConnectScreen) { nav.Push(a.id); return; }
+    // Back to the set: the room screen of the match's room this PC is in.
+    if (a.id == "tm-room") { nav.Home(); nav.Push("room"); return; }
     if (DeskActivate(a, v, nav)) return;
     if (ConnectActivate(a, v) || SignInActivate(a, v)) return;
     if (MatchesActivate(a, v)) return;

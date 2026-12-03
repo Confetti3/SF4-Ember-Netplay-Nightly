@@ -5669,11 +5669,131 @@ msgstr "Zápas dokončen"
 msgid "tournament.state.failed"
 msgstr "Zastaveno"
 
-msgid "tournament.stop"
-msgstr "Přestat hrát"
+msgid "tournament.flow.asking"
+msgstr "Zjišťuje se místnost vašeho setu"
 
-msgid "tournament.stop_detail"
-msgstr "Opustí místnost zápasu. Zápas můžete hrát znovu z tohoto seznamu."
+msgid "tournament.flow.asking_detail"
+msgstr "Turnajová služba se ptá, kterou místnost váš set používá."
+
+msgid "tournament.flow.waiting"
+msgstr "Čeká se na místnost"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "Místnost setu se otevře, až {0} stiskne Hrát. Můžete zůstat na libovolné obrazovce; Ember vás přivede."
+
+msgid "tournament.flow.opening"
+msgstr "Otevírá se místnost setu"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember otevírá místnost, nebo se připojuje k té, kterou otevřel {0}."
+
+msgid "tournament.flow.in_room"
+msgstr "V místnosti setu"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "Obrazovka setu ukazuje skóre, připravenost a chat."
+
+msgid "tournament.flow.failed"
+msgstr "Místnost se neotevřela"
+
+msgid "tournament.flow.failed_detail"
+msgstr "Zkuste to znovu. Pokud to stále selhává, dejte vědět organizátorovi, který také vidí, že set čeká."
+
+msgid "tournament.cancel"
+msgstr "Zrušit"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "Přestane se ptát. Zatím nejste v žádné místnosti."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "Přestane čekat. Zatím nejste v žádné místnosti, takže nic neopouštíte."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "Přestane otevírat místnost nebo se k ní připojovat. Set zůstane otevřený: Hrát vás vrátí."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "Přestane to zkoušet. Nejste v žádné místnosti."
+
+msgid "tournament.back_to_set"
+msgstr "Zpět do setu"
+
+msgid "tournament.back_to_set_detail"
+msgstr "Otevře obrazovku místnosti setu."
+
+msgid "tournament.leave_set_room"
+msgstr "Opustit místnost"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "Opustí místnost setu. Set zůstane otevřený: Hrát vás vrátí."
+
+msgid "tournament.try_again"
+msgstr "Zkusit znovu"
+
+msgid "tournament.try_again_detail"
+msgstr "Znovu požádá o místnost setu."
+
+msgid "tournament.opp.waiting"
+msgstr "{0} stiskl Hrát a čeká"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} ještě nestiskl Hrát"
+
+msgid "tournament.opp.here"
+msgstr "{0} je v místnosti"
+
+msgid "tournament.opp.playing"
+msgstr "Probíhá hra"
+
+msgid "tournament.result.won"
+msgstr "Výhra"
+
+msgid "tournament.result.lost"
+msgstr "Prohra"
+
+msgid "tournament.result.cancelled"
+msgstr "Zrušeno"
+
+msgid "tournament.section.now"
+msgstr "Teď"
+
+msgid "tournament.section.coming"
+msgstr "Brzy"
+
+msgid "tournament.section.done"
+msgstr "Hotovo"
+
+msgid "tournament.your_match"
+msgstr "Váš zápas"
+
+msgid "tournament.opponent"
+msgstr "Soupeř"
+
+msgid "tournament.fact.event"
+msgstr "Událost"
+
+msgid "tournament.fact.round"
+msgstr "Kolo"
+
+msgid "tournament.fact.set"
+msgstr "Set"
+
+msgid "tournament.fact.seat"
+msgstr "Místo"
+
+msgid "tournament.fact.seat_value"
+msgstr "Jste P{0} podle pavouka"
+
+msgid "tournament.nothing_now"
+msgstr "Teď žádný zápas k hraní"
+
+msgid "tournament.nothing_now_detail"
+msgstr "Až organizátor zavolá váš další set, objeví se zde jako první, s tlačítkem Hrát."
+
+msgid "tournament.versus"
+msgstr "vs"
+
+msgid "tournament.more"
+msgstr "Další"
 
 msgid "tournament.needs_service"
 msgstr "Žádná turnajová služba"

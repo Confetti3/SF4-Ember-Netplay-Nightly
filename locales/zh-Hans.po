@@ -5669,11 +5669,131 @@ msgstr "对局已完成"
 msgid "tournament.state.failed"
 msgstr "已停止"
 
-msgid "tournament.stop"
-msgstr "停止进行"
+msgid "tournament.flow.asking"
+msgstr "正在获取你的场次房间"
 
-msgid "tournament.stop_detail"
-msgstr "离开对局房间。您可以从此列表再次进行该对局。"
+msgid "tournament.flow.asking_detail"
+msgstr "正在向比赛服务询问你的场次使用哪个房间。"
+
+msgid "tournament.flow.waiting"
+msgstr "等待房间"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "{0} 按下开始后,你的场次房间就会打开。你可以停留在任何界面,Ember 会带你进入。"
+
+msgid "tournament.flow.opening"
+msgstr "正在打开你的场次房间"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember 正在打开房间,或加入 {0} 打开的房间。"
+
+msgid "tournament.flow.in_room"
+msgstr "在你的场次房间中"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "场次界面显示比分、准备状态和聊天。"
+
+msgid "tournament.flow.failed"
+msgstr "房间没有打开"
+
+msgid "tournament.flow.failed_detail"
+msgstr "请重试。如果一直失败,请告诉组织者,组织者也能看到这个场次在等待。"
+
+msgid "tournament.cancel"
+msgstr "取消"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "停止询问。你还不在任何房间里。"
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "停止等待。你还不在任何房间里,所以不会离开什么。"
+
+msgid "tournament.cancel.opening_detail"
+msgstr "停止打开或加入房间。场次仍然开放:按开始即可回来。"
+
+msgid "tournament.cancel.failed_detail"
+msgstr "停止尝试。你不在任何房间里。"
+
+msgid "tournament.back_to_set"
+msgstr "返回场次"
+
+msgid "tournament.back_to_set_detail"
+msgstr "打开你的场次房间界面。"
+
+msgid "tournament.leave_set_room"
+msgstr "离开房间"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "离开你的场次房间。场次仍然开放:按开始即可回来。"
+
+msgid "tournament.try_again"
+msgstr "重试"
+
+msgid "tournament.try_again_detail"
+msgstr "再次获取你的场次房间。"
+
+msgid "tournament.opp.waiting"
+msgstr "{0} 已按下开始,正在等待"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} 还没有按下开始"
+
+msgid "tournament.opp.here"
+msgstr "{0} 在房间里"
+
+msgid "tournament.opp.playing"
+msgstr "对局进行中"
+
+msgid "tournament.result.won"
+msgstr "胜"
+
+msgid "tournament.result.lost"
+msgstr "负"
+
+msgid "tournament.result.cancelled"
+msgstr "已取消"
+
+msgid "tournament.section.now"
+msgstr "当前"
+
+msgid "tournament.section.coming"
+msgstr "即将进行"
+
+msgid "tournament.section.done"
+msgstr "已结束"
+
+msgid "tournament.your_match"
+msgstr "你的比赛"
+
+msgid "tournament.opponent"
+msgstr "对手"
+
+msgid "tournament.fact.event"
+msgstr "赛事"
+
+msgid "tournament.fact.round"
+msgstr "轮次"
+
+msgid "tournament.fact.set"
+msgstr "场次"
+
+msgid "tournament.fact.seat"
+msgstr "座位"
+
+msgid "tournament.fact.seat_value"
+msgstr "按对阵表你是 P{0}"
+
+msgid "tournament.nothing_now"
+msgstr "目前没有要进行的比赛"
+
+msgid "tournament.nothing_now_detail"
+msgstr "组织者叫到你的下一场时,它会显示在最上方,并带有开始按钮。"
+
+msgid "tournament.versus"
+msgstr "对"
+
+msgid "tournament.more"
+msgstr "更多"
 
 msgid "tournament.needs_service"
 msgstr "没有赛事服务"

@@ -5274,11 +5274,131 @@ msgstr "Match complete"
 msgid "tournament.state.failed"
 msgstr "Stopped"
 
-msgid "tournament.stop"
-msgstr "Stop playing"
+msgid "tournament.flow.asking"
+msgstr "Asking for your set's room"
 
-msgid "tournament.stop_detail"
-msgstr "Leaves the match room. You can play the match again from this list."
+msgid "tournament.flow.asking_detail"
+msgstr "Asking the tournament service which room your set uses."
+
+msgid "tournament.flow.waiting"
+msgstr "Waiting for the room"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "Your set's room opens when {0} presses Play. You can stay on any screen; Ember brings you in."
+
+msgid "tournament.flow.opening"
+msgstr "Opening your set's room"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember opens the room, or joins the one {0} opened."
+
+msgid "tournament.flow.in_room"
+msgstr "In your set's room"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "The set screen shows the score, ready and chat."
+
+msgid "tournament.flow.failed"
+msgstr "The room did not open"
+
+msgid "tournament.flow.failed_detail"
+msgstr "Try again. If it keeps failing, tell the organizer, who sees this set waiting too."
+
+msgid "tournament.cancel"
+msgstr "Cancel"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "Stops asking. You are in no room yet."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "Stops waiting. You are in no room yet, so nothing is left."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "Stops opening or joining the room. The set stays open: Play brings you back."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "Stops trying. You are in no room."
+
+msgid "tournament.back_to_set"
+msgstr "Back to the set"
+
+msgid "tournament.back_to_set_detail"
+msgstr "Opens your set's room screen."
+
+msgid "tournament.leave_set_room"
+msgstr "Leave the room"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "Leaves your set's room. The set stays open: Play brings you back."
+
+msgid "tournament.try_again"
+msgstr "Try again"
+
+msgid "tournament.try_again_detail"
+msgstr "Asks for your set's room again."
+
+msgid "tournament.opp.waiting"
+msgstr "{0} pressed Play and is waiting"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} has not pressed Play yet"
+
+msgid "tournament.opp.here"
+msgstr "{0} is in the room"
+
+msgid "tournament.opp.playing"
+msgstr "A game is under way"
+
+msgid "tournament.result.won"
+msgstr "Won"
+
+msgid "tournament.result.lost"
+msgstr "Lost"
+
+msgid "tournament.result.cancelled"
+msgstr "Called off"
+
+msgid "tournament.section.now"
+msgstr "Now"
+
+msgid "tournament.section.coming"
+msgstr "Coming up"
+
+msgid "tournament.section.done"
+msgstr "Done"
+
+msgid "tournament.your_match"
+msgstr "Your match"
+
+msgid "tournament.opponent"
+msgstr "Opponent"
+
+msgid "tournament.fact.event"
+msgstr "Event"
+
+msgid "tournament.fact.round"
+msgstr "Round"
+
+msgid "tournament.fact.set"
+msgstr "Set"
+
+msgid "tournament.fact.seat"
+msgstr "Seat"
+
+msgid "tournament.fact.seat_value"
+msgstr "You are P{0}, by the bracket"
+
+msgid "tournament.nothing_now"
+msgstr "No match to play right now"
+
+msgid "tournament.nothing_now_detail"
+msgstr "When an organizer calls your next set, it shows here first, with Play."
+
+msgid "tournament.versus"
+msgstr "vs"
+
+msgid "tournament.more"
+msgstr "More"
 
 msgid "tournament.needs_service"
 msgstr "No tournament service"

@@ -8,6 +8,7 @@
 #include "MenuPresentation.hxx"
 #include "QrCode.hxx"
 #include "ScreenPanel.hxx"
+#include "TournamentMatchesScreen.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "../common/Localization.hxx"
@@ -163,6 +164,15 @@ public:
         };
     }
     GameMenu::Body Body(const ScreenFrame& f) const override {
+        // My matches: the match to play now as one large card, then Coming up and Done.
+        if (f.screen == "tournament-matches" && f.rows && DrawsMyMatches(*f.rows)) {
+            const ShellView* view = &f.view; std::string* drawn = &matchesFocus_;
+            return [view, drawn](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float, const MenuVisualFeedback&) {
+                const bool changed = nav.Focus() != *drawn;
+                *drawn = nav.Focus();
+                DrawMyMatches(*view, rows, nav, action, changed);
+            };
+        }
         if (f.screen != "tm-bracket" || !f.rows || std::none_of(f.rows->begin(), f.rows->end(), [](const MenuEntry& e) { return e.id.compare(0, 7, "dk-set:") == 0; }))
             return {};
         ApplicationShell* shell = &f.shell; const ShellView* view = &f.view; std::string* drawn = &bracketFocus_;
@@ -192,8 +202,8 @@ public:
         menu.shortcutHints = ShortcutHints(hints);
     }
 private:
-    // The bracket card focused when it was last drawn.
-    mutable std::string bracketFocus_;
+    // The bracket card focused when it was last drawn, and My matches' row.
+    mutable std::string bracketFocus_, matchesFocus_;
 };
 
 const ScreenPanel& ApplicationShell::TournamentsOwner() {

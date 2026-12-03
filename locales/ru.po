@@ -5669,11 +5669,131 @@ msgstr "Матч завершён"
 msgid "tournament.state.failed"
 msgstr "Остановлено"
 
-msgid "tournament.stop"
-msgstr "Прекратить игру"
+msgid "tournament.flow.asking"
+msgstr "Запрос комнаты вашего сета"
 
-msgid "tournament.stop_detail"
-msgstr "Выход из лобби матча. Сыграть матч снова можно из этого списка."
+msgid "tournament.flow.asking_detail"
+msgstr "Запрашиваем у турнирной службы, какую комнату использует ваш сет."
+
+msgid "tournament.flow.waiting"
+msgstr "Ожидание комнаты"
+
+msgid "tournament.flow.waiting_detail"
+msgstr "Комната сета откроется, когда {0} нажмёт «Играть». Можно оставаться на любом экране: Ember сам вас приведёт."
+
+msgid "tournament.flow.opening"
+msgstr "Открытие комнаты сета"
+
+msgid "tournament.flow.opening_detail"
+msgstr "Ember открывает комнату или входит в ту, что открыл {0}."
+
+msgid "tournament.flow.in_room"
+msgstr "В комнате сета"
+
+msgid "tournament.flow.in_room_detail"
+msgstr "На экране сета счёт, готовность и чат."
+
+msgid "tournament.flow.failed"
+msgstr "Комната не открылась"
+
+msgid "tournament.flow.failed_detail"
+msgstr "Попробуйте ещё раз. Если не выходит, сообщите организатору: он тоже видит, что сет ждёт."
+
+msgid "tournament.cancel"
+msgstr "Отмена"
+
+msgid "tournament.cancel.asking_detail"
+msgstr "Прекращает запрос. Вы пока не в комнате."
+
+msgid "tournament.cancel.waiting_detail"
+msgstr "Прекращает ожидание. Вы ещё не в комнате, так что ничего не покидаете."
+
+msgid "tournament.cancel.opening_detail"
+msgstr "Прекращает открытие или вход в комнату. Сет остаётся открытым: «Играть» вернёт вас."
+
+msgid "tournament.cancel.failed_detail"
+msgstr "Прекращает попытки. Вы не в комнате."
+
+msgid "tournament.back_to_set"
+msgstr "Вернуться к сету"
+
+msgid "tournament.back_to_set_detail"
+msgstr "Открывает экран комнаты сета."
+
+msgid "tournament.leave_set_room"
+msgstr "Покинуть комнату"
+
+msgid "tournament.leave_set_room_detail"
+msgstr "Покидает комнату сета. Сет остаётся открытым: «Играть» вернёт вас."
+
+msgid "tournament.try_again"
+msgstr "Повторить"
+
+msgid "tournament.try_again_detail"
+msgstr "Снова запрашивает комнату сета."
+
+msgid "tournament.opp.waiting"
+msgstr "{0} нажал «Играть» и ждёт"
+
+msgid "tournament.opp.not_yet"
+msgstr "{0} ещё не нажал «Играть»"
+
+msgid "tournament.opp.here"
+msgstr "{0} в комнате"
+
+msgid "tournament.opp.playing"
+msgstr "Идёт игра"
+
+msgid "tournament.result.won"
+msgstr "Победа"
+
+msgid "tournament.result.lost"
+msgstr "Поражение"
+
+msgid "tournament.result.cancelled"
+msgstr "Отменён"
+
+msgid "tournament.section.now"
+msgstr "Сейчас"
+
+msgid "tournament.section.coming"
+msgstr "Далее"
+
+msgid "tournament.section.done"
+msgstr "Завершённые"
+
+msgid "tournament.your_match"
+msgstr "Ваш матч"
+
+msgid "tournament.opponent"
+msgstr "Соперник"
+
+msgid "tournament.fact.event"
+msgstr "Событие"
+
+msgid "tournament.fact.round"
+msgstr "Раунд"
+
+msgid "tournament.fact.set"
+msgstr "Сет"
+
+msgid "tournament.fact.seat"
+msgstr "Место"
+
+msgid "tournament.fact.seat_value"
+msgstr "Вы P{0} по сетке"
+
+msgid "tournament.nothing_now"
+msgstr "Сейчас нет матчей"
+
+msgid "tournament.nothing_now_detail"
+msgstr "Когда организатор вызовет ваш следующий сет, он появится здесь первым, с кнопкой «Играть»."
+
+msgid "tournament.versus"
+msgstr "против"
+
+msgid "tournament.more"
+msgstr "Ещё"
 
 msgid "tournament.needs_service"
 msgstr "Нет турнирного сервиса"
