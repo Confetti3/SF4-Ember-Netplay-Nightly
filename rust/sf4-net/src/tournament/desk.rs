@@ -401,7 +401,14 @@ fn sets(found: &Value) -> Vec<Value> {
             // Held for the stream (on deck, or by the desk), and when it lets go.
             shown.insert("start_held".into(), json!(set["start_held"] == true));
             shown.insert("on_deck".into(), json!(set["on_deck"] == true));
-            shown.insert("release_at".into(), text(&set["release_at"]));
+            if let Some(at) = unix_any(&set["release_at"]) {
+                shown.insert("release_at".into(), json!(at));
+            }
+            // Each side's Ember ID, which a fix by hand names its players by.
+            shown.insert(
+                "entries".into(),
+                json!([0, 1].map(|slot| set["entries"][slot].as_str().unwrap_or_default())),
+            );
             if set["ember_match"].is_string() {
                 shown.insert("match_id".into(), text(&set["ember_match"]));
             }
@@ -576,7 +583,12 @@ fn board(found: &Value, attention: Option<&Value>) -> Value {
         "entrants": entrants.len(),
         "checked_in": entrants.iter().filter(|e| e["checked_in"] == true).count(),
         "check_in": found["check_in"] == true,
-        "stream": { "set": text(&stream["set"]), "queue": queue },
+        // The break between stream sets: 60 s unless the organizer set it.
+        "stream": {
+            "set": text(&stream["set"]),
+            "queue": queue,
+            "break_secs": stream["break_secs"].as_u64().unwrap_or(60).min(600),
+        },
     });
     let Some(a) = attention else { return board };
     let list = |key: &str| {
@@ -724,7 +736,8 @@ mod tests {
             ],
             "sets": [
                 { "id": "r1-1", "round": 1, "position": 0, "entries": ["emb_b", "emb_a"], "winner": null, "underway": true,
-                  "status": "open", "open_since": "2026-11-12T19:00:00.250Z",
+                  "status": "open", "open_since": "2026-11-12T19:00:00.250Z", "start_held": true,
+                  "on_deck": true, "release_at": "2026-11-12T19:01:00.000Z",
                   "live_games": [{ "winner": 1, "characters": ["RYU", "CMY"], "review": false,
                                    "links": [{ "path": "direct", "rtt_ms": 38 }, { "path": "relayed", "rtt_ms": 61 }] },
                                  { "winner": null, "characters": [null, null], "review": true,
@@ -746,6 +759,12 @@ mod tests {
         // side is relayed, and the longer round trip shows.
         assert_eq!(shown[0]["link"], json!({ "relayed": true, "rtt_ms": 61 }));
         assert!(shown[1].get("link").is_none());
+        assert_eq!(shown[0]["start_held"], true);
+        assert_eq!(shown[1]["start_held"], false);
+        assert_eq!(shown[0]["entries"], json!(["emb_b", "emb_a"]));
+        assert_eq!(shown[0]["on_deck"], true);
+        assert_eq!(shown[0]["release_at"], json!(1_794_510_060u64));
+        assert!(shown[1].get("release_at").is_none());
         assert_eq!(shown[1]["characters"], json!(["KEN", null]));
         assert_eq!(shown[1]["results"], json!([0, 0]));
         assert_eq!(shown[1]["forfeit"], "no_show");
@@ -763,7 +782,7 @@ mod tests {
         assert_eq!(bare["entrants"], 3);
         assert_eq!(
             bare["stream"],
-            json!({ "set": "r2-1", "queue": ["r2-2", null] })
+            json!({ "set": "r2-1", "queue": ["r2-2", null], "break_secs": 60 })
         );
         assert!(bare.get("needs").is_none());
         let attention = json!({
