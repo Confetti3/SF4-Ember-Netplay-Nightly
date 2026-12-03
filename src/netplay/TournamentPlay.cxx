@@ -64,6 +64,7 @@ void TournamentPlay::Fail(Phase phase, const std::string& reason) {
 std::vector<Output> TournamentPlay::Tick(std::uint64_t nowMs, const RoomView& room) {
 	std::vector<Output> out = std::move(pending_);
 	pending_.clear();
+	lastNowMs_ = nowMs;
 	// A report is the game's result: it is handed over again whatever the
 	// match does meanwhile.
 	ResendReports(nowMs, out);
@@ -93,8 +94,33 @@ std::vector<Output> TournamentPlay::Tick(std::uint64_t nowMs, const RoomView& ro
 		}
 		FollowClaim(nowMs, room, out);
 		TrackPermits(nowMs, room, out);
+		TrackOpponent(nowMs, room);
 	}
 	return out;
+}
+
+bool TournamentPlay::GameUndecided() const {
+	for (const auto& permit : permits_)
+		if (!reported_.count(permit.first)) return true;
+	return false;
+}
+
+void TournamentPlay::TrackOpponent(std::uint64_t nowMs, const RoomView& room) {
+	// Both seats of the match's table taken means the other fighter is seated:
+	// this game only counts once its own seat is taken too.
+	bool present = false;
+	if (inRoom_ && !room.controlLost && room.snapshot) {
+		const auto& table = room.snapshot->tables[room::TournamentTable];
+		present = table.p1 != 0 && table.p2 != 0;
+	}
+	if (present) {
+		seenOpponent_ = true;
+		awaySinceMs_ = 0;
+		return;
+	}
+	if (!seenOpponent_ || awaySinceMs_) return;
+	awaySinceMs_ = nowMs;
+	awayDuringGame_ = room.fighting || GameUndecided();
 }
 
 RoomStep TournamentPlay::Step() const {
@@ -177,6 +203,23 @@ void TournamentPlay::FollowClaim(std::uint64_t nowMs, const RoomView& room, std:
 	// none is tried while this game holds a permit or a report not yet settled.
 	// Decided before Follow, so a tick never sends a join and a host at once.
 	const unsigned replaceAfter = room.hostUnreachable ? 1 : ReplaceAfterFailedJoins;
+	// In the match's room with its control link lost and no battle on: past
+	// ControlLostReplaceMs its host is taken for gone, and the room is left and
+	// replaced the same way (3 Dec: a host's network died after a failed game
+	// and the other fighter sat in the dead room until the host restarted).
+	const bool lost = room_.InTarget(room) && room.controlLost && !room.fighting;
+	if (!lost) controlLostSinceMs_ = 0;
+	else if (!controlLostSinceMs_) controlLostSinceMs_ = nowMs;
+	if (lost && nowMs - controlLostSinceMs_ >= ControlLostReplaceMs && AttemptsSettled()) {
+		controlLostSinceMs_ = 0;
+		replacing_ = room_.Target();
+		retiredRooms_.insert(replacing_);
+		room_.Forget();
+		published_ = false;
+		inRoom_ = false;
+		out.push_back(Make(Output::Kind::Leave));
+		return;
+	}
 	if (room_.Aimed() && room_.FailedJoins() >= replaceAfter && !room.joined && !room.opening && AttemptsSettled()) {
 		replacing_ = room_.Target();
 		retiredRooms_.insert(replacing_);
@@ -216,7 +259,7 @@ void TournamentPlay::FollowClaim(std::uint64_t nowMs, const RoomView& room, std:
 			out.push_back(Make(Output::Kind::Host));
 			phase_ = Phase::Opening;
 		} else if (room.joined && !publishInFlight_ && nowMs >= nextPublishMs_ &&
-			!room.roomId.empty() && !room.invitation.empty()) {
+			!room.roomId.empty() && !room.invitation.empty() && !retiredRooms_.count(room.roomId)) {
 			// The room this game hosted for the match (a room of the player's own is Foreign).
 			auto publish = Make(Output::Kind::Publish);
 			publish.roomId = room.roomId;

@@ -47,6 +47,17 @@ constexpr const char* RoomNotOpenedReason = "room_not_opened";
 // new room in its place: its host is gone (left, or closed the game). One is
 // enough when the join could not reach the host at all.
 constexpr unsigned ReplaceAfterFailedJoins = 2;
+// How long this game may sit in the match's room with its control link lost,
+// outside a battle, before it takes that room for gone: it leaves and opens a
+// new room in its place, which the other fighter joins when it is back.
+// Without it a host whose network died holds the other fighter for good.
+constexpr std::uint64_t ControlLostReplaceMs = 20000;
+// How long the other fighter may be away from the match's room (gone from its
+// seat, or out of reach) before the organizer decides, as decided on
+// 2 December: 90 s when it went during a game, 3 minutes between games.
+// Nothing is forfeited: play carries on if they come back.
+constexpr std::uint64_t AwayDuringGameMs = 90000;
+constexpr std::uint64_t AwayBetweenGamesMs = 180000;
 // How many times a game's report is handed to the helper before the match
 // stops as unsaved; the tries are RetryMs apart.
 constexpr int MaxReportAttempts = 6;
@@ -153,6 +164,14 @@ public:
 	// says it is trying again. MaxFailedOpens of them fail the match.
 	unsigned FailedOpens() const { return room_.FailedOpens(); }
 	bool WaitingForPermit() const { return waitingForPermit_; }
+	// The other fighter was in the match's room and is not now (left their
+	// seat, or this game lost touch with the room): how long ago, 0 while they
+	// are there. Their allowance is AwayDuringGameMs or AwayBetweenGamesMs, by
+	// whether a game was under way when they went.
+	std::uint64_t OpponentAwayMs() const { return awaySinceMs_ ? lastNowMs_ - awaySinceMs_ : 0; }
+	std::uint64_t AwayAllowanceMs() const { return awayDuringGame_ ? AwayDuringGameMs : AwayBetweenGamesMs; }
+	// The other fighter is away past their allowance: the organizer decides.
+	bool OrganizerDecides() const { return awaySinceMs_ && OpponentAwayMs() >= AwayAllowanceMs(); }
 	// A game's report is not saved yet. Reports go out under the current
 	// match, so another match waits until they are.
 	bool SavingReports() const { return !unsaved_.empty(); }
@@ -163,6 +182,9 @@ private:
 	// and has pressed Ready there.
 	bool SeatReady(const RoomView& room) const;
 	void FollowClaim(std::uint64_t nowMs, const RoomView& room, std::vector<Output>& out);
+	void TrackOpponent(std::uint64_t nowMs, const RoomView& room);
+	// A permit is held for a game not reported yet.
+	bool GameUndecided() const;
 	void TrackPermits(std::uint64_t nowMs, const RoomView& room, std::vector<Output>& out);
 	// Hands `report` to the helper and keeps it until the helper saved it.
 	void SendReport(Output report, std::vector<Output>& out);
@@ -206,6 +228,14 @@ private:
 	bool waitingForOpponent_ = false, waitingForPermit_ = false;
 	// In the match's room on the last tick.
 	bool inRoom_ = false;
+	std::uint64_t lastNowMs_ = 0;
+	// Since when this game, in the match's room, has had its control link lost
+	// outside a battle; 0 when it has not.
+	std::uint64_t controlLostSinceMs_ = 0;
+	// The other fighter was seen in the match's room; since when they are
+	// away (0 when there), and whether a game was under way when they went.
+	bool seenOpponent_ = false, awayDuringGame_ = false;
+	std::uint64_t awaySinceMs_ = 0;
 	// Permits this fighter holds, by generation; games that started; games reported.
 	struct HeldPermit { std::string id; std::uint64_t startWindowMs = 0; };
 	std::map<std::uint64_t, HeldPermit> permits_;

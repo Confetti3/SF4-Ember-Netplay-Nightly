@@ -178,6 +178,10 @@ struct Status {
 	// with RoomNotOpenedReason).
 	RoomStep roomStep = RoomStep::None;
 	unsigned failedOpens = 0;
+	// The other fighter left the match's room or is out of reach: for how
+	// long, out of what allowance; past it the organizer decides.
+	std::uint64_t opponentAwayMs = 0, awayAllowanceMs = 0;
+	bool organizerDecides = false;
 	WatchStatus watch;
 	AssignmentList list;
 	OpenedLink link, connect;

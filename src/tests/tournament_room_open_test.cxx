@@ -2,7 +2,8 @@
 // running against a model of the bridge's claims (seat() in
 // server/ember/bridge/src/routes/play/mod.rs) and of each game's room: who
 // presses Play first, both at once, a host whose room never comes up (the
-// two-PC test of 3 December), and two games that cannot open one at all.
+// two-PC test of 3 December), two games that cannot open one at all, a host
+// whose network dies under the set, and a fighter who leaves mid-set.
 #include "../netplay/TournamentPlay.hxx"
 
 #include <array>
@@ -90,6 +91,9 @@ struct Fighter {
 	// The last join failed for a host that could not be reached.
 	bool hostUnreachable = false;
 	unsigned joins = 0;
+	// This game's room control link is lost (the room's leader out of reach);
+	// a battle is being prepared or played.
+	bool controlLost = false, fighting = false;
 	enum class Room { Idle, Hosting, Joining, Joined } room = Room::Idle;
 	std::string roomId, target;
 	std::uint64_t openedAt = 0;
@@ -102,7 +106,9 @@ struct Fighter {
 		RoomView view;
 		view.opening = room == Room::Hosting || room == Room::Joining;
 		view.hostUnreachable = room == Room::Idle && hostUnreachable;
+		view.fighting = fighting;
 		if (room != Room::Joined) return view;
+		view.controlLost = controlLost;
 		view.joined = true;
 		view.roomId = roomId;
 		view.invitation = "sf4e3:" + roomId;
@@ -157,10 +163,17 @@ struct Set {
 		default: break;
 		}
 	}
+	bool In(int fighter, const std::string& roomId) const {
+		return fighters[fighter].room == Fighter::Room::Joined && fighters[fighter].roomId == roomId;
+	}
 	void Step() {
 		for (auto& f : fighters) {
 			if (!f.started) continue;
 			Land(f);
+			// Seated at the match's table while in the room, P1 by slot.
+			auto& table = f.snapshot.tables[room::TournamentTable];
+			table.p1 = In(0, f.roomId) ? 1 : 0;
+			table.p2 = In(1, f.roomId) ? 2 : 0;
 			// Answers arrive on the tick after their request.
 			if (f.claimAnswer) { const auto answer = *f.claimAnswer; f.claimAnswer.reset(); f.play.OnRoom(Kind::Claim, answer, now); }
 			if (f.publish) {
@@ -316,6 +329,81 @@ void TestGoneHostIsReplacedAfterOneJoin() {
 	EXPECT(replacing && set.fighters[guest].joins == joinsBefore + 1);
 }
 
+
+// The organizer test of 3 December: after game 1 the host's network died
+// (its game could still reach the bridge). Game 2 never linked, and the other
+// fighter sat in the dead room with "Room control is recovering" until the
+// host restarted its game. Now, past ControlLostReplaceMs outside a battle,
+// the other fighter leaves and opens a new room in that one's place, and the
+// host joins it when it is back.
+void TestDeadHostRoomIsReplaced() {
+	Set set;
+	set.Press(0);
+	set.Press(1);
+	EXPECT(set.RunUntilSeated(10000));
+	const int host = set.Hosted(0) ? 0 : 1, guest = 1 - host;
+	const auto deadRoom = set.fighters[guest].roomId;
+	// The host's game goes quiet; both games still show the room, unreachable.
+	set.fighters[host].started = false;
+	set.fighters[guest].controlLost = true;
+	// Not during a battle: the game keeps its connection and its room.
+	set.fighters[guest].fighting = true;
+	for (int tick = 0; tick < 2 * ControlLostReplaceMs / TickMs; ++tick) set.Step();
+	EXPECT(set.fighters[guest].leaves == 0 && set.fighters[guest].roomId == deadRoom);
+	set.fighters[guest].fighting = false;
+	const auto end = set.now + ControlLostReplaceMs + 10000;
+	while (set.now < end && !(set.bridge.room == RoomOf(guest) && set.fighters[guest].play.Step() == RoomStep::InRoom)) set.Step();
+	EXPECT(set.bridge.room == RoomOf(guest));  // the dead room was replaced
+	EXPECT(set.fighters[guest].leaves == 1 && set.fighters[guest].play.Step() == RoomStep::InRoom);
+	// The old room was not published as its own replacement.
+	EXPECT(set.bridge.generation == 2);
+	// The host comes back, still in its old room, and follows the bridge.
+	set.fighters[guest].controlLost = false;
+	set.fighters[host].controlLost = true;
+	set.fighters[host].started = true;
+	const auto back = set.now + 15000;
+	while (set.now < back && !set.BothInRoom()) {
+		set.Step();
+		if (set.fighters[host].roomId != deadRoom) set.fighters[host].controlLost = false;
+	}
+	EXPECT(set.BothInRoom() && set.fighters[host].roomId == RoomOf(guest));
+}
+
+// A fighter who leaves mid-set gets AwayBetweenGamesMs, or AwayDuringGameMs
+// when they went during a game; past it the organizer decides. Nothing is
+// forfeited, and the clock clears when they are back in their seat.
+void TestAwayOpponentGetsTheirAllowance() {
+	for (int duringGame = 0; duringGame < 2; ++duringGame) {
+		Set set;
+		set.Press(0);
+		set.Press(1);
+		EXPECT(set.RunUntilSeated(10000));
+		for (int tick = 0; tick < 20; ++tick) set.Step();
+		auto& stays = set.fighters[0];
+		EXPECT(stays.play.OpponentAwayMs() == 0 && !stays.play.OrganizerDecides());
+		const auto allowance = duringGame ? AwayDuringGameMs : AwayBetweenGamesMs;
+		stays.fighting = duringGame != 0;
+		// Fighter 2 closes their game.
+		set.fighters[1].started = false;
+		set.fighters[1].room = Fighter::Room::Idle;
+		set.fighters[1].roomId.clear();
+		const auto wentAt = set.now;
+		set.Step();
+		stays.fighting = false;
+		EXPECT_MSG(stays.play.AwayAllowanceMs() == allowance, "during a game %d", duringGame);
+		while (set.now + TickMs < wentAt + allowance) set.Step();
+		EXPECT(stays.play.OpponentAwayMs() > 0 && !stays.play.OrganizerDecides());
+		for (int tick = 0; tick < 3; ++tick) set.Step();
+		EXPECT(stays.play.OrganizerDecides());
+		EXPECT(PlayUnderWay(stays.play.GetPhase()));
+		// They come back and press Play again: the clock clears.
+		set.Press(1);
+		EXPECT(set.RunUntilSeated(20000));
+		set.Step();
+		EXPECT(stays.play.OpponentAwayMs() == 0 && !stays.play.OrganizerDecides());
+	}
+}
+
 }
 
 int main() {
@@ -325,6 +413,8 @@ int main() {
 	TestLoneStuckHostStops();
 	TestStopClosesAnOpen();
 	TestGoneHostIsReplacedAfterOneJoin();
+	TestDeadHostRoomIsReplaced();
+	TestAwayOpponentGetsTheirAllowance();
 	if (TEST_FAILURES()) std::printf("%d failure(s)\n", TEST_FAILURES());
 	else std::printf("tournament room open tests passed\n");
 	return TEST_EXIT_CODE();

@@ -376,6 +376,7 @@ netplay::tournament::RoomView View(bool helperReady) {
 	view.roomId = HexLower(runtime->room->RoomId());
 	view.invitation = runtime->room->Invitation();
 	view.authorityWritable = UserApp::server && (!state.coordinated || state.authorityWritable);
+	view.controlLost = state.control != netplay::Health::Healthy;
 	view.snapshot = &UserApp::netplay->client.GetRoomSnapshot();
 	return view;
 }
@@ -605,6 +606,9 @@ netplay::tournament::Status TournamentStatus() {
 	status.waitingForPermit = play.WaitingForPermit();
 	status.roomStep = play.Step();
 	status.failedOpens = play.FailedOpens();
+	status.opponentAwayMs = play.OpponentAwayMs();
+	status.awayAllowanceMs = play.AwayAllowanceMs();
+	status.organizerDecides = play.OrganizerDecides();
 	const auto& watch = runtime->watch;
 	status.watch.phase = watch.GetPhase();
 	status.watch.bridgeId = watch.BridgeId();

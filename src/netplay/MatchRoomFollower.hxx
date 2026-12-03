@@ -42,6 +42,9 @@ struct RoomView {
 	// The last join, not in a room now, failed because its host could not
 	// be reached: the room has most likely closed.
 	bool hostUnreachable = false;
+	// In a room whose control link to the other members is lost: this game
+	// cannot reach the room's leader (its host gone, or the network between).
+	bool controlLost = false;
 };
 
 class MatchRoomFollower {
