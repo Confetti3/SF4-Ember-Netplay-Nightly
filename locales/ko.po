@@ -5203,6 +5203,18 @@ msgstr "세트를 읽는 중"
 msgid "desk.no_sets"
 msgstr "세트가 없습니다"
 
+msgid "desk.not_started"
+msgstr "대진표가 아직 만들어지지 않았습니다"
+
+msgid "desk.not_started_detail"
+msgstr "대회를 시작하면 참가 신청자로 대진표가 만들어집니다. 주최의 대회에서 시작하세요."
+
+msgid "desk.read_failed"
+msgstr "대회 사이트에 연결할 수 없습니다"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember가 서비스에 대진표 사이트를 요청했지만 응답이 없었습니다. 누르면 다시 시도합니다."
+
 msgid "desk.state.waiting"
 msgstr "대기 중"
 
@@ -5362,17 +5374,9 @@ msgstr "확인 필요"
 msgid "desk.group.next"
 msgstr "다음 차례"
 
-msgid "desk.group.playing"
-msgstr "진행 중"
 
-msgid "desk.group.held"
-msgstr "보류 중"
 
-msgid "desk.group.later"
-msgstr "플레이어 대기 중"
 
-msgid "desk.group.done"
-msgstr "완료"
 
 msgid "desk.call_short"
 msgstr "호출"
@@ -5846,11 +5850,222 @@ msgstr "주최하는 이벤트의 진행 중인 세트, 처리할 일, 호출할
 msgid "desk.game_won"
 msgstr "{0}경기 {1}"
 
-msgid "desk.game_draw"
-msgstr "{0}경기 무승부"
 
 msgid "desk.game_review"
 msgstr "{0}경기 검토 중"
+
+msgid "desk.set_title"
+msgstr "세트 {0} · {1}"
+
+msgid "desk.set_versus"
+msgstr "세트 {0} · {1} vs {2}"
+
+msgid "desk.seed"
+msgstr "#{0}"
+
+msgid "desk.now"
+msgstr "진행 중: {0}"
+
+msgid "desk.sets_done"
+msgstr "{1}세트 중 {0}세트 완료"
+
+msgid "desk.checked_in"
+msgstr "{1}명 중 {0}명 체크인"
+
+msgid "desk.waiting_for"
+msgstr "{0} 대기"
+
+msgid "desk.ago_now"
+msgstr "방금"
+
+msgid "desk.ago_min"
+msgstr "{0}분 전"
+
+msgid "desk.pane.most_urgent"
+msgstr "급한 순"
+
+msgid "desk.pane.done_recently"
+msgstr "최근 완료"
+
+msgid "desk.pane.live"
+msgstr "진행 중인 세트"
+
+msgid "desk.pane.live_count"
+msgstr "{0}세트 대전 또는 착석 중"
+
+msgid "desk.pane.bracket"
+msgstr "대진표"
+
+msgid "desk.pane.next_aside"
+msgstr "A로 세트 호출"
+
+msgid "desk.pane.stream"
+msgstr "방송"
+
+msgid "desk.need.review"
+msgstr "결과 검토 중"
+
+msgid "desk.need.not_checked_in"
+msgstr "체크인 안 함"
+
+msgid "desk.need.waiting"
+msgstr "너무 오래 대기"
+
+msgid "desk.need.not_reached"
+msgstr "메시지 미전달"
+
+msgid "desk.need.held"
+msgstr "보류"
+
+msgid "desk.need.no_ember_id"
+msgstr "Ember ID 없음"
+
+msgid "desk.need.review_detail"
+msgstr "연결이 끊겨 끝났거나 두 게임의 결과가 다른 경기가 있습니다. 대진표가 이 결정을 기다립니다."
+
+msgid "desk.need.waiting_detail"
+msgstr "두 플레이어가 정해졌지만 아무도 시작하지 않았습니다."
+
+msgid "desk.need.not_reached_detail"
+msgstr "봇이 {0}에게 메시지를 보내지 못했습니다. Ember의 내 경기에서 경기를 볼 수 있습니다."
+
+msgid "desk.need.held_detail"
+msgstr "보류 중입니다. 해제할 때까지 경기가 기다립니다."
+
+msgid "desk.need.no_ember_id_detail"
+msgstr "{0}이(가) Ember ID 없이 참가 신청해서 Ember가 착석시킬 수 없습니다."
+
+msgid "desk.need.review_do"
+msgstr "경기 판정"
+
+msgid "desk.need.waiting_do"
+msgstr "세트 호출, 보류 또는 열기"
+
+msgid "desk.need.held_do"
+msgstr "해제하거나 세트 열기"
+
+msgid "desk.need.not_reached_do"
+msgstr "세트 열기"
+
+msgid "desk.need.site_do"
+msgstr "대진표 사이트 열기"
+
+msgid "desk.need.none"
+msgstr "처리할 일이 없습니다"
+
+msgid "desk.need.none_detail"
+msgstr "판정할 세트, 늦은 플레이어, 전달되지 않은 메시지가 여기에 표시됩니다."
+
+msgid "desk.done.line"
+msgstr "세트 {0} · {1} {2} 승리"
+
+msgid "desk.live.on_stream"
+msgstr "방송 중"
+
+msgid "desk.live.playing"
+msgstr "{0}경기 진행 중"
+
+msgid "desk.live.ready_check"
+msgstr "준비 확인"
+
+msgid "desk.live.seating"
+msgstr "착석 중"
+
+msgid "desk.live.games_line"
+msgstr "{0}경기, {1}선승"
+
+msgid "desk.live.ready_line"
+msgstr "{0} 준비 완료, {1} 아직"
+
+msgid "desk.live.seating_line"
+msgstr "룸에서 두 플레이어를 기다리는 중"
+
+msgid "desk.live.none"
+msgstr "진행 중인 세트가 없습니다"
+
+msgid "desk.dm.sent"
+msgstr "Discord 전송됨"
+
+msgid "desk.dm.not_reached"
+msgstr "Discord 미전달"
+
+msgid "desk.next.ready"
+msgstr "둘 다 체크인"
+
+msgid "desk.next.not_checked"
+msgstr "{0} 체크인 안 함"
+
+msgid "desk.next.waits_one"
+msgstr "세트 {0} 대기"
+
+msgid "desk.next.waits_two"
+msgstr "세트 {0}, {1} 대기"
+
+msgid "desk.next.none"
+msgstr "아직 호출할 세트가 없습니다"
+
+msgid "desk.next.call_help"
+msgstr "호출하면 세트의 룸이 열리고 두 플레이어를 착석시킨 뒤 Discord 메시지를 보냅니다."
+
+msgid "desk.stream.none"
+msgstr "방송 중인 세트 없음"
+
+msgid "desk.stream.next"
+msgstr "다음 세트 방송"
+
+msgid "desk.stream.next_detail"
+msgstr "방송 대기열의 첫 세트를 방송합니다."
+
+msgid "desk.stream.queue"
+msgstr "방송 대기열"
+
+msgid "desk.box.done"
+msgstr "{0} 완료"
+
+msgid "desk.box.live"
+msgstr "{0} 진행"
+
+msgid "desk.box.late"
+msgstr "{0} 지연"
+
+msgid "desk.box.review"
+msgstr "{0} 검토"
+
+msgid "desk.box.blocked"
+msgstr "{0} 막힘"
+
+msgid "desk.box.ready"
+msgstr "{0} 준비"
+
+msgid "desk.box.waits"
+msgstr "{0} 대기"
+
+msgid "desk.bracket.done_rounds"
+msgstr "{0} 완료({1}세트, 숨김)."
+
+msgid "desk.short.final"
+msgstr "F"
+
+msgid "desk.short.semi"
+msgstr "SF"
+
+msgid "desk.short.quarter"
+msgstr "QF"
+
+msgid "desk.short.round"
+msgstr "R{0}"
+
+msgid "desk.short.winners"
+msgstr "W {0}"
+
+msgid "desk.short.losers"
+msgstr "L {0}"
+
+msgid "desk.short.grand"
+msgstr "GF"
+
+msgid "desk.short.reset"
+msgstr "GF2"
 
 msgid "tournament.needs_service"
 msgstr "대회 서비스 없음"

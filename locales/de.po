@@ -5203,6 +5203,18 @@ msgstr "Sets werden gelesen"
 msgid "desk.no_sets"
 msgstr "Keine Sets"
 
+msgid "desk.not_started"
+msgstr "Das Bracket ist noch nicht erstellt"
+
+msgid "desk.not_started_detail"
+msgstr "Beim Start des Turniers entsteht das Bracket aus den Anmeldungen. Starte es unter Organisieren, beim Turnier."
+
+msgid "desk.read_failed"
+msgstr "Turnierseite nicht erreichbar"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember hat seinen Dienst nach der Bracket-Seite gefragt und keine Antwort bekommen. Drücke, um es erneut zu versuchen."
+
 msgid "desk.state.waiting"
 msgstr "Wartet"
 
@@ -5362,17 +5374,9 @@ msgstr "Braucht dich"
 msgid "desk.group.next"
 msgstr "Als Nächstes"
 
-msgid "desk.group.playing"
-msgstr "Läuft"
 
-msgid "desk.group.held"
-msgstr "Angehalten"
 
-msgid "desk.group.later"
-msgstr "Wartet auf Spieler"
 
-msgid "desk.group.done"
-msgstr "Fertig"
 
 msgid "desk.call_short"
 msgstr "Aufrufen"
@@ -5846,11 +5850,222 @@ msgstr "Die laufenden Sets Ihres Events, was auf Sie wartet und die Sets zum Auf
 msgid "desk.game_won"
 msgstr "S{0} {1}"
 
-msgid "desk.game_draw"
-msgstr "S{0} Unentschieden"
 
 msgid "desk.game_review"
 msgstr "S{0} in Prüfung"
+
+msgid "desk.set_title"
+msgstr "Set {0} · {1}"
+
+msgid "desk.set_versus"
+msgstr "Set {0} · {1} gegen {2}"
+
+msgid "desk.seed"
+msgstr "#{0}"
+
+msgid "desk.now"
+msgstr "Jetzt: {0}"
+
+msgid "desk.sets_done"
+msgstr "{0} von {1} Sets fertig"
+
+msgid "desk.checked_in"
+msgstr "{0} von {1} eingecheckt"
+
+msgid "desk.waiting_for"
+msgstr "wartet {0}"
+
+msgid "desk.ago_now"
+msgstr "gerade eben"
+
+msgid "desk.ago_min"
+msgstr "vor {0} Min."
+
+msgid "desk.pane.most_urgent"
+msgstr "Dringendstes zuerst"
+
+msgid "desk.pane.done_recently"
+msgstr "Zuletzt erledigt"
+
+msgid "desk.pane.live"
+msgstr "Laufende Sets"
+
+msgid "desk.pane.live_count"
+msgstr "{0} spielen oder werden platziert"
+
+msgid "desk.pane.bracket"
+msgstr "Bracket"
+
+msgid "desk.pane.next_aside"
+msgstr "A ruft das Set auf"
+
+msgid "desk.pane.stream"
+msgstr "Stream"
+
+msgid "desk.need.review"
+msgstr "Ergebnis in Prüfung"
+
+msgid "desk.need.not_checked_in"
+msgstr "Nicht eingecheckt"
+
+msgid "desk.need.waiting"
+msgstr "Wartet zu lange"
+
+msgid "desk.need.not_reached"
+msgstr "Nicht benachrichtigt"
+
+msgid "desk.need.held"
+msgstr "Angehalten"
+
+msgid "desk.need.no_ember_id"
+msgstr "Keine Ember-ID"
+
+msgid "desk.need.review_detail"
+msgstr "Ein Spiel endete mit einem Verbindungsabbruch oder die beiden Spiele waren sich uneinig. Das Bracket wartet darauf."
+
+msgid "desk.need.waiting_detail"
+msgstr "Beide Spieler stehen fest und niemand hat es gestartet."
+
+msgid "desk.need.not_reached_detail"
+msgstr "Der Bot konnte {0} nicht benachrichtigen. Das Match steht trotzdem in Ember unter Meine Matches."
+
+msgid "desk.need.held_detail"
+msgstr "Du hältst es an. Sein Match wartet, bis du es freigibst."
+
+msgid "desk.need.no_ember_id_detail"
+msgstr "{0} hat sich ohne Ember-ID angemeldet, also kann Ember diese Person nicht platzieren."
+
+msgid "desk.need.review_do"
+msgstr "Spiel entscheiden"
+
+msgid "desk.need.waiting_do"
+msgstr "Set aufrufen, anhalten oder öffnen"
+
+msgid "desk.need.held_do"
+msgstr "Freigeben oder Set öffnen"
+
+msgid "desk.need.not_reached_do"
+msgstr "Set öffnen"
+
+msgid "desk.need.site_do"
+msgstr "Bracket-Seite öffnen"
+
+msgid "desk.need.none"
+msgstr "Nichts braucht dich"
+
+msgid "desk.need.none_detail"
+msgstr "Zu entscheidende Sets, verspätete Spieler und nicht angekommene Nachrichten erscheinen hier."
+
+msgid "desk.done.line"
+msgstr "Set {0} · {1} gewann {2}"
+
+msgid "desk.live.on_stream"
+msgstr "Im Stream"
+
+msgid "desk.live.playing"
+msgstr "Spiel {0} läuft"
+
+msgid "desk.live.ready_check"
+msgstr "Bereitschaftscheck"
+
+msgid "desk.live.seating"
+msgstr "Platzierung"
+
+msgid "desk.live.games_line"
+msgstr "Spiel {0}, First to {1}"
+
+msgid "desk.live.ready_line"
+msgstr "{0} ist bereit, {1} noch nicht"
+
+msgid "desk.live.seating_line"
+msgstr "Wartet auf beide Spieler im Raum"
+
+msgid "desk.live.none"
+msgstr "Kein Set läuft gerade"
+
+msgid "desk.dm.sent"
+msgstr "Discord gesendet"
+
+msgid "desk.dm.not_reached"
+msgstr "Discord nicht erreicht"
+
+msgid "desk.next.ready"
+msgstr "beide eingecheckt"
+
+msgid "desk.next.not_checked"
+msgstr "{0} nicht eingecheckt"
+
+msgid "desk.next.waits_one"
+msgstr "Wartet auf Set {0}"
+
+msgid "desk.next.waits_two"
+msgstr "Wartet auf Sets {0} und {1}"
+
+msgid "desk.next.none"
+msgstr "Noch nichts aufzurufen"
+
+msgid "desk.next.call_help"
+msgstr "Aufrufen öffnet den Raum des Sets, platziert beide Spieler und schickt ihnen eine Discord-Nachricht."
+
+msgid "desk.stream.none"
+msgstr "Kein Set im Stream"
+
+msgid "desk.stream.next"
+msgstr "Nächstes Set in den Stream"
+
+msgid "desk.stream.next_detail"
+msgstr "Das erste Set der Stream-Warteschlange kommt in den Stream."
+
+msgid "desk.stream.queue"
+msgstr "Stream-Warteschlange"
+
+msgid "desk.box.done"
+msgstr "{0} fertig"
+
+msgid "desk.box.live"
+msgstr "{0} läuft"
+
+msgid "desk.box.late"
+msgstr "{0} spät"
+
+msgid "desk.box.review"
+msgstr "{0} Prüfung"
+
+msgid "desk.box.blocked"
+msgstr "{0} blockiert"
+
+msgid "desk.box.ready"
+msgstr "{0} bereit"
+
+msgid "desk.box.waits"
+msgstr "{0} wartet"
+
+msgid "desk.bracket.done_rounds"
+msgstr "{0} fertig ({1} Sets, ausgeblendet)."
+
+msgid "desk.short.final"
+msgstr "F"
+
+msgid "desk.short.semi"
+msgstr "HF"
+
+msgid "desk.short.quarter"
+msgstr "VF"
+
+msgid "desk.short.round"
+msgstr "R{0}"
+
+msgid "desk.short.winners"
+msgstr "W {0}"
+
+msgid "desk.short.losers"
+msgstr "L {0}"
+
+msgid "desk.short.grand"
+msgstr "GF"
+
+msgid "desk.short.reset"
+msgstr "GF2"
 
 msgid "tournament.needs_service"
 msgstr "Kein Turnierdienst"

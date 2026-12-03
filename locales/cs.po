@@ -5203,6 +5203,18 @@ msgstr "Načítání setů"
 msgid "desk.no_sets"
 msgstr "Žádné sety"
 
+msgid "desk.not_started"
+msgstr "Pavouk ještě není vytvořen"
+
+msgid "desk.not_started_detail"
+msgstr "Spuštěním turnaje vznikne pavouk z přihlášených hráčů. Spusť ho v Organizovat, u turnaje."
+
+msgid "desk.read_failed"
+msgstr "Web turnaje není dostupný"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember se zeptal své služby na web turnaje a nedostal odpověď. Stiskni pro nový pokus."
+
 msgid "desk.state.waiting"
 msgstr "Čeká"
 
@@ -5362,17 +5374,9 @@ msgstr "Čeká na tebe"
 msgid "desk.group.next"
 msgstr "Na řadě"
 
-msgid "desk.group.playing"
-msgstr "Hraje se"
 
-msgid "desk.group.held"
-msgstr "Pozastaveno"
 
-msgid "desk.group.later"
-msgstr "Čeká na hráče"
 
-msgid "desk.group.done"
-msgstr "Hotovo"
 
 msgid "desk.call_short"
 msgstr "Vyvolat"
@@ -5846,11 +5850,222 @@ msgstr "Probíhající sety vaší akce, co čeká na vás a sety k vyvolání."
 msgid "desk.game_won"
 msgstr "H{0} {1}"
 
-msgid "desk.game_draw"
-msgstr "H{0} remíza"
 
 msgid "desk.game_review"
 msgstr "H{0} se posuzuje"
+
+msgid "desk.set_title"
+msgstr "Set {0} · {1}"
+
+msgid "desk.set_versus"
+msgstr "Set {0} · {1} vs {2}"
+
+msgid "desk.seed"
+msgstr "#{0}"
+
+msgid "desk.now"
+msgstr "Teď: {0}"
+
+msgid "desk.sets_done"
+msgstr "{0} z {1} setů hotovo"
+
+msgid "desk.checked_in"
+msgstr "{0} z {1} přihlášeno"
+
+msgid "desk.waiting_for"
+msgstr "čeká {0}"
+
+msgid "desk.ago_now"
+msgstr "právě teď"
+
+msgid "desk.ago_min"
+msgstr "před {0} min"
+
+msgid "desk.pane.most_urgent"
+msgstr "nejnaléhavější první"
+
+msgid "desk.pane.done_recently"
+msgstr "Nedávno hotovo"
+
+msgid "desk.pane.live"
+msgstr "Běžící sety"
+
+msgid "desk.pane.live_count"
+msgstr "{0} hraje nebo se usazuje"
+
+msgid "desk.pane.bracket"
+msgstr "Pavouk"
+
+msgid "desk.pane.next_aside"
+msgstr "A vyvolá set"
+
+msgid "desk.pane.stream"
+msgstr "Stream"
+
+msgid "desk.need.review"
+msgstr "Výsledek ke kontrole"
+
+msgid "desk.need.not_checked_in"
+msgstr "Nepřihlášen"
+
+msgid "desk.need.waiting"
+msgstr "Čeká příliš dlouho"
+
+msgid "desk.need.not_reached"
+msgstr "Bez zprávy"
+
+msgid "desk.need.held"
+msgstr "Pozastaveno"
+
+msgid "desk.need.no_ember_id"
+msgstr "Bez Ember ID"
+
+msgid "desk.need.review_detail"
+msgstr "Hra skončila odpojením nebo se obě hry neshodly. Pavouk na to čeká."
+
+msgid "desk.need.waiting_detail"
+msgstr "Oba hráči jsou známi a nikdo set nespustil."
+
+msgid "desk.need.not_reached_detail"
+msgstr "Bot nemohl poslat zprávu: {0}. Zápas stále vidí v Emberu pod Moje zápasy."
+
+msgid "desk.need.held_detail"
+msgstr "Set držíš. Jeho zápas čeká, dokud ho neuvolníš."
+
+msgid "desk.need.no_ember_id_detail"
+msgstr "{0} se přihlásil bez Ember ID, takže je Ember nemůže usadit."
+
+msgid "desk.need.review_do"
+msgstr "Rozhodnout hru"
+
+msgid "desk.need.waiting_do"
+msgstr "Vyvolat, pozastavit nebo otevřít set"
+
+msgid "desk.need.held_do"
+msgstr "Uvolnit nebo otevřít set"
+
+msgid "desk.need.not_reached_do"
+msgstr "Otevřít set"
+
+msgid "desk.need.site_do"
+msgstr "Otevřít web turnaje"
+
+msgid "desk.need.none"
+msgstr "Nic na tebe nečeká"
+
+msgid "desk.need.none_detail"
+msgstr "Zde se zobrazí sety k rozhodnutí, opoždění hráči a nedoručené zprávy."
+
+msgid "desk.done.line"
+msgstr "Set {0} · {1} vyhrál {2}"
+
+msgid "desk.live.on_stream"
+msgstr "Ve streamu"
+
+msgid "desk.live.playing"
+msgstr "Hraje se hra {0}"
+
+msgid "desk.live.ready_check"
+msgstr "Kontrola připravenosti"
+
+msgid "desk.live.seating"
+msgstr "Usazování"
+
+msgid "desk.live.games_line"
+msgstr "Hra {0}, na {1} výhry"
+
+msgid "desk.live.ready_line"
+msgstr "{0} je připraven, {1} ještě ne"
+
+msgid "desk.live.seating_line"
+msgstr "Čeká na oba hráče v místnosti"
+
+msgid "desk.live.none"
+msgstr "Žádný set se nehraje"
+
+msgid "desk.dm.sent"
+msgstr "Discord odeslán"
+
+msgid "desk.dm.not_reached"
+msgstr "Discord nedoručen"
+
+msgid "desk.next.ready"
+msgstr "oba přihlášeni"
+
+msgid "desk.next.not_checked"
+msgstr "{0} nepřihlášen"
+
+msgid "desk.next.waits_one"
+msgstr "Čeká na set {0}"
+
+msgid "desk.next.waits_two"
+msgstr "Čeká na sety {0} a {1}"
+
+msgid "desk.next.none"
+msgstr "Zatím nic k vyvolání"
+
+msgid "desk.next.call_help"
+msgstr "Vyvolání otevře místnost setu, usadí oba hráče a pošle jim zprávu na Discordu."
+
+msgid "desk.stream.none"
+msgstr "Žádný set ve streamu"
+
+msgid "desk.stream.next"
+msgstr "Další set do streamu"
+
+msgid "desk.stream.next_detail"
+msgstr "První set ve frontě streamu jde do streamu."
+
+msgid "desk.stream.queue"
+msgstr "Fronta streamu"
+
+msgid "desk.box.done"
+msgstr "{0} hotovo"
+
+msgid "desk.box.live"
+msgstr "{0} běží"
+
+msgid "desk.box.late"
+msgstr "{0} pozdě"
+
+msgid "desk.box.review"
+msgstr "{0} kontrola"
+
+msgid "desk.box.blocked"
+msgstr "{0} blokováno"
+
+msgid "desk.box.ready"
+msgstr "{0} připraveno"
+
+msgid "desk.box.waits"
+msgstr "{0} čeká"
+
+msgid "desk.bracket.done_rounds"
+msgstr "{0} hotovo ({1} setů, skryto)."
+
+msgid "desk.short.final"
+msgstr "F"
+
+msgid "desk.short.semi"
+msgstr "SF"
+
+msgid "desk.short.quarter"
+msgstr "QF"
+
+msgid "desk.short.round"
+msgstr "K{0}"
+
+msgid "desk.short.winners"
+msgstr "W {0}"
+
+msgid "desk.short.losers"
+msgstr "L {0}"
+
+msgid "desk.short.grand"
+msgstr "GF"
+
+msgid "desk.short.reset"
+msgstr "GF2"
 
 msgid "tournament.needs_service"
 msgstr "Žádná turnajová služba"

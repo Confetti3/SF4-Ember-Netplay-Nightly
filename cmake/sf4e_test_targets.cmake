@@ -232,6 +232,8 @@ sf4e_add_unit_test(NAME BracketLayout SOURCES src/tests/bracket_layout_test.cxx 
 # The tournament set screen's state, games, history and layout (TournamentSetView.hxx).
 sf4e_add_unit_test(NAME TournamentSetView SOURCES src/tests/tournament_set_view_test.cxx LIBS sf4e_ui Dimps TIMEOUT 15 LABELS ui room)
 sf4e_add_unit_test(NAME TournamentMatchesView SOURCES src/tests/tournament_matches_view_test.cxx LIBS sf4e_ui Dimps TIMEOUT 15 LABELS ui)
+# The organizer desk: what needs the organizer, live sets, up next and the mini bracket (TournamentDeskBoard.hxx).
+sf4e_add_unit_test(NAME TournamentDeskBoard SOURCES src/tests/tournament_desk_board_test.cxx LIBS sf4e_ui Dimps TIMEOUT 15 LABELS ui)
 sf4e_add_unit_test(NAME TableCardShape SOURCES src/tests/table_card_shape_test.cxx TIMEOUT 15 LABELS ui room)
 sf4e_add_unit_test(NAME WatchedMatchExit SOURCES src/tests/watched_match_exit_test.cxx LIBS sf4e_ui Dimps TIMEOUT 30 LABELS ui room)
 sf4e_add_unit_test(NAME LatencyMark SOURCES src/tests/latency_mark_test.cxx LIBS sf4e_ui Dimps TIMEOUT 15 LABELS ui)

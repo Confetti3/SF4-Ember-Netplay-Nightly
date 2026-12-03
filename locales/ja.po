@@ -5203,6 +5203,18 @@ msgstr "セットを読み込み中"
 msgid "desk.no_sets"
 msgstr "セットはありません"
 
+msgid "desk.not_started"
+msgstr "ブラケットはまだ作成されていません"
+
+msgid "desk.not_started_detail"
+msgstr "大会を開始すると、参加登録者からブラケットが作られます。主催の大会から開始してください。"
+
+msgid "desk.read_failed"
+msgstr "大会サイトに接続できません"
+
+msgid "desk.read_failed_detail"
+msgstr "Emberがサービスにブラケットサイトを問い合わせましたが、応答がありませんでした。押すと再試行します。"
+
 msgid "desk.state.waiting"
 msgstr "待機中"
 
@@ -5362,17 +5374,9 @@ msgstr "対応が必要"
 msgid "desk.group.next"
 msgstr "次の試合"
 
-msgid "desk.group.playing"
-msgstr "対戦中"
 
-msgid "desk.group.held"
-msgstr "保留中"
 
-msgid "desk.group.later"
-msgstr "プレイヤー待ち"
 
-msgid "desk.group.done"
-msgstr "終了"
 
 msgid "desk.call_short"
 msgstr "呼び出す"
@@ -5846,11 +5850,222 @@ msgstr "主催するイベントの進行中のセット、対応が必要なこ
 msgid "desk.game_won"
 msgstr "第{0}戦 {1}"
 
-msgid "desk.game_draw"
-msgstr "第{0}戦 引き分け"
 
 msgid "desk.game_review"
 msgstr "第{0}戦 判定待ち"
+
+msgid "desk.set_title"
+msgstr "セット{0} · {1}"
+
+msgid "desk.set_versus"
+msgstr "セット{0} · {1} vs {2}"
+
+msgid "desk.seed"
+msgstr "#{0}"
+
+msgid "desk.now"
+msgstr "進行中: {0}"
+
+msgid "desk.sets_done"
+msgstr "{1}セット中{0}セット終了"
+
+msgid "desk.checked_in"
+msgstr "{1}人中{0}人チェックイン済み"
+
+msgid "desk.waiting_for"
+msgstr "{0}待機"
+
+msgid "desk.ago_now"
+msgstr "たった今"
+
+msgid "desk.ago_min"
+msgstr "{0}分前"
+
+msgid "desk.pane.most_urgent"
+msgstr "緊急度順"
+
+msgid "desk.pane.done_recently"
+msgstr "最近の完了"
+
+msgid "desk.pane.live"
+msgstr "進行中のセット"
+
+msgid "desk.pane.live_count"
+msgstr "{0}セットが対戦中または着席中"
+
+msgid "desk.pane.bracket"
+msgstr "ブラケット"
+
+msgid "desk.pane.next_aside"
+msgstr "Aでセットを呼び出す"
+
+msgid "desk.pane.stream"
+msgstr "配信"
+
+msgid "desk.need.review"
+msgstr "結果を確認中"
+
+msgid "desk.need.not_checked_in"
+msgstr "未チェックイン"
+
+msgid "desk.need.waiting"
+msgstr "待ち時間が長すぎる"
+
+msgid "desk.need.not_reached"
+msgstr "未通知"
+
+msgid "desk.need.held"
+msgstr "保留中"
+
+msgid "desk.need.no_ember_id"
+msgstr "Ember IDなし"
+
+msgid "desk.need.review_detail"
+msgstr "切断で終わった試合か、両者のゲームの結果が一致しない試合があります。ブラケットはこの判断を待っています。"
+
+msgid "desk.need.waiting_detail"
+msgstr "両プレイヤーが決まっていますが、まだ誰も開始していません。"
+
+msgid "desk.need.not_reached_detail"
+msgstr "ボットが{0}にメッセージを送れませんでした。マイマッチからEmberで試合を確認できます。"
+
+msgid "desk.need.held_detail"
+msgstr "保留中です。解除するまで試合は待機します。"
+
+msgid "desk.need.no_ember_id_detail"
+msgstr "{0}はEmber IDなしで参加登録したため、Emberは着席させられません。"
+
+msgid "desk.need.review_do"
+msgstr "試合を判定"
+
+msgid "desk.need.waiting_do"
+msgstr "セットを呼び出す、保留する、開く"
+
+msgid "desk.need.held_do"
+msgstr "解除するかセットを開く"
+
+msgid "desk.need.not_reached_do"
+msgstr "セットを開く"
+
+msgid "desk.need.site_do"
+msgstr "ブラケットサイトを開く"
+
+msgid "desk.need.none"
+msgstr "対応が必要なものはありません"
+
+msgid "desk.need.none_detail"
+msgstr "判定が必要なセット、遅れているプレイヤー、届かなかったメッセージがここに表示されます。"
+
+msgid "desk.done.line"
+msgstr "セット{0} · {1}が{2}で勝利"
+
+msgid "desk.live.on_stream"
+msgstr "配信中"
+
+msgid "desk.live.playing"
+msgstr "第{0}試合"
+
+msgid "desk.live.ready_check"
+msgstr "準備確認"
+
+msgid "desk.live.seating"
+msgstr "着席中"
+
+msgid "desk.live.games_line"
+msgstr "第{0}試合、{1}本先取"
+
+msgid "desk.live.ready_line"
+msgstr "{0}は準備完了、{1}はまだ"
+
+msgid "desk.live.seating_line"
+msgstr "ルームで両プレイヤーを待っています"
+
+msgid "desk.live.none"
+msgstr "対戦中のセットはありません"
+
+msgid "desk.dm.sent"
+msgstr "Discord送信済み"
+
+msgid "desk.dm.not_reached"
+msgstr "Discord未達"
+
+msgid "desk.next.ready"
+msgstr "両者チェックイン済み"
+
+msgid "desk.next.not_checked"
+msgstr "{0}が未チェックイン"
+
+msgid "desk.next.waits_one"
+msgstr "セット{0}待ち"
+
+msgid "desk.next.waits_two"
+msgstr "セット{0}と{1}待ち"
+
+msgid "desk.next.none"
+msgstr "呼び出せるセットはまだありません"
+
+msgid "desk.next.call_help"
+msgstr "呼び出すとセットのルームが開き、両プレイヤーを着席させてDiscordでメッセージを送ります。"
+
+msgid "desk.stream.none"
+msgstr "配信中のセットはありません"
+
+msgid "desk.stream.next"
+msgstr "次のセットを配信"
+
+msgid "desk.stream.next_detail"
+msgstr "配信キューの最初のセットを配信します。"
+
+msgid "desk.stream.queue"
+msgstr "配信キュー"
+
+msgid "desk.box.done"
+msgstr "{0} 終了"
+
+msgid "desk.box.live"
+msgstr "{0} 対戦中"
+
+msgid "desk.box.late"
+msgstr "{0} 遅延"
+
+msgid "desk.box.review"
+msgstr "{0} 確認"
+
+msgid "desk.box.blocked"
+msgstr "{0} 停止"
+
+msgid "desk.box.ready"
+msgstr "{0} 準備完了"
+
+msgid "desk.box.waits"
+msgstr "{0} 待機"
+
+msgid "desk.bracket.done_rounds"
+msgstr "{0}終了（{1}セット、非表示）。"
+
+msgid "desk.short.final"
+msgstr "F"
+
+msgid "desk.short.semi"
+msgstr "SF"
+
+msgid "desk.short.quarter"
+msgstr "QF"
+
+msgid "desk.short.round"
+msgstr "R{0}"
+
+msgid "desk.short.winners"
+msgstr "W {0}"
+
+msgid "desk.short.losers"
+msgstr "L {0}"
+
+msgid "desk.short.grand"
+msgstr "GF"
+
+msgid "desk.short.reset"
+msgstr "GF2"
 
 msgid "tournament.needs_service"
 msgstr "大会サービスがありません"

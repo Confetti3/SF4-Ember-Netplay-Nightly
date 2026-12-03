@@ -59,6 +59,9 @@ public:
     // the desk has read it, or null; and the way from their set to its desk.
     const netplay::DeskEvent* OrganizedLive(const ShellView& view) const;
     void OpenDesk(const ShellView& view, MenuNavigation& navigation);
+    // Organize opens on the desk of the organizer's live tournament, once for
+    // each tournament that goes live; Back from it shows the list. True when it opened.
+    bool EnterLiveDesk(const ShellView& view, MenuNavigation& navigation);
     // Whether a desk set is the organizer's own (tournament_matches::OwnMatch).
     bool OwnSet(const ShellView& view, const netplay::DeskSet& set) const;
     // The tournament's own page on the bracket site, to pass on; empty without one.
@@ -67,6 +70,8 @@ public:
     std::string SetupNext(const ShellView& view) const;
     // Why a tournament match stopped, from its stable code, in words.
     static std::string TournamentFailure(const std::string& code);
+    // A tournament's state on the bracket site in words (Live, Sign-ups, ...).
+    static std::string EventState(const netplay::DeskEvent& event);
     // A match link named this match: the matches screen selects its service,
     // refreshes the list and focuses the match's Play row. `playNow`: the
     // player just clicked or pasted the link while free, so the match plays by
@@ -368,8 +373,11 @@ private:
     };
     std::map<std::pair<SignInSource, std::string>, SiteAccount> accounts_;
     // The desk's event and set on screen, and when the desk is read next.
-    std::string deskEvent_, deskSet_;
+    std::string deskEvent_, deskSet_, deskEntered_;
     double deskReadAt_ = 0;
+    // The desk's last read of the bracket site, or of the service that names
+    // it, failed: Organize and Bracket say so with a retry instead of waiting.
+    bool deskFailed_ = false;
     // Ember's own service, when it names a bracket site for the desk, and that site.
     std::string deskBridge_, deskSite_;
     SiteAccount& Account(const SignInTarget& target, const std::string& bridge);

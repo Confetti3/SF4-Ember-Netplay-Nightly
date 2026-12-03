@@ -170,7 +170,9 @@ void TournamentsArea(){
  netplay::DeskSet set;set.id="r1-1";set.round=1;set.players[0]="Kuro";set.players[1]="Velvet";set.state="waiting";set.revision="2";id.deskSets={set};
  id.deskAccess={true,false,true};
  h.Screen("tournament-desk");Profile(h);for(int i=0;i<6;++i)h.answer();
- h.Choose("dk-event:t1");for(int i=0;i<3;++i)h.answer();
+ // A live tournament's desk opens by itself.
+ Check(h.shell.Navigation().Screen()=="desk-event","Organize did not open the live tournament's desk");
+ for(int i=0;i<3;++i)h.answer();
  h.Choose("dk-set:r1-1");
  Check(h.until(IdentityOp::DeskAct)&&sent()->target=="/tournaments/t1/sets/r1-1/call","Select on a waiting set did not call it");
  for(int i=0;i<3;++i)h.answer();
@@ -191,8 +193,8 @@ void TournamentsArea(){
  id.deskSets.push_back(other);
  h.shell.Navigation().Return();h.Frame(0,3);
  Check(h.row("dk-myset")&&h.index("dk-myset")==0,"The run page does not lead the organizer back to their set");
- // The drawn desk's columns: Right from what needs the organizer reaches the event's moves.
- Check(h.row("dk-myset")->right=="dk-set:r1-2"&&h.row("dk-set:r1-2")->left=="dk-myset",
+ // The drawn desk's columns: Right from what needs the organizer reaches the live sets, then Up next.
+ Check(h.row("dk-myset")->right=="dk-set:r1-1"&&h.row("dk-set:r1-1")->left=="dk-myset"&&h.row("dk-set:r1-1")->right=="dk-set:r1-2",
   "Left and Right do not step between the desk's columns");
  Check(h.row("dk-set:r1-1")&&h.row("dk-set:r1-1")->value.find(loc::T("desk.own_set"))==0,"The organizer's own set is not marked on the run page");
  h.Choose("dk-myset");

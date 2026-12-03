@@ -5203,6 +5203,18 @@ msgstr "正在读取对局"
 msgid "desk.no_sets"
 msgstr "没有对局"
 
+msgid "desk.not_started"
+msgstr "对阵图尚未生成"
+
+msgid "desk.not_started_detail"
+msgstr "开始比赛后会根据报名选手生成对阵图。请在“组织”中的该比赛处开始。"
+
+msgid "desk.read_failed"
+msgstr "无法连接比赛网站"
+
+msgid "desk.read_failed_detail"
+msgstr "Ember 向其服务请求对阵网站但没有收到回应。按下以重试。"
+
 msgid "desk.state.waiting"
 msgstr "等待中"
 
@@ -5362,17 +5374,9 @@ msgstr "需要你处理"
 msgid "desk.group.next"
 msgstr "下一场"
 
-msgid "desk.group.playing"
-msgstr "进行中"
 
-msgid "desk.group.held"
-msgstr "已暂停"
 
-msgid "desk.group.later"
-msgstr "等待选手"
 
-msgid "desk.group.done"
-msgstr "已结束"
 
 msgid "desk.call_short"
 msgstr "呼叫"
@@ -5846,11 +5850,222 @@ msgstr "你主办赛事中正在进行的场次、需要你处理的事项和待
 msgid "desk.game_won"
 msgstr "第{0}局 {1}"
 
-msgid "desk.game_draw"
-msgstr "第{0}局 平局"
 
 msgid "desk.game_review"
 msgstr "第{0}局 审核中"
+
+msgid "desk.set_title"
+msgstr "场次 {0} · {1}"
+
+msgid "desk.set_versus"
+msgstr "场次 {0} · {1} 对 {2}"
+
+msgid "desk.seed"
+msgstr "#{0}"
+
+msgid "desk.now"
+msgstr "当前：{0}"
+
+msgid "desk.sets_done"
+msgstr "已完成 {0}/{1} 场"
+
+msgid "desk.checked_in"
+msgstr "已签到 {0}/{1}"
+
+msgid "desk.waiting_for"
+msgstr "等待 {0}"
+
+msgid "desk.ago_now"
+msgstr "刚刚"
+
+msgid "desk.ago_min"
+msgstr "{0} 分钟前"
+
+msgid "desk.pane.most_urgent"
+msgstr "最紧急的在前"
+
+msgid "desk.pane.done_recently"
+msgstr "最近完成"
+
+msgid "desk.pane.live"
+msgstr "进行中的场次"
+
+msgid "desk.pane.live_count"
+msgstr "{0} 场正在对战或入座"
+
+msgid "desk.pane.bracket"
+msgstr "对阵图"
+
+msgid "desk.pane.next_aside"
+msgstr "按 A 呼叫场次"
+
+msgid "desk.pane.stream"
+msgstr "直播"
+
+msgid "desk.need.review"
+msgstr "结果待审核"
+
+msgid "desk.need.not_checked_in"
+msgstr "未签到"
+
+msgid "desk.need.waiting"
+msgstr "等待过久"
+
+msgid "desk.need.not_reached"
+msgstr "消息未送达"
+
+msgid "desk.need.held"
+msgstr "已暂停"
+
+msgid "desk.need.no_ember_id"
+msgstr "无 Ember ID"
+
+msgid "desk.need.review_detail"
+msgstr "有一局因断线结束，或双方游戏的结果不一致。对阵图正在等待你的决定。"
+
+msgid "desk.need.waiting_detail"
+msgstr "双方选手已确定，但还没人开始。"
+
+msgid "desk.need.not_reached_detail"
+msgstr "机器人无法给 {0} 发消息。对方仍可在 Ember 的“我的比赛”中看到这场比赛。"
+
+msgid "desk.need.held_detail"
+msgstr "你正在暂停这一场。比赛会等到你放行。"
+
+msgid "desk.need.no_ember_id_detail"
+msgstr "{0} 报名时没有 Ember ID，因此 Ember 无法让其入座。"
+
+msgid "desk.need.review_do"
+msgstr "判定这一局"
+
+msgid "desk.need.waiting_do"
+msgstr "呼叫、暂停或打开场次"
+
+msgid "desk.need.held_do"
+msgstr "放行或打开场次"
+
+msgid "desk.need.not_reached_do"
+msgstr "打开场次"
+
+msgid "desk.need.site_do"
+msgstr "打开对阵网站"
+
+msgid "desk.need.none"
+msgstr "没有需要处理的事项"
+
+msgid "desk.need.none_detail"
+msgstr "需要判定的场次、迟到的选手和未送达的消息会显示在这里。"
+
+msgid "desk.done.line"
+msgstr "场次 {0} · {1} 以 {2} 获胜"
+
+msgid "desk.live.on_stream"
+msgstr "直播中"
+
+msgid "desk.live.playing"
+msgstr "第 {0} 局进行中"
+
+msgid "desk.live.ready_check"
+msgstr "准备确认"
+
+msgid "desk.live.seating"
+msgstr "入座中"
+
+msgid "desk.live.games_line"
+msgstr "第 {0} 局，先胜 {1} 局"
+
+msgid "desk.live.ready_line"
+msgstr "{0} 已准备，{1} 还没有"
+
+msgid "desk.live.seating_line"
+msgstr "正在房间里等待双方选手"
+
+msgid "desk.live.none"
+msgstr "没有正在进行的场次"
+
+msgid "desk.dm.sent"
+msgstr "Discord 已发送"
+
+msgid "desk.dm.not_reached"
+msgstr "Discord 未送达"
+
+msgid "desk.next.ready"
+msgstr "双方已签到"
+
+msgid "desk.next.not_checked"
+msgstr "{0} 未签到"
+
+msgid "desk.next.waits_one"
+msgstr "等待场次 {0}"
+
+msgid "desk.next.waits_two"
+msgstr "等待场次 {0} 和 {1}"
+
+msgid "desk.next.none"
+msgstr "暂时没有可呼叫的场次"
+
+msgid "desk.next.call_help"
+msgstr "呼叫会打开场次的房间，让双方入座，并通过 Discord 给他们发消息。"
+
+msgid "desk.stream.none"
+msgstr "没有场次在直播"
+
+msgid "desk.stream.next"
+msgstr "下一场上直播"
+
+msgid "desk.stream.next_detail"
+msgstr "直播队列中的第一场开始直播。"
+
+msgid "desk.stream.queue"
+msgstr "直播队列"
+
+msgid "desk.box.done"
+msgstr "{0} 完成"
+
+msgid "desk.box.live"
+msgstr "{0} 进行中"
+
+msgid "desk.box.late"
+msgstr "{0} 迟到"
+
+msgid "desk.box.review"
+msgstr "{0} 审核"
+
+msgid "desk.box.blocked"
+msgstr "{0} 受阻"
+
+msgid "desk.box.ready"
+msgstr "{0} 就绪"
+
+msgid "desk.box.waits"
+msgstr "{0} 等待"
+
+msgid "desk.bracket.done_rounds"
+msgstr "{0} 已完成（{1} 场，已隐藏）。"
+
+msgid "desk.short.final"
+msgstr "决赛"
+
+msgid "desk.short.semi"
+msgstr "半决赛"
+
+msgid "desk.short.quarter"
+msgstr "八强"
+
+msgid "desk.short.round"
+msgstr "第{0}轮"
+
+msgid "desk.short.winners"
+msgstr "胜者组 {0}"
+
+msgid "desk.short.losers"
+msgstr "败者组 {0}"
+
+msgid "desk.short.grand"
+msgstr "总决赛"
+
+msgid "desk.short.reset"
+msgstr "总决赛重赛"
 
 msgid "tournament.needs_service"
 msgstr "没有赛事服务"
