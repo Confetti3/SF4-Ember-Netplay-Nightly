@@ -71,6 +71,8 @@ pub struct Extras {
     /// The stage of the event the set is in, the service's `phase`. Round
     /// rules can name it, since stages number their rounds afresh.
     pub phase: Option<Phase>,
+    /// The event's name as players know it (the service's `event_name`).
+    pub event: Option<String>,
 }
 
 /// The longest phase name a round rule or an http service's set may give.

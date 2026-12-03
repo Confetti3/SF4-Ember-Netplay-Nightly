@@ -302,7 +302,8 @@ impl Bracket {
 /// Where the set sits in the bracket, as the match's metadata: its label,
 /// its round as the site numbers it (below zero in a losers bracket) and
 /// its phase, the last two when the site says them. A replay of the match
-/// shows them.
+/// shows them. Then the event's and the players' names, when the site says
+/// them, for the players' own games.
 fn placement(set: &Set) -> BTreeMap<String, String> {
     let mut metadata = BTreeMap::from([(
         "round_label".to_owned(),
@@ -316,6 +317,16 @@ fn placement(set: &Set) -> BTreeMap<String, String> {
             "phase".to_owned(),
             round_label(&phase.to_string()).to_owned(),
         );
+    }
+    // What the players' games show for the match: the event and each
+    // player's name, by slot, when the site gives them.
+    if let Some(event) = &set.extras.event {
+        metadata.insert("event_name".to_owned(), round_label(event).to_owned());
+    }
+    for (slot, entry) in set.entries.iter().flatten().enumerate() {
+        if let Some(name) = &entry.name {
+            metadata.insert(format!("entry_name_{slot}"), round_label(name).to_owned());
+        }
     }
     metadata
 }
@@ -333,7 +344,7 @@ fn round_label(label: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::site::{Extras, Phase, Status};
+    use crate::site::{Entry, Extras, Phase, Status};
 
     #[test]
     fn placement_says_the_losers_round_and_phase_when_the_site_does() {
@@ -347,16 +358,44 @@ mod tests {
             winner: None,
             extras: Extras {
                 phase: Phase::new(Some("Top 8"), Some("p8".into())),
+                event: None,
             },
         };
         let placed = placement(&set);
         assert_eq!(placed["round_label"], "Losers Quarter-Final");
         assert_eq!(placed["round"], "-3");
         assert_eq!(placed["phase"], "Top 8");
+        assert!(!placed.contains_key("event_name"));
 
         set.round = 0;
         set.extras = Extras::default();
         assert_eq!(placement(&set).len(), 1);
+    }
+
+    #[test]
+    fn placement_names_the_event_and_the_players_by_slot() {
+        let entry = |id: &str, name: Option<&str>| Entry {
+            participant_id: id.into(),
+            name: name.map(str::to_owned),
+            discord: None,
+        };
+        let set = Set {
+            id: "s".into(),
+            round: 1,
+            round_label: "Winners Semi-Final".into(),
+            entries: Some([entry("a", Some("Kurogane")), entry("b", None)]),
+            status: Status::Open,
+            underway: false,
+            winner: None,
+            extras: Extras {
+                phase: None,
+                event: Some("Ember Winter Cup #4".into()),
+            },
+        };
+        let placed = placement(&set);
+        assert_eq!(placed["event_name"], "Ember Winter Cup #4");
+        assert_eq!(placed["entry_name_0"], "Kurogane");
+        assert!(!placed.contains_key("entry_name_1"));
     }
 
     #[test]

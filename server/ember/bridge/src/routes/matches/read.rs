@@ -135,8 +135,10 @@ pub async fn link(State(state): State<AppState>, Path(id): Path<String>) -> Resu
 }
 
 /// `GET /v1/assignments`: the caller's own matches only, with what a player
-/// needs to pick one: the set length and score, the round, the opponent's
-/// fingerprint and whether the game is played through Ember. Each row has the
+/// needs to pick one: the set length and score, the round and event, the
+/// opponent's fingerprint and name (the site's `entry_name_<slot>` metadata,
+/// else their Discord name; null when neither is known) and whether the game
+/// is played through Ember. Each row has the
 /// match's `created_at` and `expires_at` (unix seconds; `expires_at` is null
 /// for a lobby or bracket set). An expired match stays listed, as `expired`,
 /// for a day.
@@ -151,11 +153,12 @@ pub async fn assignments(State(state): State<AppState>, headers: HeaderMap) -> R
                 .prepare(&format!(
                     "SELECT m.id, m.connection_id, m.state, m.revision, p.slot, m.games_to_win, m.rules, m.metadata,
                             o.ember_id, m.created_at, m.expires_at,
-                            m.starting_wins_p1 + {P1_GAMES}, m.starting_wins_p2 + {P2_GAMES}
+                            m.starting_wins_p1 + {P1_GAMES}, m.starting_wins_p2 + {P2_GAMES}, d.username
                      FROM matches m
                      JOIN match_participants p ON p.match_id = m.id AND p.assignment_generation = m.assignment_generation
                      JOIN match_participants o ON o.match_id = m.id AND o.assignment_generation = m.assignment_generation
                        AND o.slot != p.slot
+                     LEFT JOIN discord_accounts d ON d.ember_id = o.ember_id
                      WHERE p.ember_id = ?1 AND (m.state != 'expired' OR m.updated_at > ?2)
                      ORDER BY (m.state IN ('completed', 'cancelled', 'failed', 'expired')), m.updated_at DESC
                      LIMIT 50"
@@ -174,11 +177,12 @@ pub async fn assignments(State(state): State<AppState>, headers: HeaderMap) -> R
                         row.get::<_, u64>(9)?,
                         row.get::<_, Option<u64>>(10)?,
                         [row.get::<_, u8>(11)?, row.get::<_, u8>(12)?],
+                        row.get::<_, Option<String>>(13)?,
                     ))
                 })?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
             let mut assignments = Vec::with_capacity(rows.len());
-            for (id, connection, state, revision, slot, games_to_win, rules, metadata, opponent, created_at, expires_at, wins) in rows {
+            for (id, connection, state, revision, slot, games_to_win, rules, metadata, opponent, created_at, expires_at, wins, discord_name) in rows {
                 // A state this bridge does not know (a newer bridge wrote it
                 // before a rollback) is left out rather than shown.
                 if MatchState::parse(&state).is_none() {
@@ -188,6 +192,13 @@ pub async fn assignments(State(state): State<AppState>, headers: HeaderMap) -> R
                 let rules: serde_json::Value = serde_json::from_str(&rules).unwrap_or_default();
                 let metadata: serde_json::Value = serde_json::from_str(&metadata).unwrap_or_default();
                 let opponent = EmberId::parse(&opponent).map_err(|_| ApiFailure::unavailable())?;
+                // The opponent by the name the tournament site gave them, else
+                // their Discord name: a fingerprint is no name to a player.
+                let opponent_name = metadata
+                    .get(format!("entry_name_{}", 1 - slot.min(1)))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_owned)
+                    .or(discord_name);
                 assignments.push(json!({
                     "match_id": id,
                     "provider": config.connection(&connection).map(|(_, c)| c.display_name.clone()),
@@ -197,7 +208,8 @@ pub async fn assignments(State(state): State<AppState>, headers: HeaderMap) -> R
                     "games_to_win": games_to_win,
                     "native_rules_profile": rules.get("native_rules_profile"),
                     "round_label": metadata.get("round_label"),
-                    "opponent": { "ember_id": opponent, "fingerprint": opponent.fingerprint() },
+                    "event_name": metadata.get("event_name"),
+                    "opponent": { "ember_id": opponent, "fingerprint": opponent.fingerprint(), "name": opponent_name },
                     "wins": wins,
                     "created_at": created_at,
                     "expires_at": expires_at,

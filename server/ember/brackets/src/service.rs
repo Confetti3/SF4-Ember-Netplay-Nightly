@@ -86,6 +86,10 @@ struct WireSet {
     /// one over `MAX_PHASE` characters, or not a string, leaves the set out.
     #[serde(default)]
     phase: Option<String>,
+    /// The event's name as players know it, shown in their games. Optional:
+    /// anything but a string is passed over.
+    #[serde(default)]
+    event_name: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -99,6 +103,9 @@ enum WireStatus {
 #[derive(Deserialize)]
 struct WireEntry {
     id: String,
+    /// The name the service shows for the entry. Optional, as `event_name`.
+    #[serde(default)]
+    name: Option<Value>,
     #[serde(default)]
     accounts: Vec<WireAccount>,
 }
@@ -250,6 +257,14 @@ impl<'a> WireReport<'a> {
     }
 }
 
+/// A name a service gave for players to read: a string with something in it
+/// besides spaces, else none.
+fn shown(text: Option<Value>) -> Option<String> {
+    let text = text?;
+    let text = text.as_str()?.trim();
+    (!text.is_empty()).then(|| text.to_owned())
+}
+
 impl WireSet {
     /// The set as the connector sees it, or `None` when its IDs could not
     /// go back into a URL or a match's external ID.
@@ -269,7 +284,7 @@ impl WireSet {
         }
         let entry = |wire: WireEntry| Entry {
             participant_id: wire.id,
-            name: None,
+            name: shown(wire.name),
             discord: wire
                 .accounts
                 .into_iter()
@@ -291,6 +306,7 @@ impl WireSet {
             winner: self.winner,
             extras: Extras {
                 phase: self.phase.and_then(|phase| Phase::new(Some(&phase), None)),
+                event: shown(self.event_name),
             },
         })
     }
@@ -585,6 +601,24 @@ mod tests {
         // An account of another kind is passed over.
         assert_eq!(one.discord.as_deref(), Some("274220342558756145"));
         assert_eq!(two.discord, None);
+    }
+
+    #[test]
+    fn the_event_and_entry_names_are_read_and_odd_ones_passed_over() {
+        let read = set(json!({
+            "id": "s",
+            "status": "open",
+            "event_name": " Ember Winter Cup #4 ",
+            "entries": [{ "id": "e1", "name": "Kurogane" }, { "id": "e2", "name": 7 }],
+        }))
+        .unwrap();
+        assert_eq!(read.extras.event.as_deref(), Some("Ember Winter Cup #4"));
+        let [one, two] = read.entries.unwrap();
+        assert_eq!(one.name.as_deref(), Some("Kurogane"));
+        // Not a string: the set still plays, without the name.
+        assert_eq!(two.name, None);
+        let blank = set(json!({ "id": "s", "status": "open", "event_name": "  " })).unwrap();
+        assert_eq!(blank.extras.event, None);
     }
 
     #[test]

@@ -194,7 +194,10 @@ mod tests {
             status: Status::Open,
             underway: false,
             winner: None,
-            extras: Extras { phase },
+            extras: Extras {
+                phase,
+                ..Extras::default()
+            },
         }
     }
 

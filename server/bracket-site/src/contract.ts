@@ -162,11 +162,16 @@ function statusFor(set: BracketSet): string {
 
 function contractSet(tournament: Tournament, set: BracketSet): Json {
   const [one, two] = set.entries;
-  const entry = (id: string) => ({ id, accounts: [{ discord: tournament.entrants.find((each) => each.ember_id === id)!.discord }] });
+  // The entrant's name and the event's title are what the players' games show for the match.
+  const entry = (id: string) => {
+    const entrant = tournament.entrants.find((each) => each.ember_id === id)!;
+    return { id, name: entrant.name, accounts: [{ discord: entrant.discord }] };
+  };
   return {
     id: set.id,
     round: set.round,
     round_label: setLabel(set, tournament.rounds, isDouble(tournament)),
+    event_name: tournament.title,
     status: statusFor(set),
     entries: one && two ? [entry(one), entry(two)] : null,
     underway: set.underway,
