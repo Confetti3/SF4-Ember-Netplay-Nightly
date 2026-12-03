@@ -175,6 +175,11 @@ Binding DecodeBinding(const json& view) {
 			binding.room.startingWins[slot] = static_cast<std::uint8_t>(wins.get<std::uint64_t>());
 		}
 	}
+	// A helper that predates the stream hold sends none: the start is not held.
+	if (const auto found = view.find("start_held"); found != view.end()) {
+		if (!found->is_boolean()) throw std::invalid_argument("start_held");
+		binding.room.startHeld = found->get<bool>();
+	}
 	// A helper without match watch sends none: nobody watches.
 	if (const auto found = view.find("watchers"); found != view.end()) {
 		if (!found->is_array() || found->size() > room::MaxWatchers) throw std::invalid_argument("watchers");

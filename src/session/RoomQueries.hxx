@@ -22,7 +22,7 @@ inline bool PermitPending(const Table& table) {
 // ready, or while the start is held for a locked-in spectator or a permit.
 inline bool ReadyCancellable(const Table& table, int seat) {
 	return table.ready[seat] && (table.phase == TablePhase::Waiting ||
-		(table.phase == TablePhase::Ready && (table.spectatorHold || PermitPending(table))));
+		(table.phase == TablePhase::Ready && (table.spectatorHold || table.streamHold || PermitPending(table))));
 }
 
 // Watching this table by choice. A queued member is also listed as a

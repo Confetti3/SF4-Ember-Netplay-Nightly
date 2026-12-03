@@ -173,6 +173,8 @@ struct Status {
 	// Why it finished or failed: a stable code, empty otherwise.
 	std::string reason;
 	bool waitingForOpponent = false, waitingForPermit = false;
+	// The organizer holds the next game for the stream ("Held for stream").
+	bool heldForStream = false;
 	// Where the match's room stands, and the opens in a row that did not
 	// land (trying again while under way; MaxFailedOpens fail the match
 	// with RoomNotOpenedReason).

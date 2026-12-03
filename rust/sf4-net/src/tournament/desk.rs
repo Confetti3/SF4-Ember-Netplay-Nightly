@@ -1,7 +1,7 @@
 //! The tournament desk in the game, on the bracket site the approved bridge
 //! names (`capabilities.tournaments`, docs/design/BRACKET_SITE.md): the
 //! organizer's tournaments and one tournament's sets, its settings and
-//! moves, and the desk's actions on a set (hold or let go, call again,
+//! moves, and the desk's actions on a set (hold or let go, call again, watch,
 //! decide or void a game). The site is trusted as part of the bridge, so it
 //! is reached as the bridge with the site's origin: a session there is a
 //! `tournament.act` proof the site checks with the bridge, and it signs in
@@ -248,7 +248,7 @@ fn verb_of(path: &str) -> Option<Verb> {
     match parts.as_slice() {
         [event] if is_slug(event) => Some(Verb::Patch),
         [event, "state" | "stream"] if is_slug(event) => Some(Verb::Put),
-        [event, "sets", set, "hold" | "call" | "adjudications"]
+        [event, "sets", set, "hold" | "call" | "adjudications" | "watch"]
             if is_slug(event) && is_slug(set) =>
         {
             Some(Verb::Post)
@@ -606,7 +606,7 @@ mod tests {
         assert_eq!(verb_of("/tournaments/weekly_3"), Some(Verb::Patch));
         assert_eq!(verb_of("/tournaments/weekly_3/state"), Some(Verb::Put));
         assert_eq!(verb_of("/tournaments/weekly_3/stream"), Some(Verb::Put));
-        for end in ["hold", "call", "adjudications"] {
+        for end in ["hold", "call", "adjudications", "watch"] {
             assert_eq!(
                 verb_of(&format!("/tournaments/w/sets/r1-2/{end}")),
                 Some(Verb::Post),

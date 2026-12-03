@@ -99,6 +99,8 @@ pub(super) struct Room {
     /// or the room was replaced (`bind_score`); the match's starting wins
     /// before that.
     pub bound_wins: Option<[u8; 2]>,
+    /// The organizer holds the set's next game (`start_hold`).
+    pub start_held: bool,
 }
 
 /// The match's room, made if the match has none yet.
@@ -117,7 +119,7 @@ pub(super) fn peek(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
         .query_row(
             "SELECT lease_id, lease_holder, lease_fence, lease_expires_at, room_id, invitation_sealed,
                     binding_revision, bound_endpoints, fighters_revision, bound_watchers, published_at,
-                    bound_wins_p1, bound_wins_p2
+                    bound_wins_p1, bound_wins_p2, start_held
              FROM match_rooms WHERE match_id = ?1",
             [match_id],
             |row| {
@@ -140,6 +142,7 @@ pub(super) fn peek(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
                         (Some(p1), Some(p2)) => Some([p1, p2]),
                         _ => None,
                     },
+                    start_held: row.get(13)?,
                 })
             },
         )
@@ -306,6 +309,7 @@ fn unsigned(
         ],
         issued_at: current.published_at.unwrap_or(ctx.now),
         starting_wins,
+        start_held: current.start_held,
         watchers: current.bound_watchers,
     };
     Ok(Some(binding))

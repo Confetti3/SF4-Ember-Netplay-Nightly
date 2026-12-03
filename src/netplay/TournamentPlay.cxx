@@ -58,7 +58,7 @@ void TournamentPlay::Fail(Phase phase, const std::string& reason) {
 	else if (active) pending_.push_back(Make(Output::Kind::Forget));
 	phase_ = phase;
 	reason_ = reason;
-	waitingForOpponent_ = waitingForPermit_ = false;
+	waitingForOpponent_ = waitingForPermit_ = heldForStream_ = false;
 }
 
 std::vector<Output> TournamentPlay::Tick(std::uint64_t nowMs, const RoomView& room) {
@@ -312,7 +312,7 @@ void TournamentPlay::FollowClaim(std::uint64_t nowMs, const RoomView& room, std:
 }
 
 void TournamentPlay::TrackPermits(std::uint64_t nowMs, const RoomView& room, std::vector<Output>& out) {
-	waitingForPermit_ = false;
+	waitingForPermit_ = heldForStream_ = false;
 	if (!binding_ || !room.snapshot || binding_->localSlot < 0 || binding_->localSlot > 1 ||
 		room.roomId != binding_->roomId || !room.snapshot->tournament.Active()) return;
 	const auto& table = room.snapshot->tables[room::TournamentTable];
@@ -320,6 +320,7 @@ void TournamentPlay::TrackPermits(std::uint64_t nowMs, const RoomView& room, std
 	if (table.phase == room::TablePhase::Playing && table.matchGeneration) started_.insert(table.matchGeneration);
 	const auto generation = table.permitGeneration;
 	if (generation) waitingForPermit_ = room::PermitPending(table);
+	heldForStream_ = table.streamHold;
 	// No further game is prepared while a result is unsaved.
 	if (generation && table.permits[slot].empty() && unsaved_.empty()) {
 		const auto held = permits_.find(generation);

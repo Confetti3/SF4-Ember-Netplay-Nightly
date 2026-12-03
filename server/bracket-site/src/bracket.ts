@@ -19,6 +19,8 @@ export interface BracketSet {
   underway: boolean;
   /** Its organizers hold it: the connector waits to start its match. */
   held?: boolean;
+  /** Its organizers hold the next game of its match, already under way, for the stream (the bridge's start hold). */
+  start_held?: boolean;
   /** When both players were known, so a set waiting long for a no-show stands out. */
   open_since?: string;
   /** Decided without being played: the loser did not show, was disqualified, withdrew or forfeited it. Its `scores` are null. */

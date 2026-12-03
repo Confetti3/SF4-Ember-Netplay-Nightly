@@ -189,6 +189,7 @@ fn the_game_sees_the_watchers_its_binding_names() {
         fighters: [fighter(1), fighter(2)],
         issued_at: 100,
         starting_wins: [0, 0],
+        start_held: false,
         watchers: Vec::new(),
     };
     assert_eq!(binding_view(&binding, Some(0))["watchers"], json!([]));
@@ -202,6 +203,9 @@ fn the_game_sees_the_watchers_its_binding_names() {
         json!([{ "ember_id": id(3).to_string(), "endpoint_id": "03".repeat(32) }])
     );
     assert_eq!(view["local_slot"], json!(1));
+    assert_eq!(view["start_held"], json!(false));
+    binding.start_held = true;
+    assert_eq!(binding_view(&binding, Some(1))["start_held"], json!(true));
 }
 
 #[test]
@@ -380,6 +384,7 @@ async fn an_unchanged_answer_is_the_binding_the_claim_named() {
         ],
         issued_at: 100,
         starting_wins: [0, 0],
+        start_held: false,
         watchers: Vec::new(),
     };
     let signed = binding.sign(&signer, "k5").unwrap();

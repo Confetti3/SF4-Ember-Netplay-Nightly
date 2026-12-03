@@ -82,7 +82,7 @@ export interface Options {
    * ID. Deciding or voiding a game also needs the organizer role, on the
    * connection the connector makes matches on.
    */
-  bridge: Pick<BridgeClient, "lookupPlayers" | "getMatch" | "recordGame" | "voidGame">;
+  bridge: Pick<BridgeClient, "lookupPlayers" | "getMatch" | "recordGame" | "voidGame" | "holdStart" | "grantWatch">;
   now?: () => Date;
   /**
    * Staging only (`BRACKET_SITE_TEST_PLAYERS=1`): an entrant without an Ember
@@ -554,16 +554,43 @@ export function bracketSite(options: Options): Server {
       /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/(hold|call)$/,
       async (request, [id, setId, what]) => {
         const body = await readJson(request);
+        const before = manager(request, found(id!)).sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+        // A set under way has its Ember match: its next game is held on the
+        // bridge, and the players' ready check waits. Holding the set itself
+        // would read as pending to the connector, which ends a changed match.
+        if (what === "hold" && before.underway && before.ember_match && status(before) === "open") {
+          if (typeof body.held !== "boolean") fail(400, "held is true or false");
+          await options.bridge.holdStart(before.ember_match, body.held).catch(bridgeFailure);
+          const tournament = change(id!, request, (tournament) => {
+            const set = tournament.sets.find((each) => each.id === setId)!;
+            if (body.held) set.start_held = true;
+            else delete set.start_held;
+          });
+          return [200, view(tournament)];
+        }
         const tournament = change(id!, request, (tournament) => {
           const set = tournament.sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
           if (status(set) !== "open") fail(409, "only a set waiting to be played");
           if (what === "call") return setCalled(tournament, set, now());
           if (typeof body.held !== "boolean") fail(400, "held is true or false");
-          // A match the connector made already plays on; holding it is for the stream's order before.
+          // Before its match exists the set waits here; once under way its games are held on the bridge.
           if (body.held && set.underway) fail(409, "the set is already being played");
           set.held = body.held;
         });
         return [200, view(tournament)];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/watch$/,
+      async (request, [id, setId]) => {
+        // The organizer watches the set from the game: the bridge lets their
+        // Ember ID into this match's room, and their helper asks to watch it.
+        const [match, bridge] = played(request, id!, setId!);
+        const discord = signedIn(request).discord ?? fail(400, "who? (X-Discord-User)");
+        const ember = (await lookup([discord])).get(discord) ?? fail(409, "connect an Ember ID to watch a set");
+        await bridge.grantWatch(match, ember).catch(bridgeFailure);
+        return [200, { match_id: match, ember_id: ember }];
       },
     ],
     [

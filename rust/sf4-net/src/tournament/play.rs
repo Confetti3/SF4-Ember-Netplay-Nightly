@@ -338,6 +338,7 @@ fn binding_view(binding: &Binding, slot: Option<u8>) -> Value {
         "build_id": binding.build_id,
         "games_to_win": binding.games_to_win,
         "starting_wins": binding.starting_wins,
+        "start_held": binding.start_held,
         "rules_digest": binding.rules_digest,
         "roster_digest": binding.roster_digest,
         "fighters": binding.fighters,

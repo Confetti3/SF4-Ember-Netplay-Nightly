@@ -226,6 +226,12 @@ pub struct Binding {
     /// as an unknown field rather than seat the set at 0-0.
     #[serde(default, skip_serializing_if = "starts_at_zero")]
     pub starting_wins: [u8; 2],
+    /// The organizer holds the set's next game, for the stream's order: the
+    /// fighters' ready check waits until they let it go. Left out when not
+    /// held, so an unheld binding is the bytes a helper that predates the
+    /// field accepts.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub start_held: bool,
     /// Endpoints admitted to watch, oldest first. Left out when empty, so a
     /// binding without watchers is the bytes every released helper accepts.
     /// A helper that predates the field refuses one that names a watcher, so
@@ -717,6 +723,7 @@ mod tests {
             ],
             issued_at: 100,
             starting_wins: [0, 0],
+            start_held: false,
             watchers: vec![],
         };
         assert!(binding.check().is_ok());
@@ -758,6 +765,7 @@ mod tests {
             ],
             issued_at: 100,
             starting_wins: [0, 0],
+            start_held: false,
             watchers: vec![],
         };
         let at_zero = json::to_value(&binding).unwrap();
@@ -935,6 +943,7 @@ mod tests {
             ],
             issued_at: 100,
             starting_wins: [0, 0],
+            start_held: false,
             watchers: vec![],
         };
         let digest = binding.digest().unwrap();
@@ -1025,6 +1034,7 @@ mod tests {
                 ],
                 issued_at: 100,
                 starting_wins: [0, 0],
+                start_held: false,
                 watchers: vec![BoundWatcher {
                     ember_id: key(3).ember_id().clone(),
                     endpoint_id: "c".repeat(64),

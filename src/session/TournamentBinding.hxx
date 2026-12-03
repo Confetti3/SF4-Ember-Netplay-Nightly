@@ -66,6 +66,9 @@ struct TournamentBinding {
 	// its platform asked for again after its match was cut short carries on
 	// from that score. Each is below gamesToWin.
 	std::array<std::uint8_t, 2> startingWins{};
+	// The organizer holds the set's next game for the stream: the table's
+	// ready check waits until a newer binding lets it go.
+	bool startHeld = false;
 	// Endpoints admitted to watch, oldest first; none for most matches.
 	std::vector<TournamentWatcher> watchers;
 

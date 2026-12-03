@@ -605,6 +605,7 @@ netplay::tournament::Status TournamentStatus() {
 	status.reason = play.Reason();
 	status.waitingForOpponent = play.WaitingForOpponent();
 	status.waitingForPermit = play.WaitingForPermit();
+	status.heldForStream = play.HeldForStream();
 	status.roomStep = play.Step();
 	status.failedOpens = play.FailedOpens();
 	status.opponentAwayMs = play.OpponentAwayMs();

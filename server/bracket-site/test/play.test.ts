@@ -23,7 +23,7 @@ let clock = Date.parse("2026-12-05T18:00:00Z");
 const matches = new Map<string, object>();
 const bridge = {
   async lookupPlayers(ids: string[]) {
-    return ids.map((id) => Number(id.slice(-2))).filter((n) => n >= 2 && n <= 8).map((n) => ({ discord_user_id: discordId(n), ember_id: emberId(n), participant_id: `prt_${n}` }));
+    return ids.map((id) => Number(id.slice(-2))).filter((n) => n >= 1 && n <= 8).map((n) => ({ discord_user_id: discordId(n), ember_id: emberId(n), participant_id: `prt_${n}` }));
   },
   async getMatch(id: string) {
     return matches.get(id) ?? {};
@@ -32,6 +32,16 @@ const bridge = {
     return {};
   },
   async voidGame() {
+    return {};
+  },
+  /** What the desk asked the bridge for: start holds and watch grants. */
+  asked: [] as string[],
+  async holdStart(match: string, held: boolean) {
+    this.asked.push(`hold ${match} ${held}`);
+    return {};
+  },
+  async grantWatch(match: string, ember: string) {
+    this.asked.push(`watch ${match} ${ember}`);
     return {};
   },
 };
@@ -191,4 +201,25 @@ test("the rules text: set before the event, shown on its page, kept short, and f
   assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { discord_webhook: null }))[0], 200, "its Discord channel may still change");
   const html = await (await fetch(`${base}/t/${id}`)).text();
   assert.match(html, /FT2, random stage\.\nNo Akuma\./);
+});
+
+test("a set under way is held for the stream on the bridge, and its organizer may watch it", async () => {
+  const id = await event("Stream", [2, 3], {}, ["start"]);
+  let [, t] = await call("org", "GET", `/tournaments/${id}`);
+  const set = setOf(t, 1, 0);
+  assert.equal((await call("org", "POST", `/tournaments/${id}/sets/${set.id}/watch`))[0], 409, "no Ember match yet");
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${set.id}/underway`, { ember_match: "emt_stream" });
+  bridge.asked.length = 0;
+  let [status, body] = await call("org", "POST", `/tournaments/${id}/sets/${set.id}/hold`, { held: true });
+  assert.equal(status, 200, JSON.stringify(body));
+  t = body;
+  assert.equal(setOf(t, 1, 0).start_held, true);
+  assert.notEqual(setOf(t, 1, 0).held, true, "the connector still sees the set open");
+  [, body] = await call("org", "POST", `/tournaments/${id}/sets/${set.id}/hold`, { held: false });
+  assert.equal(setOf(body, 1, 0).start_held, undefined);
+  [status, body] = await call("org", "POST", `/tournaments/${id}/sets/${set.id}/watch`);
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(body, { match_id: "emt_stream", ember_id: emberId(1) });
+  assert.deepEqual(bridge.asked, ["hold emt_stream true", "hold emt_stream false", `watch emt_stream ${emberId(1)}`]);
+  assert.equal((await call("p2", "POST", `/tournaments/${id}/sets/${set.id}/watch`))[0], 403, "only its organizers");
 });

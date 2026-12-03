@@ -143,6 +143,7 @@ mod tests {
             ],
             issued_at: 100,
             starting_wins: [0, 0],
+            start_held: false,
             watchers,
         }
     }

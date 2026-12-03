@@ -89,6 +89,7 @@ void to_json(nlohmann::json& json, const TournamentBinding& value) {
 	// Left out at 0-0, so a set from the start keeps the snapshot it always had.
 	if (value.startingWins[0] || value.startingWins[1])
 		json["starting_wins"] = {value.startingWins[0], value.startingWins[1]};
+	if (value.startHeld) json["start_held"] = true;
 	// Left out when none, so a room without watchers keeps its snapshot bytes.
 	if (!value.watchers.empty()) {
 		json["watchers"] = nlohmann::json::array();
@@ -120,6 +121,11 @@ void from_json(const nlohmann::json& json, TournamentBinding& value) {
 				throw std::invalid_argument("room tournament starting wins");
 			value.startingWins[slot] = static_cast<std::uint8_t>(wins.get<std::uint64_t>());
 		}
+	}
+	const auto held = json.find("start_held");
+	if (held != json.end()) {
+		if (!held->is_boolean()) throw std::invalid_argument("room tournament start held");
+		value.startHeld = held->get<bool>();
 	}
 	const auto watchers = json.find("watchers");
 	if (watchers != json.end()) {
@@ -267,7 +273,7 @@ Result RoomAuthority::BindTournament(const TournamentBinding& binding) {
 		if (!current.SupersededBy(binding)) return Reject(RejectReason::StaleRoom);
 		if (current.assignmentGeneration == binding.assignmentGeneration &&
 			current.bindingRevision == binding.bindingRevision && current.fighters == binding.fighters &&
-			current.watchers == binding.watchers) return Accept();
+			current.watchers == binding.watchers && current.startHeld == binding.startHeld) return Accept();
 	}
 	const bool starting = !current.Active();
 	// Table 0's revision moves only for a change to the set itself, an organizer's
@@ -298,6 +304,16 @@ Result RoomAuthority::BindTournament(const TournamentBinding& binding) {
 			if (table.score[slot] < binding.startingWins[slot]) table.score[slot] = binding.startingWins[slot];
 	if (setChanged) Touch(table);
 	std::vector<Event> events;
+	// The organizer holds or lets go the set's next game. A hold drops a
+	// permit still being asked for (the bridge answers none while held);
+	// a game whose permits both arrived starts anyway. Letting go asks for
+	// the permit two ready fighters were waiting on.
+	if (table.streamHold != binding.startHeld) {
+		table.streamHold = binding.startHeld;
+		if (table.streamHold && PermitPending(table)) ClearPermit(table);
+		if (!table.streamHold && table.phase == TablePhase::Ready && !table.permitGeneration) ReservePermit(table);
+		Touch(table);
+	}
 	// Fighters and named watchers only: anyone else leaves the room.
 	std::vector<MemberId> strangers;
 	for (const auto& member : snapshot_.members)

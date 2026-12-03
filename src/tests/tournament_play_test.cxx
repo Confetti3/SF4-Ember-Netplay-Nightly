@@ -244,6 +244,28 @@ static void TestNeverActsOnAForeignRoom() {
 	EXPECT(Count(failed.Tick(400, Opening()), Kind::Leave) == 0);
 }
 
+// A table the organizer holds for the stream shows as held, asks for no
+// permit, and stops showing it once let go.
+static void TestHeldForStream() {
+	TournamentPlay play;
+	play.Start("brg_x", "emt_x", 0);
+	play.Tick(0, {});
+	play.OnRoom(Kind::Claim, Room(RoomA, MakeBinding(RoomA, 1)), 0);
+	JoinNamed(play, 50);
+	room::Snapshot snapshot;
+	snapshot.tournament = MakeBinding(RoomA, 1).room;
+	snapshot.tournament.startHeld = true;
+	auto& table = snapshot.tables[room::TournamentTable];
+	table.phase = room::TablePhase::Ready;
+	table.streamHold = true;
+	auto out = play.Tick(100, Joined(RoomA, &snapshot, false));
+	EXPECT(play.HeldForStream() && !play.WaitingForPermit() && Count(out, Kind::Prepare) == 0);
+	table.streamHold = false;
+	table.permitGeneration = 7;
+	out = play.Tick(200, Joined(RoomA, &snapshot, false));
+	EXPECT(!play.HeldForStream() && play.WaitingForPermit() && Count(out, Kind::Prepare) == 1);
+}
+
 // The permit for a reserved game is fetched, told to the room until the
 // room shows it, and the game reported once it is decided.
 static void TestPermitsAndReports() {
@@ -974,6 +996,7 @@ int main() {
 	TestFinishedAndFailed();
 	TestFinishedWaitsForTheLastBattle();
 	TestConnectionLost();
+	TestHeldForStream();
 	TestOwedAbort();
 	TestOrderingAndLeases();
 	TestReadyGoesWithTheClaim();

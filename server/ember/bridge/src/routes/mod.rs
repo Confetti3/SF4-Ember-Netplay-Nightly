@@ -118,6 +118,11 @@ pub fn router(state: AppState) -> Router {
             put(play::watch::deny).delete(play::watch::clear_denial),
         )
         .route(
+            "/v1/matches/{id}/watch/grants/{ember_id}",
+            put(play::watch::grant).delete(play::watch::clear_grant),
+        )
+        .route("/v1/matches/{id}/start-hold", post(play::watch::start_hold))
+        .route(
             "/v1/matches/{id}/watchers",
             get(play::watch::match_watchers),
         )

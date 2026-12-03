@@ -412,10 +412,11 @@ Result RoomAuthority::SettleReadiness(Table& table, MemberId member) {
 	startHeldSince_[table.id] = table.spectatorHold ? nowMs_ : 0;
 	// A bound table's ready fighters wait for the bridge's permit for the
 	// game reserved now; taking Ready back calls that game off.
-	if (BoundTable(table) && table.phase == TablePhase::Ready && !table.permitGeneration) ReservePermit(table);
+	// A start held for the stream asks for no permit until it is let go.
+	if (BoundTable(table) && table.phase == TablePhase::Ready && !table.permitGeneration && !table.streamHold) ReservePermit(table);
 	if (table.phase != TablePhase::Ready) ClearPermit(table);
 	Touch(table); NormalizeMemberStatus(member);
-	if (table.phase == TablePhase::Ready && !table.spectatorHold && !PermitPending(table))
+	if (table.phase == TablePhase::Ready && !table.spectatorHold && !table.streamHold && !PermitPending(table))
 		return Accept({Event{Event::Kind::MatchReady, table.id, table.matchGeneration, 0, MatchResult::Abort}});
 	return Accept();
 }
