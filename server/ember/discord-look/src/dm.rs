@@ -107,7 +107,7 @@ pub fn set_dm(call: &SetCall, stage: &Stage) -> Value {
         "content": tf(lang, line, &[&round, &opponent, &event]),
         "embeds": [{
             "author": { "name": t(lang, "discord.dm.called.author") },
-            "title": tf(lang, "discord.dm.called.title", &[&round, &opponent]),
+            "title": tf(lang, "discord.dm.called.title", &[&round, &escape_markdown(call.you), &opponent]),
             "description": body,
             "color": EMBER,
             "fields": fields,

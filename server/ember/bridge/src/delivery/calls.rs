@@ -11,6 +11,10 @@
 //! takes the waiting posts with it. Discord's 429 carries `Retry-After`,
 //! which the shared schedule honours; a webhook Discord no longer knows
 //! (401, 403, 404) or a post it refuses (400) is not tried again.
+use ember_discord_look::{
+    dm::{SetCall, Stage, set_dm},
+    escape_markdown,
+};
 use ember_protocol::play::play_url;
 use reqwest::Url;
 use rusqlite::{OptionalExtension, ToSql, Transaction, params};
@@ -99,6 +103,7 @@ pub fn call(
         None => None,
     };
     let (players, discord) = players(tx, set)?;
+    let round = heading(set, None);
     let heading = heading(set, games_to_win);
     let link = match match_id {
         Some(id) => format!("Play in Ember: {}", play_url(bridge_id, id)),
@@ -106,21 +111,47 @@ pub fn call(
     };
     if webhook {
         let mentions: Vec<&String> = discord.iter().flatten().collect();
-        let content = [format!("**{heading}**"), players.join(" vs "), link.clone()].join("\n");
+        let content = [
+            format!("**{}**", escape_markdown(&heading)),
+            players.join(" vs "),
+            link.clone(),
+        ]
+        .join("\n");
         let body = json!({
             "content": content,
             "allowed_mentions": { "parse": [], "users": mentions },
         });
         queue(tx, now, called, "call", &body)?;
     }
-    if dms {
-        let names = names(set);
+    if let (true, Some(match_id)) = (dms, match_id) {
+        let names = raw_names(set);
         let set_id = set["id"].as_str().unwrap_or_default();
+        let event: String = tx
+            .query_row(
+                "SELECT name FROM organizer_events WHERE id = ?1",
+                [called.event_id],
+                |row| row.get(0),
+            )
+            .optional()?
+            .unwrap_or_default();
+        let play = play_url(bridge_id, match_id);
         for (slot, user) in discord.iter().enumerate() {
-            let content = format!(
-                "Your set is ready: **{heading}**\n**{}** vs **{}**\n{link}",
-                names[slot],
-                names[1 - slot]
+            // The set message players get from the bracket site's bot too
+            // (`server/ember/discord-look`), without its Ready and Problem.
+            let body = set_dm(
+                &SetCall {
+                    lang: "en",
+                    event: if event.is_empty() { "Ember" } else { &event },
+                    round: &round,
+                    you: &names[slot],
+                    opponent: &names[1 - slot],
+                    games_to_win,
+                    play_url: &play,
+                    page: None,
+                    ready: None,
+                    problem: None,
+                },
+                &Stage::Called,
             );
             super::dms::queue(
                 tx,
@@ -129,7 +160,7 @@ pub fn call(
                 set_id,
                 slot,
                 user.as_deref(),
-                &content,
+                &body,
             )?;
         }
     }
@@ -159,7 +190,7 @@ pub fn result(tx: &Transaction<'_>, now: u64, called: &Called) -> Result<bool> {
     };
     let content = format!(
         "**{}**: {} {} – {} {}{draws}",
-        heading(set, None),
+        escape_markdown(&heading(set, None)),
         names[0],
         score[0].as_u64().unwrap_or(0),
         score[1].as_u64().unwrap_or(0),
@@ -215,8 +246,13 @@ fn heading(set: &Value, games_to_win: Option<u32>) -> String {
     parts.join(" · ")
 }
 
-/// The set's two players by the name their site account has, or by slot.
+/// The set's two players by the name their site account has, or by slot,
+/// as Discord shows them: a name's markdown is plain text.
 fn names(set: &Value) -> [String; 2] {
+    raw_names(set).map(|name| escape_markdown(&name))
+}
+
+fn raw_names(set: &Value) -> [String; 2] {
     [0, 1].map(|slot| {
         set["players"][slot]
             .as_str()
@@ -380,6 +416,16 @@ mod tests {
         let shown = masked(good);
         assert_eq!(shown, json!({ "host": "discord.com", "id": "…5678" }));
         assert!(!shown.to_string().contains("abc"));
+    }
+
+    #[test]
+    fn a_players_name_is_text_in_discord() {
+        let set = json!({ "players": ["*Rook*_1", null] });
+        assert_eq!(
+            names(&set),
+            ["\\*Rook\\*\\_1".to_owned(), "Player 2".to_owned()]
+        );
+        assert_eq!(raw_names(&set)[0], "*Rook*_1");
     }
 
     #[test]

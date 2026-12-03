@@ -29,9 +29,8 @@ pub fn queue(
     set_id: &str,
     slot: usize,
     user_id: Option<&str>,
-    content: &str,
+    body: &Value,
 ) -> Result<()> {
-    let body = json!({ "content": content, "allowed_mentions": { "parse": [] } });
     tx.execute(
         "INSERT INTO desk_dms (event_id, set_id, slot, user_id, body, state, next_attempt_at, created_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?7)",

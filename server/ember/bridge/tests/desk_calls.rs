@@ -486,7 +486,7 @@ async fn a_called_set_messages_each_player_privately() {
     let match_id = created["match_id"].as_str().unwrap().to_owned();
     let snapshot = json!({ "sets": [{ "id": "s1", "round": 3, "status": "open",
         "progress": "live", "held": false, "match_id": match_id,
-        "names": ["Ashgrove", "Minnow"] }] });
+        "names": ["Ashgrove", "Min_now"] }] });
     let sent = bridge
         .client
         .put(bridge.url(&format!("/v1/desk/events/{id}/sets")))
@@ -505,17 +505,24 @@ async fn a_called_set_messages_each_player_privately() {
     let (user, auth, message) = &messages[0];
     assert_eq!(user, "222");
     assert_eq!(auth, "Bot bot-token");
-    let content = message["content"].as_str().unwrap();
-    assert!(
-        content.starts_with("Your set is ready: **Winners Final · first to 2**"),
-        "{content}"
+    // The same set message the bracket site's bot sends: one plain line,
+    // an embed, and the match link as a button. A name's markdown is text.
+    assert_eq!(
+        message["content"],
+        "You're up: Winners Final vs Min\\_now in Weekly."
     );
-    assert!(
-        content.contains(&format!(
-            "/m#{}/{match_id}",
+    assert_eq!(
+        message["embeds"][0]["title"],
+        "Winners Final: Ashgrove vs Min\\_now"
+    );
+    let join = &message["components"][0]["components"][0];
+    assert_eq!(join["style"], 5);
+    assert_eq!(
+        join["url"],
+        format!(
+            "https://embernetplay.link/m#{}/{match_id}",
             bridge.state().config.bridge_id
-        )),
-        "{content}"
+        )
     );
     assert_eq!(message["allowed_mentions"], json!({ "parse": [] }));
     let set = || async {

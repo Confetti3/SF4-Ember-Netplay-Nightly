@@ -59,7 +59,7 @@ pub(crate) const EN: &[(&str, &str)] = &[
     ("discord.first_to", "First to {0}"),
     ("discord.dm.called.line", "You're up: {0} vs {1} in {2}."),
     ("discord.dm.called.author", "Your set is called"),
-    ("discord.dm.called.title", "{0} vs {1}"),
+    ("discord.dm.called.title", "{0}: {1} vs {2}"),
     (
         "discord.dm.called.body",
         "Press **{0}** to open the match. Ember must be running.\nNo button? In Ember: Tournaments, My matches, Play.",
