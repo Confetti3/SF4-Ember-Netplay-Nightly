@@ -8,6 +8,7 @@
 //! Every route here is a fighter's own operation: a session for the assigned
 //! Ember ID plus a proof over the exact command.
 mod room;
+pub(crate) use room::bind_score;
 pub mod watch;
 
 use axum::{
@@ -444,6 +445,8 @@ fn replace_room(tx: &Transaction<'_>, ctx: &Ctx, fighter: &mut PlayedMatch) -> R
         "DELETE FROM attempt_preparations WHERE match_id = ?1",
         [&fighter.found.id],
     )?;
+    // The new room starts from the score so far, not from the set's start.
+    room::bind_score(tx, &fighter.found.id, fighter.found.games_to_win, false)?;
     let revision = bump(tx, &fighter.found, fighter.found.state, ctx.now)?;
     match_event(
         tx,
@@ -646,10 +649,16 @@ fn issue(
         .keys
         .sign_permit(&permit)
         .map_err(|_| ApiFailure::unavailable())?;
+    // Which helper each fighter played from: a fighter whose game restarts
+    // during it is one who left (reports::decide_left).
+    let instances: Vec<(String, String)> = tx
+        .prepare("SELECT ember_id, helper_instance_id FROM match_claims WHERE match_id = ?1")?
+        .query_map([match_id], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<_>>()?;
     tx.execute(
         "INSERT INTO attempts (id, match_id, assignment_generation, seq, outcome, source, state, created_at,
-            permit_id, permit, match_generation, start_by)
-         VALUES (?1, ?2, ?3, ?4, NULL, 'player_agreement', 'permitted', ?5, ?6, ?7, ?8, ?9)",
+            permit_id, permit, match_generation, start_by, instances)
+         VALUES (?1, ?2, ?3, ?4, NULL, 'player_agreement', 'permitted', ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             permit.attempt_id,
             match_id,
@@ -659,7 +668,8 @@ fn issue(
             permit.permit_id,
             serde_json::to_string(&signed).unwrap_or_default(),
             permit.match_generation.0,
-            permit.start_by
+            permit.start_by,
+            serde_json::to_string(&instances).unwrap_or_default()
         ],
     )?;
     tx.execute(

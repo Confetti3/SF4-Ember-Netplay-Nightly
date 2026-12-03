@@ -15,8 +15,8 @@ use ember_protocol::{
     event::{GameConfirmedData, Kind},
     facts::GameFacts,
     json,
-    matches::MatchState,
-    play::SignedPermit,
+    matches::{MatchState, Resolution},
+    play::{LEASE_SECS, SignedPermit},
     report::{GameReport, MAX_REPORT_BODY, Outcome, SignedReport},
 };
 use rusqlite::{OptionalExtension, Transaction, params};
@@ -46,6 +46,10 @@ pub const RESTART_PARTNER_SECS: u64 = 20;
 pub const SCORING_SECS: u64 = 24 * 60 * 60;
 /// A permitted game with no report at all goes to review after this.
 pub const SILENT_SECS: u64 = 30 * 60;
+/// How long after the last abort report of a game that broke mid-battle the
+/// bridge looks at who is still there. By then a fighter who left has
+/// stopped claiming, or claims from a game they restarted (`decide_left`).
+pub const LEFT_CHECK_SECS: u64 = LEASE_SECS + 5;
 
 struct Attempt {
     id: String,
@@ -275,6 +279,15 @@ fn reconcile(tx: &Transaction<'_>, ctx: &Ctx, match_id: &str, found: &Attempt) -
     if !first.agrees_with(second) {
         return hold(tx, ctx, match_id, &found.id, "reports_disagree");
     }
+    // A game that broke during the battle waits to see who stayed: a fighter
+    // who left loses it (`decide_left`).
+    if first.result == Outcome::Abort && (broke_in_battle(first) || broke_in_battle(second)) {
+        tx.execute(
+            "UPDATE attempts SET left_check_at = COALESCE(left_check_at, ?1) WHERE id = ?2",
+            params![ctx.now + LEFT_CHECK_SECS, found.id],
+        )?;
+        return Ok(());
+    }
     decide(
         tx,
         ctx,
@@ -294,6 +307,28 @@ fn decide(
     attempt_id: &str,
     result: Outcome,
     report_ids: Vec<String>,
+) -> Result<()> {
+    decide_with(
+        tx,
+        ctx,
+        current,
+        attempt_id,
+        result,
+        report_ids,
+        Some(Resolution::PlayerAgreement),
+    )
+}
+
+/// `decide`, naming how the game was decided: by the fighters' agreement, or
+/// with none for a game the fighter who left lost.
+fn decide_with(
+    tx: &Transaction<'_>,
+    ctx: &Ctx,
+    current: &Match,
+    attempt_id: &str,
+    result: Outcome,
+    report_ids: Vec<String>,
+    resolution: Option<Resolution>,
 ) -> Result<()> {
     let roster = participants(tx, &current.id, current.generation)?;
     let (wins_before, _) = scores(tx, &current.id)?;
@@ -323,7 +358,7 @@ fn decide(
                 seq,
                 outcome: outcome_name(result).to_owned(),
                 winner_id: winner,
-                resolution: Some(ember_protocol::matches::Resolution::PlayerAgreement),
+                resolution,
                 adjudication_id: None,
                 report_ids: Some(report_ids.clone()),
             })
@@ -405,7 +440,23 @@ pub fn expire(tx: &Transaction<'_>, ctx: &Ctx) -> Result<()> {
             },
         )?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    let left_due = tx
+        .prepare(
+            "SELECT match_id, id FROM attempts WHERE state = 'permitted' AND left_check_at <= ?1",
+        )?
+        .query_map([ctx.now], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    for (match_id, attempt_id) in left_due {
+        if let Some(current) = load_listed(tx, &match_id)? {
+            decide_left(tx, ctx, &current, &attempt_id)?;
+        }
+    }
     for (match_id, attempt_id, first_report_at, reason) in due {
+        if left_check_pending(tx, &attempt_id)? {
+            continue;
+        }
         // A game called off before it started (a lone cancel) counts for
         // nobody, so it closes instead of waiting for an organizer. A game
         // that started and broke (abort), or a lone result, still goes to
@@ -414,6 +465,17 @@ pub fn expire(tx: &Transaction<'_>, ctx: &Ctx) -> Result<()> {
         let Some(current) = load_listed(tx, &match_id)? else {
             continue;
         };
+        // A battle that broke, reported by one fighter only: the other's game
+        // most likely closed. Decided by who stayed, once a fighter who left
+        // has had time to show it, without waiting for an organizer.
+        if let [(_, report)] = reports.as_slice()
+            && broke_in_battle(report)
+        {
+            if first_report_at.is_some_and(|at| at + LEFT_CHECK_SECS <= ctx.now) {
+                decide_left(tx, ctx, &current, &attempt_id)?;
+            }
+            continue;
+        }
         let short_of_partner_wait = first_report_at.is_some_and(|at| at + PARTNER_SECS > ctx.now);
         if short_of_partner_wait && !settles_early(&current, &reports)? {
             continue;
@@ -435,4 +497,93 @@ pub fn expire(tx: &Transaction<'_>, ctx: &Ctx) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The report is of a game whose battle had begun: an abort that names the
+/// frame where it broke. A game that never linked names none, and costs
+/// nobody anything (between games).
+fn broke_in_battle(report: &GameReport) -> bool {
+    report.result == Outcome::Abort
+        && report
+            .capture_frame
+            .is_some_and(|frame| frame.is_positive())
+}
+
+fn left_check_pending(tx: &Transaction<'_>, attempt_id: &str) -> Result<bool> {
+    Ok(tx
+        .query_row(
+            "SELECT left_check_at IS NOT NULL FROM attempts WHERE id = ?1",
+            [attempt_id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .unwrap_or(false))
+}
+
+/// A game that broke during the battle: a fighter who left during it loses
+/// it, and may come back and play on from the new score (the user's rule of
+/// 3 December). Left means no longer claiming the match (past the claim
+/// lease), or claiming from another helper than the game was permitted to
+/// (the game was closed and started again). Exactly one fighter who left
+/// loses; with none (the link failed and both stayed) or both, the game counts
+/// for nobody and is played again, as before.
+fn decide_left(tx: &Transaction<'_>, ctx: &Ctx, current: &Match, attempt_id: &str) -> Result<()> {
+    if current.state.is_terminal() || current.state == MatchState::NeedsReview {
+        return Ok(());
+    }
+    let roster = participants(tx, &current.id, current.generation)?;
+    let instances: Option<String> = tx.query_row(
+        "SELECT instances FROM attempts WHERE id = ?1",
+        [attempt_id],
+        |row| row.get(0),
+    )?;
+    let instances: Vec<(String, String)> = instances
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default();
+    let mut left = [false; 2];
+    for (slot, fighter) in roster.iter().take(2).enumerate() {
+        let claim: Option<(String, u64)> = tx
+            .query_row(
+                "SELECT helper_instance_id, claimed_at FROM match_claims WHERE match_id = ?1 AND ember_id = ?2",
+                params![current.id, fighter.ember_id.as_str()],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        let permitted_from = instances
+            .iter()
+            .find(|(ember_id, _)| ember_id == fighter.ember_id.as_str())
+            .map(|(_, instance)| instance);
+        left[slot] = match claim {
+            None => true,
+            Some((instance, claimed_at)) => {
+                claimed_at + LEASE_SECS <= ctx.now
+                    || permitted_from.is_some_and(|was| *was != instance)
+            }
+        };
+    }
+    let report_ids = first_reports(tx, attempt_id)?
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect::<Vec<_>>();
+    tx.execute(
+        "UPDATE attempts SET left_check_at = NULL WHERE id = ?1",
+        [attempt_id],
+    )?;
+    let leaver = match left {
+        [true, false] => 0,
+        [false, true] => 1,
+        _ => return decide(tx, ctx, current, attempt_id, Outcome::Abort, report_ids),
+    };
+    tx.execute(
+        "UPDATE attempts SET left_by = ?1 WHERE id = ?2",
+        params![roster[leaver].ember_id.as_str(), attempt_id],
+    )?;
+    let result = if leaver == 0 {
+        Outcome::P2Win
+    } else {
+        Outcome::P1Win
+    };
+    decide_with(tx, ctx, current, attempt_id, result, report_ids, None)?;
+    // The room learns the new score from a new binding revision.
+    play::bind_score(tx, &current.id, current.games_to_win, true)
 }

@@ -454,6 +454,20 @@ static void TestConnectionLost() {
 	lost.OnFailure(Kind::Claim, "stale_revision", 400);
 	EXPECT(lost.GetPhase() == Phase::Finished && lost.Reason() == ConnectionLostReason);
 
+	// A battle that broke mid-game names its frame in the abort, so the
+	// bridge can tell it from a game that never linked: a fighter who left
+	// during it loses it.
+	TournamentPlay broke;
+	bound(broke);
+	broke.OnBattleBroke(3, 1234);
+	broke.OnTerminal(3, room::MatchResult::Abort, 0, 0);
+	out = broke.Tick(300, Joined(RoomA, &snapshot, false));
+	report = Find(out, Kind::Report);
+	EXPECT(report && report->result == "abort" && report->captureFrame == 1234 && report->confirmedFrame == 0);
+	broke.OnReported(3);
+	broke.OnFailure(Kind::Claim, "stale_revision", 400);
+	EXPECT(broke.GetPhase() == Phase::Finished && broke.Reason() == ConnectionLostReason);
+
 	// An abort with the link up (a game this PC could not take).
 	TournamentPlay rejected;
 	bound(rejected);

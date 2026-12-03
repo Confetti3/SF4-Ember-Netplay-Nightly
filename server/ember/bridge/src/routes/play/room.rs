@@ -95,6 +95,10 @@ pub(super) struct Room {
     pub bound_watchers: Vec<BoundWatcher>,
     /// When the current room was published: the binding's `issued_at`.
     pub published_at: Option<u64>,
+    /// The score the binding carries when a game was decided outside the room
+    /// or the room was replaced (`bind_score`); the match's starting wins
+    /// before that.
+    pub bound_wins: Option<[u8; 2]>,
 }
 
 /// The match's room, made if the match has none yet.
@@ -112,7 +116,8 @@ pub(super) fn peek(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
     Ok(tx
         .query_row(
             "SELECT lease_id, lease_holder, lease_fence, lease_expires_at, room_id, invitation_sealed,
-                    binding_revision, bound_endpoints, fighters_revision, bound_watchers, published_at
+                    binding_revision, bound_endpoints, fighters_revision, bound_watchers, published_at,
+                    bound_wins_p1, bound_wins_p2
              FROM match_rooms WHERE match_id = ?1",
             [match_id],
             |row| {
@@ -131,6 +136,10 @@ pub(super) fn peek(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
                         .map(|stored| stored.0)
                         .unwrap_or_default(),
                     published_at: row.get(10)?,
+                    bound_wins: match (row.get::<_, Option<u8>>(11)?, row.get::<_, Option<u8>>(12)?) {
+                        (Some(p1), Some(p2)) => Some([p1, p2]),
+                        _ => None,
+                    },
                 })
             },
         )
@@ -184,6 +193,31 @@ pub(super) fn bind(
         ],
     )?;
     Ok(fighters_moved)
+}
+
+/// Hands the match's score so far to its room's binding: after a game decided
+/// outside the room (a fighter left during it, `bump`: a new binding revision
+/// the room applies) or for a room that replaces the last one (a new
+/// assignment generation already moves the binding). The room plays on from
+/// that score. A score that ends the set is left out: the match is over.
+pub(crate) fn bind_score(
+    tx: &Transaction<'_>,
+    match_id: &str,
+    games_to_win: u8,
+    bump: bool,
+) -> Result<()> {
+    let (wins, _) = crate::routes::ledger::scores(tx, match_id)?;
+    if wins.iter().any(|&won| won >= games_to_win) {
+        return Ok(());
+    }
+    room(tx, match_id)?;
+    tx.execute(
+        "UPDATE match_rooms SET bound_wins_p1 = ?1, bound_wins_p2 = ?2,
+            binding_revision = binding_revision + CASE WHEN ?3 THEN 1 ELSE 0 END
+          WHERE match_id = ?4",
+        rusqlite::params![wins[0], wins[1], bump, match_id],
+    )?;
+    Ok(())
 }
 
 /// A claim's answer once the match has a room: the room, its invitation and
@@ -248,7 +282,7 @@ fn unsigned(
         return Ok(None);
     };
     let [p1, p2] = [&fighter.roster[0].ember_id, &fighter.roster[1].ember_id];
-    let starting_wins = fighter.found.starting_wins;
+    let starting_wins = current.bound_wins.unwrap_or(fighter.found.starting_wins);
     let binding = Binding {
         version: play::VERSION,
         bridge_id: ctx.config.bridge_id.clone(),

@@ -149,6 +149,10 @@ public:
 	// This fighter's game of `generation` lost its link to the other fighter.
 	// Said before the game ends, whichever fighter's abort the room takes.
 	void OnConnectionLost(std::uint64_t generation);
+	// The battle of `generation` was running (GGPO frame `frame`) when its
+	// link broke. Its abort report names that frame, so the bridge knows the
+	// game had begun: a fighter who left during it loses it.
+	void OnBattleBroke(std::uint64_t generation, std::uint64_t frame);
 
 	Phase GetPhase() const { return phase_; }
 	const std::string& BridgeId() const { return bridgeId_; }
@@ -254,6 +258,8 @@ private:
 	// last report sent was that game's abort. Any other report, a cancel or
 	// a result, clears it, and so does an abort for another reason.
 	std::uint64_t lostGeneration_ = 0;
+	// The game whose battle broke, and the frame it broke at (OnBattleBroke).
+	std::uint64_t brokeGeneration_ = 0, brokeFrame_ = 0;
 	bool lastLostConnection_ = false;
 };
 

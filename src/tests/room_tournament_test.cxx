@@ -759,6 +759,29 @@ static void TestLeavingKeepsThePlayedScore() {
 	EXPECT(table.lastSet.score[0] == 1 && table.lastSet.score[1] == 2 && table.lastSet.winnerSeat == 1);
 }
 
+// A game the bridge decided outside the room (a fighter left during it and
+// lost it) reaches the room as a newer binding carrying the score: the table
+// plays on from it. A binding never lowers the score played to.
+static void TestABridgeDecidedGameRaisesTheScore() {
+	RoomAuthority authority("Match", 8, 1);
+	authority.AdvanceTime(1000);
+	const MemberId a = JoinAs(authority, "A", EndpointA, true);
+	const MemberId b = JoinAs(authority, "B", EndpointB);
+	EXPECT(authority.BindTournament(Binding()).accepted);
+	PlayBoundGame(authority, a, b, MatchResult::P1Win);
+	auto decided = Binding(2);
+	decided.startingWins = {1, 1};
+	EXPECT(authority.BindTournament(decided).accepted);
+	EXPECT(authority.SnapshotView().tables[0].score[0] == 1 && authority.SnapshotView().tables[0].score[1] == 1);
+	auto older = Binding(3);
+	older.startingWins = {0, 1};
+	EXPECT(authority.BindTournament(older).accepted);
+	EXPECT(authority.SnapshotView().tables[0].score[0] == 1 && authority.SnapshotView().tables[0].score[1] == 1);
+	PlayBoundGame(authority, a, b, MatchResult::P1Win);
+	const auto& table = authority.SnapshotView().tables[0];
+	EXPECT(table.lastSet.score[0] == 2 && table.lastSet.score[1] == 1 && table.lastSet.winnerSeat == 0);
+}
+
 // A casual game still under way when the binding first arrives is not the
 // set's: the binding waits for it to end, so its result is not added to the
 // set's starting score, and is accepted once it has.
@@ -836,6 +859,7 @@ static void TestPracticeRoomsTakeNoBinding() {
 }
 
 int main() {
+	TestABridgeDecidedGameRaisesTheScore();
 	TestFightersOnly();
 	TestPermitGate();
 	TestPermitHoldEnds();
