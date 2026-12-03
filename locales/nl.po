@@ -5804,6 +5804,27 @@ msgstr "Organisator"
 msgid "tournament.ready_status"
 msgstr "Wedstrijd klaar: {0}"
 
+msgid "desk.own_set"
+msgstr "Jouw set"
+
+msgid "desk.my_set"
+msgstr "Mijn set"
+
+msgid "desk.own_warning"
+msgstr "Dit is je eigen set"
+
+msgid "desk.own_warning_detail"
+msgstr "Je speelt in deze set. Beslis de games alleen als je tegenstander akkoord is, of vraag een andere organisator."
+
+msgid "desk.own_decide_detail"
+msgstr "Je speelt in deze set. Beslis alleen als je tegenstander akkoord is: het logboek van het evenement toont wie besliste."
+
+msgid "desk.open"
+msgstr "Organisatiebalie"
+
+msgid "desk.open_detail"
+msgstr "De lopende sets van je evenement, wat op je wacht en de sets om op te roepen."
+
 msgid "tournament.needs_service"
 msgstr "Geen toernooidienst"
 

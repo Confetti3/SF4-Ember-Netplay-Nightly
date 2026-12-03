@@ -334,6 +334,8 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
         if (t.list.items.empty() && !t.list.loading && t.list.error.empty())
             rows.push_back(InfoRow("tm-none", loc::T("tournament.none"), {}, loc::T("tournament.none_detail")));
     }
+    // An organizer who also plays reaches the desk of the event they run from here (gap 15).
+    if (OrganizedLive(v)) rows.push_back(Row("tm-desk", loc::T("desk.open"), loc::T("desk.open_detail")));
     rows.push_back(Row("tm-refresh", loc::T("identity.refresh"), loc::T("tournament.refresh_detail"), !t.list.loading));
     rows.push_back(Row("tm-paste", loc::T("tournament.paste_link"), loc::T("tournament.paste_link_detail")));
     rows.back().hint = loc::T("menu.hint.paste");

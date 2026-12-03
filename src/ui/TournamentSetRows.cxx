@@ -81,6 +81,8 @@ void ApplicationShell::TournamentSetRows(std::vector<MenuEntry>& rows, const She
         const auto options = TableOptionsButton(v, room::TournamentTable);
         more.choices.push_back({"options", options.label, options.detail, options.enabled});
         more.choices.push_back({"room-controls", loc::T("player.controllers"), loc::T("room.controls_detail")});
+        // An organizer who also plays: the desk of the event they run, and Back returns here (gap 15).
+        if (identity_.OrganizedLive(v)) more.choices.push_back({"tm-desk", loc::T("desk.open"), loc::T("desk.open_detail")});
         rows.push_back(std::move(more));
     }
     rows.push_back(ConfirmRow("leave", loc::T(v.session.room == netplay::RoomState::Closing ? "room.leaving" : "room.leave"),

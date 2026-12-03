@@ -5804,6 +5804,27 @@ msgstr "Organizador"
 msgid "tournament.ready_status"
 msgstr "Partida pronta: {0}"
 
+msgid "desk.own_set"
+msgstr "Seu set"
+
+msgid "desk.my_set"
+msgstr "Meu set"
+
+msgid "desk.own_warning"
+msgstr "Este é o seu próprio set"
+
+msgid "desk.own_warning_detail"
+msgstr "Você joga neste set. Decida as partidas só se o oponente concordar, ou peça a outro organizador."
+
+msgid "desk.own_decide_detail"
+msgstr "Você joga neste set. Decida só se o oponente concordar: o registro do evento mostra quem decidiu."
+
+msgid "desk.open"
+msgstr "Mesa do organizador"
+
+msgid "desk.open_detail"
+msgstr "Os sets em andamento do seu evento, o que espera por você e os sets a chamar."
+
 msgid "tournament.needs_service"
 msgstr "Nenhum serviço de torneios"
 

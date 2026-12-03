@@ -5804,6 +5804,27 @@ msgstr "主办方"
 msgid "tournament.ready_status"
 msgstr "对局已就绪：{0}"
 
+msgid "desk.own_set"
+msgstr "你的场次"
+
+msgid "desk.my_set"
+msgstr "我的场次"
+
+msgid "desk.own_warning"
+msgstr "这是你自己的场次"
+
+msgid "desk.own_warning_detail"
+msgstr "你在这个场次中参赛。只有在对手同意时才判定比赛，或请其他主办方判定。"
+
+msgid "desk.own_decide_detail"
+msgstr "你在这个场次中参赛。只有在对手同意时才判定：赛事记录会显示是谁判定的。"
+
+msgid "desk.open"
+msgstr "主办方控制台"
+
+msgid "desk.open_detail"
+msgstr "你主办赛事中正在进行的场次、需要你处理的事项和待呼叫的场次。"
+
 msgid "tournament.needs_service"
 msgstr "没有赛事服务"
 

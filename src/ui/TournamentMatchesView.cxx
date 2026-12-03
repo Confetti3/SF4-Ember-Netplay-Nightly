@@ -53,6 +53,14 @@ std::vector<std::size_t> ReadyToTell(const std::vector<netplay::tournament::Assi
     return ready;
 }
 
+bool OwnMatch(const std::string& matchId, const std::vector<netplay::tournament::Assignment>& mine, const std::string& roomMatch,
+    const std::string& playing) {
+    if (matchId.empty()) return false;
+    if (matchId == roomMatch || matchId == playing) return true;
+    for (const auto& match : mine) if (match.matchId == matchId) return true;
+    return false;
+}
+
 OpponentLabel OpponentLabelOf(const netplay::tournament::Assignment& match) {
     if (!match.opponentName.empty()) return {match.opponentName, true};
     return {match.opponentFingerprint.empty() ? std::string("?") : match.opponentFingerprint, false};

@@ -5409,6 +5409,27 @@ msgstr "Organizer"
 msgid "tournament.ready_status"
 msgstr "Match ready: {0}"
 
+msgid "desk.own_set"
+msgstr "Your set"
+
+msgid "desk.my_set"
+msgstr "My set"
+
+msgid "desk.own_warning"
+msgstr "This is your own set"
+
+msgid "desk.own_warning_detail"
+msgstr "You play in this set. Decide its games only when your opponent agrees, or ask another organizer to."
+
+msgid "desk.own_decide_detail"
+msgstr "You play in this set. Decide it only when your opponent agrees: the event's log shows who decided."
+
+msgid "desk.open"
+msgstr "Organizer desk"
+
+msgid "desk.open_detail"
+msgstr "The live sets of the event you run, what needs you and the sets to call."
+
 msgid "tournament.needs_service"
 msgstr "No tournament service"
 

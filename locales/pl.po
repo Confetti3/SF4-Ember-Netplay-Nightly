@@ -5804,6 +5804,27 @@ msgstr "Organizator"
 msgid "tournament.ready_status"
 msgstr "Mecz gotowy: {0}"
 
+msgid "desk.own_set"
+msgstr "Twój set"
+
+msgid "desk.my_set"
+msgstr "Mój set"
+
+msgid "desk.own_warning"
+msgstr "To jest Twój własny set"
+
+msgid "desk.own_warning_detail"
+msgstr "Grasz w tym secie. Rozstrzygaj jego gry tylko za zgodą przeciwnika albo poproś innego organizatora."
+
+msgid "desk.own_decide_detail"
+msgstr "Grasz w tym secie. Rozstrzygaj tylko za zgodą przeciwnika: dziennik wydarzenia pokazuje, kto rozstrzygnął."
+
+msgid "desk.open"
+msgstr "Biurko organizatora"
+
+msgid "desk.open_detail"
+msgstr "Trwające sety Twojego wydarzenia, sprawy czekające na Ciebie i sety do wywołania."
+
 msgid "tournament.needs_service"
 msgstr "Brak serwisu turniejowego"
 

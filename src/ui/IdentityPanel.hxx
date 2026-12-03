@@ -55,6 +55,12 @@ public:
     void DeskShortcut(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
     // The tournament the Bracket tab and an organizer's pages show, or null.
     const netplay::DeskEvent* DeskShown(const ShellView& view) const;
+    // An organizer who also plays (gap 15): the live tournament they run, once
+    // the desk has read it, or null; and the way from their set to its desk.
+    const netplay::DeskEvent* OrganizedLive(const ShellView& view) const;
+    void OpenDesk(const ShellView& view, MenuNavigation& navigation);
+    // Whether a desk set is the organizer's own (tournament_matches::OwnMatch).
+    bool OwnSet(const ShellView& view, const netplay::DeskSet& set) const;
     // The tournament's own page on the bracket site, to pass on; empty without one.
     std::string DeskShareLink() const;
     // Setup's first step still to do, as a row id; empty when all are done.

@@ -5804,6 +5804,27 @@ msgstr "Организатор"
 msgid "tournament.ready_status"
 msgstr "Матч готов: {0}"
 
+msgid "desk.own_set"
+msgstr "Ваш сет"
+
+msgid "desk.my_set"
+msgstr "Мой сет"
+
+msgid "desk.own_warning"
+msgstr "Это ваш собственный сет"
+
+msgid "desk.own_warning_detail"
+msgstr "Вы играете в этом сете. Решайте его игры только с согласия соперника или попросите другого организатора."
+
+msgid "desk.own_decide_detail"
+msgstr "Вы играете в этом сете. Решайте только с согласия соперника: журнал события показывает, кто решил."
+
+msgid "desk.open"
+msgstr "Пульт организатора"
+
+msgid "desk.open_detail"
+msgstr "Идущие сеты вашего события, что ждёт вас и сеты для вызова."
+
 msgid "tournament.needs_service"
 msgstr "Нет турнирного сервиса"
 

@@ -79,6 +79,9 @@ void TestReady() {
     EXPECT(ready.size() == 2 && ready[0] == 1 && ready[1] == 2);
     EXPECT(ReadyToTell(items, 0, "").size() == 3);
     // Read on the timer everywhere but the screens that choose the service (the desk included: gap 18).
+    // An organizer's own set: one of their matches, the room they are in, or the one they play.
+    EXPECT(OwnMatch("a", items, "", "") && OwnMatch("x", items, "x", "") && OwnMatch("y", items, "", "y"));
+    EXPECT(!OwnMatch("x", items, "", "") && !OwnMatch("", items, "", ""));
     EXPECT(ReadsOnTimer(false, false) && ReadsOnTimer(true, true) && !ReadsOnTimer(true, false));
     auto m = Match("m", "ready");
     m.eventName = "Ember Winter Cup #4";

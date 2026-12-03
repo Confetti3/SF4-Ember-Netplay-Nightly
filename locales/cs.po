@@ -5804,6 +5804,27 @@ msgstr "Pořadatel"
 msgid "tournament.ready_status"
 msgstr "Zápas připraven: {0}"
 
+msgid "desk.own_set"
+msgstr "Váš set"
+
+msgid "desk.my_set"
+msgstr "Můj set"
+
+msgid "desk.own_warning"
+msgstr "Toto je váš vlastní set"
+
+msgid "desk.own_warning_detail"
+msgstr "V tomto setu hrajete. Rozhodujte jeho hry jen se souhlasem soupeře, nebo požádejte jiného pořadatele."
+
+msgid "desk.own_decide_detail"
+msgstr "V tomto setu hrajete. Rozhodněte jen se souhlasem soupeře: záznam akce ukazuje, kdo rozhodl."
+
+msgid "desk.open"
+msgstr "Pořadatelský pult"
+
+msgid "desk.open_detail"
+msgstr "Probíhající sety vaší akce, co čeká na vás a sety k vyvolání."
+
 msgid "tournament.needs_service"
 msgstr "Žádná turnajová služba"
 

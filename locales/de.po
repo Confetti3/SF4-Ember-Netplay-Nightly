@@ -5804,6 +5804,27 @@ msgstr "Veranstalter"
 msgid "tournament.ready_status"
 msgstr "Spiel bereit: {0}"
 
+msgid "desk.own_set"
+msgstr "Ihr Set"
+
+msgid "desk.my_set"
+msgstr "Mein Set"
+
+msgid "desk.own_warning"
+msgstr "Das ist Ihr eigenes Set"
+
+msgid "desk.own_warning_detail"
+msgstr "Sie spielen in diesem Set. Entscheiden Sie seine Spiele nur, wenn Ihr Gegner zustimmt, oder bitten Sie einen anderen Veranstalter."
+
+msgid "desk.own_decide_detail"
+msgstr "Sie spielen in diesem Set. Entscheiden Sie nur, wenn Ihr Gegner zustimmt: Das Protokoll des Events zeigt, wer entschieden hat."
+
+msgid "desk.open"
+msgstr "Veranstalterpult"
+
+msgid "desk.open_detail"
+msgstr "Die laufenden Sets Ihres Events, was auf Sie wartet und die Sets zum Aufrufen."
+
 msgid "tournament.needs_service"
 msgstr "Kein Turnierdienst"
 

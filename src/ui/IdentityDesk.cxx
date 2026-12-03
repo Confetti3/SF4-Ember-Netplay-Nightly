@@ -11,6 +11,7 @@
 #include "IdentityRows.hxx"
 #include "BracketLayout.hxx"
 #include "NetworkFeedback.hxx"
+#include "TournamentMatchesView.hxx"
 #include "../common/Localization.hxx"
 #include "../common/JsonDump.hxx"
 #include "../common/LocalTime.hxx"
@@ -107,6 +108,27 @@ const netplay::DeskEvent* IdentityPanel::DeskShown(const ShellView& v) const {
     return live != events.end() ? &*live : events.empty() ? nullptr : &events.front();
 }
 
+const netplay::DeskEvent* IdentityPanel::OrganizedLive(const ShellView& v) const {
+    if (!DeskOffered(v)) return nullptr;
+    const auto& events = v.identity.deskEvents;
+    const auto live = std::find_if(events.begin(), events.end(), [](const netplay::DeskEvent& e) { return e.status == "live"; });
+    return live == events.end() ? nullptr : &*live;
+}
+
+void IdentityPanel::OpenDesk(const ShellView& v, MenuNavigation& nav) {
+    const auto* live = OrganizedLive(v);
+    if (!live) return;
+    deskEvent_ = live->id; deskReadAt_ = 0;
+    // Back from the desk returns to the set the organizer plays.
+    nav.Push("tournament-desk"); nav.Push("desk-event");
+}
+
+bool IdentityPanel::OwnSet(const ShellView& v, const netplay::DeskSet& s) const {
+    const auto& t = v.tournament;
+    return tournament_matches::OwnMatch(s.matchId, t.list.items, v.room.tournament.matchId,
+        netplay::tournament::PlayUnderWay(t.phase) ? t.matchId : std::string());
+}
+
 std::string IdentityPanel::DeskShareLink() const {
     return deskSite_.empty() || deskEvent_.empty() ? std::string() : deskSite_ + "/t/" + deskEvent_;
 }
@@ -182,6 +204,8 @@ void IdentityPanel::SetRows(const ShellView& v, const std::string& screen, std::
     const auto setRow = [&](const netplay::DeskSet& s) {
         auto row = Row("dk-set:" + s.id, Players(s), s.roundLabel + "\n\n" + StateText(s));
         row.value = Score(s).empty() ? StateText(s) : Score(s);
+        // The organizer's own set says so, so they never take it for another.
+        if (OwnSet(v, s)) { row.value = std::string(loc::T("desk.own_set")) + " \xC2\xB7 " + row.value; row.valueHighlighted = true; }
         row.userText = true;
         if (Callable(s)) row.hint = loc::T("desk.call_short");
         return row;
@@ -253,6 +277,15 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
         return;
     }
     if (screen == "desk-event") {
+        // An organizer who plays: back to their own set, first.
+        if (event && id.deskEvent == event->id)
+            for (const auto& s : id.deskSets)
+                if (s.state != "done" && OwnSet(v, s)) {
+                    auto mine = Row("dk-myset", loc::T("desk.my_set"), Players(s) + "\n" + s.roundLabel);
+                    mine.userText = true; mine.group = loc::T("desk.own_set");
+                    rows.push_back(std::move(mine));
+                    break;
+                }
         if (event) {
             const auto group = [&] { rows.back().group = loc::T("desk.group.event"); };
             rows.push_back(InfoRow("dk-e-status", loc::T("desk.event.state"), EventStatus(event->status), loc::T("desk.site.detail"))); group();
@@ -272,6 +305,10 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
     if (!s) { rows.push_back(InfoRow("dk-gone", loc::T("desk.set_gone"), {}, {})); return; }
     auto players = InfoRow("dk-players", Players(*s), Score(*s), s->roundLabel);
     players.userText = true; rows.push_back(std::move(players));
+    // Deciding their own set is the organizer's call to make with care: said here and at each decision.
+    const bool own = OwnSet(v, *s);
+    if (own) rows.push_back(InfoRow("dk-own", loc::T("desk.own_warning"), {}, loc::T("desk.own_warning_detail")));
+    const auto decides = [&](std::string detail) { return own ? std::string(loc::T("desk.own_decide_detail")) : detail; };
     rows.push_back(InfoRow("dk-state", loc::T("desk.state"), StateText(*s), {}));
     rows.push_back(Row("dk-call", loc::T("desk.call"), loc::T("desk.call_detail"), !busy && !s->held));
     rows.push_back(ConfirmRow("dk-hold", loc::T(s->held ? "desk.release" : "desk.hold"),
@@ -285,15 +322,15 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
         if (game.state == "review") {
             for (int slot = 0; slot < 2; ++slot)
                 rows.push_back(ConfirmRow("dk-win:" + std::to_string(slot) + ":" + game.attempt,
-                    loc::Tf("desk.decide", number, Name(s->players[slot])), loc::T("desk.decide_detail"), !busy));
-            rows.push_back(ConfirmRow("dk-draw:" + game.attempt, loc::Tf("desk.decide_draw", number), loc::T("desk.decide_draw_detail"), !busy));
+                    loc::Tf("desk.decide", number, Name(s->players[slot])), decides(loc::T("desk.decide_detail")), !busy));
+            rows.push_back(ConfirmRow("dk-draw:" + game.attempt, loc::Tf("desk.decide_draw", number), decides(loc::T("desk.decide_draw_detail")), !busy));
         } else if (game.state == "accepted") {
-            rows.push_back(ConfirmRow("dk-void:" + game.attempt, loc::Tf("desk.void", number), loc::T("desk.void_detail"), !busy));
+            rows.push_back(ConfirmRow("dk-void:" + game.attempt, loc::Tf("desk.void", number), decides(loc::T("desk.void_detail")), !busy));
         }
     }
     if (s->state != "done")
         for (int slot = 0; slot < 2; ++slot)
-            rows.push_back(ConfirmRow("dk-add:" + std::to_string(slot), loc::Tf("desk.add", Name(s->players[slot])), loc::T("desk.add_detail"), !busy));
+            rows.push_back(ConfirmRow("dk-add:" + std::to_string(slot), loc::Tf("desk.add", Name(s->players[slot])), decides(loc::T("desk.add_detail")), !busy));
 }
 
 // A tournament's setup: its title first, which makes it; then its date,
@@ -343,6 +380,15 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
         nav.Push(e && e->status == "draft" ? "desk-draft" : "desk-event"); return true;
     }
     if (a.id == "dk-new") { deskEvent_.clear(); nav.Push("desk-draft"); return true; }
+    // My set: its room when the organizer is in it, else My matches on it, where Play starts it.
+    if (a.id == "dk-myset") {
+        const auto& sets = v.identity.deskSets;
+        const auto own = std::find_if(sets.begin(), sets.end(), [&](const netplay::DeskSet& s) { return s.state != "done" && OwnSet(v, s); });
+        if (own == sets.end()) return true;
+        if (v.session.room != netplay::RoomState::Idle && v.room.tournament.matchId == own->matchId) { nav.Home(); nav.Push("room"); return true; }
+        nav.Push("online"); nav.Push("tournament-matches"); nav.Prefer("tm-play:" + own->matchId);
+        return true;
+    }
     // The one-press setup makes the ID when nothing must be typed, and trusts
     // Ember's own service; a passphrase, a lock or a recovery is the Ember ID screen's.
     if (a.id == "tm-id" || a.id == "tm-service") {

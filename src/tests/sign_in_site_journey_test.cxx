@@ -179,6 +179,22 @@ void TournamentsArea(){
  for(int i=0;i<3;++i)h.answer();
  h.FocusOn("dk-set:r1-1");h.Press(MenuInput::Options);
  Check(h.shell.Navigation().Screen()=="desk-set","Y on a set did not open it");
+ // An organizer who also plays (gap 15): their own set says so, its decisions
+ // warn, the run page leads back to it, and their matches lead to the desk.
+ Check(!h.row("dk-own"),"Another's set was taken for the organizer's own");
+ netplay::tournament::Assignment mine;mine.matchId="emt_own";mine.state="ready";mine.profile="ember-room-v1";mine.gamesToWin=2;
+ h.view.tournament.list.bridge=id.bridges[0].id;h.view.tournament.list.items={mine};
+ id.deskSets[0].matchId="emt_own";id.deskSets[0].state="needs_review";id.deskSets[0].games={{"att_1","","review"}};h.Frame(0,3);
+ Check(h.row("dk-own")&&h.row("dk-own")->label==loc::T("desk.own_warning"),"The organizer's own set does not warn");
+ Check(h.row("dk-win:0:att_1")&&h.row("dk-win:0:att_1")->detail==loc::T("desk.own_decide_detail"),"Deciding their own set does not warn the organizer");
+ h.shell.Navigation().Return();h.Frame(0,3);
+ Check(h.row("dk-myset")&&h.index("dk-myset")==0,"The run page does not lead the organizer back to their set");
+ Check(h.row("dk-set:r1-1")&&h.row("dk-set:r1-1")->value.find(loc::T("desk.own_set"))==0,"The organizer's own set is not marked on the run page");
+ h.Choose("dk-myset");
+ Check(h.shell.Navigation().Screen()=="tournament-matches","My set did not open the organizer's matches");
+ Check(h.row("tm-desk"),"The organizer's matches do not lead to the desk");
+ h.Choose("tm-desk");
+ Check(h.shell.Navigation().Screen()=="desk-event","The desk switch did not open the live tournament");
 }
 void DeskInGame(){
  using namespace sf4e;using netplay::IdentityOp;

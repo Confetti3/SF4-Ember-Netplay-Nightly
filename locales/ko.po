@@ -5804,6 +5804,27 @@ msgstr "주최"
 msgid "tournament.ready_status"
 msgstr "경기 준비 완료: {0}"
 
+msgid "desk.own_set"
+msgstr "내 세트"
+
+msgid "desk.my_set"
+msgstr "내 세트로"
+
+msgid "desk.own_warning"
+msgstr "본인이 참가한 세트입니다"
+
+msgid "desk.own_warning_detail"
+msgstr "이 세트에 직접 참가하고 있습니다. 상대가 동의할 때만 경기를 판정하거나 다른 주최자에게 부탁하세요."
+
+msgid "desk.own_decide_detail"
+msgstr "이 세트에 직접 참가하고 있습니다. 상대가 동의할 때만 판정하세요. 누가 판정했는지는 이벤트 기록에 남습니다."
+
+msgid "desk.open"
+msgstr "주최자 데스크"
+
+msgid "desk.open_detail"
+msgstr "주최하는 이벤트의 진행 중인 세트, 처리할 일, 호출할 세트입니다."
+
 msgid "tournament.needs_service"
 msgstr "대회 서비스 없음"
 

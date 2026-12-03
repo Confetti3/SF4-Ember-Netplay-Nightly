@@ -5804,6 +5804,27 @@ msgstr "主催"
 msgid "tournament.ready_status"
 msgstr "試合の準備完了: {0}"
 
+msgid "desk.own_set"
+msgstr "あなたのセット"
+
+msgid "desk.my_set"
+msgstr "自分のセット"
+
+msgid "desk.own_warning"
+msgstr "これはあなた自身のセットです"
+
+msgid "desk.own_warning_detail"
+msgstr "あなたはこのセットに出場しています。対戦相手が同意したときだけ試合を判定するか、別の主催者に頼んでください。"
+
+msgid "desk.own_decide_detail"
+msgstr "あなたはこのセットに出場しています。対戦相手が同意したときだけ判定してください。誰が判定したかはイベントの記録に残ります。"
+
+msgid "desk.open"
+msgstr "主催者デスク"
+
+msgid "desk.open_detail"
+msgstr "主催するイベントの進行中のセット、対応が必要なこと、呼び出すセット。"
+
 msgid "tournament.needs_service"
 msgstr "大会サービスがありません"
 

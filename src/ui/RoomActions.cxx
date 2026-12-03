@@ -290,6 +290,7 @@ void ApplicationShell::RoomAction(const MenuAction& a,const ShellView& v,const S
  if(const auto member=RowKey(a.id,"member-")){selectedMember_=*member;nav.Push("room-member");return;}
  if(a.id=="room-members"||a.id=="room-chat"||a.id=="room-admin"){nav.Push(a.id);return;}
  if(a.id=="room-controls"){nav.Push("player");return;}
+ if(a.id=="tm-desk"){identity_.OpenDesk(v,nav);return;}
  if(a.id=="room-friends"){nav.Push(FriendsPanel::Screen);return;}
  // A friend chosen from Invite: the invite the Friends screen sends.
  if(const auto invitee=friends_panel::IdOf(a.id,friends_panel::FriendPrefix);!invitee.empty()){friends_.ActOnFriend(v,friends_panel::ChoiceId(friends_panel::FriendChoice::Invite),invitee,submit);return;}

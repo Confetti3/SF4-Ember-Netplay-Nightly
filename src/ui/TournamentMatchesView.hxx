@@ -44,6 +44,13 @@ Sorted SortMatches(const std::vector<netplay::tournament::Assignment>& items, st
 // order, except the one this PC already plays (`current`), whose own steps say it.
 std::vector<std::size_t> ReadyToTell(const std::vector<netplay::tournament::Assignment>& items, std::uint64_t unixNow, const std::string& current);
 
+// Whether the match `matchId` (a desk set's Ember match) is this player's
+// own: one of their assignments, the match of the room they are in, or the
+// one this PC plays. An organizer who also plays sees and decides it with
+// that said (gap 15).
+bool OwnMatch(const std::string& matchId, const std::vector<netplay::tournament::Assignment>& mine, const std::string& roomMatch,
+    const std::string& playing);
+
 // Whether the assigned matches are read on their timer on this screen: on
 // every screen but those choosing the service they are read from (the Ember
 // ID, its backup, Linked accounts and Connect Discord), where the service may
