@@ -1301,13 +1301,28 @@ won in words, the score, the fighters when both games reported them, who
 each player plays next or that they are out) in place of its result,
 upset and streak lines, and the bridge's match news for the site's sets
 (created, each score, a drawn game, completed, waiting for review) is left
-out, so a set is one post instead of three to seven. Cancelled, expired
-and corrected matches are still said. Set calls and reminders are still
-posted, because an edit pings no one. A set going on stream is its own
-call-out in every mode: its players pinged, the casters named, and the
-organizers' watch link bare so Discord shows the stream's preview. The board's Bracket button is a link button,
-which a channel webhook sends with `with_components=true`; it needs no bot
-permission.
+out, so a set is one post instead of three to seven; an upset or a streak
+is a line of its set's result post. Cancelled, expired and corrected
+matches are still said. Set calls, reminders and the event's own news
+(sign-ups, check-in, start) are still posted, because an edit pings no
+one, each as a card with the tournament's Bracket button; the players a
+call is for are pinged by the message's text. A set going on stream is its
+own call-out: its players pinged, the casters named, and a Watch button
+to the organizers' stream (without a board, the link bare so Discord
+shows its preview). Link buttons from a channel webhook need
+`with_components=true`, which the notifier sends; they need no bot
+permission. When the site lists a tournament's own webhook that is the
+shared channel's, its news and board go there once.
+
+With `"replays": "https://replays.example/"` (the public replay archive's
+page) as well, a finished set's result post, its line on the board and
+each player's "set over" message get a Replay link to the set on that page
+(`?set=<match>`). The result is posted when the set ends, before its games
+reach the archive, so the notifier asks the site every round
+(`GET /tournaments/<id>/replays/<set>`, served only once the bridge's
+public archive holds the set) and edits the post and the messages once,
+when it answers. A set whose replays have not come after six hours is let
+go.
 
 Award roles are off unless `brackets.roles` names a server (`{ "guild_id":
 "...", "kinds": ["champion", "runner_up", "top_3", "season_champion"],

@@ -235,6 +235,7 @@ async function attention(t, name) {
   const line = (cls, label, what, note, buttons) => '<li class="row"><span class="tag ' + cls + '">' + label + '</span><span class="grow"><b>' + what + '</b> <span class="note">· ' + note + '</span></span>' + buttons + '</li>';
   const rows = a.sets.map((s) => line(WHY[s.reason][0], WHY[s.reason][1], esc(s.round_label) + ': ' + esc(s.players.join(" vs ")), WHY[s.reason][2] + (s.reason === "waiting" && s.since ? " for " + ago(s.since) : "") + (s.reason === "not_reached" ? " " + esc(s.not_reached.join(", ")) + "; they still see it in Ember under Tournaments, My matches" : ""),
     s.leg ? "" : s.reason === "held" ? '<button data-release="' + esc(s.set) + '">Release</button>' : s.reason === "review" ? '<button class="primary" data-goto="' + esc(s.set) + '">Open games</button>' : '<button data-call="' + esc(s.set) + '">Call again</button><button data-noshow="' + esc(s.set) + '">No-show…</button>'));
+  if (a.discord_problem) rows.push(line("bad", "Discord", "Ember bot can't post in this channel", esc(a.discord_problem) + "; give the bot Send Messages and Embed Links there (Channel settings, Permissions)", ""));
   for (const g of a.gave_up || []) rows.push(g.reason === "left"
     ? line("", "Left", esc(g.name) + " left the tournament", "on the site, " + ago(g.since) + " ago; every set left to them went to their opponent", "")
     : line("", "Forfeited", esc(g.name) + " forfeited " + esc(g.round_label), "on the site, " + ago(g.since) + " ago; " + esc(g.players.filter((p) => p !== g.name).join("")) + " goes on", ""));

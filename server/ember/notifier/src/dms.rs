@@ -133,6 +133,10 @@ impl Notifier {
         let Some(live) = self.live(base, &token).await else {
             return;
         };
+        // Without channel news, the private messages ask for replays here.
+        if !self.follows_feeds() {
+            self.check_replays(base, &live).await;
+        }
         let now = self.0.clock.now();
         for tournament in live.tournaments {
             if tournament.feed.is_some() || !is_slug(&tournament.id) {
@@ -278,6 +282,9 @@ impl Notifier {
             let Some(slot) = dm.players.iter().position(|player| player.discord == user) else {
                 continue;
             };
+            if self.waits_for_replays() {
+                crate::replays::wait(&db, tournament, set, now);
+            }
             let outcome = item.result.as_ref().and_then(|result| played(result, slot));
             let body = render(
                 &dm,

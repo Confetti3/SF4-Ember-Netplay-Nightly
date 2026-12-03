@@ -9,6 +9,8 @@
 pub mod alert;
 pub mod board;
 pub mod dm;
+pub mod news;
+pub mod panel;
 pub mod result;
 pub mod text;
 
@@ -79,6 +81,58 @@ pub fn rows(buttons: Vec<Value>) -> Value {
 
 /// An embed field; `inline` ones sit side by side, three on a desktop and
 /// two on a phone.
+/// Discord's most buttons in a message: five rows of five.
+const MAX_ROWS: usize = 5;
+const PER_ROW: usize = 5;
+
+/// A link Discord takes for a button or a masked link: a web address,
+/// short, and nothing that ends the link early.
+pub fn is_link(url: &str) -> bool {
+    url.len() <= 512
+        && (url.starts_with("https://") || url.starts_with("http://"))
+        && !url
+            .chars()
+            .any(|c| c.is_whitespace() || matches!(c, '<' | '>' | '(' | ')' | '|' | '`' | '"'))
+}
+
+/// Adds a link button to a message body's buttons, unless it has one to
+/// `url` already, it is no link, or the message is full. Whether it is
+/// there now.
+pub fn add_link(body: &mut Value, text: &str, url: &str) -> bool {
+    if !is_link(url) {
+        return false;
+    }
+    if !body["components"].is_array() {
+        body["components"] = json!([]);
+    }
+    let rows = body["components"].as_array_mut().expect("an array");
+    let has = |row: &Value| {
+        row["components"]
+            .as_array()
+            .is_some_and(|buttons| buttons.iter().any(|b| b["url"] == url))
+    };
+    if rows.iter().any(has) {
+        return true;
+    }
+    let button = link_button(text, url);
+    if let Some(row) = rows.iter_mut().find(|row| {
+        row["components"]
+            .as_array()
+            .is_some_and(|buttons| buttons.len() < PER_ROW)
+    }) {
+        row["components"]
+            .as_array_mut()
+            .expect("an array")
+            .push(button);
+        return true;
+    }
+    if rows.len() >= MAX_ROWS {
+        return false;
+    }
+    rows.push(json!({ "type": 1, "components": [button] }));
+    true
+}
+
 pub fn field(name: &str, value: &str, inline: bool) -> Value {
     json!({ "name": name, "value": value, "inline": inline })
 }
@@ -105,6 +159,35 @@ mod tests {
     fn a_custom_id_too_long_for_discord_makes_no_button() {
         assert!(button("Ready", SUCCESS, &"x".repeat(100), false).is_some());
         assert!(button("Ready", SUCCESS, &"x".repeat(101), false).is_none());
+    }
+
+    #[test]
+    fn a_link_joins_the_buttons_once_and_never_past_discords_limit() {
+        let mut body = json!({ "content": "x" });
+        assert!(add_link(&mut body, "Bracket", "https://e/t/cup"));
+        assert!(add_link(&mut body, "Bracket", "https://e/t/cup"));
+        assert_eq!(
+            body["components"][0]["components"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+        assert!(!add_link(&mut body, "Bad", "https://e/a b"));
+        assert!(!add_link(&mut body, "Bad", "javascript:alert(1)"));
+        for n in 1..25 {
+            assert!(add_link(&mut body, "Replay", &format!("https://e/{n}")));
+        }
+        assert!(
+            !add_link(&mut body, "Replay", "https://e/26"),
+            "25 is Discord's limit"
+        );
+        let rows = body["components"].as_array().unwrap();
+        assert_eq!(rows.len(), 5);
+        assert!(
+            rows.iter()
+                .all(|row| row["components"].as_array().unwrap().len() == 5)
+        );
     }
 
     #[test]

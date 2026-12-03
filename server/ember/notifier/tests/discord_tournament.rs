@@ -23,6 +23,10 @@ fn signing_key() -> SigningKey {
 
 /// A notifier serving `/tournament` for the site at `site`; its interactions URL.
 async fn serve(site: &Mock, discord: &Mock) -> String {
+    serve_with(config(site, discord)).await
+}
+
+fn config(site: &Mock, discord: &Mock) -> ember_notifier::Config {
     let mut config = base_config("tournament");
     config.bot = Some(bot("http://127.0.0.1:1"));
     config.brackets = Some(Brackets {
@@ -35,6 +39,8 @@ async fn serve(site: &Mock, discord: &Mock) -> String {
         dms: false,
         bridge_id: None,
         board: false,
+        replays: None,
+        link_help: None,
     });
     config.discord = Some(Discord {
         webhook_url: None,
@@ -47,6 +53,10 @@ async fn serve(site: &Mock, discord: &Mock) -> String {
             guild_id: None,
         }),
     });
+    config
+}
+
+async fn serve_with(config: ember_notifier::Config) -> String {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!(
         "http://{}/discord/interactions",
@@ -101,7 +111,7 @@ async fn a_player_signs_up_from_the_command_as_themselves() {
     let site = Mock::start(|_| {
         (
             201,
-            json!({ "discord": PLAYER, "name": "Player 1", "ember_id": null, "checked_in": false })
+            json!({ "discord": PLAYER, "name": "Player 1", "ember_id": "emb1_x", "checked_in": false })
                 .to_string(),
         )
     })
@@ -121,10 +131,6 @@ async fn a_player_signs_up_from_the_command_as_themselves() {
         .unwrap()
         .to_owned();
     assert!(content.starts_with("You are signed up"), "{content}");
-    assert!(
-        content.contains("Connect Discord in Ember"),
-        "not linked yet: {content}"
-    );
 
     let asked = &site.requests()[0];
     assert_eq!(
@@ -133,7 +139,46 @@ async fn a_player_signs_up_from_the_command_as_themselves() {
     );
     assert_eq!(asked.headers["authorization"], "Bearer site-bot-token");
     assert_eq!(asked.headers["x-discord-user"], PLAYER);
-    assert_eq!(asked.body, json!({ "name": "Player 1" }));
+    assert_eq!(
+        asked.body,
+        json!({ "name": "Player 1", "require_ember": true }),
+        "a sign-up from Discord needs a linked Ember ID"
+    );
+}
+
+#[tokio::test]
+async fn a_player_without_a_linked_ember_id_is_told_to_link_it_first() {
+    let site = Mock::start(|_| {
+        (
+            412,
+            json!({ "error": "link your Ember ID first" }).to_string(),
+        )
+    })
+    .await;
+    let discord = Mock::start(|_| (200, "{}".into())).await;
+    let mut config = config(&site, &discord);
+    config.brackets.as_mut().unwrap().link_help =
+        Some("https://embernetplay.link/help/discord".into());
+    let url = serve_with(config).await;
+    let press = from_player(
+        json!({ "type": 3, "data": { "custom_id": "tournament:signup:weekly", "component_type": 2 } }),
+    );
+    assert_eq!(
+        send(&url, press).await,
+        json!({ "type": 5, "data": { "flags": 64 } })
+    );
+    let answer = edited(&discord).await;
+    assert!(
+        answer["content"]
+            .as_str()
+            .unwrap()
+            .starts_with("Link your Ember ID first"),
+        "{answer}"
+    );
+    assert_eq!(
+        answer["components"][0]["components"][0]["url"],
+        "https://embernetplay.link/help/discord"
+    );
 }
 
 #[tokio::test]
@@ -301,6 +346,8 @@ async fn a_live_tournaments_news_is_posted_once_as_one_message() {
         dms: false,
         bridge_id: None,
         board: false,
+        replays: None,
+        link_help: None,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config.clone()).start(listener).unwrap();
@@ -363,6 +410,8 @@ async fn a_tournaments_own_channel_gets_its_news_without_a_shared_channel() {
         dms: false,
         bridge_id: None,
         board: false,
+        replays: None,
+        link_help: None,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config).start(listener).unwrap();
@@ -492,6 +541,8 @@ async fn award_roles_are_made_once_and_given_to_members_only() {
         dms: false,
         bridge_id: None,
         board: false,
+        replays: None,
+        link_help: None,
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (_, tasks) = notifier(config.clone()).start(listener).unwrap();

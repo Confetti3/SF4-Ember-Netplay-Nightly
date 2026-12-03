@@ -11,6 +11,8 @@ use axum::{
 use reqwest::Method;
 use serde_json::{Value, json};
 
+use ember_discord_look::{add_link, text::t};
+
 use crate::{
     Notifier,
     bot::BUSY,
@@ -112,6 +114,7 @@ impl Notifier {
         let (this, token, discord) = (self.clone(), interaction.token.clone(), user.id.clone());
         tokio::spawn(async move {
             let (message, organizers) = this.ask_site(ask, &id, &discord, &name, &extra).await;
+            let changed = matches!(ask, Ask::SignUp | Ask::Leave | Ask::CheckIn);
             if !ask.posts() || public || message.get("components").is_none() {
                 this.edit_original_with(&token, message).await;
             } else if organizers.contains(&discord) {
@@ -127,6 +130,10 @@ impl Notifier {
                     "Only the server's managers and the tournament's organizers can post it.";
                 this.edit_original_with(&token, json!({ "content": refused }))
                     .await;
+            }
+            // A press changes the event's panel at once, not a round later.
+            if changed {
+                this.refresh_panels(&id).await;
             }
         });
         let flags = if ask.posts() && public { 0 } else { EPHEMERAL };
@@ -174,10 +181,12 @@ impl Notifier {
         };
         let base = brackets.base.trim_end_matches('/');
         let (method, path, body) = match ask {
+            // A sign-up from Discord needs a linked Ember ID: the site
+            // refuses it (412) without one, and changes nothing.
             Ask::SignUp => (
                 Method::POST,
                 "/entrants".to_owned(),
-                Some(json!({ "name": name })),
+                Some(json!({ "name": name, "require_ember": true })),
             ),
             Ask::Leave => (Method::DELETE, format!("/entrants/{discord}"), None),
             Ask::CheckIn => (Method::POST, "/check-in".to_owned(), Some(json!({}))),
@@ -209,6 +218,13 @@ impl Notifier {
         if status.is_server_error() {
             return (json!({ "content": BUSY }), Value::Null);
         }
+        if ask == Ask::SignUp && status.as_u16() == 412 {
+            let mut message = json!({ "content": t("en", "discord.panel.link_first") });
+            if let Some(help) = brackets.link_help.as_deref() {
+                add_link(&mut message, t("en", "discord.button.how_to_link"), help);
+            }
+            return (message, Value::Null);
+        }
         if !status.is_success() {
             let said = answer["error"]
                 .as_str()
@@ -221,9 +237,6 @@ impl Notifier {
         let link = format!("{base}/t/{id}");
         let message = json!({
             "content": match ask {
-                Ask::SignUp if answer["ember_id"].is_null() => format!(
-                    "You are signed up ({link}). Connect Discord in Ember (Online play, Ember ID, Discord) before the start, or your entry is dropped."
-                ),
                 Ask::SignUp => format!("You are signed up ({link})."),
                 Ask::Leave => format!("You left the tournament ({link})."),
                 Ask::CheckIn => format!("You are checked in ({link})."),
