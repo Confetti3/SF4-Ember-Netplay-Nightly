@@ -216,11 +216,23 @@ export function setRematched(tournament: Tournament, set: BracketSet, at: string
   push(tournament, { at, kind: "rematch", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, a)} and ${nameOf(tournament, b)}, your new match is ready.`, ...dmOf(tournament, set) });
 }
 
-const FORFEITED = { no_show: "did not show", dq: "is disqualified", withdrew: "withdrew" } as const;
-/** A set given away unplayed. */
+const FORFEITED = { no_show: "did not show", dq: "is disqualified", withdrew: "withdrew", conceded: "forfeited the set" } as const;
+/**
+ * A set given away unplayed. When its player gave it up themself (left the
+ * event, or forfeited the set on the site) Discord pings the winner, who
+ * would otherwise wait for a match that will not come.
+ */
 export function setForfeited(tournament: Tournament, set: BracketSet, at: string): void {
   const loser = set.entries.find((entry) => entry !== set.winner) ?? null;
-  push(tournament, { at, kind: "set_done", set: set.id, text: `${label(tournament, set)}: ${nameOf(tournament, set.winner)} goes on, ${nameOf(tournament, loser)} ${FORFEITED[set.forfeit ?? "no_show"]}.`, ...resultOf(tournament, set) });
+  const told = set.forfeit === "withdrew" || set.forfeit === "conceded" ? playersOf(tournament, { ...set, entries: [set.winner, null] }) : [];
+  push(tournament, {
+    at,
+    kind: "set_done",
+    set: set.id,
+    text: `${label(tournament, set)}: ${nameOf(tournament, set.winner)} goes on, ${nameOf(tournament, loser)} ${FORFEITED[set.forfeit ?? "no_show"]}.`,
+    ...(told.length ? { mentions: told } : {}),
+    ...resultOf(tournament, set),
+  });
 }
 
 /** A set's result, and the upset or streak it makes. */

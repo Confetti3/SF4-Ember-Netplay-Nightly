@@ -183,5 +183,7 @@ function contractSet(tournament: Tournament, set: BracketSet): Json {
     entries: one && two ? [entry(one), entry(two)] : null,
     underway: set.underway,
     winner: set.winner,
+    // Given away unplayed: why, so the connector tells the players why their match ended.
+    ...(set.forfeit ? { forfeit: set.forfeit } : {}),
   };
 }

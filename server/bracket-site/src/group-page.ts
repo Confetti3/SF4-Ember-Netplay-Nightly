@@ -5,7 +5,7 @@ import { table } from "./group.ts";
 import { escape } from "./page.ts";
 import type { Tournament } from "./tournament.ts";
 
-const SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD" } as const;
+const SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD", conceded: "FF" } as const;
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 export function groupSection(tournament: Tournament): string {

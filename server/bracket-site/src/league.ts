@@ -2,7 +2,7 @@
 // (docs/design/BRACKET_SITE.md, "Leagues", and LEAGUES_SEASONS_TEAMS.md
 // §4). Pure functions; standings are worked out from the season's finished
 // tournaments, and frozen into the season only when it is closed.
-import { champion, outPlace, type BracketSet } from "./bracket.ts";
+import { champion, countedScores, outPlace, type BracketSet } from "./bracket.ts";
 import { groupPlaces, isDouble } from "./group.ts";
 import type { FeedItem } from "./live.ts";
 import type { Tournament } from "./tournament.ts";
@@ -187,7 +187,8 @@ export function standings(season: Season, tournaments: Tournament[]): Standing[]
     }
     const discord = (ember: string | null) => tournament.entrants.find((entrant) => entrant.ember_id === ember)?.discord;
     for (const set of playedSets(tournament)) {
-      if (!set.winner || !set.scores) continue;
+      const scores = countedScores(set, tournament.games_to_win);
+      if (!set.winner || !scores) continue;
       const winnerSlot = set.entries[0] === set.winner ? 0 : 1;
       const winner = discord(set.winner);
       const loser = discord(set.entries[1 - winnerSlot] ?? null);
@@ -199,10 +200,10 @@ export function standings(season: Season, tournaments: Tournament[]): Standing[]
       const [w, l] = [rows.get(winner) ?? row(winner, nameOf(winner)), rows.get(loser) ?? row(loser, nameOf(loser))];
       w.sets_won += 1;
       l.sets_lost += 1;
-      w.games_won += set.scores[winnerSlot]!;
-      w.games_lost += set.scores[1 - winnerSlot]!;
-      l.games_won += set.scores[1 - winnerSlot]!;
-      l.games_lost += set.scores[winnerSlot]!;
+      w.games_won += scores[winnerSlot]!;
+      w.games_lost += scores[1 - winnerSlot]!;
+      l.games_won += scores[1 - winnerSlot]!;
+      l.games_lost += scores[winnerSlot]!;
     }
   }
   for (const adjustment of season.adjustments ?? []) row(adjustment.discord, rows.get(adjustment.discord)?.name ?? adjustment.name);
