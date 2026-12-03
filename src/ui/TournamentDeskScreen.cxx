@@ -136,11 +136,13 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
         std::string nowText;
         for (const auto& label : progress.now) nowText += (nowText.empty() ? "" : ", ") + label;
         const std::string doneText = loc::Tf("desk.sets_done", progress.done, progress.total);
-        const float barW = (std::min)(320 * s, width * .4f), x = origin.x + width - barW;
-        if (!nowText.empty()) v2::TextEnd(d, ImVec2(origin.x, top), width, loc::Tf("desk.now", nowText), 14 * s, c.text);
-        v2::Text(d, ImVec2(origin.x, top), width - barW - 16 * s, doneText, 14 * s, c.muted, nullptr, false, false);
+        // As the mockup: how far it is, with its bar under it on the left; the rounds now on the right.
+        const float barW = (std::min)(320 * s, width * .45f), x = origin.x;
+        if (!nowText.empty()) v2::TextEnd(d, ImVec2(origin.x + barW + 16 * s, top), width - barW - 16 * s, loc::Tf("desk.now", nowText), 14 * s, c.text);
+        v2::Text(d, ImVec2(origin.x, top), barW, doneText, 14 * s, c.muted, nullptr, false, false);
         const float by = top + 22 * s;
         d->AddRectFilled(ImVec2(x, by), ImVec2(x + barW, by + 6 * s), c.frame, 3 * s);
+        d->AddRect(ImVec2(x, by), ImVec2(x + barW, by + 6 * s), c.border, 3 * s);
         if (progress.total) d->AddRectFilled(ImVec2(x, by), ImVec2(x + barW * progress.done / progress.total, by + 6 * s), c.accent, 3 * s);
         top += 38 * s;
     }

@@ -190,6 +190,9 @@ void RankingsPanel::ReadForProfile(const ShellView& v, const std::string& bridge
 void RankingsPanel::TakeAnswers(const ShellView& v, bool owned) {
     const auto& status = v.rankings;
     const bool ours = !bridge_.empty() && status.bridge == bridge_;
+    // A service without rankings is no failure: the Rankings screen says so in
+    // its card, and no other screen (the organizer desk) gets a toast for it.
+    const auto say = [&](const std::string& error) { if (error != "ranking_unavailable") Say(FailureText(error)); };
     if (status.standing.revision != standingRevision_) {
         standingRevision_ = status.standing.revision;
         const auto* standing = Current(v);
@@ -200,16 +203,16 @@ void RankingsPanel::TakeAnswers(const ShellView& v, bool owned) {
     }
     if (status.standing.finished != standingSeen_) {
         standingSeen_ = status.standing.finished;
-        if (ours && !status.standing.error.empty() && status.standing.loaded) Say(FailureText(status.standing.error));
+        if (ours && !status.standing.error.empty() && status.standing.loaded) say(status.standing.error);
     }
     if (status.board.finished != boardSeen_) {
         boardSeen_ = status.board.finished;
-        if (ours && !status.board.error.empty() && status.board.loaded) Say(FailureText(status.board.error));
+        if (ours && !status.board.error.empty() && status.board.loaded) say(status.board.error);
         landOnClass_ = true;
     }
     if (status.points.finished != pointsSeen_) {
         pointsSeen_ = status.points.finished;
-        if (ours && !status.points.error.empty() && status.points.loaded) Say(FailureText(status.points.error));
+        if (ours && !status.points.error.empty() && status.points.loaded) say(status.points.error);
     }
     if (!pending_ || !pending_->sent) return;
     if (status.chose == pending_->command.request) {

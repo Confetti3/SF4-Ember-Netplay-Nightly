@@ -217,6 +217,8 @@ void UnavailableJourney() {
  Journey j; Open(j);
  AnswerStanding(j, Standing(), "ranking_unavailable");
  Check(j.row("rk-unavailable") && j.rows.size() == 1, "A service without rankings shows more than its card");
+ // Its card says it; no toast raises it as a failure on this or any other screen.
+ Check(j.status.find(loc::T("rankings.failure.unavailable")) == std::string::npos, "A service without rankings raised an error toast");
 }
 
 void BoardJourney() {
