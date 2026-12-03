@@ -211,6 +211,7 @@ fn claim(
 ) -> Result<Result<ClaimAnswer>> {
     let fighter = fighter(tx, match_id, ember_id)?;
     finished(&fighter.found)?;
+    room::release_due_hold(tx, match_id, ctx.now)?;
     let other = claims(tx, match_id)?
         .into_iter()
         .find(|claim| claim.ember_id != *ember_id);
@@ -504,6 +505,7 @@ fn prepare(
 ) -> Result<PrepareAnswer> {
     let fighter = fighter(tx, match_id, ember_id)?;
     finished(&fighter.found)?;
+    room::release_due_hold(tx, match_id, ctx.now)?;
     if fighter.found.state == MatchState::NeedsReview {
         return Err(ApiFailure::new(
             ErrorCode::LeaseConflict,
@@ -529,6 +531,13 @@ fn prepare(
         }
         let permit = serde_json::from_str(&permit).map_err(|_| ApiFailure::unavailable())?;
         return Ok(PrepareAnswer::Permitted { permit });
+    }
+    // A set the organizer holds for the stream starts no game; the room keeps
+    // its ready check waiting, so this is only a late or older client.
+    if room(tx, match_id)?.start_held {
+        return Ok(PrepareAnswer::Pending {
+            retry_after: RETRY_SECS,
+        });
     }
     check_descriptor(tx, &fighter, ember_id, command)?;
     tx.execute(

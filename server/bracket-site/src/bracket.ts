@@ -19,6 +19,17 @@ export interface BracketSet {
   underway: boolean;
   /** Its organizers hold it: the connector waits to start its match. */
   held?: boolean;
+  /**
+   * Its match's next game is held for the stream (the bridge's start hold):
+   * its players may join and ready, and nobody starts a game until it lets go.
+   */
+  start_held?: boolean;
+  /** When the hold lets go by itself: the break after the set on stream ended. None waits for the desk's Go. */
+  release_at?: string;
+  /** Held as the stream's next set (`stream.ts`), not by the desk's hold. */
+  on_deck?: boolean;
+  /** The hold last sent to the bridge for its match ("free", or "held:" and the release time), so each change is sent once. */
+  hold_sent?: string;
   /** When both players were known, so a set waiting long for a no-show stands out. */
   open_since?: string;
   /** Decided without being played: the loser did not show, was disqualified, withdrew or forfeited it. Its `scores` are null. */
@@ -43,6 +54,8 @@ export interface BracketSet {
   live_games?: LiveGame[];
   /** While it is played: a game is running now (a bridge attempt is `permitted`), so the overlays know a game from the gap between games. */
   live_playing?: boolean;
+  /** Reset by its organizers to be played again: the connector makes a new match for it even for the same players. Cleared once under way. */
+  replay?: boolean;
 }
 
 /** A set's private match messages for one Ember match. */
@@ -299,6 +312,43 @@ export function correct(sets: BracketSet[], setId: string, result: Result, round
   set.key = null;
   delete set.forfeit;
   delete set.forfeited_at;
+}
+
+/**
+ * An organizer's reset of a set, to play it again: its result goes, and the
+ * places its players took after it are emptied. Taken only while those later
+ * sets have not started; a grand final's reset goes with it.
+ */
+export function reopen(sets: BracketSet[], setId: string, rounds: number, double = false): void {
+  const set = sets.find((each) => each.id === setId);
+  if (!set) throw new Invalid(`no set ${setId}`);
+  if (status(set) !== "open" && !set.winner) throw new Conflict(`set ${setId} does not have both players yet`);
+  if (set.winner && set.pool === undefined) {
+    const winner = set.winner;
+    const loser = set.entries.find((entry) => entry !== winner)!;
+    const places: [BracketSet, 0 | 1, string][] = [];
+    const next = winnerTo(rounds || set.round + 1, double, set.round, set.position);
+    const toNext = next && landing(sets, rounds, double, next);
+    if (toNext) places.push([...toNext, winner]);
+    if (double && set.round > 0 && set.round <= rounds) {
+      const down = landing(sets, rounds, double, loserTo(rounds, set.round, set.position));
+      if (down) places.push([...down, loser]);
+    }
+    const reset = double && set.round === rounds + 1 ? sets.find((each) => each.pool === undefined && each.round === rounds + 2) : undefined;
+    for (const [later, slot, was] of places) {
+      if (later.winner || later.underway) throw new Conflict(`set ${later.id} has started; reset it first`);
+      if (later.entries[slot] !== was) throw new Conflict(`set ${later.id} does not hold this set's player`);
+    }
+    if (reset && (reset.winner || reset.underway)) throw new Conflict(`set ${reset.id} has started; reset it first`);
+    for (const [later, slot] of places) later.entries[slot] = null;
+    if (reset) sets.splice(sets.indexOf(reset), 1);
+  }
+  set.winner = null;
+  set.scores = null;
+  set.key = null;
+  set.underway = false;
+  set.replay = true;
+  for (const key of ["forfeit", "forfeited_at", "games", "facts", "ember_match", "dms", "ready", "live_games", "live_playing", "hold_sent"] as const) delete set[key];
 }
 
 /** The set that ends the bracket, or will: the final, or the grand final or its reset. */

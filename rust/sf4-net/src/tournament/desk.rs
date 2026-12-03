@@ -1,7 +1,7 @@
 //! The tournament desk in the game, on the bracket site the approved bridge
 //! names (`capabilities.tournaments`, docs/design/BRACKET_SITE.md): the
 //! organizer's tournaments and one tournament's sets, its settings and
-//! moves, and the desk's actions on a set (hold or let go, call again,
+//! moves, and the desk's actions on a set (hold or let go, call again, watch,
 //! decide or void a game). The site is trusted as part of the bridge, so it
 //! is reached as the bridge with the site's origin: a session there is a
 //! `tournament.act` proof the site checks with the bridge, and it signs in
@@ -187,6 +187,21 @@ pub async fn act(shared: &Arc<Shared>, bridge_id: &str, path: &str, mut command:
         .map(|id| json!({ "id": id })))
 }
 
+/// The set to watch after the match `after` ended, in the organizer's
+/// tournament `event`: `{ "match_id": <id or null>, "set": <id or null> }`.
+/// The site picks it and lets the organizer's Ember ID watch it.
+pub async fn watch_next(shared: &Arc<Shared>, bridge_id: &str, event: &str, after: &str) -> Outcome {
+    if !is_slug(event) || after.is_empty() || after.len() > 64 {
+        return Err(invalid_request());
+    }
+    let path = format!("{TOURNAMENTS}/{event}/watch-next");
+    let bytes = serde_json::to_vec(&json!({ "after": after })).map_err(|_| Failure::new(Code::Internal))?;
+    let call = BridgeCall::new(Verb::Post, &path, &[200]).body(Body::Json(&bytes));
+    let (_, status, body) = site_call(shared, bridge_id, &call).await?;
+    let found = answer(status, &body)?;
+    Ok(Some(json!({ "match_id": text(&found["match_id"]), "set": text(&found["set"]) })))
+}
+
 /// Deletes the organizer's tournament `event` on the site.
 pub async fn stop(shared: &Arc<Shared>, bridge_id: &str, event: &str) -> Outcome {
     if !is_slug(event) {
@@ -248,7 +263,7 @@ fn verb_of(path: &str) -> Option<Verb> {
     match parts.as_slice() {
         [event] if is_slug(event) => Some(Verb::Patch),
         [event, "state" | "stream"] if is_slug(event) => Some(Verb::Put),
-        [event, "sets", set, "hold" | "call" | "adjudications"]
+        [event, "sets", set, "hold" | "call" | "adjudications" | "watch" | "fix"]
             if is_slug(event) && is_slug(set) =>
         {
             Some(Verb::Post)
@@ -383,6 +398,10 @@ fn sets(found: &Value) -> Vec<Value> {
             }
             shown.insert("desk_state".into(), json!(state));
             shown.insert("held".into(), json!(held));
+            // Held for the stream (on deck, or by the desk), and when it lets go.
+            shown.insert("start_held".into(), json!(set["start_held"] == true));
+            shown.insert("on_deck".into(), json!(set["on_deck"] == true));
+            shown.insert("release_at".into(), text(&set["release_at"]));
             if set["ember_match"].is_string() {
                 shown.insert("match_id".into(), text(&set["ember_match"]));
             }
@@ -606,7 +625,7 @@ mod tests {
         assert_eq!(verb_of("/tournaments/weekly_3"), Some(Verb::Patch));
         assert_eq!(verb_of("/tournaments/weekly_3/state"), Some(Verb::Put));
         assert_eq!(verb_of("/tournaments/weekly_3/stream"), Some(Verb::Put));
-        for end in ["hold", "call", "adjudications"] {
+        for end in ["hold", "call", "adjudications", "watch", "fix"] {
             assert_eq!(
                 verb_of(&format!("/tournaments/w/sets/r1-2/{end}")),
                 Some(Verb::Post),

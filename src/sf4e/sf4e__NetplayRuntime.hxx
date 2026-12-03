@@ -272,6 +272,8 @@ struct Runtime {
     // The tournament match being watched, and its helper requests awaiting an answer.
     netplay::tournament::WatchPlay watch;
     std::map<std::uint64_t, netplay::tournament::WatchOutput::Kind> watchRequests;
+    // The helper's watch_next request in flight, for a watch that follows the stream.
+    std::uint64_t watchNextRequest=0;
     std::uint64_t assignmentRequest=0;
     netplay::tournament::AssignmentList assignmentList;
     // The replay being sent to a bridge or the replay archive (SendSetReplays).

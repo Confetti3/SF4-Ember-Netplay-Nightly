@@ -237,8 +237,8 @@ fn next_attempt(attempt: u32) -> Option<u32> {
 
 /// A set the site lists as playable, with these entries. A live set whose
 /// entries changed was cancelled before this is asked, so a live one is the
-/// same set.
-pub fn on_open(tracked: Option<&Tracked>, entries: [&str; 2]) -> OnOpen {
+/// same set. `replay`: the organizer reset it to be played again.
+pub fn on_open(tracked: Option<&Tracked>, entries: [&str; 2], replay: bool) -> OnOpen {
     let Some(tracked) = tracked else {
         return OnOpen::Start(1);
     };
@@ -250,8 +250,12 @@ pub fn on_open(tracked: Option<&Tracked>, entries: [&str; 2]) -> OnOpen {
         // decides it (reopening a set may reopen the sets after it too).
         // Ember plays it again only for other players. A set whose
         // match ended because the set changed is `Waiting` instead, and is
-        // played again whoever its players are.
-        Progress::Reported | Progress::Closed if tracked.entry_ids() == entries => OnOpen::Leave,
+        // played again whoever its players are, and so is one the organizer
+        // reset (a reset live match is cancelled by the site, and replayed
+        // as a restart).
+        Progress::Reported | Progress::Closed if tracked.entry_ids() == entries && !replay => {
+            OnOpen::Leave
+        }
         Progress::Reported | Progress::Closed => {
             next_attempt(tracked.attempt).map_or(OnOpen::GiveUp, OnOpen::Start)
         }
@@ -360,7 +364,7 @@ mod tests {
     fn a_read_starts_new_sets_and_reopened_ones_and_leaves_the_rest() {
         let same = ["355", "354"];
         let other = ["355", "353"];
-        assert_eq!(on_open(None, same), OnOpen::Start(1));
+        assert_eq!(on_open(None, same, false), OnOpen::Start(1));
         let cases = [
             (Progress::Waiting, 2, same, OnOpen::Start(2)),
             (Progress::Live, 1, same, OnOpen::Leave),
@@ -375,9 +379,25 @@ mod tests {
         ];
         for (progress, attempt, entries, step) in cases {
             assert_eq!(
-                on_open(Some(&tracked(progress, attempt)), entries),
+                on_open(Some(&tracked(progress, attempt)), entries, false),
                 step,
                 "{progress:?} {entries:?}"
+            );
+        }
+        // Reset by the organizer: played again by the same players too, and
+        // a live one is left to its cancel.
+        let reset = [
+            (Progress::Reported, 1, OnOpen::Start(2)),
+            (Progress::Closed, 4, OnOpen::Start(5)),
+            (Progress::Closed, MAX_ATTEMPTS, OnOpen::GiveUp),
+            (Progress::Live, 1, OnOpen::Leave),
+            (Progress::Waiting, 2, OnOpen::Start(2)),
+        ];
+        for (progress, attempt, step) in reset {
+            assert_eq!(
+                on_open(Some(&tracked(progress, attempt)), same, true),
+                step,
+                "{progress:?}"
             );
         }
     }

@@ -782,6 +782,45 @@ static void TestABridgeDecidedGameRaisesTheScore() {
 	EXPECT(table.lastSet.score[0] == 2 && table.lastSet.score[1] == 1 && table.lastSet.winnerSeat == 0);
 }
 
+// The organizer holds the set's next game for the stream: ready fighters get
+// no permit and no timeout, may take Ready back, and the start goes ahead once
+// a newer binding lets it go. A hold also drops a permit still being asked for.
+static void TestAStreamHoldKeepsTheReadyCheckWaiting() {
+	RoomAuthority authority("Match", 8, 1);
+	authority.AdvanceTime(1000);
+	const MemberId a = JoinAs(authority, "A", EndpointA, true);
+	const MemberId b = JoinAs(authority, "B", EndpointB);
+	auto held = Binding();
+	held.startHeld = true;
+	EXPECT(authority.BindTournament(held).accepted);
+	EXPECT(authority.SnapshotView().tables[0].streamHold);
+	ReadyBoth(authority);
+	const auto waiting = authority.SnapshotView().tables[0];
+	EXPECT(waiting.phase == TablePhase::Ready && waiting.permitGeneration == 0);
+	EXPECT(ReadyCancellable(waiting, 0) && ReadyCancellable(waiting, 1));
+	EXPECT(!authority.BeginMatch(0, a, b).accepted);
+	authority.AdvanceTime(1000 + PermitHoldMs * 3);
+	EXPECT(authority.SnapshotView().tables[0].phase == TablePhase::Ready);
+	const auto checkpoint = nlohmann::json(authority.SnapshotView());
+	EXPECT(checkpoint.at("tables").at(0).value("stream_hold", false));
+	EXPECT(checkpoint.at("tournament").value("start_held", false));
+	auto released = Binding(2);
+	EXPECT(authority.BindTournament(released).accepted);
+	const auto asking = authority.SnapshotView().tables[0];
+	EXPECT(!asking.streamHold && asking.permitGeneration != 0 && PermitPending(asking));
+	EXPECT(!nlohmann::json(asking).contains("stream_hold"));
+	// Held again while that permit is still being asked for: it is dropped.
+	auto again = Binding(3);
+	again.startHeld = true;
+	EXPECT(authority.BindTournament(again).accepted);
+	EXPECT(authority.SnapshotView().tables[0].permitGeneration == 0);
+	auto go = Binding(4);
+	EXPECT(authority.BindTournament(go).accepted);
+	EXPECT(authority.Apply(a, Permit(authority, a, "per_one")).accepted);
+	EXPECT(HasEvent(authority.Apply(b, Permit(authority, b, "per_one")), Event::Kind::MatchReady));
+	EXPECT(authority.BeginMatch(0, a, b).accepted);
+}
+
 // A casual game still under way when the binding first arrives is not the
 // set's: the binding waits for it to end, so its result is not added to the
 // set's starting score, and is accepted once it has.
@@ -860,6 +899,7 @@ static void TestPracticeRoomsTakeNoBinding() {
 
 int main() {
 	TestABridgeDecidedGameRaisesTheScore();
+	TestAStreamHoldKeepsTheReadyCheckWaiting();
 	TestFightersOnly();
 	TestPermitGate();
 	TestPermitHoldEnds();

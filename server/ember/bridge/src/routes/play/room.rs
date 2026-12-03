@@ -99,9 +99,25 @@ pub(super) struct Room {
     /// or the room was replaced (`bind_score`); the match's starting wins
     /// before that.
     pub bound_wins: Option<[u8; 2]>,
+    /// The organizer holds the set's next game (`start_hold`).
+    pub start_held: bool,
 }
 
 /// The match's room, made if the match has none yet.
+/// A start held for the stream whose release time has come lets go, with a
+/// new binding revision. Called before a fighter's claim or prepare reads the
+/// room, so the hold ends within a claim interval without a timer.
+pub(super) fn release_due_hold(tx: &Transaction<'_>, match_id: &str, now: u64) -> Result<()> {
+    tx.execute(
+        "UPDATE match_rooms SET start_held = 0, start_release_at = NULL,
+                binding_revision = binding_revision + 1
+          WHERE match_id = ?1 AND start_held = 1 AND start_release_at IS NOT NULL
+            AND start_release_at <= ?2",
+        rusqlite::params![match_id, now],
+    )?;
+    Ok(())
+}
+
 pub(super) fn room(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
     tx.execute(
         "INSERT OR IGNORE INTO match_rooms (match_id) VALUES (?1)",
@@ -117,7 +133,7 @@ pub(super) fn peek(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
         .query_row(
             "SELECT lease_id, lease_holder, lease_fence, lease_expires_at, room_id, invitation_sealed,
                     binding_revision, bound_endpoints, fighters_revision, bound_watchers, published_at,
-                    bound_wins_p1, bound_wins_p2
+                    bound_wins_p1, bound_wins_p2, start_held
              FROM match_rooms WHERE match_id = ?1",
             [match_id],
             |row| {
@@ -140,6 +156,7 @@ pub(super) fn peek(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
                         (Some(p1), Some(p2)) => Some([p1, p2]),
                         _ => None,
                     },
+                    start_held: row.get(13)?,
                 })
             },
         )
@@ -306,6 +323,7 @@ fn unsigned(
         ],
         issued_at: current.published_at.unwrap_or(ctx.now),
         starting_wins,
+        start_held: current.start_held,
         watchers: current.bound_watchers,
     };
     Ok(Some(binding))

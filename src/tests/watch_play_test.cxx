@@ -297,6 +297,38 @@ static void TestFinished() {
 	EXPECT(early.GetPhase() == WatchPhase::Finished && early.Notice() == WatchNotice::None && Tick(early, 20).empty());
 }
 
+// A watch that follows the desk's stream leaves the finished set's room, then
+// wants the next set; its match is watched, and none sends it back to the desk.
+static void TestFollowsTheStream() {
+	WatchPlay play;
+	play.Start("brg_1", "emt_1", 0, "cup");
+	Tick(play, 0);
+	play.OnReply(Room(RoomA), 10);
+	Tick(play, 20);
+	Tick(play, 30, Joined(RoomA));
+	play.OnFailure("finished", 40);
+	EXPECT(!play.WantsNext());  // still in the finished set's room
+	EXPECT(Count(Tick(play, 1000, Joined(RoomA)), Kind::Leave) == 1);
+	EXPECT(play.WantsNext());
+	play.NextAsked();
+	EXPECT(!play.WantsNext());
+	play.OnNext("emt_2", 1100);
+	EXPECT(play.Active() && play.MatchId() == "emt_2" && play.FollowEvent() == "cup");
+	EXPECT(Count(Tick(play, 1100), Kind::Watch) == 1);
+	play.OnFailure("finished", 1200);
+	Tick(play, 1300);
+	EXPECT(play.WantsNext());
+	play.NextAsked();
+	play.OnNext("", 1400);
+	EXPECT(play.FollowEvent().empty() && !play.WantsNext() && play.GetPhase() == WatchPhase::Finished);
+	// A watch of one match never asks.
+	WatchPlay single;
+	single.Start("brg_1", "emt_1", 0);
+	Tick(single, 0);
+	single.OnFailure("finished", 10);
+	EXPECT(!single.WantsNext());
+}
+
 // A new watch forgets the last one's room, notice and phase.
 static void TestRestart() {
 	WatchPlay play;
@@ -454,6 +486,7 @@ static void TestHandOpenedRoomsAreRefused() {
 }
 
 int main() {
+	TestFollowsTheStream();
 	TestAsking();
 	TestJoiningTheRoom();
 	TestJoinIsRetried();

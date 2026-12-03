@@ -61,6 +61,8 @@ impl ConnectionWatch {
 pub struct WatchPolicy {
     connection: ConnectionWatch,
     denied: HashSet<String>,
+    /// Ember IDs the organizer let watch this match alone, as staff.
+    granted: HashSet<String>,
 }
 
 impl WatchPolicy {
@@ -71,6 +73,10 @@ impl WatchPolicy {
                 .prepare("SELECT ember_id FROM match_watch_denials WHERE match_id = ?1")?
                 .query_map(params![match_id], |row| row.get(0))?
                 .collect::<rusqlite::Result<_>>()?,
+            granted: tx
+                .prepare("SELECT ember_id FROM match_watch_grants WHERE match_id = ?1")?
+                .query_map(params![match_id], |row| row.get(0))?
+                .collect::<rusqlite::Result<_>>()?,
         })
     }
 
@@ -78,12 +84,12 @@ impl WatchPolicy {
         self.connection.link_holders
     }
 
-    /// A denial overrides staff, and staff overrides the link-holder setting.
+    /// A denial overrides staff (and a grant for this match), and staff overrides the link-holder setting.
     pub fn admission(&self, ember_id: &EmberId) -> Admission {
         let id = ember_id.as_str();
         if self.denied.contains(id) {
             Admission::Denied
-        } else if self.connection.staff.contains_key(id) {
+        } else if self.connection.staff.contains_key(id) || self.granted.contains(id) {
             Admission::Staff
         } else if self.connection.link_holders {
             Admission::LinkHolder

@@ -14,7 +14,7 @@ import { setOnStream } from "./live.ts";
 import { chosenSet, gamesFromMatch, overlay, playingNow } from "./overlay.ts";
 import { followRoutes } from "./overlay-follow.ts";
 import type { Store } from "./store.ts";
-import { MAX_CASTERS, MAX_QUEUE, PLATES, streamable, streamOf, type Plate, type Stream } from "./stream.ts";
+import { MAX_BREAK_SECS, MAX_CASTERS, MAX_QUEUE, PLATES, streamable, streamOf, type Plate, type Stream } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface OverlayContext {
@@ -122,6 +122,11 @@ export function overlayRoutes(context: OverlayContext): Route[] {
           if (body.url !== undefined) {
             if (body.url !== null && (typeof body.url !== "string" || body.url.length > 200 || !/^https:\/\/[^\s<>]+$/.test(body.url))) fail(400, "url is an https page up to 200 characters, or null");
             stream.url = body.url as string | null;
+          }
+          if (body.break_secs !== undefined) {
+            const secs = body.break_secs;
+            if (typeof secs !== "number" || !Number.isInteger(secs) || secs < 0 || secs > MAX_BREAK_SECS) fail(400, `break_secs is whole seconds from 0 (wait for Go) to ${MAX_BREAK_SECS}`);
+            stream.break_secs = secs;
           }
           if (body.casters !== undefined) {
             const casters = Array.isArray(body.casters) ? body.casters.map((each) => (typeof each === "string" ? each.trim() : "")) : null;

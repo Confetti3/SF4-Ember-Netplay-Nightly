@@ -176,6 +176,8 @@ public:
 	std::uint64_t AwayAllowanceMs() const { return awayDuringGame_ ? AwayDuringGameMs : AwayBetweenGamesMs; }
 	// The other fighter is away past their allowance: the organizer decides.
 	bool OrganizerDecides() const { return awaySinceMs_ && OpponentAwayMs() >= AwayAllowanceMs(); }
+	// The organizer holds this set's next game for the stream.
+	bool HeldForStream() const { return heldForStream_; }
 	// A game's report is not saved yet. Reports go out under the current
 	// match, so another match waits until they are.
 	bool SavingReports() const { return !unsaved_.empty(); }
@@ -229,7 +231,7 @@ private:
 	// once a second, until the room shows it.
 	std::uint64_t boundAtMs_ = 0, offeredGeneration_ = 0, offeredRevision_ = 0;
 	std::optional<Binding> binding_;
-	bool waitingForOpponent_ = false, waitingForPermit_ = false;
+	bool waitingForOpponent_ = false, waitingForPermit_ = false, heldForStream_ = false;
 	// In the match's room on the last tick.
 	bool inRoom_ = false;
 	std::uint64_t lastNowMs_ = 0;

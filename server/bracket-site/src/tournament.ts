@@ -9,7 +9,7 @@ import { buildReport, type Report } from "./report.ts";
 import { groupOver, isDouble, isGroup, startGroup, step, type Group, type GroupRule } from "./group.ts";
 import { callOrders, startNotes, type JoinRequest } from "./event-teams.ts";
 import { ready, seedTeams, tidyLegs, type TeamEntry, type TeamRule, type Tie } from "./team.ts";
-import { advanceStream, type Stream } from "./stream.ts";
+import { advanceStream, holdOnDeck, type Stream } from "./stream.ts";
 
 export type State = "draft" | "planned" | "sign_ups" | "check_in" | "live" | "finished" | "archived" | "cancelled";
 
@@ -237,6 +237,7 @@ export function seed(tournament: Tournament): { playing: Entrant[]; dropped: Ent
 function moveStream(tournament: Tournament, at: string): void {
   const next = advanceStream(tournament);
   if (next) setOnStream(tournament, next, at);
+  holdOnDeck(tournament, next, at);
 }
 
 export function tidy(tournament: Tournament, at: string): void {

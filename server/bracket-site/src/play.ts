@@ -65,7 +65,7 @@ export function playRoutes(ctx: PlayContext): Route[] {
             }),
         );
         const late = Date.parse(now()) - WAITING_MINUTES * 60_000;
-        const waiting = open.filter((set) => !set.underway && !set.held && set.open_since && Date.parse(set.open_since) < late).map((set) => item(set, "waiting", set.open_since!));
+        const waiting = open.filter((set) => !set.underway && !set.held && !set.start_held && set.open_since && Date.parse(set.open_since) < late).map((set) => item(set, "waiting", set.open_since!));
         const held = open.filter((set) => set.held).map((set) => item(set, "held", set.open_since ?? null));
         // A player the bot could not message about their match: no shared server, messages closed, or too late.
         const notReached = (tournament.state === "live" ? playedSets(tournament) : []).flatMap((set) => {

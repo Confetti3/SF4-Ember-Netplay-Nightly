@@ -11,6 +11,7 @@ import { adminPage } from "./admin-page.ts";
 import { Conflict, correct, Invalid, setLabel, status } from "./bracket.ts";
 import { contractRoutes, record } from "./contract.ts";
 import { deskPage } from "./desk.ts";
+import { setFixRoutes } from "./set-fix.ts";
 import { DISCORD_ID, fail, Failure, readJson, send, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
 import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
@@ -26,6 +27,7 @@ import { isPrivate, push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
 import { playable, playUrl } from "./page-matches.ts";
+import { streamable } from "./stream.ts";
 import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
 import { setDiscordRoutes } from "./set-discord.ts";
@@ -82,7 +84,7 @@ export interface Options {
    * ID. Deciding or voiding a game also needs the organizer role, on the
    * connection the connector makes matches on.
    */
-  bridge: Pick<BridgeClient, "lookupPlayers" | "getMatch" | "recordGame" | "voidGame">;
+  bridge: Pick<BridgeClient, "lookupPlayers" | "getMatch" | "recordGame" | "voidGame" | "holdStart" | "grantWatch" | "cancelMatch">;
   now?: () => Date;
   /**
    * Staging only (`BRACKET_SITE_TEST_PLAYERS=1`): an entrant without an Ember
@@ -160,6 +162,14 @@ export function bracketSite(options: Options): Server {
   const player = (request: IncomingMessage) => signedIn(request).discord ?? fail(400, "who? (X-Discord-User)");
   const by = (request: IncomingMessage) => signedIn(request).discord ?? "operator";
 
+  /** Lets the asking organizer's Ember ID watch `match` on the bridge; their Ember ID. */
+  async function letWatch(request: IncomingMessage, match: string): Promise<string> {
+    const discord = signedIn(request).discord ?? fail(400, "who? (X-Discord-User)");
+    const ember = (await lookup([discord])).get(discord) ?? fail(409, "connect an Ember ID to watch a set");
+    await options.bridge.grantWatch(match, ember).catch(bridgeFailure);
+    return ember;
+  }
+
   /** The Ember IDs connected to these Discord accounts, as many as the bridge finds; none when it fails. */
   async function lookup(discords: string[]): Promise<Map<string, string>> {
     const found = new Map<string, string>();
@@ -189,6 +199,44 @@ export function bracketSite(options: Options): Server {
     return tournament;
   }
 
+  /**
+   * Sends the bridge each set's stream hold that changed since it was last
+   * sent (`BracketSet.hold_sent`), after every save. One run at a time per
+   * tournament; a failure is logged and sent again after the next change.
+   */
+  const syncing = new Map<string, boolean>();
+  async function syncHolds(id: string): Promise<void> {
+    if (syncing.has(id)) return void syncing.set(id, true);
+    syncing.set(id, false);
+    try {
+      const tournament = store.get(id);
+      if (!tournament) return;
+      const sent = new Map<string, string>();
+      for (const set of streamable(tournament)) {
+        if (!set.ember_match || set.winner) continue;
+        const want = set.start_held ? `held:${set.release_at ?? ""}` : "free";
+        if (want === (set.hold_sent ?? "free")) continue;
+        const release = set.start_held && set.release_at ? Math.floor(Date.parse(set.release_at) / 1000) : undefined;
+        try {
+          await options.bridge.holdStart(set.ember_match, !!set.start_held, release);
+          sent.set(set.id, want);
+        } catch (error) {
+          console.error(`the bridge did not take set ${set.id}'s stream hold: ${error instanceof Error ? error.message : error}`);
+        }
+      }
+      const fresh = sent.size ? store.get(id) : undefined;
+      if (fresh) {
+        for (const set of streamable(fresh)) if (sent.has(set.id)) set.hold_sent = sent.get(set.id);
+        store.save(fresh);
+      }
+    } finally {
+      const again = syncing.get(id);
+      syncing.delete(id);
+      if (again) void syncHolds(id);
+    }
+  }
+  store.saved = (tournament) => void syncHolds(tournament.id);
+
   const play: PlayContext = { found, change, manager, signedIn, by, view, bridge: options.bridge, now, isBot, testPlayers: !!options.testPlayers };
 
   const contract = contractRoutes(store, (request, tournament) => {
@@ -213,6 +261,17 @@ export function bracketSite(options: Options): Server {
     ...(options.admin?.routes(signedIn) ?? []),
     ...playRoutes(play),
     ...setDiscordRoutes(play),
+    ...setFixRoutes({
+      ...play,
+      record: (tournament, setId, result) => record(store, tournament, setId, result),
+      // A reset set's live match ends; the connector plays the set again as a restart.
+      endMatch: async (match, reason) => {
+        const found = await options.bridge.getMatch(match).catch(bridgeFailure);
+        const state = String(found.state ?? "");
+        if (["completed", "cancelled", "expired", "failed"].includes(state)) return;
+        await options.bridge.cancelMatch(match, String(found.revision), reason).catch(bridgeFailure);
+      },
+    }),
     [
       "POST",
       /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/correction$/,
@@ -554,16 +613,68 @@ export function bracketSite(options: Options): Server {
       /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/(hold|call)$/,
       async (request, [id, setId, what]) => {
         const body = await readJson(request);
+        const before = manager(request, found(id!)).sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+        // A set under way has its Ember match: its next game is held on the
+        // bridge, and the players' ready check waits. Holding the set itself
+        // would read as pending to the connector, which ends a changed match.
+        // Letting go is also the desk's Go for a set held on deck.
+        if (what === "hold" && ((before.underway && before.ember_match) || before.start_held) && status(before) === "open") {
+          if (typeof body.held !== "boolean") fail(400, "held is true or false");
+          if (before.ember_match) {
+            await options.bridge.holdStart(before.ember_match, body.held).catch(bridgeFailure);
+          }
+          const tournament = change(id!, request, (tournament) => {
+            const set = tournament.sets.find((each) => each.id === setId)!;
+            delete set.release_at;
+            if (body.held) set.start_held = true;
+            else delete set.start_held;
+            if (set.ember_match) set.hold_sent = body.held ? "held:" : "free";
+          });
+          return [200, view(tournament)];
+        }
         const tournament = change(id!, request, (tournament) => {
           const set = tournament.sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
           if (status(set) !== "open") fail(409, "only a set waiting to be played");
           if (what === "call") return setCalled(tournament, set, now());
           if (typeof body.held !== "boolean") fail(400, "held is true or false");
-          // A match the connector made already plays on; holding it is for the stream's order before.
+          // Before its match exists the set waits here; once under way its games are held on the bridge.
           if (body.held && set.underway) fail(409, "the set is already being played");
           set.held = body.held;
         });
         return [200, view(tournament)];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/watch$/,
+      async (request, [id, setId]) => {
+        // The organizer watches the set from the game: the bridge lets their
+        // Ember ID into this match's room, and their helper asks to watch it.
+        const [match] = played(request, id!, setId!);
+        const ember = await letWatch(request, match);
+        return [200, { match_id: match, ember_id: ember }];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/watch-next$/,
+      async (request, [id]) => {
+        // The set an organizer's game watches once the one it watched has
+        // ended, so the streamer is never left in a finished set's room: the
+        // set on stream, the one on deck, then the queue, each with an Ember
+        // match still to finish. None: the game goes back to the desk.
+        const tournament = manager(request, found(id!));
+        const body = await readJson(request);
+        const after = typeof body.after === "string" ? body.after : null;
+        const stream = tournament.stream;
+        const sets = streamable(tournament);
+        const order = stream ? [stream.set, ...sets.filter((set) => set.on_deck).map((set) => set.id), ...stream.queue] : [];
+        const next = order
+          .map((setId) => sets.find((set) => set.id === setId))
+          .find((set) => set && set.ember_match && !set.winner && set.ember_match !== after);
+        if (!next) return [200, { match_id: null, set: null }];
+        await letWatch(request, next.ember_match!);
+        return [200, { match_id: next.ember_match, set: next.id }];
       },
     ],
     [

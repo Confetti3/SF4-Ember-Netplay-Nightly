@@ -175,6 +175,11 @@ Binding DecodeBinding(const json& view) {
 			binding.room.startingWins[slot] = static_cast<std::uint8_t>(wins.get<std::uint64_t>());
 		}
 	}
+	// A helper that predates the stream hold sends none: the start is not held.
+	if (const auto found = view.find("start_held"); found != view.end()) {
+		if (!found->is_boolean()) throw std::invalid_argument("start_held");
+		binding.room.startHeld = found->get<bool>();
+	}
 	// A helper without match watch sends none: nobody watches.
 	if (const auto found = view.find("watchers"); found != view.end()) {
 		if (!found->is_array() || found->size() > room::MaxWatchers) throw std::invalid_argument("watchers");
@@ -191,7 +196,7 @@ Binding DecodeBinding(const json& view) {
 
 bool IsTournamentPlayOp(const std::string& op) {
 	return op == "match_claim" || op == "room_publish" || op == "game_prepare" || op == "game_report" ||
-		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" ||
+		op == "match_leave" || op == "assignment_list" || op == "match_watch" || op == "match_unwatch" || op == "watch_next" ||
 		op == "room_list" || op == "room_create" || op == "room_ticket" ||
 		op == "moderation_standing" || op == "conduct_accept" || op == "warning_acknowledge" || op == "player_report" || op == "steam_proof" ||
 		op == "ranking_standing" || op == "ranking_choose" || op == "ranking_board" || op == "points_board" || op == "ranking_rating" ||

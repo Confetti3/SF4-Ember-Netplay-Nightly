@@ -327,6 +327,127 @@ pub async fn clear_denial(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+/// `PUT /v1/matches/{id}/watch/grants/{ember_id}`: one Ember ID may watch
+/// this match as staff would, without being staff for the whole connection:
+/// an organizer whose site runs its events under a connection it shares.
+pub async fn grant(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((match_id, who)): Path<(String, String)>,
+    body: Body<GENERAL_BODY>,
+) -> Result<Response> {
+    let body = write_scoped(
+        &state,
+        &headers,
+        Scope::Match(match_id),
+        move |tx, ctx, by, at| {
+            body.parse::<Nothing>()?;
+            let who = ember_id(&who)?;
+            tx.execute(
+                "INSERT OR IGNORE INTO match_watch_grants (match_id, ember_id, granted_at, granted_by)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![at.id, who.as_str(), ctx.now, by.id],
+            )?;
+            written(tx, ctx, by, "watch.grant.set", at, who.as_str())?;
+            Ok(json!({ "match_id": at.id, "ember_id": who }))
+        },
+    )
+    .await?;
+    Ok(ok(&body))
+}
+
+/// `DELETE /v1/matches/{id}/watch/grants/{ember_id}`.
+pub async fn clear_grant(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path((match_id, who)): Path<(String, String)>,
+) -> Result<Response> {
+    write_scoped(
+        &state,
+        &headers,
+        Scope::Match(match_id),
+        move |tx, ctx, by, at| {
+            let who = ember_id(&who)?;
+            tx.execute(
+                "DELETE FROM match_watch_grants WHERE match_id = ?1 AND ember_id = ?2",
+                params![at.id, who.as_str()],
+            )?;
+            written(tx, ctx, by, "watch.grant.clear", at, who.as_str())
+        },
+    )
+    .await?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HoldCommand {
+    held: bool,
+    /// When a held start lets go by itself, in Unix seconds: the break after
+    /// the set on stream. Left out, it waits for the organizer.
+    #[serde(default)]
+    release_at: Option<u64>,
+}
+
+/// `POST /v1/matches/{id}/start-hold` `{ "held": bool }`: the organizer holds
+/// the set's next game for the stream, or lets it go. The room learns it from
+/// a new binding revision and keeps the fighters' ready check waiting; a game
+/// already under way plays on. Any connection's organizer may, platforms that
+/// fix their watchers included.
+pub async fn start_hold(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(match_id): Path<String>,
+    body: Body<GENERAL_BODY>,
+) -> Result<Response> {
+    let service = auth::service(&state, &headers).await?;
+    let ctx = Ctx::of(&state);
+    let answer = state
+        .db
+        .write(move |tx| {
+            let at = standing(tx, &service, Scope::Match(match_id))?;
+            service.require(Role::Organizer)?;
+            let command: HoldCommand = body.parse()?;
+            let found = load(tx, &at.id)?.ok_or_else(ApiFailure::not_found)?;
+            if found.state.is_terminal() {
+                return Err(ApiFailure::new(
+                    ErrorCode::StaleRevision,
+                    "The match is already finished.",
+                )
+                .detail("state", found.state.as_str()));
+            }
+            crate::routes::play::room::room(tx, &at.id)?;
+            let release_at = command.release_at.filter(|_| command.held);
+            // A new release time alone moves nothing the room sees.
+            tx.execute(
+                "UPDATE match_rooms SET start_release_at = ?1 WHERE match_id = ?2",
+                params![release_at, at.id],
+            )?;
+            let changed = tx.execute(
+                "UPDATE match_rooms SET start_held = ?1, binding_revision = binding_revision + 1
+                  WHERE match_id = ?2 AND start_held != ?1",
+                params![command.held, at.id],
+            )?;
+            if changed > 0 {
+                written(
+                    tx,
+                    &ctx,
+                    &service,
+                    if command.held {
+                        "match.start_hold.set"
+                    } else {
+                        "match.start_hold.clear"
+                    },
+                    &at,
+                    "",
+                )?;
+            }
+            Ok(json!({ "match_id": at.id, "held": command.held, "release_at": release_at }))
+        })
+        .await?;
+    Ok(ok(&answer))
+}
+
 /// `GET /v1/matches/{id}/watchers`: everyone who asked to watch this match,
 /// whether the policy lets them, and whether the binding names them.
 pub async fn match_watchers(

@@ -24,8 +24,8 @@ use ember_protocol::{
 use rusqlite::{Transaction, params};
 
 pub use organizer::{
-    clear_denial, connection_policy, deny, match_watchers, remove_staff, set_link_holders,
-    set_staff,
+    clear_denial, clear_grant, connection_policy, deny, grant, match_watchers, remove_staff,
+    set_link_holders, set_staff, start_hold,
 };
 pub(super) use rewatch::{Named, named};
 

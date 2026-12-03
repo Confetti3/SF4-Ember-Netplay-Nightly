@@ -13,7 +13,12 @@ export interface Stream {
   url?: string | null;
   /** How the overlays behave through a set (overlay-phase.ts); none is automatic with nothing pinned or hidden. */
   overlay?: Director;
+  /** Seconds between the set on stream ending and the set on deck starting by itself; 0 waits for the desk's Go. */
+  break_secs?: number;
 }
+
+export const DEFAULT_BREAK_SECS = 60;
+export const MAX_BREAK_SECS = 600;
 
 /** The overlay plates an organizer may pin or hide. */
 export const PLATES = ["scoreboard", "queue", "bracket", "standings", "podium", "ticker"] as const;
@@ -58,4 +63,41 @@ export function advanceStream(tournament: Tournament): BracketSet | undefined {
   if (stream.set === null || toPlay(stream.set)) return;
   stream.set = stream.queue.shift() ?? null;
   return sets.find((set) => set.id === stream.set);
+}
+
+/**
+ * The stream's next set waits ready: the first queued set, while a set is on
+ * stream, is held (`start_held`, `on_deck`), so its players join its room and
+ * ready while the stream set plays. A set that leaves that place is let go.
+ * When the stream moves on to it (`moved`), its hold lets go after the break,
+ * or waits for the desk's Go when the break is 0. A hold whose time has come
+ * is let go here too; the bridge lets it go by itself at the same time.
+ */
+export function holdOnDeck(tournament: Tournament, moved: BracketSet | undefined, at: string): void {
+  const stream = tournament.stream;
+  const sets = streamable(tournament);
+  for (const set of sets) {
+    if (set.release_at && set.release_at <= at) {
+      delete set.start_held;
+      delete set.release_at;
+    }
+  }
+  if (!stream) return;
+  if (moved?.on_deck) {
+    delete moved.on_deck;
+    const secs = stream.break_secs ?? DEFAULT_BREAK_SECS;
+    if (moved.start_held && secs > 0) moved.release_at = new Date(Date.parse(at) + secs * 1000).toISOString();
+  }
+  const next = stream.set === null ? undefined : stream.queue[0];
+  for (const set of sets) {
+    if (!set.on_deck || set.id === next) continue;
+    delete set.on_deck;
+    delete set.start_held;
+    delete set.release_at;
+  }
+  const deck = sets.find((set) => set.id === next && !set.winner);
+  if (deck && !deck.on_deck && !deck.held) {
+    deck.on_deck = true;
+    deck.start_held = true;
+  }
 }

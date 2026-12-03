@@ -68,6 +68,9 @@ struct Command {
 		PlayerReport,
 	} op = Op::None;
 	std::string bridgeId, matchId;
+	// Watch: the organizer's desk event whose stream the watch follows on to
+	// the next set when this one ends; empty for a watch of one match.
+	std::string event;
 	// RoomCreate names and sizes the new room; RoomTicket names the room to join.
 	std::string roomName, roomId;
 	int capacity = 0;
@@ -92,12 +95,12 @@ struct Command {
 	std::uint64_t request = 0;
 	static constexpr std::size_t MaxField = 256;
 	bool Valid() const {
-		return bridgeId.size() <= MaxField && matchId.size() <= MaxField && roomId.size() <= MaxField &&
+		return bridgeId.size() <= MaxField && matchId.size() <= MaxField && roomId.size() <= MaxField && event.size() <= 64 &&
 			roomName.size() <= 64 && capacity >= 0 && capacity <= 16 && listingName.size() <= 32 &&
 			listingCountry.size() <= 2 && card.size() <= MaxField;
 	}
 	std::size_t Bytes() const {
-		return bridgeId.size() + matchId.size() + roomName.size() + roomId.size() + listingName.size() + listingCountry.size() + card.size();
+		return bridgeId.size() + matchId.size() + event.size() + roomName.size() + roomId.size() + listingName.size() + listingCountry.size() + card.size();
 	}
 };
 
@@ -164,6 +167,8 @@ struct WatchStatus {
 	// with each one.
 	WatchNotice notice = WatchNotice::None;
 	std::uint64_t noticeSequence = 0;
+	// The desk event whose stream this watch follows; empty when it does not.
+	std::string followEvent;
 };
 
 struct Status {
@@ -173,6 +178,8 @@ struct Status {
 	// Why it finished or failed: a stable code, empty otherwise.
 	std::string reason;
 	bool waitingForOpponent = false, waitingForPermit = false;
+	// The organizer holds the next game for the stream ("Held for stream").
+	bool heldForStream = false;
 	// Where the match's room stands, and the opens in a row that did not
 	// land (trying again while under way; MaxFailedOpens fail the match
 	// with RoomNotOpenedReason).

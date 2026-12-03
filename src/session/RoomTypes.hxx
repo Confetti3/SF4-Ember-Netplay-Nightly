@@ -467,6 +467,10 @@ struct Table {
 	// SpectatorStartHoldMs, on a locked-in spectator still retiring the
 	// previous game.
 	bool spectatorHold = false;
+	// A bound table whose organizer holds the set's next game for the stream
+	// (TournamentBinding::startHeld): ready fighters wait, with no permit
+	// asked for, until it is let go, and may take Ready back meanwhile.
+	bool streamHold = false;
 	// While spectatorHold, the milliseconds left before the start goes ahead
 	// anyway, as of the moment the snapshot was sent (at least 1). Stamped per
 	// recipient like Member::idleSeconds, so the room's own state and its

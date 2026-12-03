@@ -538,6 +538,20 @@ export class BridgeClient {
   }
 
   /**
+   * Holds the match's next game for the stream, or lets it go (organizer).
+   * The fighters' ready check waits while it is held; a game under way plays
+   * on. `releaseAt` (Unix seconds) lets a held start go by itself then.
+   */
+  holdStart(matchId: string, held: boolean, releaseAt?: number): Promise<Body> {
+    return this.#json("POST", `/v1/matches/${encodeURIComponent(matchId)}/start-hold`, releaseAt === undefined ? { held } : { held, release_at: releaseAt });
+  }
+
+  /** Lets one Ember ID watch this match as connection staff would (organizer). */
+  grantWatch(matchId: string, emberId: string): Promise<Body> {
+    return this.#json("PUT", `/v1/matches/${encodeURIComponent(matchId)}/watch/grants/${encodeURIComponent(emberId)}`, {});
+  }
+
+  /**
    * Opens a lobby: a queue that plays first-to-N sets one after another and
    * rotates its seats when a set ends. Each set is an ordinary match.
    */

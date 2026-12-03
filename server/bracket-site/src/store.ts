@@ -74,8 +74,12 @@ export class Store {
     return this.db.prepare("INSERT OR IGNORE INTO tournaments (id, doc) VALUES (?, ?)").run(tournament.id, JSON.stringify(tournament)).changes === 1;
   }
 
+  /** Told of every tournament saved, after the write: the site sends the bridge its sets' stream holds. */
+  saved?: (tournament: Tournament) => void;
+
   save(tournament: Tournament): void {
     this.db.prepare("UPDATE tournaments SET doc = ? WHERE id = ?").run(JSON.stringify(tournament), tournament.id);
+    this.saved?.(tournament);
   }
 
   delete(id: string): boolean {

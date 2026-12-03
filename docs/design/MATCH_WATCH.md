@@ -527,6 +527,37 @@ check the path and body, so an unauthenticated caller gets `401`.
 `GET /v1/matches/{id}` and the created-match body are unchanged. The
 existing `play_url` is the link watchers open (§12 Q4).
 
+Added 3 December for event organizers (tournament gap 16, migration
+`073_organizer_watch.sql`):
+
+- `PUT` / `DELETE /v1/matches/{id}/watch/grants/{ember_id}` lets one Ember ID
+  watch that match as staff would, without being staff for the whole
+  connection: an organizer whose bracket site runs its events under a shared
+  connection. A denial still wins over a grant. The bracket site's
+  `POST /tournaments/{id}/sets/{set}/watch` grants the signed-in organizer's
+  Ember ID and answers `{ match_id, ember_id }`; the game then watches that
+  match as any watcher does.
+- `POST /v1/matches/{id}/start-hold` `{ "held": bool }` holds the set's next
+  game for the stream. It moves the binding revision and sets the binding's
+  `start_held` (left out when false, so an unheld binding keeps its bytes).
+  The room keeps two ready fighters waiting with no permit asked for and no
+  timeout, lets them take Ready back, and drops a permit still being asked
+  for; a game whose permits both arrived starts anyway. Prepare answers
+  `pending` while held. Any connection's organizer may hold, BluMint
+  included. On the bracket site, the desk's set hold for a set already under
+  way goes here; before the match exists the site keeps holding the set
+  itself. An optional `release_at` (Unix seconds) lets the hold go by itself:
+  the next claim or prepare at or after it clears the hold and moves the
+  binding revision.
+- On deck (bracket site, `stream.ts`): while a set is on stream, the first
+  queued set is held (`start_held`, `on_deck`) without holding the set
+  itself, so the connector makes its match and its players join and ready.
+  When the stream moves on to it, its hold gets `release_at` after the
+  stream's `break_secs` (default 60, 0 waits for the desk's Go, which is
+  letting the hold go). The site sends each set's hold to the bridge after
+  every save (`hold_sent`). A held set is not a set waiting too long, and the
+  game's away clock does not run while its table is held.
+
 ### 3.5 Events
 
 No new event kinds in phase 1. `Kind::ALL` and every webhook consumer stay
