@@ -138,7 +138,7 @@ impl Notifier {
     }
 
     /// A private note to the presser.
-    async fn tell(&self, token: &str, text: &str) {
+    pub(crate) async fn tell(&self, token: &str, text: &str) {
         let _ = self
             .webhook(
                 Method::POST,
@@ -151,7 +151,7 @@ impl Notifier {
 
     /// Asks the bracket site as the user who pressed: its answer, or what
     /// to tell them.
-    async fn press_site(
+    pub(crate) async fn press_site(
         &self,
         tournament: &str,
         path: &str,

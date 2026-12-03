@@ -159,6 +159,15 @@ guild.
   `X-Discord-User`); Problem opens a short form whose text is
   `POST /tournaments/<id>/sets/<set>/problem`, which adds an `alert` feed
   item only the bot reads (not on the page, the overlay or the public feed).
+  The notifier sends each organizer of the event a private message for it
+  (`server/ember/notifier/src/alerts.rs`, sent and retried with the set
+  messages): who reported what, and Call again, Hold, Handled and Open
+  desk. The first organizer to press takes it (a claim in the notifier's
+  database); a second press is told "Already handled by" that organizer.
+  Call again and Hold go to the site as the presser (`/sets/<set>/call`,
+  `/sets/<set>/hold`), and a refusal gives the alert back. The presser's
+  message changes at once and every other organizer's is edited to say who
+  did what, without buttons.
 - **Organizer control.** `/tournament call|hold|dq|report` for organizers
   of the event (by Discord ID on the site), the same API calls as the desk.
 

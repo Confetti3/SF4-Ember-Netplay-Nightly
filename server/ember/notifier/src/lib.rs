@@ -12,6 +12,7 @@
 //! room through the bridge and answer with its link. With `brackets`,
 //! Discord's `/tournament` and its buttons sign players up on the bracket
 //! site.
+mod alerts;
 mod board;
 mod bot;
 mod bridge;
@@ -123,6 +124,8 @@ impl Notifier {
         .map_err(|error| format!("cannot prepare database: {error}"))?;
         dms::migrate(&db).map_err(|error| format!("cannot prepare database: {error}"))?;
         inbox::migrate(&db).map_err(|error| format!("cannot prepare database: {error}"))?;
+        db.execute_batch(alerts::SCHEMA)
+            .map_err(|error| format!("cannot prepare database: {error}"))?;
         let bridge = config
             .bot
             .as_ref()

@@ -88,6 +88,10 @@ pub(crate) struct Item {
     /// `stream`: where to watch, which the call-out links.
     #[serde(default)]
     watch: Option<String>,
+    /// `alert`: what its organizers hear of privately (`alerts.rs`). Only
+    /// the bot token reads it.
+    #[serde(default)]
+    pub(crate) alert: Option<crate::alerts::SiteAlert>,
     /// A set called with its match: its players' private messages. Only
     /// the bot token reads it.
     #[serde(default)]
@@ -527,6 +531,7 @@ fn an_item_shows_its_time_page_and_players_and_old_news_is_left_out() {
         set: None,
         result: None,
         watch: None,
+        alert: None,
         text: "Weekly: check-in is open.".into(),
         at: Some(at.into()),
         mentions: vec!["340636398203961346".into(), "@everyone".into()],
@@ -563,6 +568,7 @@ fn a_new_attempt_is_not_channel_news() {
         set: None,
         result: None,
         watch: None,
+        alert: None,
         text: "Semifinals: Ann and Bob, your new match is ready.".into(),
         at: None,
         mentions: vec!["340636398203961346".into()],
@@ -585,6 +591,7 @@ fn a_stream_call_out_pings_its_players_and_links_the_stream_bare() {
         set: Some("r1-1".into()),
         result: None,
         watch: Some(watch.into()),
+        alert: None,
         text: "On stream: Semifinals, Ann vs Bob. Casters: Kai.".into(),
         at: None,
         mentions: vec!["340636398203961346".into()],

@@ -94,7 +94,7 @@ struct Member {
     permissions: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 pub(crate) struct User {
     pub id: String,
     #[serde(default)]
@@ -211,6 +211,14 @@ pub(crate) async fn receive(
                 .is_some_and(|data| data.custom_id.starts_with("dm:")) =>
         {
             notifier.dm_press(interaction)
+        }
+        MESSAGE_COMPONENT
+            if interaction
+                .data
+                .as_ref()
+                .is_some_and(|data| data.custom_id.starts_with("al:")) =>
+        {
+            notifier.alert_press(interaction)
         }
         MESSAGE_COMPONENT => notifier.tournament(interaction),
         MODAL_SUBMIT => notifier.dm_problem(interaction),

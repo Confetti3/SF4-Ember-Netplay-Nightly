@@ -162,10 +162,17 @@ impl Notifier {
             };
             let page = format!("{base}/t/{}", tournament.id);
             let mut last = after;
+            let desk = format!("{base}/desk");
             for item in feed.items.iter().filter(|item| item.n > after) {
                 last = last.max(item.n);
-                if fresh(item, now) {
-                    self.queue(&tournament.id, item, bridge_id, &page, now);
+                if !fresh(item, now) {
+                    continue;
+                }
+                match &item.alert {
+                    Some(alert) if item.kind == "alert" => {
+                        self.queue_alert(&tournament.id, &tournament.title, alert, &desk, now)
+                    }
+                    _ => self.queue(&tournament.id, item, bridge_id, &page, now),
                 }
             }
             self.set_posted(&cursor, last);

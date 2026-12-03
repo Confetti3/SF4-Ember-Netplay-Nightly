@@ -127,6 +127,25 @@ pub(crate) const EN: &[(&str, &str)] = &[
     ("discord.field.characters", "Characters"),
     ("discord.field.games", "Games"),
     ("discord.versus", "{0} vs {1}"),
+    ("discord.alert.author", "Needs an organizer"),
+    ("discord.alert.line", "Problem in {0}: {1} vs {2}."),
+    ("discord.alert.title", "{0}: {1} vs {2}"),
+    ("discord.alert.from", "Reported by"),
+    ("discord.alert.said", "What they wrote"),
+    ("discord.alert.handled_line", "Handled: {0}, {1} vs {2}."),
+    ("discord.alert.handled", "{0} {1}."),
+    ("discord.alert.did.call", "called the players again"),
+    ("discord.alert.did.hold", "held the set"),
+    ("discord.alert.did.done", "marked it handled"),
+    ("discord.alert.already", "Already handled by {0}."),
+    (
+        "discord.alert.not_yours",
+        "Only this event's organizers can do that.",
+    ),
+    ("discord.button.call", "Call again"),
+    ("discord.button.hold", "Hold"),
+    ("discord.button.handled", "Handled"),
+    ("discord.button.desk", "Open desk"),
 ];
 
 #[cfg(test)]
