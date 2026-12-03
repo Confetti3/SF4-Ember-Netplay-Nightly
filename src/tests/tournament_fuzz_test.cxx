@@ -450,10 +450,10 @@ static void TestAssignmentTimes() {
 		CHECK(!session::DecodeAssignments({{"assignments", json::array({json{{"match_id", "emt_1"}, {"state", "ready"}, {"slot", 0u}, {"games_to_win", games}}})}}));
 	CHECK(!session::DecodeAssignments({{"assignments", json::array({json{{"match_id", "emt_1"}, {"state", "ready"}, {"slot", 0u}, {"wins", json::array({11u, 0u})}}})}}));
 	// The event and the opponent by name; an odd or missing name is none, and a long one is cut where a character ends.
-	const auto named = decode({{"event_name", "Ember Winter Cup #4"}, {"opponent", {{"fingerprint", "abcd1234"}, {"name", "Velvet Fox"}}}});
-	CHECK(named.eventName == "Ember Winter Cup #4" && named.opponentName == "Velvet Fox" && named.opponentFingerprint == "abcd1234");
-	const auto odd = decode({{"event_name", 4}, {"opponent", {{"name", nullptr}}}});
-	CHECK(odd.eventName.empty() && odd.opponentName.empty() && plain.opponentName.empty() && plain.eventName.empty());
+	const auto named = decode({{"event_name", "Ember Winter Cup #4"}, {"organizer_name", "Taelman"}, {"opponent", {{"fingerprint", "abcd1234"}, {"name", "Velvet Fox"}}}});
+	CHECK(named.eventName == "Ember Winter Cup #4" && named.opponentName == "Velvet Fox" && named.opponentFingerprint == "abcd1234" && named.organizerName == "Taelman");
+	const auto odd = decode({{"event_name", 4}, {"organizer_name", json::array()}, {"opponent", {{"name", nullptr}}}});
+	CHECK(odd.eventName.empty() && odd.organizerName.empty() && odd.opponentName.empty() && plain.opponentName.empty() && plain.eventName.empty());
 	std::string longName(63, 'a');
 	longName += "\xC3\xBC";
 	CHECK(decode({{"opponent", {{"name", longName}}}}).opponentName == std::string(63, 'a'));

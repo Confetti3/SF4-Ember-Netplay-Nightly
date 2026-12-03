@@ -340,6 +340,7 @@ std::optional<std::vector<Assignment>> DecodeAssignments(const nlohmann::json& d
 				item.opponentName = ShownName(row.at("opponent"), "name", 64);
 			}
 			item.eventName = ShownName(row, "event_name", 96);
+			item.organizerName = ShownName(row, "organizer_name", 64);
 			if (row.contains("wins")) {
 				const auto& wins = row.at("wins");
 				if (!wins.is_array() || wins.size() != 2) return std::nullopt;
