@@ -24,6 +24,7 @@ import { overlayRoutes } from "./overlay-routes.ts";
 import { push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
+import { playable, playUrl } from "./page-matches.ts";
 import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
 import type { Nav } from "./style.ts";
@@ -86,6 +87,13 @@ export interface Options {
    * link still plays, as a test player whose sets the organizers report by hand.
    */
   testPlayers?: boolean;
+  /** The bridge's ID (`EMBER_BRIDGE_ID`), which a set's match link names: without it the site shows no Join buttons. */
+  bridgeId?: string;
+  /**
+   * The connector's bridge connection lets anyone with a match link watch
+   * (`link_holders`), so the public page offers Watch to people who do not play.
+   */
+  watchLinks?: boolean;
 }
 
 /** The pages' font and emblem (the bridge desk's own files, assets/OFL.txt), read once. */
@@ -97,7 +105,7 @@ export function bracketSite(options: Options): Server {
   const { store } = options;
   const now = () => (options.now?.() ?? new Date()).toISOString();
   const found = (id: string) => store.get(id) ?? fail(404, `no tournament ${id}`);
-  const view = (tournament: Tournament) => viewOf(tournament, !!options.testPlayers);
+  const view = (tournament: Tournament) => viewOf(tournament, !!options.testPlayers, options.bridgeId);
 
   /** Who is asking; an organizer also when the site made them one (`ember.ts`). */
   function actor(request: IncomingMessage): Actor | undefined {
@@ -740,7 +748,7 @@ export function bracketSite(options: Options): Server {
       if (html && request.method === "GET") {
         const viewer = options.oauth?.session(request);
         const admin = !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord);
-        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null, admin, !!options.testPlayers);
+        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null, admin, !!options.testPlayers, { ...(options.bridgeId ? { bridgeId: options.bridgeId } : {}), watch: !!options.watchLinks });
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
@@ -833,7 +841,7 @@ function shuffle<T>(items: T[]): void {
 }
 
 /** The tournament as anyone may see it, with the actions its state allows; `test_players` when unlinked players join as test players. */
-function viewOf(tournament: Tournament, testPlayers: boolean): Json {
+function viewOf(tournament: Tournament, testPlayers: boolean, bridgeId?: string): Json {
   // The feed, report, clips and vote have routes of their own; a vote's ballots are never shown.
   const { feed: _, report: __, clips: ___, vote: ____, discord_webhook: webhook, ties, ...shown } = tournament;
   return {
@@ -843,7 +851,12 @@ function viewOf(tournament: Tournament, testPlayers: boolean): Json {
     discord: !!webhook,
     ...(testPlayers ? { test_players: true } : {}),
     actions: actions(tournament),
-    sets: tournament.sets.map(({ key: _, dms: __, ...set }) => ({ ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)) })),
+    // A set being played through Ember carries its match link, as the players' Discord message does.
+    sets: tournament.sets.map((played) => {
+      const { key: _, dms: __, ...set } = played;
+      const url = playable(played) ? playUrl(bridgeId, played.ember_match) : null;
+      return { ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)), ...(url ? { play_url: url } : {}) };
+    }),
   };
 }
 

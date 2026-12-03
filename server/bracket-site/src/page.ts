@@ -7,6 +7,7 @@ import { isDouble } from "./group.ts";
 import { playedSets } from "./league.ts";
 import { stats, type FeedItem } from "./live.ts";
 import type { Report } from "./report.ts";
+import { cardButton, MATCHES_CSS, nowAndNext, playable, playUrl, type Linking } from "./page-matches.ts";
 import { foot, head } from "./style.ts";
 import { TEAM_BOX, TEAM_BOX_CSS } from "./team-box.ts";
 import { beforeLive, type Tournament } from "./tournament.ts";
@@ -25,7 +26,7 @@ const LABELS: Record<Tournament["state"], string> = {
 };
 
 /** The look of the public pages, on top of style.ts. */
-export const PUBLIC = `<style>
+export const PUBLIC = `<style>${MATCHES_CSS}
 .intro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: center; padding: 12px 0 6px; }
 .intro h1 { font-size: 38px; letter-spacing: -.02em; } .intro p { color: var(--muted); font-size: 16px; max-width: 54ch; margin-top: 10px; }
 .intro .actions { margin-top: 20px; }
@@ -138,7 +139,15 @@ ${foot}`;
  * and check-in buttons; `signIn`: whether the site signs people in at all;
  * `viewerName`: their Discord name, for the top bar; `admin`: whether they are one, for its Admin link.
  */
-export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false, testPlayers = false): string {
+/** How the page links a set to its Ember match: the bridge's ID, and whether anyone with the link may watch. */
+export interface Play {
+  bridgeId?: string;
+  watch?: boolean;
+}
+
+export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false, testPlayers = false, play: Play = {}): string {
+  const me = (viewer && tournament.entrants.find((each) => each.discord === viewer)?.ember_id) || null;
+  const link: Linking = { ...(play.bridgeId ? { bridgeId: play.bridgeId } : {}), me, watch: !!play.watch };
   // A team event's bracket holds team IDs.
   const name = (id: string | null) => (id ? escape(teamName(tournament, id) ?? tournament.entrants.find((each) => each.ember_id === id)?.name ?? id) : "<i>to be decided</i>");
   // Every position of every round gets a slot, a bye's empty, so each set sits
@@ -149,13 +158,15 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
     const slots = Array.from({ length: count }, (_, position) => {
       const set = tournament.sets.find((each) => each.pool === undefined && each.round === round && each.position === position);
       if (!set) return '<div class="slot bye"></div>';
+      // The Join button is the card's last row, so the card stays level with the lines between rounds.
+      const go = (button: string) => (button ? `<tr class="go"><td colspan="2">${button}</td></tr>` : "");
       const rows = set.entries.map((entry, i) => {
         // A walkover has no games: the winner's cell says W, the other's why they lost it.
         const score = set.scores ? String(set.scores[i]) : set.forfeit ? (set.winner === entry ? "W" : FORFEIT_SHORT[set.forfeit]) : "";
         const won = set.winner ? (set.winner === entry ? ' class="won"' : ' class="lost"') : "";
         return `<tr${won}><td>${name(entry)}</td><td>${score}</td></tr>`;
       });
-      return `<div class="slot"><table class="${set.underway ? "live" : status(set)}" aria-label="Set ${set.id}, ${set.underway ? "being played" : status(set)}">${rows.join("")}</table></div>`;
+      return `<div class="slot"><table class="${set.underway ? "live" : status(set)}" aria-label="Set ${set.id}, ${set.underway ? "being played" : status(set)}">${rows.join("")}${go(cardButton(tournament, set, link))}</table></div>`;
     });
     return `<section class="round${straight ? " straight" : ""}"><h2>${roundLabel(round, rounds, double)}</h2><div class="slots">${slots.join("")}</div></section>`;
   };
@@ -203,7 +214,8 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
 <dl class="facts">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")}</dl>
 ${tournament.state === "live" || tournament.state === "finished" ? summary(tournament) : ""}
 ${tournament.description ? `<div class="rules"><h2>Rules</h2><p>${escape(tournament.description)}</p></div>` : ""}</div>
-${panel(tournament, viewer, signIn)}</div>
+${panel(tournament, viewer, signIn, link)}</div>
+${nowAndNext(tournament, link, name)}
 ${tournament.group ? groupSection(tournament) : ""}
 ${seeded && (!tournament.group || tournament.rounds > 0) ? `<div class="group"><header><h2>${tournament.group ? "Top cut" : "Bracket"}</h2>${tournament.state === "live" ? '<span class="faint">Updates every 30 seconds</span>' : ""}</header>${bracket}</div>` : ""}
 ${tournament.team && viewer && tournament.state !== "cancelled" ? teamBoxSection(tournament.id) : ""}
@@ -271,7 +283,7 @@ function news(tournament: Tournament): string {
 }
 
 /** The side panel: what the viewer can do now, sign in, sign up, check in or leave, or how it stands. */
-function panel(tournament: Tournament, viewer: string | null, signIn: boolean): string {
+function panel(tournament: Tournament, viewer: string | null, signIn: boolean, link: Linking): string {
   const path = `/tournaments/${encodeURIComponent(tournament.id)}`;
   const entrant = viewer ? tournament.entrants.find((each) => each.discord === viewer) : undefined;
   const button = (label: string, method: string, to: string, kind = "primary big") => `<button class="${kind}" data-method="${method}" data-path="${to}">${label}</button>`;
@@ -305,10 +317,11 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean): 
     }
     case "live": {
       const mine = entrant?.ember_id ? playedSets(tournament).find((set) => !set.winner && set.entries.includes(entrant.ember_id) && set.entries[0] && set.entries[1]) : undefined;
+      const join = mine && playable(mine) ? playUrl(link.bridgeId, mine.ember_match) : null;
       const opponent = mine ? mine.entries.find((each) => each !== entrant!.ember_id) : null;
       const name = opponent ? (tournament.entrants.find((each) => each.ember_id === opponent)?.name ?? "") : "";
       body = mine
-        ? `<h2>Your set is up</h2><p class="state">vs ${escape(name)}</p><p>${setLabel(mine, tournament.rounds, isDouble(tournament))}. Open Ember and go to Online, Tournaments.</p>`
+        ? `<h2>Your set is up</h2><p class="state">vs ${escape(name)}</p><p>${setLabel(mine, tournament.rounds, isDouble(tournament))}.${join ? "" : " Open Ember and go to Online, Tournaments."}</p>${join ? `<a class="button primary big" href="${escape(join)}">Join your match</a><p class="fine">Opens your match in Ember. Or in Ember: Tournaments, My matches, Play.</p>` : ""}`
         : `<h2>In progress</h2><p>${entrant ? "You have no set to play right now." : "Follow the bracket below; it updates on its own."}</p>`;
       break;
     }

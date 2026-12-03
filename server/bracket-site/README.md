@@ -224,6 +224,25 @@ the bracket stays the organizer's. In a team event `sets` is the bracket of
 teams and the connector plays the ties' legs (`{set}-g{n}`), each an ordinary
 1v1 set; a decided tie moves its team on.
 
+## Join buttons
+
+With `EMBER_BRIDGE_ID` set, a set being played through Ember (its match made
+by the connector, not decided, no test player in it) gets the match link
+the players' Discord message carries,
+`https://embernetplay.link/m#<bridge id>/<match id>`:
+
+- On the public page, its own players see "Join your match" on the set's
+  bracket card, in Now and next, and in the side panel.
+- Everyone else sees "Watch" only with `BRACKET_SITE_WATCH_LINKS=1`, which
+  the operator sets once the connector's bridge connection lets link holders
+  watch (`PUT /v1/connections/{id}/watch`, `link_holders`). Without it they
+  see no link.
+- The desk's Matches tab shows "Open in Ember" (the set's `play_url`).
+
+The link names the match, not a seat: the bridge gives a match's room only
+to a player whose Ember ID is one of its two fighters, and anyone else may
+at most watch, without table actions.
+
 ## Test players (staging only)
 
 `BRACKET_SITE_TEST_PLAYERS=1` lets a player without an Ember link play, so
