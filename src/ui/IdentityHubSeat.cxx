@@ -38,9 +38,12 @@ std::string PlaceText(int place) {
 }
 }
 
-// The player's set row in words from its seat: waiting in a queue, next at a
-// table, or on one now. False when the seat says nothing more than the set row does.
-bool HubSeatText(const HubSeat& seat, std::string& line, bool& waiting) {
+// The player's set row in words from its seat: waiting for a table without its
+// streamer (`tableAway`), waiting in a queue, next at a table, or on one now.
+// False when the seat says nothing more than the set row does.
+bool HubSeatText(const HubSeat& seat, bool tableAway, std::string& line, bool& waiting) {
+    waiting = (seat.state == HubSeat::State::Wait || seat.state == HubSeat::State::Play) && seat.table > 0 && tableAway;
+    if (waiting) { line = loc::Tf("hub.waiting_table", seat.table); return true; }
     waiting = seat.state == HubSeat::State::Wait && seat.table > 0;
     if (waiting) line = loc::Tf("hub.seat_waiting", PlaceText(seat.place), seat.table);
     else if (seat.state == HubSeat::State::Play && seat.table > 0 && seat.place == 1) line = loc::Tf("hub.seat_on_deck", seat.table);

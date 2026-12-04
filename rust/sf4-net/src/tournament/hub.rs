@@ -209,6 +209,8 @@ fn stream(s: &Value, origin: &str) -> Value {
         } else {
             Value::Null
         },
+        // A site from before this field: every table's streamer counts as there.
+        "streamer_here": s["streamer_here"].as_bool().unwrap_or(true),
         "url": cut(&s["url"], 200),
         "casters": list(&s["casters"]).iter().filter(|c| c.is_string()).take(MAX_CASTERS)
             .map(|c| cut(c, 40)).collect::<Vec<_>>(),
@@ -542,6 +544,16 @@ mod tests {
         let reply = hub("w", &found, "");
         assert_eq!(reply["streams"][1]["streamer"]["kind"], "plays");
         assert_eq!(reply["streams"][0]["streamer"]["kind"], "stream_only");
+    }
+
+    #[test]
+    fn hub_reads_streamer_here_true_when_missing() {
+        let mut found = sample("organizer");
+        found["streams"][1]["streamer_here"] = json!(false);
+        found["streams"][0]["streamer_here"] = json!("no");
+        let reply = hub("w", &found, "");
+        assert_eq!(reply["streams"][1]["streamer_here"], false);
+        assert_eq!(reply["streams"][0]["streamer_here"], true);
     }
 
     #[test]

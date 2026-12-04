@@ -128,6 +128,11 @@ export function applyStreamBody(tournament: Tournament, n: number, body: Json, a
     // A pin holds for the set on the overlays now, and ends with it.
     stream.overlay = { mode: o.mode, pin, pin_set: pin ? (chosenSet(tournament, streamKey(n))?.id ?? null) : null, hidden: [...new Set((o.hidden ?? []) as Plate[])] };
   }
+  // A live set taken off the table onto no table plays off stream: its stream hold lets go.
+  const left = before !== null && before !== stream.set && !isReplay(before) ? sets.find((each) => each.id === before && !each.winner) : undefined;
+  if (left && !allStreams(tournament).some(({ stream: each }) => each.set === left.id || each.queue.includes(left.id))) {
+    for (const flag of ["start_held", "release_at", "on_deck", "queue_hold"] as const) delete left[flag];
+  }
   const now = stream.set !== before && !isReplay(stream.set) ? sets.find((each) => each.id === stream.set) : undefined;
   if (now) setOnStream(tournament, now, new Date().toISOString(), stream);
   return stream;

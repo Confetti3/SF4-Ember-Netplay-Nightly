@@ -41,9 +41,10 @@ void Seats() {
     Check(far.state == State::Wait && far.place == -1 && far.table == 0 && far.n == -1, "seat out of range");
     const auto hub = sf4e::session::DecodeHub(nlohmann::json::parse(R"({"event":"larps","role":"streamer",
         "me":{"set":"s7","match_id":"emt_7","seat":{"event":"larps","set":"s7","table":2,"n":1,"place":3,"state":"wait"}},
-        "streams":[{"n":1,"streamer":{"discord":"42","name":"Minnow","kind":"plays"}},{"n":2,"streamer":{"discord":"43","name":"Quill","kind":"odd"}}]})"));
+        "streams":[{"n":1,"streamer":{"discord":"42","name":"Minnow","kind":"plays"},"streamer_here":false},{"n":2,"streamer":{"discord":"43","name":"Quill","kind":"odd"}}]})"));
     Check(hub.meSeat.state == State::Wait && hub.meSeat.place == 3, "me seat");
     Check(hub.streams.size() == 2 && hub.streams[0].streamerPlays && !hub.streams[1].streamerPlays, "streamer kind");
+    Check(!hub.streams[0].streamerHere && hub.streams[1].streamerHere, "streamer here, true when missing");
     sf4e::netplay::IdentityView view;
     sf4e::session::ApplyTournamentEvent(Answer(nlohmann::json::parse(R"({"events":[],"match":"emt_7","seat":{"event":"larps","set":"s7","table":2,"n":1,"place":2,"state":"wait"}})")), view);
     Check(view.linkSeatMatch == "emt_7" && view.linkSeat.state == State::Wait && view.linkSeat.place == 2, "link seat");

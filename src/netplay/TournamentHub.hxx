@@ -65,6 +65,8 @@ struct HubStream {
     std::vector<std::string> casters;
     // The streamer also plays in the event: their own sets take their turn in this table's queue.
     bool streamerPlays = false;
+    // Its streamer read the hub lately (table 1 always): false leaves its live sets waiting.
+    bool streamerHere = true;
 };
 // Where a player's set stands at the stream tables (the site's seat): Play
 // (go in now: on no table, on one now, or next in a queue, where the hold

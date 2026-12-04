@@ -305,6 +305,9 @@ private:
     // last message heard), and the events the player is in on the
     // Tournaments area; its rows, presses and typed text.
     void HubPoll(const ShellView& view, const std::string& screen);
+    // Whether the player streams one of tables 2 to 4 of the hub's event: their
+    // game reads the hub now and then wherever they are, so they count as there.
+    bool KeepsTable(const ShellView& view) const;
     void HubRows(const ShellView& view, std::vector<MenuEntry>& rows, std::string& title) const;
     // One card per event the player is in, on the Tournaments area.
     void HubEventRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
@@ -315,6 +318,9 @@ private:
     // and Station mode; the event's replays, each sent to a table from its
     // row. Their presses, Left/Right and Y.
     void TableRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
+    // An organizer's Needs you card per table without its streamer and with live sets
+    // waiting, with Play off stream and Move to table M in place.
+    void AwayRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
     void ReplayRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
     // An organizer's open set card on the hub: Send to table N in place of the desk's stream row.
     void SendRows(const ShellView& view, std::vector<MenuEntry>& rows) const;

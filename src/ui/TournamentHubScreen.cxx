@@ -128,6 +128,42 @@ void People(const Pane& p, float x, float& y, float w) {
     if (any) y += 10 * s;
 }
 
+// An organizer's tables without their streamer: a card each saying how many sets wait, with
+// Play off stream and Move to table M as buttons in it, in a row that wraps.
+void AwayCards(const Pane& p, float x, float& y, float w) {
+    const auto& c = v2::Colors();
+    const float s = p.s;
+    for (const auto& e : p.rows) {
+        if (!Starts(e.id, "hb-away:")) continue;
+        const std::string n = e.id.substr(8);
+        std::vector<const MenuEntry*> buttons;
+        for (const auto& b : p.rows)
+            if (b.id == "hb-away-off:" + n || Starts(b.id, ("hb-away-move:" + n + ":").c_str())) buttons.push_back(&b);
+        // The buttons' rows first, to size the card.
+        float bx = x + 14 * s, rowsH = 36 * s;
+        for (const auto* b : buttons) {
+            const float bw = ImGui::CalcTextSize(b->label.c_str()).x * 14 * s / ImGui::GetFontSize() + 28 * s;
+            if (bx > x + 14 * s && bx + bw > x + w - 14 * s) { bx = x + 14 * s; rowsH += 36 * s; }
+            bx += bw + 6 * s;
+        }
+        const float dh = ImGui::GetFont()->CalcTextSizeA(14 * s, FLT_MAX, w - 28 * s, e.detail.c_str()).y * 1.45f;
+        const v2::Box card{ImVec2(x, y), ImVec2(x + w, y + 10 * s + 24 * s + dh + 8 * s + rowsH + 6 * s)};
+        v2::CardGround(p.d, card, false, false, true);
+        p.d->AddRectFilled(card.min, ImVec2(card.min.x + 4 * s, card.max.y), ToneOf(Tone::Pending), 4 * s);
+        const auto in = v2::Inset(card, 14 * s, 10 * s);
+        v2::Text(p.d, in.min, in.W(), e.label, 16 * s, c.text, HeadingFont(), false, false);
+        v2::Paragraph(p.d, ImVec2(in.min.x, in.min.y + 24 * s), in.W(), e.detail, 14 * s, c.muted);
+        float by = in.min.y + 24 * s + dh + 8 * s;
+        bx = in.min.x;
+        for (const auto* b : buttons) {
+            const float bw = ImGui::CalcTextSize(b->label.c_str()).x * 14 * s / ImGui::GetFontSize() + 28 * s;
+            if (bx > in.min.x && bx + bw > in.max.x) { bx = in.min.x; by += 36 * s; }
+            bx += p.Button(b, bx, by, 30 * s, b->id.compare(0, 12, "hb-away-off:") == 0 ? v2::ButtonKind::Primary : v2::ButtonKind::Secondary) + 6 * s;
+        }
+        y += card.H() + 8 * s;
+    }
+}
+
 // The sets, grouped as HubRows grouped them, two across when there is room.
 void Sets(const Pane& p, const netplay::Hub& h, float x, float& y, float w) {
     const float s = p.s;
@@ -209,7 +245,7 @@ void DrawHub(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigat
     // An organizer's hub is their desk with the hub's panes in it; with a set card open only it takes presses.
     if (h.role == "organizer" && DrawsDesk(rows)) {
         DeskHubPanes panes;
-        panes.left = [&](float x, float& y, float w) { People(p, x, y, w); };
+        panes.left = [&](float x, float& y, float w) { AwayCards(p, x, y, w); People(p, x, y, w); };
         panes.centre = [&](float x, float& y, float w) { hub_draw::Tables(p, x, y, w); };
         panes.centreEnd = [&](float x, float& y, float w) { hub_draw::Replays(p, x, y, w); };
         panes.right = [&](float x, float& y, float w) { Chat(p, x, y, w); };
@@ -235,6 +271,7 @@ void DrawHub(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigat
     float colY[3] = {origin.y, origin.y, origin.y};
     {
         const int k = column(0);
+        AwayCards(p, colX[k], colY[k], colW[k]);
         MySet(p, h, colX[k], colY[k], colW[k]);
         People(p, colX[k], colY[k], colW[k]);
     }

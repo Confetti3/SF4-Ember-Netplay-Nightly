@@ -53,6 +53,9 @@ netplay::HubStream DecodeStream(const json& s) {
         stream.streamerDiscord = Text(*who, "discord", 32); stream.streamerName = Text(*who, "name", 64);
         stream.streamerPlays = Text(*who, "kind", 16) == "plays";
     }
+    // Missing (an older helper): the streamer counts as there.
+    const auto here = s.find("streamer_here");
+    stream.streamerHere = here == s.end() || !here->is_boolean() || here->get<bool>();
     return stream;
 }
 netplay::HubReplay DecodeReplay(const json& r) {

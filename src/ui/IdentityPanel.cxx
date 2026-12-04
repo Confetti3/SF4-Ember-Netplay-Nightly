@@ -311,14 +311,18 @@ void IdentityPanel::Hidden(const ShellView& v, const Submit& submit, double now)
     Collect(v, now);
     // Only a cancelled sign-in's cleanup goes out while Ember is hidden; and,
     // in Station mode, the hub's reads and the table's own actions, and the
-    // watch of its next set.
-    if (stationTable_ < 0) queue_.clear();
+    // watch of its next set. A table's streamer keeps their slow hub read.
+    if (stationTable_ < 0 && !KeepsTable(v)) queue_.clear();
     else {
         queue_.erase(std::remove_if(queue_.begin(), queue_.end(), [](const Queued& q) {
             return q.request.op != IdentityOp::HubRead && q.request.op != IdentityOp::DeskAct;
         }), queue_.end());
-        HubPoll(v, HubScreenId);
-        SendTournament(v, std::string(), submit);
+        if (stationTable_ >= 0) {
+            HubPoll(v, HubScreenId);
+            SendTournament(v, std::string(), submit);
+        } else {
+            HubPoll(v, std::string());
+        }
     }
     Send(v, submit, now);
 }

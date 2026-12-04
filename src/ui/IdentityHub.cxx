@@ -18,11 +18,14 @@
 #include <string>
 
 namespace sf4e { namespace ui {
-bool HubSeatText(const netplay::HubSeat& seat, std::string& line, bool& waiting);
+bool HubSeatText(const netplay::HubSeat& seat, bool tableAway, std::string& line, bool& waiting);
+int HubSetsWaitingAway(const netplay::Hub& h, const netplay::HubStream& t);
 using netplay::IdentityOp;
 using netplay::IdentityRequest;
 namespace {
 constexpr double HubReadSeconds = 3, HubEventsSeconds = 30;
+// A streamer away from the hub (in a set, watching one, Ember hidden) still reads it this often.
+constexpr double HubPresenceSeconds = 30;
 // The chat messages the hub lists, newest last, and the most characters one may have.
 constexpr std::size_t ChatShown = 12, ChatMost = 300;
 constexpr const char* TournamentsPath = "/tournaments/";
@@ -79,6 +82,11 @@ void IdentityPanel::OpenHub(const std::string& event, MenuNavigation& nav) {
     nav.Push(HubScreenId);
 }
 
+bool IdentityPanel::KeepsTable(const ShellView& v) const {
+    const auto& h = v.identity.hub;
+    return !hubEvent_.empty() && h.event == hubEvent_ && h.myStream > 0 && h.Stream(h.myStream);
+}
+
 void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
     if (sent_ || !queue_.empty()) return;
     const auto* ember = EmberBridge(v);
@@ -86,8 +94,10 @@ void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
     IdentityRequest read; read.op = IdentityOp::HubRead; read.bridge = ember->id;
     // Station mode keeps reading its table off the hub's screen too, Ember hidden included.
     // So does a wait in a table's queue, wherever the player is.
-    if ((screen == HubScreenId || stationTable_ >= 0 || seatWait_) && !hubEvent_.empty() && now_ >= hubReadAt_) {
-        hubReadAt_ = now_ + HubReadSeconds;
+    // A table's streamer keeps reading it slowly anywhere else, so the organizer knows they are there.
+    const bool shown = screen == HubScreenId || stationTable_ >= 0 || seatWait_;
+    if ((shown || KeepsTable(v)) && !hubEvent_.empty() && now_ >= hubReadAt_) {
+        hubReadAt_ = now_ + (shown ? HubReadSeconds : HubPresenceSeconds);
         read.target = hubEvent_;
         // Only the chat after the last message heard; all of it for another event.
         if (v.identity.hub.event == hubEvent_ && v.identity.hub.chatLast) read.command = std::to_string(v.identity.hub.chatLast);
@@ -126,7 +136,8 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
         // Where it stands at the stream tables: waiting in a queue, next, or on a table now.
         std::string seat;
         bool waiting = false;
-        if (HubSeatText(h.meSeat, seat, waiting)) {
+        const auto* table = h.meSeat.table > 0 ? h.Stream(h.meSeat.n) : nullptr;
+        if (HubSeatText(h.meSeat, table && HubSetsWaitingAway(h, *table) > 0, seat, waiting)) {
             row.label = seat; row.hint = seat; row.valueHighlighted = waiting;
             row.detail = (waiting ? std::string(loc::T("hub.seat_waiting_detail")) + "\n" : std::string()) + row.detail;
         }
@@ -150,7 +161,9 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
             return e.id == "dk-go-now" || e.id == "dk-break" || e.id == "dk-stream-next";
         }), desk.end());
     }
-    // The stream tables first, then the desk or every other set as an open card.
+    // A table without its streamer first (organizers), then the stream tables, then the desk or
+    // every other set as an open card.
+    AwayRows(v, rows);
     TableRows(v, rows);
     if (organizer) {
         rows.insert(rows.end(), desk.begin(), desk.end());

@@ -67,9 +67,11 @@ export function hubRoutes(context: HubContext): Route[] {
     const here = presence.get(t.id)?.get(discord)?.name;
     return t.entrants.find((each) => each.discord === discord)?.name ?? here ?? (t.organizers.includes(discord) ? discord : undefined);
   }
-  const streamView = (id: string, n: number, stream: Stream) => ({
+  const streamView = (id: string, n: number, stream: Stream, here: boolean) => ({
     n,
     table: n + 1,
+    // Table 1 always has its organizers; another table its streamer while they read the hub.
+    streamer_here: here,
     set: stream.set,
     item: (() => {
       const item = parseItem(stream.set);
@@ -134,7 +136,13 @@ export function hubRoutes(context: HubContext): Route[] {
         if (who.discord) here.set(who.discord, { name: entrantOf(who, t)?.name ?? who.name ?? who.discord, role, at });
         for (const [discord, row] of here) if (at - row.at > PRESENT_MS) here.delete(discord);
         // Table 1 always; the others while they have a streamer.
-        const streams = [streamView(t.id, 0, streamOf(t)), ...allStreams(t).filter(({ n }) => n > 0 && tableExists(t, n)).map(({ n, stream }) => streamView(t.id, n, stream))];
+        const present = (stream: Stream) => !!stream.streamer && here.has(stream.streamer.discord);
+        const streams = [
+          streamView(t.id, 0, streamOf(t), true),
+          ...allStreams(t)
+            .filter(({ n }) => n > 0 && tableExists(t, n))
+            .map(({ n, stream }) => streamView(t.id, n, stream, present(stream))),
+        ];
         return [
           200,
           {

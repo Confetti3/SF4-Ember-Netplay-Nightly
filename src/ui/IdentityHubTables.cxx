@@ -52,6 +52,21 @@ void Tokens(const std::vector<HubItem>& queue, std::size_t skip, nlohmann::json&
 }
 }
 
+// The live sets waiting at a table without its streamer (one of tables 2 to 4 whose streamer is
+// not in the hub): on it now or queued, not decided. 0 for a table with its streamer.
+int HubSetsWaitingAway(const netplay::Hub& h, const netplay::HubStream& t) {
+    if (t.n == 0 || t.streamerHere) return 0;
+    int waiting = 0;
+    const auto count = [&](const HubItem& item) {
+        if (item.kind != HubItem::Kind::Set) return;
+        const auto* s = desk_board::FindSet(h.sets, item.set);
+        if (!s || s->state != "done") ++waiting;
+    };
+    count(t.current);
+    for (const auto& item : t.queue) count(item);
+    return waiting;
+}
+
 // Who streams a table, in words: the streamer, or the organizer's own table.
 std::string HubTableWho(const netplay::HubStream& t) {
     if (t.streamerName.empty()) return loc::T("hub.table_organizer");
@@ -141,6 +156,31 @@ void IdentityPanel::TableRows(const ShellView& v, std::vector<MenuEntry>& rows) 
     }
 }
 
+void IdentityPanel::AwayRows(const ShellView& v, std::vector<MenuEntry>& rows) const {
+    const auto& h = v.identity.hub;
+    if (h.role != "organizer") return;
+    const std::string group = loc::T("desk.group.needs_you");
+    for (const auto& t : h.streams) {
+        const int waiting = HubSetsWaitingAway(h, t);
+        if (!waiting) continue;
+        const std::string n = std::to_string(t.n);
+        auto card = InfoRow("hb-away:" + n, loc::Tf("hub.away_title", t.table, waiting), {}, loc::T("hub.away_detail"));
+        card.group = group;
+        rows.push_back(std::move(card));
+        auto off = Row("hb-away-off:" + n, loc::T("hub.away_off"), loc::T("hub.away_off_detail"));
+        off.group = group;
+        rows.push_back(std::move(off));
+        // Move to table M: its queued live sets that have not started, to each other table with its streamer.
+        const bool movable = std::any_of(t.queue.begin(), t.queue.end(), [&](const HubItem& i) { return i.kind == HubItem::Kind::Set && Movable(h, i); });
+        for (const auto& to : h.streams) {
+            if (to.n == t.n || !to.streamerHere) continue;
+            auto move = Row("hb-away-move:" + n + ":" + std::to_string(to.n), loc::Tf("hub.move_to_table", to.table), HubTableWho(to), movable);
+            move.group = group; move.userText = true;
+            rows.push_back(std::move(move));
+        }
+    }
+}
+
 void IdentityPanel::ReplayRows(const ShellView& v, std::vector<MenuEntry>& rows) const {
     const auto& h = v.identity.hub;
     const bool organizer = h.role == "organizer";
@@ -225,6 +265,34 @@ bool IdentityPanel::TableActivate(const MenuAction& a, const ShellView& v, MenuN
         spdlog::info("Hub: {} sent to table {}", token, n + 1);
         replayOpen_.clear();
         nav.Prefer("hb-replay:" + set);
+        return true;
+    }
+    if (Starts(a.id, "hb-away-off:")) {
+        // Play off stream: the table keeps only its replays; its live sets play in their own rooms now.
+        const int n = TableOf(a.id, "hb-away-off:");
+        const auto* t = h.Stream(n);
+        if (!t || h.role != "organizer") return true;
+        nlohmann::json queue = nlohmann::json::array();
+        for (const auto& item : t->queue) if (item.kind == HubItem::Kind::Replay) queue.push_back(item.token);
+        const nlohmann::json now = t->current.kind == HubItem::Kind::Replay ? nlohmann::json(t->current.token) : nlohmann::json();
+        DeskSend(v, event + "/streams/" + std::to_string(n), {{"set", now}, {"queue", queue}});
+        spdlog::info("Hub: table {}'s live sets play off stream", n + 1);
+        hubReadAt_ = 0;
+        return true;
+    }
+    if (Starts(a.id, "hb-away-move:")) {
+        // "hb-away-move:<n>:<to>": every queued live set not started, in order, to table to.
+        std::string tail;
+        const int n = TableOf(a.id, "hb-away-move:", &tail);
+        const int to = std::atoi(tail.c_str());
+        const auto* t = h.Stream(n);
+        if (!t || to == n || !h.Stream(to) || h.role != "organizer") return true;
+        nlohmann::json items = nlohmann::json::array();
+        for (const auto& item : t->queue) if (item.kind == HubItem::Kind::Set && Movable(h, item)) items.push_back(item.token);
+        if (items.empty()) return true;
+        DeskSend(v, event + "/streams/" + std::to_string(n) + "/move", {{"items", items}, {"to", to}});
+        spdlog::info("Hub: {} sets moved from table {} to table {}", items.size(), n + 1, to + 1);
+        hubReadAt_ = 0;
         return true;
     }
     if (!Starts(a.id, "hb-t")) return false;

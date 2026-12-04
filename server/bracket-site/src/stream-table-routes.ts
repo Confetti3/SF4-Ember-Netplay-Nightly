@@ -10,7 +10,7 @@ import { isDouble } from "./group.ts";
 import { fail, readJson, type Route } from "./http.ts";
 import type { HubContext } from "./hub-routes.ts";
 import { setOnStream } from "./live.ts";
-import { holdOnDeck, isReplay, MAX_STREAMS, queueOwnSets, streamable, streamAt, streamerOf } from "./stream.ts";
+import { holdOnDeck, isReplay, MAX_QUEUE, MAX_STREAMS, queueOwnSets, streamable, streamAt, streamerOf } from "./stream.ts";
 import { addItem, advanceTable, moveItem, PLACES, type Place } from "./stream-items.ts";
 import { applyStreamBody } from "./stream-routes.ts";
 import type { Tournament } from "./tournament.ts";
@@ -115,7 +115,11 @@ export function tableRoutes(context: HubContext, { watcher, nameOf }: TableHelpe
         if (typeof to !== "number" || !Number.isInteger(to) || to < 0 || to >= MAX_STREAMS || to === n) fail(400, `to is another table, 0 to ${MAX_STREAMS - 1}`);
         const at = body.at ?? "end";
         if (at !== "end" && at !== "next") fail(400, 'at is "end" or "next"');
-        const t = context.change(id!, request, (t) => after(t, moveItem(t, n, body.item, to, at)));
+        // `items` moves several at once, in order, all or none (the game's Move to table N for a table without its streamer).
+        const items = body.items === undefined ? [body.item] : Array.isArray(body.items) && body.items.length >= 1 && body.items.length <= MAX_QUEUE ? (at === "next" ? [...body.items].reverse() : body.items) : fail(400, `items is a list of 1 to ${MAX_QUEUE} items`);
+        const t = context.change(id!, request, (t) => {
+          for (const item of items) after(t, moveItem(t, n, item, to, at));
+        });
         return [200, { n: to, ...streamAt(t, to)! }];
       },
     ],

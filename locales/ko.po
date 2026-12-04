@@ -11683,6 +11683,21 @@ msgstr "Your set is on table {0} now"
 msgid "hub.seat_up"
 msgstr "Your set is up at table {0}"
 
+msgid "hub.waiting_table"
+msgstr "Waiting for table {0}"
+
+msgid "hub.away_title"
+msgstr "Table {0} has no streamer: {1} sets waiting"
+
+msgid "hub.away_detail"
+msgstr "Its streamer is not in the hub. Nothing moves or starts until you choose."
+
+msgid "hub.away_off"
+msgstr "Play off stream"
+
+msgid "hub.away_off_detail"
+msgstr "Its sets play in their own rooms now, off stream; its replays stay."
+
 msgid "hub.place_2"
 msgstr "2nd"
 

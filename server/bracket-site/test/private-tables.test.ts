@@ -220,6 +220,32 @@ test("move between tables: organizers only, never what started, a full table cha
   assert.equal((await move("org", d.id, 2))[1].error, "it has started");
 });
 
+test("a table without its streamer: streamer_here, play off stream lets go of the hold, move all at once", async () => {
+  const { id, round1: [a, b, c, d], setOf, table } = await event("Away");
+  const streamer = tokenOf(d.entries[0]);
+  await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer: discordOf(d.entries[0]) });
+  await call("org", "PUT", `/tournaments/${id}/streams/2`, { streamer: discordOf(d.entries[1]) });
+  await call(tokenOf(d.entries[1]), "GET", `/tournaments/${id}/hub`);
+  const here = async () => (await call("org", "GET", `/tournaments/${id}/hub`))[1].streams.map((s: any) => [s.n, s.streamer_here]);
+  assert.deepEqual(await here(), [[0, true], [1, false], [2, true]], "table 1 always; table 2's streamer has not read the hub");
+  await call(streamer, "GET", `/tournaments/${id}/hub`);
+  assert.deepEqual(await here(), [[0, true], [1, true], [2, true]]);
+  // Move to table 3: every queued live set at once, in order; the one on the table stays.
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/1`, { set: a.id, queue: [b.id, c.id] }))[0], 200);
+  let [status, body] = await call("org", "POST", `/tournaments/${id}/streams/1/move`, { items: [b.id, c.id], to: 2 });
+  assert.deepEqual([status, body.set, body.queue], [200, b.id, [c.id]], JSON.stringify(body));
+  assert.equal((await call("org", "POST", `/tournaments/${id}/streams/2/move`, { items: [c.id, a.id], to: 1 }))[0], 404, "all or none");
+  assert.deepEqual((await table(2)).queue, [c.id]);
+  // Play off stream: the set on table 3, held after the table moved on to it, is let go once off every table.
+  assert.equal((await setOf(b.id)).start_held, true);
+  [status, body] = await call("org", "PUT", `/tournaments/${id}/streams/2`, { set: null, queue: [] });
+  assert.deepEqual([status, body.set, body.queue], [200, null, []]);
+  for (const set of [b, c]) {
+    const now = await setOf(set.id);
+    assert.deepEqual([now.start_held, now.release_at, now.on_deck, now.queue_hold], [undefined, undefined, undefined, undefined], set.id);
+  }
+});
+
 test("match links in the JSON for a set's own fighters and the staff only", async () => {
   const { id, round1: [a, b], underway } = await event("Links");
   await underway(a.id, "emt_links-a");
