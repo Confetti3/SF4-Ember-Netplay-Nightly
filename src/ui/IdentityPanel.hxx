@@ -67,6 +67,10 @@ public:
     // Organize opens on the desk of the organizer's live tournament, once for
     // each tournament that goes live; Back from it shows the list. True when it opened.
     bool EnterLiveDesk(const ShellView& view, MenuNavigation& navigation);
+    // Organize's own pages (its list, a tournament's desk and setup); on any
+    // other page the live desk opens again the next time Organize is shown.
+    static bool OrganizePage(const std::string& screen) { return screen == "tournament-desk" || screen == "desk-event" || screen == "desk-draft"; }
+    void LeaveOrganize() { deskEntered_.clear(); }
     // Whether a desk set is the organizer's own (tournament_matches::OwnMatch).
     bool OwnSet(const ShellView& view, const netplay::DeskSet& set) const;
     // The tournament's own page on the bracket site, to pass on; empty without one.

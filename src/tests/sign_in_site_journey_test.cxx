@@ -205,6 +205,33 @@ void TournamentsArea(){
  h.Choose("tm-desk");
  Check(h.shell.Navigation().Screen()=="desk-event","The desk switch did not open the live tournament");
 }
+// Organize with a tournament under way opens its desk and keeps it: refreshes do not move the
+// organizer off it, and leaving for another tab and coming back to Organize shows the desk again.
+void OrganizeKeepsTheDesk(){
+ using namespace sf4e;using netplay::IdentityOp;
+ Journey h;Ready(h);auto& id=h.view.identity;
+ id.inspectedDesk="https://brackets.example";id.deskAccess={true,true,true};
+ netplay::DeskEvent live;live.id="larpscup";live.title="LarpsCup";live.status="live";live.actions={"reset","cancel"};
+ netplay::DeskEvent soon;soon.id="org-test-1";soon.title="Org test";soon.status="sign_ups";
+ id.deskEvents={soon,live};
+ netplay::DeskSet done;done.id="r1-2";done.round=1;done.players[0]="Kuro";done.players[1]="Velvet";done.state="done";done.scored=true;done.score[0]=2;
+ netplay::DeskSet open;open.id="r1-1";open.round=1;open.players[0]="FRaccie";open.players[1]="larps";open.state="playing";open.matchId="emt_215cf9be";
+ id.deskEvent="larpscup";id.deskSets={open,done};
+ h.Screen("online");h.shell.Navigation().Push("tournament-matches");h.Frame();
+ Profile(h);
+ h.Press(MenuInput::NextTab);h.Press(MenuInput::NextTab);h.Frame(0,4);
+ Check(h.shell.Navigation().Screen()=="desk-event","Organize with a live tournament did not open its desk");
+ for(int i=0;i<3;++i){h.Frame(0,12,1.f);for(int k=0;k<6;++k)h.answer();
+  Check(h.shell.Navigation().Screen()=="desk-event","A refresh moved the organizer off the desk");}
+ h.Press(MenuInput::PrevTab);h.Frame(0,4);
+ Check(h.trail()=="home>online>tm-bracket","LB on the desk did not go to the Bracket tab in its place");
+ h.Press(MenuInput::NextTab);h.Frame(0,4);
+ Check(h.shell.Navigation().Screen()=="desk-event","Coming back to Organize did not show the desk again");
+ h.Press(MenuInput::Back);h.Frame(0,4);
+ Check(h.shell.Navigation().Screen()=="tournament-desk","Back from the desk did not go to Organize's list");
+ h.Frame(0,12,1.f);for(int k=0;k<6;++k)h.answer();
+ Check(h.shell.Navigation().Screen()=="tournament-desk","Organize's list opened the desk again after Back");
+}
 void DeskInGame(){
  using namespace sf4e;using netplay::IdentityOp;
  {Journey plain;Ready(plain);plain.Screen("tournament-desk");Profile(plain);for(int i=0;i<6;++i)plain.answer();
@@ -337,5 +364,5 @@ void DeskInGame(){
 }
 
 void RunSignInSiteJourneys(){
- DiscordKeepsItsWait();DiscordGoEndsItsWait();LinkForTheWaitedService();DiscordChangeNeedsSignIn();ConnectedAgain();DeskInGame();TournamentsArea();
+ DiscordKeepsItsWait();DiscordGoEndsItsWait();LinkForTheWaitedService();DiscordChangeNeedsSignIn();ConnectedAgain();DeskInGame();OrganizeKeepsTheDesk();TournamentsArea();
 }
