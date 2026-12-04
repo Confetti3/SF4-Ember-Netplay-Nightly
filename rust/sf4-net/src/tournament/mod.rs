@@ -192,6 +192,9 @@ pub enum Request {
         event: Option<String>,
         #[serde(default)]
         since: u64,
+        /// Without an event: the seat of the player's set with this match.
+        #[serde(default)]
+        match_id: Option<String>,
     },
     /// Deletes the organizer's tournament `event` on the site.
     DeskStop {
@@ -1272,9 +1275,16 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             bridge_id,
             event,
             since,
+            match_id,
         } => {
-            let what = format!("hub read {}", event.as_deref().unwrap_or("events"));
-            desk_logged(&what, hub::read(shared, &bridge_id, event.as_deref(), since).await)
+            let what = match (&event, &match_id) {
+                (Some(event), _) => format!("hub read {event}"),
+                (None, Some(id)) => format!("hub read events, seat of {id}"),
+                (None, None) => "hub read events".to_owned(),
+            };
+            let (event, match_id) = (event.as_deref(), match_id.as_deref());
+            let outcome = hub::read(shared, &bridge_id, event, since, match_id).await;
+            desk_logged(&what, outcome)
         }
         Request::DeskStop { bridge_id, event } => {
             let what = format!("stop {event}");
