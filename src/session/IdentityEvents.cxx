@@ -1,4 +1,5 @@
 #include "IdentityEvents.hxx"
+#include "HubAnswers.hxx"
 #include "../common/Utf8Text.hxx"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -81,6 +82,44 @@ netplay::IdentityAccount AccountOf(const nlohmann::json& data, std::size_t idLim
 }
 }
 
+netplay::DeskSet DecodeDeskSet(const nlohmann::json& set) {
+    netplay::DeskSet d;
+    d.id = Text(set, "id", 64); d.roundLabel = Text(set, "round_label", 64);
+    d.state = Text(set, "desk_state", 32); d.matchId = Text(set, "match_id", 64); d.revision = Text(set, "revision", 32);
+    const auto players = set.value("players", nlohmann::json::array());
+    for (std::size_t slot = 0; slot < 2 && slot < players.size(); ++slot)
+        if (players[slot].is_string()) d.players[slot] = players[slot].get<std::string>(); // the helper keeps them to 64 characters
+    const auto score = set.find("score");
+    if (score != set.end() && score->is_array() && score->size() == 2 && (*score)[0].is_number_integer() && (*score)[1].is_number_integer()) {
+        d.score[0] = (*score)[0].get<int>(); d.score[1] = (*score)[1].get<int>(); d.scored = true;
+    }
+    const auto round = set.find("round");
+    if (round != set.end() && round->is_number_integer()) d.round = round->get<int>();
+    d.held = set.value("held", false); d.startHeld = Flag(set, "start_held"); d.onDeck = Flag(set, "on_deck");
+    d.releaseAt = Number(set, "release_at");
+    Pair(set, "entries", [&](int slot, const nlohmann::json& v) { if (v.is_string()) d.entries[slot] = Utf8Head(v.get<std::string>(), 64); });
+    if (const auto position = set.find("position"); position != set.end() && position->is_number_unsigned())
+        d.position = static_cast<int>((std::min<std::uint64_t>)(position->get<std::uint64_t>(), 1024));
+    Pair(set, "seeds", [&](int slot, const nlohmann::json& v) { if (v.is_number_unsigned()) d.seeds[slot] = static_cast<int>((std::min<std::uint64_t>)(v.get<std::uint64_t>(), 999)); });
+    Pair(set, "checked_in", [&](int slot, const nlohmann::json& v) { d.checkedIn[slot] = v.is_boolean() && v.get<bool>(); });
+    Pair(set, "test", [&](int slot, const nlohmann::json& v) { d.test[slot] = v.is_boolean() && v.get<bool>(); });
+    Pair(set, "characters", [&](int slot, const nlohmann::json& v) { if (v.is_string()) d.characters[slot] = Utf8Head(v.get<std::string>(), 4); });
+    for (const auto& r : set.value("results", nlohmann::json::array()))
+        if (r.is_number_unsigned() && r.get<std::uint64_t>() <= 2 && d.results.size() < 16) d.results.push_back(static_cast<int>(r.get<std::uint64_t>()));
+    d.openSince = Number(set, "open_since"); d.forfeit = Text(set, "forfeit", 16);
+    if (const auto link = set.find("link"); link != set.end() && link->is_object()) {
+        const auto rtt = link->value("rtt_ms", nlohmann::json());
+        if (rtt.is_number_unsigned() && rtt.get<std::uint64_t>() >= 1 && rtt.get<std::uint64_t>() <= 999) {
+            d.linkRttMs = static_cast<unsigned>(rtt.get<std::uint64_t>());
+            d.linkRelayed = link->value("relayed", false);
+        }
+    }
+    for (const auto& game : set.value("games", nlohmann::json::array()))
+        if (game.is_object() && d.games.size() < 16)
+            d.games.push_back({Text(game, "attempt_id", 64), Text(game, "outcome", 32), Text(game, "state", 32)});
+    return d;
+}
+
 void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& live) {
     // The answer is decoded into a copy that replaces the live view only once
     // all of it has parsed. A malformed answer changes nothing, and never
@@ -150,41 +189,7 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
         view.deskSets.clear();
         for (const auto& set : data.value("sets", nlohmann::json::array())) {
             if (!set.is_object() || view.deskSets.size() >= 160) continue;
-            netplay::DeskSet d;
-            d.id = Text(set, "id", 64); d.roundLabel = Text(set, "round_label", 64);
-            d.state = Text(set, "desk_state", 32); d.matchId = Text(set, "match_id", 64); d.revision = Text(set, "revision", 32);
-            const auto players = set.value("players", nlohmann::json::array());
-            for (std::size_t slot = 0; slot < 2 && slot < players.size(); ++slot)
-                if (players[slot].is_string()) d.players[slot] = players[slot].get<std::string>(); // the helper keeps them to 64 characters
-            const auto score = set.find("score");
-            if (score != set.end() && score->is_array() && score->size() == 2 && (*score)[0].is_number_integer() && (*score)[1].is_number_integer()) {
-                d.score[0] = (*score)[0].get<int>(); d.score[1] = (*score)[1].get<int>(); d.scored = true;
-            }
-            const auto round = set.find("round");
-            if (round != set.end() && round->is_number_integer()) d.round = round->get<int>();
-            d.held = set.value("held", false); d.startHeld = Flag(set, "start_held"); d.onDeck = Flag(set, "on_deck");
-            d.releaseAt = Number(set, "release_at");
-            Pair(set, "entries", [&](int slot, const nlohmann::json& v) { if (v.is_string()) d.entries[slot] = Utf8Head(v.get<std::string>(), 64); });
-            if (const auto position = set.find("position"); position != set.end() && position->is_number_unsigned())
-                d.position = static_cast<int>((std::min<std::uint64_t>)(position->get<std::uint64_t>(), 1024));
-            Pair(set, "seeds", [&](int slot, const nlohmann::json& v) { if (v.is_number_unsigned()) d.seeds[slot] = static_cast<int>((std::min<std::uint64_t>)(v.get<std::uint64_t>(), 999)); });
-            Pair(set, "checked_in", [&](int slot, const nlohmann::json& v) { d.checkedIn[slot] = v.is_boolean() && v.get<bool>(); });
-            Pair(set, "test", [&](int slot, const nlohmann::json& v) { d.test[slot] = v.is_boolean() && v.get<bool>(); });
-            Pair(set, "characters", [&](int slot, const nlohmann::json& v) { if (v.is_string()) d.characters[slot] = Utf8Head(v.get<std::string>(), 4); });
-            for (const auto& r : set.value("results", nlohmann::json::array()))
-                if (r.is_number_unsigned() && r.get<std::uint64_t>() <= 2 && d.results.size() < 16) d.results.push_back(static_cast<int>(r.get<std::uint64_t>()));
-            d.openSince = Number(set, "open_since"); d.forfeit = Text(set, "forfeit", 16);
-            if (const auto link = set.find("link"); link != set.end() && link->is_object()) {
-                const auto rtt = link->value("rtt_ms", nlohmann::json());
-                if (rtt.is_number_unsigned() && rtt.get<std::uint64_t>() >= 1 && rtt.get<std::uint64_t>() <= 999) {
-                    d.linkRttMs = static_cast<unsigned>(rtt.get<std::uint64_t>());
-                    d.linkRelayed = link->value("relayed", false);
-                }
-            }
-            for (const auto& game : set.value("games", nlohmann::json::array()))
-                if (game.is_object() && d.games.size() < 16)
-                    d.games.push_back({Text(game, "attempt_id", 64), Text(game, "outcome", 32), Text(game, "state", 32)});
-            view.deskSets.push_back(std::move(d));
+            view.deskSets.push_back(DecodeDeskSet(set));
         }
         view.deskBoard = BoardOf(data);
         // On deck: the set the site holds as the stream's next, its players' ready state from its room.
@@ -209,6 +214,10 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
                     if (action.is_string() && e.actions.size() < 12) e.actions.push_back(Utf8Trim(action.get<std::string>(), 32));
                 view.deskEvents.push_back(std::move(e));
             }
+    } else if (view.op == "hub_read" && data.contains("events")) {
+        view.hubEvents = DecodeHubEvents(data);
+    } else if (view.op == "hub_read") {
+        MergeHub(view.hub, DecodeHub(data));
     } else if (view.op == "desk_act") {
         // Only making a tournament answers with an ID.
         view.deskMade = Text(data, "id", 64);
@@ -278,6 +287,13 @@ std::string BuildTournamentRequest(const netplay::IdentityRequest& r) {
         if (!r.target.empty()) body["event"] = r.target;
         if (!r.target.empty() && !r.command.empty()) body["set"] = r.command;
         break;
+    case IdentityOp::HubRead: {
+        if (r.bridge.empty()) { complete = false; break; }
+        std::uint64_t since = 0;
+        try { since = r.command.empty() ? 0 : std::stoull(r.command); } catch (const std::exception&) { since = 0; }
+        body = BuildHubRead(r.bridge, r.target, since);
+        break;
+    }
     case IdentityOp::DeskOpen: body["op"] = "desk_open"; complete = need({{"bridge_id", &r.bridge}}); break;
     case IdentityOp::DeskRedeem:
         body["op"] = "desk_redeem"; complete = need({{"bridge_id", &r.bridge}, {"code", &r.command}});

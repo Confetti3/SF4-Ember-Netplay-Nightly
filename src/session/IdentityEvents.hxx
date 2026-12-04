@@ -11,4 +11,7 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& vi
 // The helper's tournament request for one interface request, or empty when a
 // field it needs is missing. The text may hold a passphrase: the caller wipes it.
 std::string BuildTournamentRequest(const netplay::IdentityRequest& request);
+// One set in the helper's desk_read shape (also the hub's sets). Fields it
+// lacks keep their defaults; text is kept to the helper's limits.
+netplay::DeskSet DecodeDeskSet(const nlohmann::json& set);
 } }
