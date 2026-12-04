@@ -185,10 +185,9 @@ export function setLive(tournament: Tournament, set: BracketSet, at: string): vo
 }
 
 /** A set goes on stream: its players hear where they play, and the channel where to watch. */
-export function setOnStream(tournament: Tournament, set: BracketSet, at: string): void {
+export function setOnStream(tournament: Tournament, set: BracketSet, at: string, stream = tournament.stream): void {
   const [a, b] = set.entries;
   if (!a || !b || set.winner) return;
-  const stream = tournament.stream;
   const casters = stream?.casters.length ? ` Casters: ${stream.casters.join(", ")}.` : "";
   push(tournament, {
     at,

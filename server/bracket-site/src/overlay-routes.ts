@@ -10,11 +10,11 @@ import type { IncomingMessage } from "node:http";
 import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import type { BracketSet } from "./bracket.ts";
 import { fail, readJson, type Route } from "./http.ts";
-import { setOnStream } from "./live.ts";
 import { chosenSet, gamesFromMatch, overlay, playingNow } from "./overlay.ts";
 import { followRoutes } from "./overlay-follow.ts";
 import type { Store } from "./store.ts";
-import { MAX_BREAK_SECS, MAX_CASTERS, MAX_QUEUE, PLATES, streamable, streamOf, type Plate, type Stream } from "./stream.ts";
+import { streamable, streamOf } from "./stream.ts";
+import { applyStreamBody } from "./stream-routes.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface OverlayContext {
@@ -32,7 +32,6 @@ export interface OverlayContext {
 export const REFRESH_MS = 2000;
 /** How long an overlay waits for the bridge before answering with what the site has. */
 const WAIT_MS = 1500;
-const CASTER = /^[^\p{Cc}]{1,40}$/u;
 
 export function overlayRoutes(context: OverlayContext): Route[] {
   const { store, found, change, bridge } = context;
@@ -105,50 +104,7 @@ export function overlayRoutes(context: OverlayContext): Route[] {
       /^\/tournaments\/([^/]+)\/stream$/,
       async (request, [id]) => {
         const body = await readJson(request);
-        const tournament = change(id!, request, (tournament) => {
-          const sets = streamable(tournament);
-          const known = (value: unknown, what: string): string => {
-            const set = typeof value === "string" ? sets.find((each) => each.id === value) : undefined;
-            if (!set) fail(400, `${what}: no set ${String(value)}`);
-            if (set.winner) fail(409, `set ${set.id} is decided`);
-            return set.id;
-          };
-          const stream: Stream = { ...streamOf(tournament) };
-          if (body.set !== undefined) stream.set = body.set === null ? null : known(body.set, "set");
-          if (body.queue !== undefined) {
-            if (!Array.isArray(body.queue) || body.queue.length > MAX_QUEUE) fail(400, `queue is a list of up to ${MAX_QUEUE} set IDs`);
-            stream.queue = [...new Set(body.queue.map((each) => known(each, "queue")))];
-          }
-          if (body.url !== undefined) {
-            if (body.url !== null && (typeof body.url !== "string" || body.url.length > 200 || !/^https:\/\/[^\s<>]+$/.test(body.url))) fail(400, "url is an https page up to 200 characters, or null");
-            stream.url = body.url as string | null;
-          }
-          if (body.break_secs !== undefined) {
-            const secs = body.break_secs;
-            if (typeof secs !== "number" || !Number.isInteger(secs) || secs < 0 || secs > MAX_BREAK_SECS) fail(400, `break_secs is whole seconds from 0 (wait for Go) to ${MAX_BREAK_SECS}`);
-            stream.break_secs = secs;
-          }
-          if (body.casters !== undefined) {
-            const casters = Array.isArray(body.casters) ? body.casters.map((each) => (typeof each === "string" ? each.trim() : "")) : null;
-            if (!casters || casters.length > MAX_CASTERS || !casters.every((each) => CASTER.test(each))) fail(400, `casters is a list of up to ${MAX_CASTERS} names, each 1 to 40 characters`);
-            stream.casters = casters;
-          }
-          stream.queue = stream.queue.filter((each) => each !== stream.set);
-          const before = streamOf(tournament).set;
-          tournament.stream = stream;
-          if (body.overlay !== undefined) {
-            const o = (body.overlay ?? {}) as Record<string, unknown>;
-            const plate = (value: unknown): value is Plate => (PLATES as readonly unknown[]).includes(value);
-            if (o.mode !== "auto" && o.mode !== "manual") fail(400, 'overlay.mode is "auto" or "manual"');
-            if (o.pin !== null && o.pin !== undefined && !plate(o.pin)) fail(400, `overlay.pin is one of ${PLATES.join(", ")}, or null`);
-            if (o.hidden !== undefined && !(Array.isArray(o.hidden) && o.hidden.every(plate))) fail(400, `overlay.hidden lists plates: ${PLATES.join(", ")}`);
-            const pin = (o.pin ?? null) as Plate | null;
-            // A pin holds for the set on the overlays now, and ends with it.
-            stream.overlay = { mode: o.mode, pin, pin_set: pin ? (chosenSet(tournament, "stream")?.id ?? null) : null, hidden: [...new Set((o.hidden ?? []) as Plate[])] };
-          }
-          const now = stream.set !== before ? sets.find((each) => each.id === stream.set) : undefined;
-          if (now) setOnStream(tournament, now, new Date().toISOString());
-        });
+        const tournament = change(id!, request, (tournament) => void applyStreamBody(tournament, 0, body, false));
         return [200, streamOf(tournament)];
       },
     ],

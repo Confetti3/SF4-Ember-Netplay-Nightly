@@ -8,7 +8,7 @@ import { champion, outPlace, roundLabel, setLabel, stage, status, type BracketSe
 import { isDouble, overall } from "./group.ts";
 import { isPrivate } from "./live.ts";
 import { placements } from "./league.ts";
-import { directorOf, streamable, streamOf, type Plate } from "./stream.ts";
+import { directorOf, streamable, streamAt, streamOf, type Plate } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface PlayerView {
@@ -64,9 +64,11 @@ const FIGHTER = /^[A-Z0-9]{2,4}$/;
  */
 export function chosenSet(tournament: Tournament, which: string): BracketSet | null | undefined {
   const sets = streamable(tournament);
-  if (which !== "stream") return sets.find((set) => set.id === which);
-  const stream = streamOf(tournament).set;
+  if (which !== "stream" && which !== "stream2") return sets.find((set) => set.id === which);
+  // stream2 is the second stream (stream.ts), which shows only its own set.
+  const stream = which === "stream" ? streamOf(tournament).set : (streamAt(tournament, 1)?.set ?? null);
   if (stream !== null) return sets.find((set) => set.id === stream) ?? null;
+  if (which === "stream2") return null;
   return sets.filter((set) => set.underway && !set.winner).sort(order(tournament))[0] ?? null;
 }
 
