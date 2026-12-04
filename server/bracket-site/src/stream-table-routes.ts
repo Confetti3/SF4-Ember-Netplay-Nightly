@@ -1,6 +1,7 @@
 // The stream tables' routes in the hub: change a table (PUT streams/{n}),
 // hand it an item (POST streams/{n}/items), move it on (POST
-// streams/{n}/advance) and follow it from the game (POST watch-next).
+// streams/{n}/advance), move a queued item to another table (POST
+// streams/{n}/move, organizers only) and follow it from the game (POST watch-next).
 // Organizers may act on every table; a table's streamer on their own only.
 import type { IncomingMessage } from "node:http";
 
@@ -9,8 +10,8 @@ import { isDouble } from "./group.ts";
 import { fail, readJson, type Route } from "./http.ts";
 import type { HubContext } from "./hub-routes.ts";
 import { setOnStream } from "./live.ts";
-import { holdOnDeck, isReplay, MAX_STREAMS, streamable, streamAt, streamerOf } from "./stream.ts";
-import { addItem, advanceTable, PLACES, type Place } from "./stream-items.ts";
+import { holdOnDeck, isReplay, MAX_STREAMS, queueOwnSets, streamable, streamAt, streamerOf } from "./stream.ts";
+import { addItem, advanceTable, moveItem, PLACES, type Place } from "./stream-items.ts";
 import { applyStreamBody } from "./stream-routes.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -81,7 +82,11 @@ export function tableRoutes(context: HubContext, { watcher, nameOf }: TableHelpe
         const organizer = manages(who, found(id!));
         const body = await readJson(request);
         if (!organizer && (streamerOf(who.discord, found(id!)) !== n || body.streamer !== undefined)) fail(403, "only its organizers, or this table's streamer, may");
-        const t = context.change(id!, organizer ? request : null, (t) => void applyStreamBody(t, n, body, !organizer, (discord) => nameOf(t, discord)));
+        const t = context.change(id!, organizer ? request : null, (t) => {
+          applyStreamBody(t, n, body, !organizer, (discord) => nameOf(t, discord));
+          // A streamer who plays too: their own sets join their table now.
+          if (body.streamer) after(t, queueOwnSets(t));
+        });
         return [200, { n, ...streamAt(t, n)! }];
       },
     ],
@@ -96,6 +101,22 @@ export function tableRoutes(context: HubContext, { watcher, nameOf }: TableHelpe
         if (!PLACES.includes(at)) fail(400, 'at is "end", "next" or "now"');
         const t = context.change(id!, organizer ? request : null, (t) => after(t, addItem(t, n, body.item, at)));
         return [200, { n, ...streamAt(t, n)! }];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/streams\/(\d+)\/move$/,
+      async (request, [id, which]) => {
+        // An organizer moves an item not started yet from table n's queue to another table.
+        const n = tableNumber(which!);
+        if (!manages(signedIn(request), found(id!))) fail(403, "only its organizers move items between tables");
+        const body = await readJson(request);
+        const to = body.to;
+        if (typeof to !== "number" || !Number.isInteger(to) || to < 0 || to >= MAX_STREAMS || to === n) fail(400, `to is another table, 0 to ${MAX_STREAMS - 1}`);
+        const at = body.at ?? "end";
+        if (at !== "end" && at !== "next") fail(400, 'at is "end" or "next"');
+        const t = context.change(id!, request, (t) => after(t, moveItem(t, n, body.item, to, at)));
+        return [200, { n: to, ...streamAt(t, to)! }];
       },
     ],
     [
@@ -127,7 +148,7 @@ export function tableRoutes(context: HubContext, { watcher, nameOf }: TableHelpe
         const afterMatch = typeof body.after === "string" ? body.after : null;
         const stream = streamAt(t, n);
         const item = stream?.set ?? null;
-        if (isReplay(item)) return [200, { match_id: null, set: null, item }];
+        if (isReplay(item)) return [200, { match_id: null, set: null, item, mine: false }];
         const sets = streamable(t);
         const live = stream ? stream.queue.filter((token) => !isReplay(token)) : [];
         const deck = live.filter((setId) => sets.some((set) => set.id === setId && set.on_deck));
@@ -135,9 +156,13 @@ export function tableRoutes(context: HubContext, { watcher, nameOf }: TableHelpe
         const next = order
           .map((setId) => sets.find((set) => set.id === setId))
           .find((set) => set && set.ember_match && !set.winner && set.ember_match !== afterMatch);
-        if (!next) return [200, { match_id: null, set: null, item }];
-        await context.letWatch(request, next.ember_match!);
-        return [200, { match_id: next.ember_match, set: next.id, item }];
+        if (!next) return [200, { match_id: null, set: null, item, mine: false }];
+        // A streamer who plays too and is in that set plays it rather than watching it.
+        const discord = signedIn(request).discord;
+        const ember = discord ? t.entrants.find((each) => each.discord === discord)?.ember_id : null;
+        const mine = !!ember && next.entries.includes(ember);
+        if (!mine) await context.letWatch(request, next.ember_match!);
+        return [200, { match_id: next.ember_match, set: next.id, item, mine }];
       },
     ],
   ];

@@ -1,6 +1,6 @@
 // The Join button of a set being played through Ember: on the bracket's set
 // card, in Now and next and in the side panel for the set's own player only;
-// Watch for others only when watching is open; none for a set without its
+// Watch for the staff only when watching is open; none for a set without its
 // match, a decided one, or another event's; the desk's link in the set JSON.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -96,8 +96,9 @@ test("Join your match for the set's own players only: on its card, in Now and ne
 
   // The other set's players, a spectator signed in and one signed out see no link while watching is closed.
   for (const viewer of [discordOf(other!.entries[0]!), discordId(9), null]) assert.deepEqual(links(page(t, viewer, true, null, false, false, play)), [], `no link for ${viewer}`);
-  // With watching open, they get Watch, never Join.
-  assert.deepEqual(new Set(links(page(t, null, true, null, false, false, { ...play, watch: true })).map(([, label]) => label)), new Set(["Watch"]));
+  // With watching open, the event's staff get Watch, never Join; nobody else gets a link.
+  assert.deepEqual(links(page(t, null, true, null, false, false, { ...play, watch: true })), []);
+  assert.deepEqual(new Set(links(page(t, discordId(1), true, null, false, false, { ...play, watch: true })).map(([, label]) => label)), new Set(["Watch"]));
   // Without the bridge's ID the site makes no link.
   assert.deepEqual(links(page(t, discordOf(set.entries[0]!), true, null, false, false, {})), []);
 
@@ -116,7 +117,7 @@ test("no link for another event's set, nor for a test player's set", async () =>
   await live("one", [2, 3], "emt_one-1");
   await live("two", [4, 5], "emt_two-1");
   for (const id of ["one", "two"]) {
-    const html = page(store.get(id)!, null, true, null, false, false, { bridgeId: BRIDGE, watch: true });
+    const html = page(store.get(id)!, discordId(1), true, null, false, false, { bridgeId: BRIDGE, watch: true });
     assert.deepEqual(links(html).map(([url]) => url), [`https://embernetplay.link/m#brg_staging1/emt_${id}-1`, `https://embernetplay.link/m#brg_staging1/emt_${id}-1`]);
     assert.doesNotMatch(html, new RegExp(`emt_${id === "one" ? "two" : "one"}`));
   }

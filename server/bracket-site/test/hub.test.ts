@@ -125,7 +125,7 @@ test("an organizer promotes a streamer, who runs their own stream only and follo
   // The game names the streamer as {discord}, the web desk as a bare ID.
   let [status, body] = await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer: { discord: streamer } });
   assert.equal(status, 200, JSON.stringify(body));
-  assert.deepEqual(body.streamer, { discord: streamer, name: "Player 8" });
+  assert.deepEqual(body.streamer, { discord: streamer, name: "Player 8", kind: "stream_only" });
   [status, body] = await call("p8", "PUT", `/tournaments/${id}/streams/1`, { set: second.id, url: "https://twitch.tv/two" });
   assert.equal(status, 200, JSON.stringify(body));
   assert.equal(body.set, second.id);
@@ -136,7 +136,7 @@ test("an organizer promotes a streamer, who runs their own stream only and follo
   const contract = { "ember-brackets-contract": "1" };
   await call("connector", "POST", `/tournaments/${id}/ember/sets/${first.id}/underway`, { ember_match: "emt_one" }, contract);
   await call("connector", "POST", `/tournaments/${id}/ember/sets/${second.id}/underway`, { ember_match: "emt_two" }, contract);
-  assert.deepEqual((await call("p8", "POST", `/tournaments/${id}/watch-next`, { after: "x", stream: 1 }))[1], { match_id: "emt_two", set: second.id, item: second.id });
+  assert.deepEqual((await call("p8", "POST", `/tournaments/${id}/watch-next`, { after: "x", stream: 1 }))[1], { match_id: "emt_two", set: second.id, item: second.id, mine: false });
   assert.equal((await call("p8", "POST", `/tournaments/${id}/watch-next`, { after: "x" }))[0], 403, "stream 0 is not theirs");
   assert.equal((await call("p8", "POST", `/tournaments/${id}/sets/${first.id}/watch`))[0], 200, "a streamer watches any set");
   assert.equal((await call("p7", "POST", `/tournaments/${id}/sets/${first.id}/watch`))[0], 403);
@@ -208,7 +208,7 @@ test("stream tables: handing out a live set moves it, a replay waits for its set
   [, hub] = await call("org", "GET", `/tournaments/${id}/hub`);
   assert.deepEqual(hub.streams[0].item, { kind: "replay", set: a.id, game: 1 });
   assert.deepEqual(hub.replays.map((r: any) => [r.set, r.match_id, r.games]), [[a.id, "emt_a", 2]]);
-  assert.deepEqual((await call("org", "POST", `/tournaments/${id}/watch-next`, { after: "x", stream: 0 }))[1], { match_id: null, set: null, item: `replay:${a.id}:1` });
+  assert.deepEqual((await call("org", "POST", `/tournaments/${id}/watch-next`, { after: "x", stream: 0 }))[1], { match_id: null, set: null, item: `replay:${a.id}:1`, mine: false });
   assert.equal((await call("org", "POST", `/tournaments/${id}/streams/0/advance`, { after: "stale" }))[1].set, `replay:${a.id}:1`, "a stale advance changes nothing");
   assert.equal((await call("org", "POST", `/tournaments/${id}/streams/0/advance`, { after: `replay:${a.id}:1` }))[1].set, null);
   assert.equal((await call("org", "POST", `/tournaments/${id}/streams/0/advance`, { after: `replay:${a.id}:1` }))[1].set, null, "twice is once");

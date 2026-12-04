@@ -5,7 +5,7 @@
 import { DISCORD_ID, fail, type Json } from "./http.ts";
 import { setOnStream } from "./live.ts";
 import { chosenSet } from "./overlay.ts";
-import { allStreams, isReplay, MAX_BREAK_SECS, MAX_CASTERS, MAX_QUEUE, parseItem, PLATES, streamable, streamAt, tableExists, type Plate, type Stream } from "./stream.ts";
+import { allStreams, isReplay, MAX_BREAK_SECS, MAX_CASTERS, MAX_QUEUE, parseItem, PLATES, streamable, streamAt, STREAMER_KINDS, tableExists, type Plate, type Stream, type StreamerKind } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
 
 const CASTER = /^[^\p{Cc}]{1,40}$/u;
@@ -54,9 +54,13 @@ export function removeTable(tournament: Tournament, n: number): void {
  * undefined for anyone else.
  */
 export function applyStreamBody(tournament: Tournament, n: number, body: Json, asStreamer: boolean, nameOf: (discord: string) => string | undefined = () => undefined): Stream {
-  // The game sends {discord}, the web desk a bare ID; both name the streamer.
-  const named = body.streamer as { discord?: unknown } | null | undefined;
-  if (named && typeof named === "object" && !Array.isArray(named)) body = { ...body, streamer: named.discord };
+  // The game sends {discord, kind}, the web desk a bare ID (streams only); both name the streamer.
+  const named = body.streamer as { discord?: unknown; kind?: unknown } | null | undefined;
+  let kind: unknown = "stream_only";
+  if (named && typeof named === "object" && !Array.isArray(named)) {
+    kind = named.kind ?? "stream_only";
+    body = { ...body, streamer: named.discord };
+  }
   const sets = streamable(tournament);
   const known = (value: unknown, what: string) => knownItem(tournament, value, what);
   if (n > 0 && body.streamer === null && !asStreamer) {
@@ -92,9 +96,12 @@ export function applyStreamBody(tournament: Tournament, n: number, body: Json, a
     else {
       const discord = typeof body.streamer === "string" && DISCORD_ID.test(body.streamer) ? body.streamer : fail(400, "streamer is a Discord user ID, or null");
       const name = nameOf(discord) ?? fail(400, `${discord} is not an entrant, an organizer or in the hub`);
+      if (!(STREAMER_KINDS as unknown[]).includes(kind)) fail(400, 'streamer.kind is "plays" or "stream_only"');
+      if (kind === "plays" && !tournament.entrants.some((each) => each.discord === discord && each.ember_id)) fail(400, "only an entrant plays");
+      // The same streamer on the same table only changes kind.
       const other = allStreams(tournament).find((each) => each.n !== n && each.stream.streamer?.discord === discord);
       if (other) fail(409, `${name} already streams stream ${other.n}`);
-      stream.streamer = { discord, name };
+      stream.streamer = { discord, name, kind: kind as StreamerKind };
     }
   }
   stream.queue = stream.queue.filter((each) => each !== stream.set);

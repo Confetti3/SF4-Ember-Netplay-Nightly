@@ -8,6 +8,7 @@ import { playedSets } from "./league.ts";
 import { isPrivate, stats, type FeedItem } from "./live.ts";
 import type { Report } from "./report.ts";
 import { cardButton, MATCHES_CSS, nowAndNext, playable, playUrl, type Linking } from "./page-matches.ts";
+import { streamerOf } from "./stream.ts";
 import { foot, head } from "./style.ts";
 import { TEAM_BOX, TEAM_BOX_CSS } from "./team-box.ts";
 import { beforeLive, type Tournament } from "./tournament.ts";
@@ -147,7 +148,9 @@ export interface Play {
 
 export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false, testPlayers = false, play: Play = {}): string {
   const me = (viewer && tournament.entrants.find((each) => each.discord === viewer)?.ember_id) || null;
-  const link: Linking = { ...(play.bridgeId ? { bridgeId: play.bridgeId } : {}), me, watch: !!play.watch };
+  // Watch is for the event's staff only, so the public bracket never hands out a set room's link.
+  const staff = !!viewer && (admin || tournament.organizers.includes(viewer) || streamerOf(viewer, tournament) !== null);
+  const link: Linking = { ...(play.bridgeId ? { bridgeId: play.bridgeId } : {}), me, watch: !!play.watch && staff };
   // A team event's bracket holds team IDs.
   const name = (id: string | null) => (id ? escape(teamName(tournament, id) ?? tournament.entrants.find((each) => each.ember_id === id)?.name ?? id) : "<i>to be decided</i>");
   // Every position of every round gets a slot, a bye's empty, so each set sits

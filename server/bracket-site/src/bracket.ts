@@ -28,6 +28,10 @@ export interface BracketSet {
   release_at?: string;
   /** Held as the stream's next set (`stream.ts`), not by the desk's hold. */
   on_deck?: boolean;
+  /** Held because it is queued 2nd or later on a stream table (`stream.ts`), the counterpart of `on_deck`. */
+  queue_hold?: true;
+  /** The stream a playing streamer's own set was queued to once (`queueOwnSets`); it is never queued by itself again. */
+  auto_table?: number;
   /** The hold last sent to the bridge for its match ("free", or "held:" and the release time), so each change is sent once. */
   hold_sent?: string;
   /** When both players were known, so a set waiting long for a no-show stands out. */
