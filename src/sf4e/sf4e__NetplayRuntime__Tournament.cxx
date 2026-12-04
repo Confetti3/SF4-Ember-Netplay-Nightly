@@ -535,7 +535,7 @@ void DispatchTournament(const netplay::tournament::Command& command, bool helper
 		spdlog::info("Watch: watching match {}", command.matchId);
 		runtime->watchRequests.clear();
 		runtime->watchNextRequest = 0;
-		runtime->watch.Start(command.bridgeId, command.matchId, now, command.event);
+		runtime->watch.Start(command.bridgeId, command.matchId, now, command.event, command.stream);
 		return;
 	}
 	case Op::Stop:
@@ -627,8 +627,10 @@ void TickTournament(bool helperReady) {
 	if (runtime->watch.WantsNext() && !runtime->watchNextRequest &&
 		runtime->controller.GetSnapshot().room == netplay::RoomState::Idle) {
 		runtime->watch.NextAsked();
-		const json request = {{"op", "watch_next"}, {"bridge_id", runtime->watch.BridgeId()},
+		json request = {{"op", "watch_next"}, {"bridge_id", runtime->watch.BridgeId()},
 			{"event", runtime->watch.FollowEvent()}, {"after", runtime->watch.MatchId()}};
+		// The second stream is named; the first goes without, as a helper before streams sends it.
+		if (runtime->watch.FollowStream() != 0) request["stream"] = runtime->watch.FollowStream();
 		std::uint64_t id = 0;
 		if (SendToHelper(request, id)) runtime->watchNextRequest = id;
 		else runtime->watch.OnNext({}, now);
@@ -689,6 +691,7 @@ netplay::tournament::Status TournamentStatus() {
 	status.watch.notice = watch.Notice();
 	status.watch.noticeSequence = watch.NoticeSequence();
 	status.watch.followEvent = watch.FollowEvent();
+	status.watch.followStream = watch.FollowStream();
 	return status;
 }
 
