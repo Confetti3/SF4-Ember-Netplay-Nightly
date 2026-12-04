@@ -37,6 +37,12 @@ const netplay::HubReplay* FindReplay(const netplay::Hub& h, const std::string& s
     for (const auto& r : h.replays) if (r.set == set) return &r;
     return nullptr;
 }
+// A queue item that may move to another table: a replay, or a live set not yet under way or decided.
+bool Movable(const netplay::Hub& h, const HubItem& item) {
+    if (item.kind != HubItem::Kind::Set) return !item.Empty();
+    const auto* s = desk_board::FindSet(h.sets, item.set);
+    return !s || (s->state != "playing" && s->state != "done" && s->state != "needs_review" && s->games.empty());
+}
 std::string BreakText(int seconds) { return seconds ? loc::Tf("desk.stream.seconds", seconds) : std::string(loc::T("desk.stream.break_off")); }
 // A queue's tokens, leaving out the item at `skip` (none when it is past the end).
 void Tokens(const std::vector<HubItem>& queue, std::size_t skip, nlohmann::json& out) {
@@ -47,7 +53,8 @@ void Tokens(const std::vector<HubItem>& queue, std::size_t skip, nlohmann::json&
 
 // Who streams a table, in words: the streamer, or the organizer's own table.
 std::string HubTableWho(const netplay::HubStream& t) {
-    return t.streamerName.empty() ? std::string(loc::T("hub.table_organizer")) : t.streamerName;
+    if (t.streamerName.empty()) return loc::T("hub.table_organizer");
+    return t.streamerPlays ? loc::Tf("hub.table_who_plays", t.streamerName) : t.streamerName;
 }
 
 // An item in words: a live set's players, or a replay's round and players (and its game).
@@ -102,6 +109,14 @@ void IdentityPanel::TableRows(const ShellView& v, std::vector<MenuEntry>& rows) 
                 loc::T("hub.queue_detail"), runs);
             item.info = !runs; item.userText = true; item.valueHighlighted = armed; item.group = group; item.key = i;
             rows.push_back(std::move(item));
+            // Open in place (organizers): Move to table N, one per other table, while it has not started.
+            if (h.role != "organizer" || queueOpen_ != n + ":" + std::to_string(i) || !Movable(h, t.queue[i])) continue;
+            for (const auto& to : h.streams) {
+                if (to.n == t.n) continue;
+                auto move = Row("hb-tmove:" + n + ":" + std::to_string(i) + ":" + std::to_string(to.n), loc::Tf("hub.move_to_table", to.table), HubTableWho(to));
+                move.group = group; move.userText = true;
+                rows.push_back(std::move(move));
+            }
         }
         const auto add = [&](MenuEntry e) { e.group = group; rows.push_back(std::move(e)); };
         if (runs) {
@@ -115,7 +130,8 @@ void IdentityPanel::TableRows(const ShellView& v, std::vector<MenuEntry>& rows) 
             const auto* now = t.current.kind == HubItem::Kind::Set ? desk_board::FindSet(h.sets, t.current.set) : nullptr;
             add(Row("hb-twatch:" + n, loc::T("hub.watch_table"), now ? HubItemText(h, t.current) : std::string(), now && !now->matchId.empty()));
         }
-        if (h.myStream == t.n) {
+        // Station mode is for a streamer who only streams; one who plays too watches by hand.
+        if (h.myStream == t.n && !t.streamerPlays) {
             auto station = Row("hb-tstation:" + n, loc::T("hub.station"), loc::T("hub.station_detail"));
             station.value = loc::T(stationTable_ == t.n ? "common.on" : "common.off");
             station.valueHighlighted = stationTable_ == t.n;
@@ -213,17 +229,37 @@ bool IdentityPanel::TableActivate(const MenuAction& a, const ShellView& v, MenuN
     if (!Starts(a.id, "hb-t")) return false;
     std::string rest;
     if (Starts(a.id, "hb-tq:")) {
-        // A queue item whose Remove is armed (Y) goes on A.
+        // A queue item whose Remove is armed (Y) goes on A; otherwise A opens it in place, for an
+        // organizer with its Move to table N.
         const int n = TableOf(a.id, "hb-tq:", &rest);
         const auto* t = h.Stream(n);
         const auto i = static_cast<std::size_t>(std::atoi(rest.c_str()));
-        if (t && MayRunTable(h, n) && tableArmed_ == std::to_string(n) + ":" + rest && i < t->queue.size()) {
+        const auto key = std::to_string(n) + ":" + rest;
+        if (t && MayRunTable(h, n) && tableArmed_ == key && i < t->queue.size()) {
             nlohmann::json queue;
             Tokens(t->queue, i, queue);
             DeskSend(v, event + "/streams/" + std::to_string(n), {{"queue", queue}});
             hubReadAt_ = 0;
+        } else if (h.role == "organizer" && tableArmed_.empty()) {
+            queueOpen_ = queueOpen_ == key ? std::string() : key;
         }
         tableArmed_.clear();
+        return true;
+    }
+    if (Starts(a.id, "hb-tmove:")) {
+        // "hb-tmove:<n>:<i>:<to>": the item leaves table n's queue for table to's.
+        const int n = TableOf(a.id, "hb-tmove:", &rest);
+        const auto colon = rest.find(':');
+        const auto* t = h.Stream(n);
+        if (colon == std::string::npos || !t || h.role != "organizer") return true;
+        const auto i = static_cast<std::size_t>(std::atoi(rest.substr(0, colon).c_str()));
+        const int to = std::atoi(rest.substr(colon + 1).c_str());
+        if (i < t->queue.size() && to != n && h.Stream(to) && Movable(h, t->queue[i])) {
+            DeskSend(v, event + "/streams/" + std::to_string(n) + "/move", {{"item", t->queue[i].token}, {"to", to}});
+            spdlog::info("Hub: {} moved from table {} to table {}", t->queue[i].token, n + 1, to + 1);
+        }
+        queueOpen_.clear(); hubReadAt_ = 0;
+        nav.Prefer("hb-table:" + std::to_string(n));
         return true;
     }
     const char* prefixes[] = {"hb-tgo:", "hb-tskip:", "hb-tbreak:", "hb-tobs:", "hb-twatch:", "hb-tstation:"};
@@ -288,7 +324,7 @@ bool IdentityPanel::TableAdjust(const MenuAction& a, const ShellView& v) {
         nlohmann::json tokens;
         Tokens(queue, queue.size(), tokens);
         DeskSend(v, event + "/streams/" + std::to_string(n), {{"queue", tokens}});
-        tableArmed_.clear(); hubReadAt_ = 0;
+        tableArmed_.clear(); queueOpen_.clear(); hubReadAt_ = 0;
         return true;
     }
     if (Starts(a.id, "hb-tbreak:")) {
@@ -313,6 +349,7 @@ bool IdentityPanel::TableShortcut(const MenuAction& a, const ShellView& v, const
     if (!MayRunTable(v.identity.hub, n)) return true;
     const auto key = std::to_string(n) + ":" + rest;
     tableArmed_ = tableArmed_ == key ? std::string() : key;
+    queueOpen_.clear();
     return true;
 }
 } }

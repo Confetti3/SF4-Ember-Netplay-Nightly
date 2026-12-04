@@ -11,8 +11,12 @@
 
 namespace sf4e { namespace session {
 // {"op":"hub_read","bridge_id",...}: with `event` one event's hub, its chat
-// after message `since`; without, the events the player is in.
-nlohmann::json BuildHubRead(const std::string& bridge, const std::string& event, std::uint64_t since);
+// after message `since`; without, the events the player is in, and with
+// `match` (an emt_ ID) also where that match's set stands (its seat).
+nlohmann::json BuildHubRead(const std::string& bridge, const std::string& event, std::uint64_t since, const std::string& match = {});
+// A seat ({"event","set","match_id","table","n","place","state","held","release_at"}):
+// a state other than play, wait or done, or an event or set that is no ID, is no seat (None).
+netplay::HubSeat DecodeHubSeat(const nlohmann::json& seat);
 // The answer without an event: {"events":[{"id","title","status","role"}]}.
 std::vector<netplay::HubEventRow> DecodeHubEvents(const nlohmann::json& data);
 // The answer with an event. An answer without an event ID decodes to an empty hub.

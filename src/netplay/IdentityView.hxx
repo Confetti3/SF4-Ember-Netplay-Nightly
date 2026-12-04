@@ -121,6 +121,9 @@ DeskBoard deskBoard;
     // in, and the hub of the one open.
     std::vector<HubEventRow> hubEvents;
     Hub hub;
+    // A match link's seat (hub_read by match): the match asked and where its set stands.
+    HubSeat linkSeat;
+    std::string linkSeatMatch;
     // Tournament Mode on the site: known once the desk was read.
     DeskAccess deskAccess;
     // The tournament the last desk action made, by ID.

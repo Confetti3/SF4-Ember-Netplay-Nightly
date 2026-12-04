@@ -65,6 +65,18 @@ float TableOpen(const Pane& p, const netplay::HubStream& t, float x, float y, fl
         v2::Text(p.d, ImVec2(b.min.x + 30 * s, b.min.y + 6 * s), b.W() - 40 * s, row->label, 14 * s, row->valueHighlighted ? c.danger : c.text, nullptr, false, false);
         if (p.Focused(row)) v2::Focus(p.d, b.min, b.max);
         y += b.H() + 4 * s;
+        // The item open in place: Move to table N, as buttons in a row that wraps (pv-move).
+        const std::string move = "hb-tmove:" + n + ":" + std::to_string(i) + ":";
+        float mx = x + 22 * s;
+        bool any = false;
+        for (const auto& e : p.rows) {
+            if (!Starts(e.id, move.c_str())) continue;
+            const float bw = ImGui::CalcTextSize(e.label.c_str()).x * 14 * s / ImGui::GetFontSize() + 28 * s;
+            if (mx > x + 22 * s && mx + bw > x + w) { mx = x + 22 * s; y += 36 * s; }
+            mx += p.Button(&e, mx, y, 30 * s, v2::ButtonKind::Secondary) + 6 * s;
+            any = true;
+        }
+        if (any) y += 36 * s;
     }
     if (!t.queue.empty()) {
         v2::Text(p.d, ImVec2(x, y), w, loc::T("hub.queue_detail"), 12 * s, c.muted, nullptr, false, false);
