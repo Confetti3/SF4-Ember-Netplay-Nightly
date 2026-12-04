@@ -112,6 +112,8 @@ void IdentityPanel::ReadFailed() {
     if (sentDeskWatch_) { deskWatch_.clear(); deskWatchEvent_.clear(); deskWatchStream_ = 0; }
     // The hub tries again a little later, and says so on its page.
     if (sentOp_ == IdentityOp::HubRead && !sentTarget_.empty()) { hubFailed_ = true; hubReadAt_ = now_ + 10; }
+    // A link's seat that could not be read opens the match as before, at once.
+    if (sentOp_ == IdentityOp::HubRead && sentTarget_.empty() && seatAsk_ && sentCommand_ == seatAsk_->match) seatAsk_->until = 0;
     if (DeskScreen(lastScreen_) && (sentOp_ == IdentityOp::DeskRead || sentOp_ == IdentityOp::BridgeInspect || sentOp_ == IdentityOp::BridgeList))
         deskFailed_ = true;
     // A background read on Home is tried again a little later.
@@ -518,6 +520,7 @@ void IdentityPanel::Finish(const ShellView& v) {
         break;
     case IdentityOp::DeskRead: deskFailed_ = false; break;
     case IdentityOp::HubRead:
+        if (sentTarget_.empty() && seatAsk_ && id.linkSeatMatch == seatAsk_->match) seatAsk_->answered = true;
         hubFailed_ = false;
         // An organizer's hub is their desk too: its sets and needs are read with it.
         if (!sentTarget_.empty() && id.hub.event == sentTarget_ && id.hub.role == "organizer" && deskEvent_ != id.hub.event) {

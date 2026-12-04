@@ -83,12 +83,19 @@ void MySet(const Pane& p, const netplay::Hub& h, float x, float& y, float w) {
     const auto* set = row ? desk_board::FindSet(h.sets, h.meSet) : nullptr;
     if (!set) return;
     p.Heading(x, y, w, row->group, set->roundLabel);
-    const v2::Box card{ImVec2(x, y), ImVec2(x + w, y + 96 * s)};
+    // Where it stands at the stream tables, in the same card: its place in a queue, next, or on a table now.
+    const bool seat = !row->hint.empty(), waiting = seat && row->valueHighlighted;
+    const v2::Box card{ImVec2(x, y), ImVec2(x + w, y + (seat ? (waiting ? 144 : 122) : 96) * s)};
     SetCard(p, h, *set, nullptr, card);
+    if (seat) {
+        const float sy = card.min.y + 74 * s;
+        v2::Text(p.d, ImVec2(x + 12 * s, sy), w - 24 * s, row->hint, 15 * s, c.accentLight, HeadingFont(), false, false);
+        if (waiting) v2::Text(p.d, ImVec2(x + 12 * s, sy + 22 * s), w - 24 * s, loc::T("hub.seat_waiting_detail"), 13 * s, c.muted, nullptr, false, false);
+    }
     y += card.H() + 8 * s;
     const v2::Box button{ImVec2(x, y), ImVec2(x + (std::min)(w, 260 * s), y + 40 * s)};
     const auto hit = p.Press(row, button);
-    v2::Button(p.d, button, row->label, v2::ButtonKind::Primary, p.Focused(row), hit.hovered, row->enabled);
+    v2::Button(p.d, button, seat ? std::string(loc::T("hub.go_to_set_room")) : row->label, v2::ButtonKind::Primary, p.Focused(row), hit.hovered, row->enabled);
     y += button.H() + 16 * s;
 }
 
@@ -110,7 +117,7 @@ void People(const Pane& p, float x, float& y, float w) {
             if (!e.value.empty()) v2::Chip(p.d, ImVec2(in.max.x - vw + 8 * s, in.min.y - 2 * s), e.value, e.valueHighlighted ? c.accent : c.muted);
             if (focused) v2::Focus(p.d, b.min, b.max);
             y += b.H() + 4 * s;
-        } else if (Starts(e.id, "hb-promote:")) {
+        } else if (Starts(e.id, "hb-promote")) {
             // The inline expand: the button, and a line saying what the role does.
             const v2::Box b{ImVec2(x + 12 * s, y), ImVec2(x + (std::min)(w, 280 * s), y + 34 * s)};
             const auto hit = p.Press(&e, b);

@@ -377,7 +377,9 @@ void TakeAnswer(const session::TournamentAnswer& answer, std::uint64_t nowMs) {
 	if (TakeWatchAnswer(answer, nowMs)) return;
 	if (answer.requestId && answer.requestId == runtime->watchNextRequest) {
 		runtime->watchNextRequest = 0;
-		const auto next = answer.ok && answer.data.is_object() && answer.data.value("match_id", nlohmann::json()).is_string()
+		// The next set is the asker's own (a streamer who plays too): no next set to watch; the hub takes them into it.
+		const bool mine = answer.ok && answer.data.is_object() && answer.data.value("mine", nlohmann::json()) == true;
+		const auto next = !mine && answer.ok && answer.data.is_object() && answer.data.value("match_id", nlohmann::json()).is_string()
 			? answer.data["match_id"].get<std::string>() : std::string();
 		if (!answer.ok) spdlog::warn("Watch: no next set to watch: {}", FailureCode(answer));
 		else spdlog::info("Watch: next set to watch: {}", next.empty() ? std::string("none, back to the desk") : next);

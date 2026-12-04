@@ -113,6 +113,14 @@ public:
     // A service the player does not trust, or a match not in their list, is
     // said instead.
     void OpenMatch(const std::string& bridge, const std::string& match, bool playNow = false, std::uint64_t linkSequence = 0);
+    // A match link from the browser (IdentityHubSeat.cxx): the site first says
+    // where its set stands at the stream tables. Queued behind other sets on
+    // a table, the hub opens and the player waits there until it is their
+    // turn; anything else, or no answer within 5 s, is OpenMatch as before.
+    void OpenLink(const std::string& bridge, const std::string& match, bool playNow, std::uint64_t linkSequence);
+    // Every frame (from ReturnToHub): the link's answer, and a wait in a
+    // table's queue that ends when the set is up.
+    void SeatTick(const ShellView& view, MenuNavigation& navigation);
     // Whether a match link arriving now may play its match by itself: no room,
     // no game, and no tournament match played or watched (OpenMatch's playNow).
     static bool LinkMayPlay(const ShellView& v);
@@ -464,6 +472,18 @@ private:
     // table Station mode follows (-1 off).
     int tableOpen_ = -1, stationTable_ = -1;
     std::string tableArmed_, replayOpen_;
+    // The queue item open in place with its Move to table N chips ("<n>:<i>").
+    std::string queueOpen_;
+    // A match link's seat asked of the site (until when, and whether its
+    // answer came), and a set waited for in a table's queue (its event).
+    struct SeatWait {
+        std::string bridge, match, event;
+        bool direct = false;
+        std::uint64_t linkSequence = 0;
+        double until = 0;
+        bool answered = false;
+    };
+    std::optional<SeatWait> seatAsk_, seatWait_;
     std::map<std::string, int> replayGame_;
     double hubReadAt_ = 0, hubEventsAt_ = 0;
     bool hubFailed_ = false, hubReturn_ = false;

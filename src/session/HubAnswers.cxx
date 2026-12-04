@@ -51,6 +51,7 @@ netplay::HubStream DecodeStream(const json& s) {
         if (c.is_string() && stream.casters.size() < 4) stream.casters.push_back(Utf8Head(c.get<std::string>(), 40));
     if (const auto who = s.find("streamer"); who != s.end() && who->is_object()) {
         stream.streamerDiscord = Text(*who, "discord", 32); stream.streamerName = Text(*who, "name", 64);
+        stream.streamerPlays = Text(*who, "kind", 16) == "plays";
     }
     return stream;
 }
@@ -73,13 +74,36 @@ netplay::HubReplay DecodeReplay(const json& r) {
 }
 }
 
-json BuildHubRead(const std::string& bridge, const std::string& event, std::uint64_t since) {
+json BuildHubRead(const std::string& bridge, const std::string& event, std::uint64_t since, const std::string& match) {
     json body = {{"op", "hub_read"}, {"bridge_id", bridge}};
     if (!event.empty()) {
         body["event"] = event;
         if (since) body["since"] = since;
+    } else if (!match.empty()) {
+        body["match_id"] = match;
     }
     return body;
+}
+
+netplay::HubSeat DecodeHubSeat(const json& data) {
+    netplay::HubSeat seat;
+    if (!data.is_object()) return seat;
+    const auto state = Text(data, "state", 8);
+    using State = netplay::HubSeat::State;
+    const State s = state == "play" ? State::Play : state == "wait" ? State::Wait : state == "done" ? State::Done : State::None;
+    seat.event = Text(data, "event", 64); seat.set = Text(data, "set", 64);
+    if (s == State::None || !netplay::hub_item::SetId(seat.event) || !netplay::hub_item::SetId(seat.set)) return {};
+    seat.state = s;
+    seat.matchId = Text(data, "match_id", 64);
+    const auto table = Count(data, "table", 99, 0);
+    seat.table = table >= 1 && table <= 4 ? table : 0;
+    seat.n = StreamNumber(data, "n");
+    const auto place = Count(data, "place", 99, -1);
+    seat.place = place <= 12 ? place : -1;
+    const auto held = data.find("held");
+    seat.held = held != data.end() && held->is_boolean() && held->get<bool>();
+    seat.releaseAt = Number(data, "release_at");
+    return seat;
 }
 
 std::vector<netplay::HubEventRow> DecodeHubEvents(const json& data) {
@@ -98,6 +122,7 @@ netplay::Hub DecodeHub(const json& data) {
     hub.myStream = StreamNumber(data, "my_stream");
     if (const auto me = data.find("me"); me != data.end() && me->is_object()) {
         hub.meSet = Text(*me, "set", 64); hub.meMatch = Text(*me, "match_id", 64);
+        if (const auto seat = me->find("seat"); seat != me->end()) hub.meSeat = DecodeHubSeat(*seat);
     }
     hub.title = Text(data, "title", 64); hub.status = Text(data, "status", 16); hub.format = Text(data, "format", 16);
     hub.gamesToWin = static_cast<int>((std::min<std::uint64_t>)(Number(data, "games_to_win"), 9));

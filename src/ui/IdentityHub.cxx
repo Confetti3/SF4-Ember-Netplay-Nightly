@@ -18,6 +18,7 @@
 #include <string>
 
 namespace sf4e { namespace ui {
+bool HubSeatText(const netplay::HubSeat& seat, std::string& line, bool& waiting);
 using netplay::IdentityOp;
 using netplay::IdentityRequest;
 namespace {
@@ -43,7 +44,7 @@ int OnDeck(const netplay::Hub& h, const std::string& set) {
 // Which column a hub row is drawn in: 0 the player's set and the people, 1
 // the stream tables, the open sets and the replays, 2 the chat.
 int HubColumn(const std::string& id) {
-    if (id == "hb-myset" || Starts(id, "hb-person:") || Starts(id, "hb-promote:")) return 0;
+    if (id == "hb-myset" || Starts(id, "hb-person:") || Starts(id, "hb-promote")) return 0;
     if (Starts(id, "hb-chat")) return 2;
     return 1;
 }
@@ -62,12 +63,16 @@ int FreeTable(const netplay::Hub& h) {
     for (int n = 1; n < (std::min)(h.maxTables, 4); ++n) if (!h.Stream(n)) return n;
     return -1;
 }
+// Whether `discord` is an entrant with an Ember ID: only they can be a streamer who plays too.
+bool Plays(const netplay::Hub& h, const std::string& discord) {
+    return std::any_of(h.entrants.begin(), h.entrants.end(), [&](const netplay::HubEntrant& e) { return e.discord == discord && !e.emberId.empty(); });
+}
 }
 
 void IdentityPanel::OpenHub(const std::string& event, MenuNavigation& nav) {
     if (event.empty()) return;
     if (event != hubEvent_) {
-        promoteOpen_.clear(); promoteArmed_.clear(); chatArmed_.clear();
+        promoteOpen_.clear(); promoteArmed_.clear(); chatArmed_.clear(); queueOpen_.clear();
         tableOpen_ = -1; tableArmed_.clear(); replayOpen_.clear(); replayGame_.clear(); stationTable_ = -1;
     }
     hubEvent_ = event; hubReadAt_ = 0; hubFailed_ = false;
@@ -80,7 +85,8 @@ void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
     if (!ember || v.identity.state != "ready") return;
     IdentityRequest read; read.op = IdentityOp::HubRead; read.bridge = ember->id;
     // Station mode keeps reading its table off the hub's screen too, Ember hidden included.
-    if ((screen == HubScreenId || stationTable_ >= 0) && !hubEvent_.empty() && now_ >= hubReadAt_) {
+    // So does a wait in a table's queue, wherever the player is.
+    if ((screen == HubScreenId || stationTable_ >= 0 || seatWait_) && !hubEvent_.empty() && now_ >= hubReadAt_) {
         hubReadAt_ = now_ + HubReadSeconds;
         read.target = hubEvent_;
         // Only the chat after the last message heard; all of it for another event.
@@ -117,6 +123,13 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
     if (const auto* mine = h.meSet.empty() || organizer ? nullptr : desk_board::FindSet(h.sets, h.meSet)) {
         auto row = Row("hb-myset", loc::T("hub.go_to_set_room"), Versus(*mine) + "\n" + mine->roundLabel, !h.meMatch.empty());
         row.value = Score(*mine); row.userText = true; row.group = loc::T("hub.my_set");
+        // Where it stands at the stream tables: waiting in a queue, next, or on a table now.
+        std::string seat;
+        bool waiting = false;
+        if (HubSeatText(h.meSeat, seat, waiting)) {
+            row.label = seat; row.hint = seat; row.valueHighlighted = waiting;
+            row.detail = (waiting ? std::string(loc::T("hub.seat_waiting_detail")) + "\n" : std::string()) + row.detail;
+        }
         rows.push_back(std::move(row));
     } else if (h.role == "player") {
         rows.push_back(InfoRow("hb-noset", loc::T("hub.my_set"), {}, loc::T("hub.no_set")));
@@ -177,13 +190,27 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
         row.value = std::move(value); row.userText = true; row.group = loc::T("hub.people"); row.valueHighlighted = table >= 0;
         rows.push_back(std::move(row));
         if (!organizer || promoteOpen_ != discord) return;
-        const bool armed = promoteArmed_ == discord;
-        std::string label = table >= 0 ? std::string(loc::T("hub.remove_streamer"))
-            : freeTable >= 0 ? loc::Tf("hub.make_streamer_table", freeTable + 1) : std::string(loc::T("hub.tables_full"));
-        if (armed) label = loc::Tf("hub.confirm_streamer", Name(name));
-        auto promote = Row("hb-promote:" + discord, label, loc::T("hub.tables"), table >= 0 || freeTable >= 0);
-        promote.valueHighlighted = armed; promote.group = loc::T("hub.people");
-        rows.push_back(std::move(promote));
+        // Open in place: Make streamer, plays too (entrants only) or stream only; a streamer's
+        // Stop streaming and the change to the other kind. Each arms first, as one button.
+        const auto add = [&](const std::string& id, std::string label, bool enabled) {
+            const bool armed = promoteArmed_ == id;
+            if (armed) label = loc::Tf("hub.confirm_streamer", Name(name));
+            auto promote = Row(id, std::move(label), loc::T("hub.tables"), enabled);
+            promote.valueHighlighted = armed; promote.group = loc::T("hub.people");
+            rows.push_back(std::move(promote));
+        };
+        const bool plays = Plays(h, discord);
+        if (table >= 0) {
+            add("hb-promote:" + discord, loc::T("hub.remove_streamer"), true);
+            const auto* t = h.Stream(table);
+            if (t && t->streamerPlays) add("hb-promote-kind:" + discord, loc::T("hub.streamer_to_only"), true);
+            else if (plays) add("hb-promote-kind:" + discord, loc::T("hub.streamer_to_plays"), true);
+        } else if (freeTable < 0) {
+            add("hb-promote-only:" + discord, loc::T("hub.tables_full"), false);
+        } else {
+            if (plays) add("hb-promote-plays:" + discord, loc::Tf("hub.make_streamer_plays", freeTable + 1), true);
+            add("hb-promote-only:" + discord, loc::Tf("hub.make_streamer_only", freeTable + 1), true);
+        }
     };
     if (organizer)
         for (const auto& e : h.entrants) person(e.discord, e.name, e.checkedIn ? std::string() : std::string(loc::T("desk.need.not_checked_in")));
@@ -235,6 +262,12 @@ bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNav
     if (a.id == "hb-myset") {
         // The player's set room: shown when they are in it, else My matches plays it.
         if (h.meMatch.empty()) return true;
+        // Waiting in a table's queue: the hub keeps them and takes them in when it is their turn.
+        if (h.meSeat.state == netplay::HubSeat::State::Wait && h.meSeat.table > 0) {
+            if (const auto* ember = EmberBridge(v)) seatWait_ = SeatWait{ember->id, h.meMatch, h.event, true, 0, 0, true};
+            Say(loc::T("hub.seat_waiting_detail"), Tone::Pending, 6);
+            return true;
+        }
         if (v.session.room != netplay::RoomState::Idle && v.room.tournament.matchId == h.meMatch) { nav.Home(); nav.Push("room"); return true; }
         if (const auto* ember = EmberBridge(v)) OpenMatch(ember->id, h.meMatch, true);
         if (nav.Parent() == "tournament-matches") nav.Return(); else nav.Push("tournament-matches");
@@ -255,17 +288,26 @@ bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNav
         const auto who = After(a.id, "hb-person:");
         promoteArmed_.clear();
         promoteOpen_ = promoteOpen_ == who ? std::string() : who;
-        if (!promoteOpen_.empty()) nav.Prefer("hb-promote:" + who);
+        if (!promoteOpen_.empty())
+            nav.Prefer(StreamerTable(h, who) >= 0 ? "hb-promote:" + who : Plays(h, who) && FreeTable(h) >= 0 ? "hb-promote-plays:" + who : "hb-promote-only:" + who);
         return true;
     }
-    if (Starts(a.id, "hb-promote:")) {
+    if (Starts(a.id, "hb-promote")) {
         // The first press arms it; the second, on the same button, sends it.
-        const auto who = After(a.id, "hb-promote:");
-        if (promoteArmed_ != who) { promoteArmed_ = who; return true; }
-        // A new streamer gets the lowest free table; Stop streaming removes theirs, whose queue goes back to table 1.
+        const auto colon = a.id.find(':');
+        if (colon == std::string::npos) return true;
+        const auto who = a.id.substr(colon + 1), kind = a.id.substr(0, colon);
+        if (promoteArmed_ != a.id) { promoteArmed_ = a.id; return true; }
+        // A new streamer gets the lowest free table, playing too or only streaming; Stop streaming
+        // removes theirs, whose queue goes back to table 1; a streamer's kind changes in place.
         const int table = StreamerTable(h, who), freeTable = FreeTable(h);
-        if (table >= 0) DeskSend(v, event + "/streams/" + std::to_string(table), {{"streamer", nlohmann::json()}});
-        else if (freeTable >= 0) DeskSend(v, event + "/streams/" + std::to_string(freeTable), {{"streamer", {{"discord", who}}}});
+        const auto streamer = [&](bool plays) { return nlohmann::json{{"streamer", {{"discord", who}, {"kind", plays ? "plays" : "stream_only"}}}}; };
+        if (kind == "hb-promote" && table >= 0) DeskSend(v, event + "/streams/" + std::to_string(table), {{"streamer", nlohmann::json()}});
+        else if (kind == "hb-promote-kind" && table >= 0) {
+            const auto* t = h.Stream(table);
+            DeskSend(v, event + "/streams/" + std::to_string(table), streamer(!(t && t->streamerPlays)));
+        } else if ((kind == "hb-promote-plays" || kind == "hb-promote-only") && table < 0 && freeTable >= 0)
+            DeskSend(v, event + "/streams/" + std::to_string(freeTable), streamer(kind == "hb-promote-plays"));
         promoteArmed_.clear(); promoteOpen_.clear(); hubReadAt_ = 0;
         nav.Prefer("hb-person:" + who);
         return true;
@@ -321,6 +363,7 @@ bool IdentityPanel::HubShortcut(const MenuAction& a, const ShellView& v, MenuNav
 
 bool IdentityPanel::ReturnToHub(const ShellView& v, MenuNavigation& nav) {
     using netplay::tournament::Phase;
+    SeatTick(v, nav);
     const auto& t = v.tournament;
     // A set the player played ended, or the stream they followed has no next set.
     if (t.phase != hubPhase_) {

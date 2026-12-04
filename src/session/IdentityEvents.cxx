@@ -216,6 +216,11 @@ void ApplyTournamentEvent(const nlohmann::json& event, netplay::IdentityView& li
             }
     } else if (view.op == "hub_read" && data.contains("events")) {
         view.hubEvents = DecodeHubEvents(data);
+        // A read by match link: where that match's set stands.
+        if (const auto match = Text(data, "match", 64); !match.empty()) {
+            view.linkSeat = data.contains("seat") ? DecodeHubSeat(data.at("seat")) : netplay::HubSeat{};
+            view.linkSeatMatch = match;
+        }
     } else if (view.op == "hub_read") {
         MergeHub(view.hub, DecodeHub(data));
     } else if (view.op == "desk_act") {
@@ -289,6 +294,8 @@ std::string BuildTournamentRequest(const netplay::IdentityRequest& r) {
         break;
     case IdentityOp::HubRead: {
         if (r.bridge.empty()) { complete = false; break; }
+        // Without an event, the command is a match whose seat is asked.
+        if (r.target.empty()) { body = BuildHubRead(r.bridge, {}, 0, r.command); break; }
         std::uint64_t since = 0;
         try { since = r.command.empty() ? 0 : std::stoull(r.command); } catch (const std::exception&) { since = 0; }
         body = BuildHubRead(r.bridge, r.target, since);

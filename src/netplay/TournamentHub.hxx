@@ -63,6 +63,21 @@ struct HubStream {
     int breakSeconds = 60;
     std::string url, overlayUrl, streamerDiscord, streamerName;
     std::vector<std::string> casters;
+    // The streamer also plays in the event: their own sets take their turn in this table's queue.
+    bool streamerPlays = false;
+};
+// Where a player's set stands at the stream tables (the site's seat): Play
+// (go in now: on no table, on one now, or next in a queue, where the hold
+// keeps it from starting), Wait (later in a table's queue), Done (decided).
+// table 1..4 (0 none), n 0..3 (-1 none), place 0 on the table now, i+1 at
+// queue index i (-1 none); releaseAt in Unix seconds, 0 none.
+struct HubSeat {
+    enum class State { None, Play, Wait, Done };
+    State state = State::None;
+    std::string event, set, matchId;
+    int table = 0, n = -1, place = -1;
+    bool held = false;
+    std::uint64_t releaseAt = 0;
 };
 // A decided set of the event with its games in the replay archive.
 struct HubReplay {
@@ -88,6 +103,8 @@ struct Hub {
     // `role`: organizer, streamer, player or viewer; `myStream` the stream
     // table the asker runs (0..3, -1 none); `meSet`/`meMatch` their undecided set and its match.
     std::string event, role, title, status, format, archiveEvent, meSet, meMatch;
+    // Where the asker's set stands at the stream tables.
+    HubSeat meSeat;
     int gamesToWin = 0, myStream = -1, maxTables = 4;
     std::vector<DeskSet> sets;
     std::vector<HubStream> streams;

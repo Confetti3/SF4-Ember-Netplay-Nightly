@@ -17,6 +17,38 @@ void Request() {
     r.target.clear(); r.command.clear();
     const auto list = nlohmann::json::parse(sf4e::session::BuildTournamentRequest(r));
     Check(!list.contains("event") && !list.contains("since"), "event list request");
+    // A match link's seat: the match ID only when no event is named.
+    r.command = "emt_abc";
+    const auto seat = nlohmann::json::parse(sf4e::session::BuildTournamentRequest(r));
+    Check(seat["match_id"] == "emt_abc" && !seat.contains("event") && !seat.contains("since"), "seat request");
+    Check(!sf4e::session::BuildHubRead("brg_1", "larps", 0, "emt_abc").contains("match_id"), "seat only without an event");
+}
+
+nlohmann::json Answer(nlohmann::json data);
+
+// Seats as the helper maps them, a stream's streamer who plays too, and a link's answer in the view.
+void Seats() {
+    using State = sf4e::netplay::HubSeat::State;
+    using sf4e::session::DecodeHubSeat;
+    const auto wait = DecodeHubSeat(nlohmann::json::parse(R"({"event":"larps","set":"s7","match_id":"emt_7","table":2,"n":1,"place":2,"state":"wait","held":true,"release_at":1700000000})"));
+    Check(wait.state == State::Wait && wait.table == 2 && wait.n == 1 && wait.place == 2 && wait.held && wait.releaseAt == 1700000000 && wait.matchId == "emt_7", "seat wait");
+    const auto play = DecodeHubSeat(nlohmann::json::parse(R"({"event":"larps","set":"s7","match_id":null,"table":null,"n":null,"place":null,"state":"play","held":"yes"})"));
+    Check(play.state == State::Play && play.table == 0 && play.n == -1 && play.place == -1 && !play.held && play.matchId.empty(), "seat play off the tables");
+    Check(DecodeHubSeat(nlohmann::json::parse(R"({"event":"larps","set":"s7","state":"done"})")).state == State::Done, "seat done");
+    Check(DecodeHubSeat(nlohmann::json::parse(R"({"event":"larps","set":"s7","state":"later"})")).state == State::None, "seat bad state");
+    Check(DecodeHubSeat(nlohmann::json::parse(R"({"event":"larps","set":"s 7","state":"play"})")).state == State::None, "seat bad set");
+    const auto far = DecodeHubSeat(nlohmann::json::parse(R"({"event":"larps","set":"s7","state":"wait","place":13,"table":5,"n":4})"));
+    Check(far.state == State::Wait && far.place == -1 && far.table == 0 && far.n == -1, "seat out of range");
+    const auto hub = sf4e::session::DecodeHub(nlohmann::json::parse(R"({"event":"larps","role":"streamer",
+        "me":{"set":"s7","match_id":"emt_7","seat":{"event":"larps","set":"s7","table":2,"n":1,"place":3,"state":"wait"}},
+        "streams":[{"n":1,"streamer":{"discord":"42","name":"Minnow","kind":"plays"}},{"n":2,"streamer":{"discord":"43","name":"Quill","kind":"odd"}}]})"));
+    Check(hub.meSeat.state == State::Wait && hub.meSeat.place == 3, "me seat");
+    Check(hub.streams.size() == 2 && hub.streams[0].streamerPlays && !hub.streams[1].streamerPlays, "streamer kind");
+    sf4e::netplay::IdentityView view;
+    sf4e::session::ApplyTournamentEvent(Answer(nlohmann::json::parse(R"({"events":[],"match":"emt_7","seat":{"event":"larps","set":"s7","table":2,"n":1,"place":2,"state":"wait"}})")), view);
+    Check(view.linkSeatMatch == "emt_7" && view.linkSeat.state == State::Wait && view.linkSeat.place == 2, "link seat");
+    sf4e::session::ApplyTournamentEvent(Answer({{"events", nlohmann::json::array()}}), view);
+    Check(view.linkSeatMatch == "emt_7", "an events read keeps the link seat");
 }
 
 nlohmann::json Answer(nlohmann::json data) {
@@ -79,7 +111,7 @@ void Tables() {
 
 int main() {
     try {
-        Request(); Answers(); Tables();
+        Request(); Answers(); Tables(); Seats();
         std::cout << "Hub answers passed.\n";
         return 0;
     } catch (const std::exception& error) {
