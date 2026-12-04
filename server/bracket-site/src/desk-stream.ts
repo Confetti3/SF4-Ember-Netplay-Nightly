@@ -25,7 +25,7 @@ const STREAM_KINDS = [
 const STREAM_LANGS = ${JSON.stringify(LANGS)};
 const STREAM_THEMES = [["ember", "Ember"], ["clean", "Clean"]];
 const STREAM_SCALES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
-const STREAM_QUEUE_MAX = 8;
+const STREAM_QUEUE_MAX = 12;
 const STREAM_CASTERS_MAX = 4;
 /** The link options a streamer picks; defaults are left out of the links so they stay short. */
 const STREAM_DEFAULTS = { theme: "ember", lang: "en", scale: "1", motion: false, chroma: false, scenes: false, clip: false, safe: false };
@@ -72,6 +72,11 @@ function streamCandidates(t) {
 const streamOf = (t) => ({ set: t.stream?.set ?? null, queue: t.stream?.queue ?? [], casters: t.stream?.casters ?? [], ...(t.stream?.url ? { url: t.stream.url } : {}), ...(t.stream?.overlay ? { overlay: t.stream.overlay } : {}) });
 /** How the overlays behave through a set: Auto unless the organizers chose Manual, nothing pinned or hidden. */
 const streamDirector = (s) => ({ mode: s.overlay?.mode ?? "auto", pin: s.overlay?.pin ?? null, pin_set: s.overlay?.pin_set ?? null, hidden: s.overlay?.hidden ?? [] });
+/** A replay item ("replay:<set>" or "replay:<set>:<game>"), or null for a live set's ID. */
+function streamReplay(token) {
+  const m = /^replay:([A-Za-z0-9_-]{1,64})(?::([1-9]))?$/.exec(String(token));
+  return m ? { set: m[1], game: m[2] ? Number(m[2]) : null } : null;
+}
 /** The queue with entry i moved by d (-1 up, 1 down); unchanged at the ends. */
 function streamMove(queue, i, d) {
   const j = i + d;
@@ -120,15 +125,19 @@ function streamPanel(t, name) {
   const label = (x) => esc(x.round_label) + ": " + name(x.entries[0]) + " vs " + name(x.entries[1]);
   const plain = (x) => x.round_label + ": " + (x.entries.map((e) => (e ? (t.entrants.find((p) => p.ember_id === e)?.name ?? e) : "TBD")).join(" vs "));
   const sets = streamCandidates(t);
-  const now = s.set ? byId.get(s.set) : null;
+  // A replay sent from the game's hub is shown by its set; the desk keeps it but does not add replays.
+  const replayLabel = (q) => { const r = streamReplay(q); const x = r && byId.get(r.set); return "Replay: " + (x ? label(x) : esc(r ? r.set : q)) + (r && r.game ? " (G" + r.game + ")" : ""); };
+  const now = s.set && !streamReplay(s.set) ? byId.get(s.set) : null;
   const onAir = '<section><h3>On stream</h3>'
-    + (now ? '<p class="row"><span class="tag live">On stream</span><span class="grow">' + label(now) + (now.status === "decided" ? ' <span class="note">(done)</span>' : "") + '</span><button data-stream-clear>Take off stream</button></p>'
+    + (s.set && streamReplay(s.set) ? '<p class="row"><span class="tag live">On stream</span><span class="grow">' + replayLabel(s.set) + '</span><button data-stream-clear>Take off stream</button></p>'
+      : now ? '<p class="row"><span class="tag live">On stream</span><span class="grow">' + label(now) + (now.status === "decided" ? ' <span class="note">(done)</span>' : "") + '</span><button data-stream-clear>Take off stream</button></p>'
       : '<p class="note">No set picked: the overlays follow the first live set.</p>')
     + (sets.length ? '<ul>' + sets.filter((x) => x.id !== s.set).slice(0, 12).map((x) => '<li class="row"><span class="grow">' + label(x) + ' ' + (x.underway ? '<span class="tag live">Playing</span>' : '<span class="note">waiting</span>') + '</span>'
       + '<button class="primary" data-stream-on="' + esc(x.id) + '">On stream</button>' + (s.queue.includes(x.id) || s.queue.length >= STREAM_QUEUE_MAX ? "" : '<button data-stream-queue="' + esc(x.id) + '">Queue</button>') + '</li>').join("") + '</ul>'
       : '<p class="note">No sets to play yet. They show here once the bracket starts.</p>') + '</section>';
   const queue = '<section><h3>Stream queue</h3><p class="note">Shown on the Up next overlay after the stream set, at most ' + STREAM_QUEUE_MAX + '. A set leaves the queue when you put it on stream.</p>'
-    + (s.queue.length ? '<ol>' + s.queue.map((q, i) => { const x = byId.get(q); return '<li class="row"><span class="grow">' + (x ? label(x) : esc(q)) + '</span>'
+    + (s.queue.length ? '<ol>' + s.queue.map((q, i) => { if (streamReplay(q)) return '<li class="row"><span class="grow">' + replayLabel(q) + '</span><button class="danger" data-stream-drop="' + i + '">Remove</button></li>';
+      const x = byId.get(q); return '<li class="row"><span class="grow">' + (x ? label(x) : esc(q)) + '</span>'
       + (i > 0 ? '<button data-stream-up="' + i + '" aria-label="Move ' + esc(x ? plain(x) : q) + ' up">↑</button>' : "") + (i < s.queue.length - 1 ? '<button data-stream-down="' + i + '" aria-label="Move ' + esc(x ? plain(x) : q) + ' down">↓</button>' : "")
       + '<button class="primary" data-stream-on="' + esc(q) + '">On stream</button><button class="danger" data-stream-drop="' + i + '">Remove</button></li>'; }).join("") + '</ol>'
       : '<p class="note">Empty. Press Queue on a set above.</p>') + '</section>';

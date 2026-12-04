@@ -83,7 +83,7 @@ test("the queue moves, casters are checked, and saves go to PUT /stream", async 
   assert.deepEqual(t.stream, { set: "s2", queue: ["s3"], casters: [] });
   await streamSave(t, { casters: ["Ann", "Bo"] });
   assert.deepEqual(calls.at(-1), ["PUT", "/tournaments/cup/stream", { casters: ["Ann", "Bo"] }]);
-  await assert.rejects(streamSave(t, { queue: ["1", "2", "3", "4", "5", "6", "7", "8", "9"] }), /At most 8/);
+  await assert.rejects(streamSave(t, { queue: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"] }), /At most 12/);
   assert.equal(calls.length, 2);
 });
 

@@ -1,7 +1,7 @@
 // The tournament hub the game shows everyone in an event: the events a
-// player is in, one event's sets, streams, chat and who is there, the chat
-// itself, the second stream's routes and watching sets from the game
-// (docs/design/BRACKET_SITE.md, "Hub").
+// player is in, one event's sets, stream tables, replays, chat and who is
+// there, the chat itself and watching sets from the game; the stream tables'
+// own routes are in stream-table-routes.ts (docs/design/BRACKET_SITE.md, "Hub").
 //
 // Presence and the chat's rate limits live in memory: a restart forgets them.
 import type { IncomingMessage } from "node:http";
@@ -10,8 +10,8 @@ import { status } from "./bracket.ts";
 import { fail, Failure, readJson, type Json, type Route } from "./http.ts";
 import type { Actor } from "./server.ts";
 import type { Store } from "./store.ts";
-import { allStreams, MAX_STREAMS, streamable, streamAt, streamerOf, streamOf, type Stream } from "./stream.ts";
-import { applyStreamBody } from "./stream-routes.ts";
+import { allStreams, DEFAULT_BREAK_SECS, MAX_STREAMS, parseItem, streamable, streamerOf, streamOf, tableExists, type Stream } from "./stream.ts";
+import { replaysOf, tableRoutes } from "./stream-table-routes.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface HubContext {
@@ -64,14 +64,21 @@ export function hubRoutes(context: HubContext): Route[] {
     const here = presence.get(t.id)?.get(discord)?.name;
     return t.entrants.find((each) => each.discord === discord)?.name ?? here ?? (t.organizers.includes(discord) ? discord : undefined);
   }
-  const streamView = (n: number, stream: Stream) => ({
+  const streamView = (id: string, n: number, stream: Stream) => ({
     n,
+    table: n + 1,
     set: stream.set,
+    item: (() => {
+      const item = parseItem(stream.set);
+      return item ? { kind: item.kind, set: item.set, game: item.kind === "replay" ? item.game : null } : null;
+    })(),
     queue: stream.queue,
     on_deck: stream.set !== null ? (stream.queue[0] ?? null) : null,
     streamer: stream.streamer ? { discord: stream.streamer.discord, name: stream.streamer.name } : null,
     url: stream.url ?? null,
     casters: stream.casters,
+    break_secs: stream.break_secs ?? DEFAULT_BREAK_SECS,
+    overlay: `/overlay/${encodeURIComponent(id)}/scoreboard?stream=${n + 1}`,
   });
   /** The asker's undecided set, one under way first. */
   function mySet(who: Actor, t: Tournament) {
@@ -117,7 +124,8 @@ export function hubRoutes(context: HubContext): Route[] {
         presence.set(t.id, here);
         if (who.discord) here.set(who.discord, { name: entrantOf(who, t)?.name ?? who.name ?? who.discord, role, at });
         for (const [discord, row] of here) if (at - row.at > PRESENT_MS) here.delete(discord);
-        const streams = [streamView(0, streamOf(t)), ...allStreams(t).filter(({ n }) => n > 0).map(({ n, stream }) => streamView(n, stream))];
+        // Table 1 always; the others while they have a streamer.
+        const streams = [streamView(t.id, 0, streamOf(t)), ...allStreams(t).filter(({ n }) => n > 0 && tableExists(t, n)).map(({ n, stream }) => streamView(t.id, n, stream))];
         return [
           200,
           {
@@ -126,6 +134,8 @@ export function hubRoutes(context: HubContext): Route[] {
             me: mySet(who, t),
             tournament: context.view(t),
             streams,
+            max_tables: MAX_STREAMS,
+            replays: replaysOf(t),
             archive_event: t.title,
             chat: { items: store.chatSince(t.id, since), last: store.chatLast(t.id), removed: store.chatRemoved(t.id) },
             present: [...here].map(([discord, row]) => ({ discord, name: row.name, role: row.role })),
@@ -169,20 +179,6 @@ export function hubRoutes(context: HubContext): Route[] {
       },
     ],
     [
-      "PUT",
-      /^\/tournaments\/([^/]+)\/streams\/(\d+)$/,
-      async (request, [id, which]) => {
-        const n = Number(which);
-        if (n >= MAX_STREAMS) fail(404, `no stream ${which}; streams are 0 to ${MAX_STREAMS - 1}`);
-        const who = signedIn(request);
-        const organizer = manages(who, found(id!));
-        const body = await readJson(request);
-        if (!organizer && (streamerOf(who.discord, found(id!)) !== n || body.streamer !== undefined)) fail(403, "only its organizers, or this stream's streamer, may");
-        const t = context.change(id!, organizer ? request : null, (t) => void applyStreamBody(t, n, body, !organizer, (discord) => nameOf(t, discord)));
-        return [200, { n, ...streamAt(t, n)! }];
-      },
-    ],
-    [
       "POST",
       /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/watch$/,
       async (request, [id, setId]) => {
@@ -196,31 +192,6 @@ export function hubRoutes(context: HubContext): Route[] {
         return [200, { match_id: match, ember_id: ember }];
       },
     ],
-    [
-      "POST",
-      /^\/tournaments\/([^/]+)\/watch-next$/,
-      async (request, [id]) => {
-        // The set a game watching stream n watches once the one it watched has
-        // ended, so it is never left in a finished set's room: the set on that
-        // stream, the one on deck, then its queue, each with an Ember match
-        // still to finish. None: the game goes back to the hub.
-        const t = found(id!);
-        const asker = watcher(request, t);
-        const body = await readJson(request);
-        const n = body.stream === undefined ? 0 : body.stream === 0 || body.stream === 1 ? body.stream : fail(400, "stream is 0 or 1");
-        if (!asker.organizer && asker.stream !== n) fail(403, "a streamer follows their own stream");
-        const after = typeof body.after === "string" ? body.after : null;
-        const stream = streamAt(t, n);
-        const sets = streamable(t);
-        const deck = stream?.queue.filter((setId) => sets.some((set) => set.id === setId && set.on_deck)) ?? [];
-        const order = stream ? [stream.set, ...deck, ...stream.queue] : [];
-        const next = order
-          .map((setId) => sets.find((set) => set.id === setId))
-          .find((set) => set && set.ember_match && !set.winner && set.ember_match !== after);
-        if (!next) return [200, { match_id: null, set: null }];
-        await context.letWatch(request, next.ember_match!);
-        return [200, { match_id: next.ember_match, set: next.id }];
-      },
-    ],
+    ...tableRoutes(context, { watcher, nameOf }),
   ];
 }

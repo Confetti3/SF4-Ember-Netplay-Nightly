@@ -57,8 +57,10 @@ function scoreboard(d, T) {
     return '<span class="chars c' + (i + 1) + ' fit">' + (name ? "<b>" + esc(name) + "</b>" : "") + "</span>";
   };
   const review = inReview(s) ? '<span class="chip review">' + esc(T["overlay.in_review"]) + "</span>" : "";
+  // A replay of an earlier set on this table, not a live one.
+  const replay = d.replay ? '<span class="chip">' + esc(T["overlay.replay"] || "Replay") + (d.replay.game ? " " + esc(d.replay.game) : "") + "</span>" : "";
   return '<div class="panel sb even" data-set="' + esc(s.id) + '">' + side(0) + '<div class="mid">' + esc(T["overlay.vs"]) + "</div>" + side(1) + "</div>" +
-    '<div class="panel sb-line">' + chars(0) + '<span class="round"><span>' + esc(word(s.round_label, T)) + DOT + esc(firstTo(s, d, T)) + "</span>" + review + "</span>" + chars(1) + "</div>";
+    '<div class="panel sb-line">' + chars(0) + '<span class="round"><span>' + esc(word(s.round_label, T)) + DOT + esc(firstTo(s, d, T)) + "</span>" + review + replay + "</span>" + chars(1) + "</div>";
 }
 
 function versus(s, T, cls) {

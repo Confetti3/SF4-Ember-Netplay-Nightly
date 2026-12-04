@@ -1,17 +1,50 @@
-// The body of a stream change (PUT /tournaments/{id}/stream and
-// /streams/{n}): the set on stream, its queue, casters, link, break, overlay
-// director and, for organizers only, its streamer.
+// The body of a stream table change (PUT /tournaments/{id}/stream and
+// /streams/{n}): the item on the table, its queue, casters, link, break,
+// overlay director and, for organizers only, its streamer (null removes the
+// table).
 import { DISCORD_ID, fail, type Json } from "./http.ts";
 import { setOnStream } from "./live.ts";
 import { chosenSet } from "./overlay.ts";
-import { allStreams, MAX_BREAK_SECS, MAX_CASTERS, MAX_QUEUE, PLATES, streamable, streamAt, type Plate, type Stream } from "./stream.ts";
+import { allStreams, isReplay, MAX_BREAK_SECS, MAX_CASTERS, MAX_QUEUE, parseItem, PLATES, streamable, streamAt, tableExists, type Plate, type Stream } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
 
 const CASTER = /^[^\p{Cc}]{1,40}$/u;
 const empty = (): Stream => ({ set: null, queue: [], casters: [] });
 
-/** The overlay name of stream `n`: `stream` for 0, `stream2` for 1. */
+/** The overlay name of stream `n` (table n + 1): `stream` for 0, `stream2` to `stream4` for the others. */
 export const streamKey = (n: number) => (n === 0 ? "stream" : `stream${n + 1}`);
+
+/**
+ * Checks an item token for a table: a live set still to decide, or a replay
+ * of a decided set with an Ember match. Returns the token.
+ */
+export function knownItem(tournament: Tournament, value: unknown, what: string, unknown: 400 | 404 = 400): string {
+  const item = parseItem(value);
+  if (!item) fail(400, `${what}: ${String(value)} is not a set ID or replay:<set>[:<game>]`);
+  const set = streamable(tournament).find((each) => each.id === item.set) ?? fail(unknown, `${what}: no set ${item.set}`);
+  if (item.kind === "set" && set.winner) fail(409, `set ${set.id} is decided`);
+  if (item.kind === "replay" && (!set.winner || !set.ember_match)) fail(409, `set ${set.id} has no replay yet`);
+  return value as string;
+}
+
+/**
+ * Removes table n (n > 0): what was on it and its queue go to the end of
+ * table 1's queue, live sets already there skipped, up to MAX_QUEUE.
+ */
+export function removeTable(tournament: Tournament, n: number): void {
+  const gone = streamAt(tournament, n);
+  if (!gone || n === 0) return;
+  const sets = streamable(tournament);
+  const live = (token: string) => !isReplay(token) && sets.some((set) => set.id === token && !set.winner);
+  const items = [gone.set, ...gone.queue].filter((token): token is string => token !== null && (isReplay(token) || live(token)));
+  const first = (tournament.stream ??= empty());
+  for (const token of items) {
+    if (first.queue.length >= MAX_QUEUE) break;
+    if (first.set === token || first.queue.includes(token)) continue;
+    first.queue.push(token);
+  }
+  tournament.streams![n - 1] = empty();
+}
 
 /**
  * Applies a stream change to stream `n` of `tournament`, creating it when it
@@ -22,17 +55,18 @@ export const streamKey = (n: number) => (n === 0 ? "stream" : `stream${n + 1}`);
  */
 export function applyStreamBody(tournament: Tournament, n: number, body: Json, asStreamer: boolean, nameOf: (discord: string) => string | undefined = () => undefined): Stream {
   const sets = streamable(tournament);
-  const known = (value: unknown, what: string): string => {
-    const set = typeof value === "string" ? sets.find((each) => each.id === value) : undefined;
-    if (!set) fail(400, `${what}: no set ${String(value)}`);
-    if (set.winner) fail(409, `set ${set.id} is decided`);
-    return set.id;
-  };
+  const known = (value: unknown, what: string) => knownItem(tournament, value, what);
+  if (n > 0 && body.streamer === null && !asStreamer) {
+    // Taking the streamer away removes their table; the rest of the body is ignored.
+    removeTable(tournament, n);
+    return streamAt(tournament, n)!;
+  }
+  if (n > 0 && (body.set !== undefined || body.queue !== undefined) && !tableExists(tournament, n) && !(typeof body.streamer === "string")) fail(404, `no table ${n + 1}`);
   const current = streamAt(tournament, n);
   const stream: Stream = { ...(current ?? empty()) };
   if (body.set !== undefined) stream.set = body.set === null ? null : known(body.set, "set");
   if (body.queue !== undefined) {
-    if (!Array.isArray(body.queue) || body.queue.length > MAX_QUEUE) fail(400, `queue is a list of up to ${MAX_QUEUE} set IDs`);
+    if (!Array.isArray(body.queue) || body.queue.length > MAX_QUEUE) fail(400, `queue is a list of up to ${MAX_QUEUE} items`);
     stream.queue = [...new Set(body.queue.map((each) => known(each, "queue")))];
   }
   if (body.url !== undefined) {
@@ -61,11 +95,11 @@ export function applyStreamBody(tournament: Tournament, n: number, body: Json, a
     }
   }
   stream.queue = stream.queue.filter((each) => each !== stream.set);
-  // A set sits on one stream only.
+  // A live set sits on one table only; a replay may be on several.
   for (const { n: other, stream: theirs } of allStreams(tournament)) {
     if (other === n) continue;
-    const taken = [stream.set, ...stream.queue].find((id) => id !== null && (theirs.set === id || theirs.queue.includes(id)));
-    if (taken) fail(409, `set ${taken} is on stream ${other}`);
+    const taken = [stream.set, ...stream.queue].find((id) => id !== null && !isReplay(id) && (theirs.set === id || theirs.queue.includes(id)));
+    if (taken) fail(409, `set ${taken} is on table ${other + 1}`);
   }
   const before = current?.set ?? null;
   if (n === 0) tournament.stream = stream;
@@ -84,7 +118,7 @@ export function applyStreamBody(tournament: Tournament, n: number, body: Json, a
     // A pin holds for the set on the overlays now, and ends with it.
     stream.overlay = { mode: o.mode, pin, pin_set: pin ? (chosenSet(tournament, streamKey(n))?.id ?? null) : null, hidden: [...new Set((o.hidden ?? []) as Plate[])] };
   }
-  const now = stream.set !== before ? sets.find((each) => each.id === stream.set) : undefined;
+  const now = stream.set !== before && !isReplay(stream.set) ? sets.find((each) => each.id === stream.set) : undefined;
   if (now) setOnStream(tournament, now, new Date().toISOString(), stream);
   return stream;
 }
