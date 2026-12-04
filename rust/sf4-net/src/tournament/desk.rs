@@ -213,6 +213,7 @@ pub async fn watch_next(
         "match_id": text(&found["match_id"]),
         "set": text(&found["set"]),
         "item": hub::item(&found["item"]),
+        "mine": found["mine"] == true,
     })))
 }
 
@@ -278,9 +279,12 @@ fn verb_of(path: &str) -> Option<Verb> {
         [event] if is_slug(event) => Some(Verb::Patch),
         [event, "state" | "stream"] if is_slug(event) => Some(Verb::Put),
         [event, "streams", "0" | "1" | "2" | "3"] if is_slug(event) => Some(Verb::Put),
-        [event, "streams", "0" | "1" | "2" | "3", "items" | "advance"] if is_slug(event) => {
-            Some(Verb::Post)
-        }
+        [
+            event,
+            "streams",
+            "0" | "1" | "2" | "3",
+            "items" | "advance" | "move",
+        ] if is_slug(event) => Some(Verb::Post),
         [event, "chat"] if is_slug(event) => Some(Verb::Post),
         [event, "chat", n]
             if is_slug(event)
@@ -703,6 +707,7 @@ mod tests {
             verb_of("/tournaments/w/streams/0/advance"),
             Some(Verb::Post)
         );
+        assert_eq!(verb_of("/tournaments/w/streams/1/move"), Some(Verb::Post));
         assert_eq!(verb_of("/tournaments/w/chat"), Some(Verb::Post));
         assert_eq!(verb_of("/tournaments/w/chat/42"), Some(Verb::Delete));
         for end in ["hold", "call", "adjudications", "watch", "fix"] {
@@ -721,6 +726,7 @@ mod tests {
             "/tournaments/w/state/x",
             "/tournaments/w/streams/4",
             "/tournaments/w/streams/4/items",
+            "/tournaments/w/streams/4/move",
             "/tournaments/w/streams/1/queue",
             "/tournaments/w/chat/x1",
             "/tournaments/w/chat/12345678901",

@@ -36,16 +36,24 @@ const MAX_ENTRANTS: usize = 64;
 const MAX_ARCHIVE_EVENT: usize = 100;
 
 /// The player's live events, or `event`'s hub with chat after `since`.
+/// Without an event, `match_id` also asks for the seat of the player's set
+/// with that match, echoed back so the game can pair answer and ask.
 pub async fn read(
     shared: &Arc<Shared>,
     bridge_id: &str,
     event: Option<&str>,
     since: u64,
+    match_id: Option<&str>,
 ) -> Outcome {
     let Some(event) = event else {
-        let call = BridgeCall::new(Verb::Get, "/hub", &[200]).limit(MAX_ANSWER);
+        let path = match match_id {
+            Some(id) if is_match_id(id) => format!("/hub?match={id}"),
+            Some(_) => return Err(Failure::new(Code::InvalidRequest)),
+            None => "/hub".to_owned(),
+        };
+        let call = BridgeCall::new(Verb::Get, &path, &[200]).limit(MAX_ANSWER);
         let (_, status, body) = site_call(shared, bridge_id, &call).await?;
-        return Ok(Some(events(&answer(status, &body)?)));
+        return Ok(Some(listed(&answer(status, &body)?, match_id)));
     };
     if !is_slug(event) {
         return Err(Failure::new(Code::InvalidRequest));
@@ -56,6 +64,49 @@ pub async fn read(
     let mut reply = hub(event, &answer(status, &body)?, &session.site.origin);
     fit(&mut reply);
     Ok(Some(reply))
+}
+
+/// "emt_" and a lowercase version 4 UUID, as TournamentLink.hxx reads it.
+fn is_match_id(id: &str) -> bool {
+    let Some(uuid) = id.strip_prefix("emt_").map(str::as_bytes) else {
+        return false;
+    };
+    uuid.len() == 36
+        && uuid.iter().enumerate().all(|(at, &b)| match at {
+            8 | 13 | 18 | 23 => b == b'-',
+            14 => b == b'4',
+            19 => matches!(b, b'8' | b'9' | b'a' | b'b'),
+            _ => b.is_ascii_digit() || (b'a'..=b'f').contains(&b),
+        })
+}
+
+/// The player's place for one set: which table it waits at and whether
+/// to go in. Null when the site gives none or anything odd.
+fn seat(found: &Value) -> Value {
+    let slug = |v: &Value| v.as_str().filter(|s| is_slug(s)).map(str::to_owned);
+    let (Some(event), Some(set)) = (slug(&found["event"]), slug(&found["set"])) else {
+        return Value::Null;
+    };
+    let state = match found["state"].as_str() {
+        Some(s @ ("play" | "wait" | "done")) => s,
+        _ => return Value::Null,
+    };
+    let within = |v: &Value, low: u64, high: u64| {
+        v.as_u64()
+            .filter(|x| (low..=high).contains(x))
+            .map_or(Value::Null, |x| json!(x))
+    };
+    json!({
+        "event": event,
+        "set": set,
+        "match_id": text(&found["match_id"]),
+        "table": within(&found["table"], 1, MAX_TABLES as u64),
+        "n": within(&found["n"], 0, MAX_TABLES as u64 - 1),
+        "place": within(&found["place"], 0, MAX_QUEUE as u64),
+        "state": state,
+        "held": found["held"] == true,
+        "release_at": unix_any(&found["release_at"]).map_or(Value::Null, |at| json!(at)),
+    })
 }
 
 fn list(value: &Value) -> &[Value] {
@@ -153,7 +204,8 @@ fn stream(s: &Value, origin: &str) -> Value {
             .take(MAX_QUEUE).collect::<Vec<_>>(),
         "on_deck": item(&s["on_deck"]),
         "streamer": if streamer.is_object() {
-            json!({ "discord": text(&streamer["discord"]), "name": text(&streamer["name"]) })
+            let kind = if streamer["kind"] == "plays" { "plays" } else { "stream_only" };
+            json!({ "discord": text(&streamer["discord"]), "name": text(&streamer["name"]), "kind": kind })
         } else {
             Value::Null
         },
@@ -200,6 +252,17 @@ fn events(found: &Value) -> Value {
         })
         .collect();
     json!({ "events": events })
+}
+
+/// The live events and, when the game asked for a match, that set's seat
+/// and the asked match.
+fn listed(found: &Value, match_id: Option<&str>) -> Value {
+    let mut reply = events(found);
+    if let Some(id) = match_id {
+        reply["seat"] = seat(&found["seat"]);
+        reply["match"] = json!(id);
+    }
+    reply
 }
 
 /// The site's hub answer as the game reads it.
@@ -262,7 +325,7 @@ fn hub(event: &str, found: &Value, origin: &str) -> Value {
         "role": role,
         "my_stream": stream_index(&found["my_stream"]),
         "max_tables": found["max_tables"].as_u64().filter(|m| (1..=MAX_TABLES as u64).contains(m)).unwrap_or(MAX_TABLES as u64),
-        "me": { "set": text(&me["set"]), "match_id": text(&me["match_id"]) },
+        "me": { "set": text(&me["set"]), "match_id": text(&me["match_id"]), "seat": seat(&me["seat"]) },
         "title": text(&t["title"]),
         "status": text(&t["state"]),
         "format": if t["format"] == "double" { "double" } else { "single" },
@@ -283,7 +346,7 @@ fn size(reply: &Value) -> usize {
 
 /// Keeps the reply under `MAX_REPLY`: the oldest chat goes first, then the
 /// entrants, then the replays from the oldest, then the decided sets from
-/// the oldest.
+/// the oldest. The player's seat is never dropped.
 fn fit(reply: &mut Value) {
     while size(reply) > MAX_REPLY {
         if let Some(items) = reply["chat"]["items"]
@@ -336,13 +399,16 @@ mod tests {
         let reply = hub("weekly_3", &sample("organizer"), "https://site.test");
         assert_eq!(reply["role"], "organizer");
         assert_eq!(reply["my_stream"], 1);
-        assert_eq!(reply["me"], json!({ "set": "r1-1", "match_id": "emt_1" }));
+        assert_eq!(
+            reply["me"],
+            json!({ "set": "r1-1", "match_id": "emt_1", "seat": null })
+        );
         assert_eq!(reply["format"], "double");
         assert_eq!(reply["sets"][0]["id"], "r1-1");
         assert_eq!(reply["sets"][1]["id"], "r1-0");
         assert_eq!(
             reply["streams"][1]["streamer"],
-            json!({ "discord": "22", "name": "Velvet" })
+            json!({ "discord": "22", "name": "Velvet", "kind": "stream_only" })
         );
         assert_eq!(reply["streams"][0]["streamer"], Value::Null);
         assert_eq!(reply["chat"]["items"][0]["at"], 1_794_510_000u64);
@@ -434,5 +500,90 @@ mod tests {
             ])
         );
         assert!(is_replay("replay:r1-0") && !is_replay("r1-0") && !is_replay("replay:r1-0:10"));
+    }
+    #[test]
+    fn hub_reads_seat() {
+        let wait = json!({ "event": "weekly_3", "set": "r2-1", "match_id": "emt_1", "table": 3, "n": 2,
+            "place": 2, "state": "wait", "held": true, "release_at": "2026-11-12T19:00:00.123Z" });
+        assert_eq!(
+            seat(&wait),
+            json!({ "event": "weekly_3", "set": "r2-1", "match_id": "emt_1", "table": 3, "n": 2,
+                "place": 2, "state": "wait", "held": true, "release_at": 1_794_510_000u64 })
+        );
+        let mut found = sample("player");
+        found["me"]["seat"] = wait.clone();
+        let reply = hub("weekly_3", &found, "");
+        assert_eq!(reply["me"]["seat"]["place"], 2);
+        assert_eq!(reply["me"]["seat"]["table"], 3);
+        let mut odd = wait.clone();
+        odd["state"] = json!("later");
+        assert_eq!(seat(&odd), Value::Null);
+        let mut odd = wait.clone();
+        odd["set"] = json!("../x");
+        assert_eq!(seat(&odd), Value::Null);
+        let mut odd = wait;
+        odd["place"] = json!(40);
+        odd["table"] = json!(5);
+        odd["held"] = json!("yes");
+        odd["release_at"] = json!("soon");
+        let read = seat(&odd);
+        assert_eq!(read["place"], Value::Null);
+        assert_eq!(read["table"], Value::Null);
+        assert_eq!(read["held"], false);
+        assert_eq!(read["release_at"], Value::Null);
+        assert_eq!(seat(&Value::Null), Value::Null);
+    }
+
+    #[test]
+    fn hub_reads_streamer_kind() {
+        let mut found = sample("viewer");
+        found["streams"][1]["streamer"]["kind"] = json!("plays");
+        found["streams"][0]["streamer"] = json!({ "discord": "11", "name": "K", "kind": "boss" });
+        let reply = hub("w", &found, "");
+        assert_eq!(reply["streams"][1]["streamer"]["kind"], "plays");
+        assert_eq!(reply["streams"][0]["streamer"]["kind"], "stream_only");
+    }
+
+    #[test]
+    fn hub_match_ask_takes_only_match_ids() {
+        let id = "emt_0b6f2a3c-1d2e-4f50-9a7b-c8d9e0f1a2b3";
+        assert!(is_match_id(id));
+        for bad in [
+            "emt_0B6F2A3C-1D2E-4F50-9A7B-C8D9E0F1A2B3",
+            "emt_0b6f2a3c-1d2e-3f50-9a7b-c8d9e0f1a2b3",
+            "emt_0b6f2a3c-1d2e-4f50-7a7b-c8d9e0f1a2b3",
+            "brg_0b6f2a3c-1d2e-4f50-9a7b-c8d9e0f1a2b3",
+            "emt_0b6f2a3c-1d2e-4f50-9a7b-c8d9e0f1a2b",
+            "emt_x&y=1",
+        ] {
+            assert!(!is_match_id(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn hub_match_answer_echoes_the_match() {
+        let id = "emt_0b6f2a3c-1d2e-4f50-9a7b-c8d9e0f1a2b3";
+        let found = json!({ "events": [], "seat": { "event": "w", "set": "r1-1", "state": "wait", "place": 3 } });
+        let reply = listed(&found, Some(id));
+        assert_eq!(reply["match"], id);
+        assert_eq!(reply["seat"]["place"], 3);
+        let reply = listed(&json!({ "events": [], "seat": null }), Some(id));
+        assert_eq!(reply["seat"], Value::Null);
+        assert_eq!(reply["match"], id);
+        assert_eq!(listed(&found, None), json!({ "events": [] }));
+    }
+
+    #[test]
+    fn hub_fit_keeps_the_seat() {
+        let mut found = sample("organizer");
+        found["me"]["seat"] = json!({ "event": "w", "set": "r1-1", "state": "play" });
+        let mut reply = hub("w", &found, "");
+        let long = "x".repeat(MAX_CHAT_TEXT);
+        let items: Vec<Value> = (0..300u64)
+            .map(|n| json!({ "n": n, "at": 0, "discord": "1", "name": "a", "text": long }))
+            .collect();
+        reply["chat"]["items"] = json!(items);
+        fit(&mut reply);
+        assert_eq!(reply["me"]["seat"]["state"], "play");
     }
 }
