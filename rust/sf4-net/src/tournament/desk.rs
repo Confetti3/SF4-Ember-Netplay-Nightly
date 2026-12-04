@@ -46,7 +46,7 @@ struct SessionCreated {
 }
 
 /// A session on the bridge's bracket site, from the cache or a new proof.
-async fn session(shared: &Arc<Shared>, bridge_id: &str) -> Result<SiteSession, Failure> {
+pub(super) async fn session(shared: &Arc<Shared>, bridge_id: &str) -> Result<SiteSession, Failure> {
     let ember_id = client::current_id(shared)?;
     if let Some(session) = shared.client.site_session(bridge_id, &ember_id) {
         return Ok(session);
@@ -82,7 +82,7 @@ async fn session(shared: &Arc<Shared>, bridge_id: &str) -> Result<SiteSession, F
 
 /// `call` on the bracket site, its status and body, with a new session once
 /// when the site no longer takes the cached one.
-async fn site_call(
+pub(super) async fn site_call(
     shared: &Arc<Shared>,
     bridge_id: &str,
     call: &BridgeCall<'_>,
@@ -99,7 +99,7 @@ async fn site_call(
 }
 
 /// The site's answer to a read, as JSON, up to `MAX_ANSWER` bytes.
-fn answer(status: u16, body: &[u8]) -> Result<Value, Failure> {
+pub(super) fn answer(status: u16, body: &[u8]) -> Result<Value, Failure> {
     if status != 200 {
         return Err(client::refused(status, body, &client::Refusals::NONE));
     }
@@ -190,12 +190,19 @@ pub async fn act(shared: &Arc<Shared>, bridge_id: &str, path: &str, mut command:
 /// The set to watch after the match `after` ended, in the organizer's
 /// tournament `event`: `{ "match_id": <id or null>, "set": <id or null> }`.
 /// The site picks it and lets the organizer's Ember ID watch it.
-pub async fn watch_next(shared: &Arc<Shared>, bridge_id: &str, event: &str, after: &str) -> Outcome {
-    if !is_slug(event) || after.is_empty() || after.len() > 64 {
+pub async fn watch_next(
+    shared: &Arc<Shared>,
+    bridge_id: &str,
+    event: &str,
+    after: &str,
+    stream: u8,
+) -> Outcome {
+    if !is_slug(event) || after.is_empty() || after.len() > 64 || stream > 1 {
         return Err(invalid_request());
     }
     let path = format!("{TOURNAMENTS}/{event}/watch-next");
-    let bytes = serde_json::to_vec(&json!({ "after": after })).map_err(|_| Failure::new(Code::Internal))?;
+    let bytes = serde_json::to_vec(&json!({ "after": after, "stream": stream }))
+        .map_err(|_| Failure::new(Code::Internal))?;
     let call = BridgeCall::new(Verb::Post, &path, &[200]).body(Body::Json(&bytes));
     let (_, status, body) = site_call(shared, bridge_id, &call).await?;
     let found = answer(status, &body)?;
@@ -246,7 +253,7 @@ pub async fn redeem(shared: &Arc<Shared>, bridge_id: &str, code: &str) -> Outcom
 }
 
 /// 1 to 64 letters, digits, `_` or `-`: the site's tournament and set IDs.
-fn is_slug(text: &str) -> bool {
+pub(super) fn is_slug(text: &str) -> bool {
     (1..=64).contains(&text.len())
         && text
             .bytes()
@@ -263,6 +270,15 @@ fn verb_of(path: &str) -> Option<Verb> {
     match parts.as_slice() {
         [event] if is_slug(event) => Some(Verb::Patch),
         [event, "state" | "stream"] if is_slug(event) => Some(Verb::Put),
+        [event, "streams", "0" | "1"] if is_slug(event) => Some(Verb::Put),
+        [event, "chat"] if is_slug(event) => Some(Verb::Post),
+        [event, "chat", n]
+            if is_slug(event)
+                && (1..=10).contains(&n.len())
+                && n.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            Some(Verb::Delete)
+        }
         [event, "sets", set, "hold" | "call" | "adjudications" | "watch" | "fix"]
             if is_slug(event) && is_slug(set) =>
         {
@@ -272,7 +288,7 @@ fn verb_of(path: &str) -> Option<Verb> {
     }
 }
 
-fn text(value: &Value) -> Value {
+pub(super) fn text(value: &Value) -> Value {
     match value.as_str() {
         Some(text) => json!(text.chars().take(MAX_TEXT).collect::<String>()),
         None => Value::Null,
@@ -286,7 +302,7 @@ fn number(value: &Value) -> Value {
 }
 
 /// The site's `2026-11-10T20:00:00.000Z` in Unix seconds, or none.
-fn unix(value: &Value) -> Option<u64> {
+pub(super) fn unix(value: &Value) -> Option<u64> {
     let at = value.as_str()?;
     let whole = at.get(..19)?;
     matches!(at.get(19..)?, "Z" | ".000Z")
@@ -342,7 +358,7 @@ fn events(found: &Value) -> Value {
 
 /// What the desk shows of each set: its players by name, its score, and its
 /// state in the desk's words.
-fn sets(found: &Value) -> Vec<Value> {
+pub(super) fn sets(found: &Value) -> Vec<Value> {
     let entrants = found["entrants"]
         .as_array()
         .map(Vec::as_slice)
@@ -538,7 +554,7 @@ fn results(set: &Value) -> Value {
 
 /// A time the site sent as `2026-11-10T20:00:00.123Z` in Unix seconds, any
 /// milliseconds dropped.
-fn unix_any(value: &Value) -> Option<u64> {
+pub(super) fn unix_any(value: &Value) -> Option<u64> {
     let at = value.as_str()?;
     unix(&json!(format!("{}Z", at.get(..19)?)))
 }
@@ -667,6 +683,9 @@ mod tests {
         assert_eq!(verb_of("/tournaments/weekly_3"), Some(Verb::Patch));
         assert_eq!(verb_of("/tournaments/weekly_3/state"), Some(Verb::Put));
         assert_eq!(verb_of("/tournaments/weekly_3/stream"), Some(Verb::Put));
+        assert_eq!(verb_of("/tournaments/w/streams/1"), Some(Verb::Put));
+        assert_eq!(verb_of("/tournaments/w/chat"), Some(Verb::Post));
+        assert_eq!(verb_of("/tournaments/w/chat/42"), Some(Verb::Delete));
         for end in ["hold", "call", "adjudications", "watch", "fix"] {
             assert_eq!(
                 verb_of(&format!("/tournaments/w/sets/r1-2/{end}")),
@@ -681,6 +700,9 @@ mod tests {
             "/tournaments/w/sets/../hold",
             "/tournaments/a.b",
             "/tournaments/w/state/x",
+            "/tournaments/w/streams/2",
+            "/tournaments/w/chat/x1",
+            "/tournaments/w/chat/12345678901",
             "/organizer-invites",
             "/v1/sessions",
         ] {
