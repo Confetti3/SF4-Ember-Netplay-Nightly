@@ -25,6 +25,9 @@ enum class IdentityOp : std::uint8_t {
     DeskRedeem,
     // Deleting the organizer's tournament `target`.
     DeskStop,
+    // The tournament hub: the events the player is in, or with `target` one
+    // event's hub (`command`: the last chat message heard, as a number).
+    HubRead,
 };
 
 // Where a player connects an account to their Ember ID through a browser
@@ -68,7 +71,7 @@ constexpr IdentityEffect EffectOf(IdentityOp op) {
     }
     switch (op) {
     case IdentityOp::Status: case IdentityOp::BridgeList: case IdentityOp::BridgeInspect: case IdentityOp::LinkList:
-    case IdentityOp::DeskRead:
+    case IdentityOp::DeskRead: case IdentityOp::HubRead:
         return IdentityEffect::Read;
     case IdentityOp::DeskOpen: return IdentityEffect::Open;
     case IdentityOp::PreviewImport: return IdentityEffect::Preview;

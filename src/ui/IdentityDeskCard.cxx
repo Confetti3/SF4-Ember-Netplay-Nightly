@@ -86,7 +86,7 @@ void IdentityPanel::CardRows(const ShellView& v, const netplay::DeskSet& s, std:
 }
 
 bool IdentityPanel::CardActivate(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
-    if (deskOpen_.empty() || (nav.Screen() != "desk-event" && nav.Screen() != "tm-bracket")) return false;
+    if (deskOpen_.empty() || (nav.Screen() != "desk-event" && nav.Screen() != "tm-bracket" && nav.Screen() != HubScreenId)) return false;
     const auto close = [&] {
         nav.Prefer(deskOpenFrom_);
         deskOpen_.clear(); deskOpenFrom_.clear(); deskArmed_.clear(); fix_ = ResultFix{};

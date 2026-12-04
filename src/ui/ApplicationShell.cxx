@@ -726,6 +726,8 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
   }
   tournamentPhase_=v.tournament.phase;
  }
+ // After a set, or a followed stream with no next set, the tournament hub shows again.
+ identity_.ReturnToHub(v,nav);
  // A match being watched says how the room it was in ended, once, wherever the player is.
  if(v.tournament.watch.noticeSequence!=watchNoticeSequence_){
   using netplay::tournament::WatchNotice;

@@ -64,9 +64,10 @@ enum class WatchRoomEnd : std::uint8_t {
 
 class WatchPlay {
 public:
-	// `event`, the organizer's desk event, makes the watch follow its stream:
-	// once the match is over and its room left, the next set is asked for.
-	void Start(std::string bridgeId, std::string matchId, std::uint64_t nowMs, std::string event = {});
+	// `event`, the organizer's desk event, makes the watch follow its stream
+	// `stream` (0 the event's first, 1 its second): once the match is over and
+	// its room left, that stream's next set is asked for.
+	void Start(std::string bridgeId, std::string matchId, std::uint64_t nowMs, std::string event = {}, int stream = 0);
 	// Stops watching: tells the bridge, then leaves the room. Safe in any phase.
 	void Stop();
 	// Gives the watch up for a reason outside it (the helper is gone): Refused
@@ -88,6 +89,7 @@ public:
 	// to OnNext: the next set's match is watched, or none sends the organizer
 	// back to the desk.
 	const std::string& FollowEvent() const { return event_; }
+	int FollowStream() const { return stream_; }
 	bool WantsNext() const { return phase_ == WatchPhase::Finished && !event_.empty() && !nextAsked_ && !room_.Holding(); }
 	void NextAsked() { nextAsked_ = true; }
 	void OnNext(const std::string& matchId, std::uint64_t nowMs);
@@ -114,6 +116,7 @@ private:
 	WatchPhase phase_ = WatchPhase::Idle;
 	std::string bridgeId_, matchId_, reason_, event_;
 	bool nextAsked_ = false;
+	int stream_ = 0;
 	std::vector<WatchOutput> pending_;
 	bool pollInFlight_ = false, polled_ = false, full_ = false;
 	// The watcher has been in the match's room at some point.

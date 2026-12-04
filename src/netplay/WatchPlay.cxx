@@ -21,11 +21,12 @@ bool WatcherRefused(const std::string& code) {
 }
 }
 
-void WatchPlay::Start(std::string bridgeId, std::string matchId, std::uint64_t nowMs, std::string event) {
+void WatchPlay::Start(std::string bridgeId, std::string matchId, std::uint64_t nowMs, std::string event, int stream) {
 	*this = WatchPlay();
 	bridgeId_ = std::move(bridgeId);
 	matchId_ = std::move(matchId);
 	event_ = std::move(event);
+	stream_ = event_.empty() ? 0 : stream;
 	phase_ = WatchPhase::Asking;
 	nextPollMs_ = nowMs;
 }
@@ -40,6 +41,7 @@ void WatchPlay::Stop() {
 	phase_ = WatchPhase::Idle;
 	reason_.clear();
 	event_.clear();
+	stream_ = 0;
 	full_ = false;
 }
 
@@ -52,7 +54,7 @@ void WatchPlay::OnNext(const std::string& matchId, std::uint64_t nowMs) {
 	}
 	auto bridgeId = bridgeId_;
 	auto event = event_;
-	Start(std::move(bridgeId), matchId, nowMs, std::move(event));
+	Start(std::move(bridgeId), matchId, nowMs, std::move(event), stream_);
 }
 
 void WatchPlay::Abandon(const std::string& reason) {

@@ -83,8 +83,10 @@ sf4e_add_unit_test(NAME RoomArcade SOURCES "src/tests/room_arcade_test.cxx" LIBS
 sf4e_add_unit_test(NAME RoomTournament SOURCES "src/tests/room_tournament_test.cxx" LIBS sf4e_room_model LABELS room)
 sf4e_add_unit_test(NAME TournamentPlay SOURCES "src/tests/tournament_play_test.cxx" LIBS sf4e_tournament_play LABELS room)
 sf4e_add_unit_test(NAME TournamentRoomOpen SOURCES "src/tests/tournament_room_open_test.cxx" LIBS sf4e_tournament_play LABELS room)
-sf4e_add_unit_test(NAME IdentityEvents SOURCES "src/tests/identity_events_test.cxx" "src/session/IdentityEvents.cxx"
+sf4e_add_unit_test(NAME IdentityEvents SOURCES "src/tests/identity_events_test.cxx" "src/session/IdentityEvents.cxx" "src/session/HubAnswers.cxx"
     LIBS nlohmann_json::nlohmann_json STD 17 LABELS room)
+sf4e_add_unit_test(NAME HubAnswers SOURCES "src/tests/hub_answers_test.cxx" "src/session/IdentityEvents.cxx" "src/session/HubAnswers.cxx"
+    LIBS nlohmann_json::nlohmann_json STD 17 LABELS unit)
 sf4e_add_unit_test(NAME WatchPlay SOURCES "src/tests/watch_play_test.cxx" LIBS sf4e_watch_play LABELS room)
 sf4e_add_unit_test(NAME RoomWatch SOURCES "src/tests/room_watch_test.cxx" LIBS sf4e_room_model LABELS room)
 sf4e_add_unit_test(NAME RoomFollow SOURCES "src/tests/room_follow_test.cxx" LIBS sf4e_room_model LABELS room)

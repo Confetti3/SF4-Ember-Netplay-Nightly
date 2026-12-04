@@ -36,6 +36,7 @@ src/session/IrohRoomCheckpoint.cxx
 src/session/IrohRoomPeers.cxx
 src/session/IrohRoomPublic.cxx
 src/session/IdentityEvents.cxx
+src/session/HubAnswers.cxx
 src/session/TournamentAnswers.cxx
 src/session/SocialAnswers.cxx
 

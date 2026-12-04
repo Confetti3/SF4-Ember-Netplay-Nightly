@@ -69,7 +69,21 @@ public:
     bool EnterLiveDesk(const ShellView& view, MenuNavigation& navigation);
     // Organize's own pages (its list, a tournament's desk and setup); on any
     // other page the live desk opens again the next time Organize is shown.
-    static bool OrganizePage(const std::string& screen) { return screen == "tournament-desk" || screen == "desk-event" || screen == "desk-draft"; }
+    static bool OrganizePage(const std::string& screen) {
+        return screen == "tournament-desk" || screen == "desk-event" || screen == "desk-draft" || screen == HubScreenId;
+    }
+    // The tournament hub (IdentityHub.cxx): one place for everyone in an
+    // event, its streams, sets, chat and, for organizers, the desk in place.
+    static constexpr const char* HubScreenId = "tournament-hub";
+    // Opens the hub of `event`, which the player returns to after a set.
+    void OpenHub(const std::string& event, MenuNavigation& navigation);
+    // Every frame: a set the player played, or a stream they followed, has
+    // ended with a hub to return to: it shows. True when it navigated.
+    bool ReturnToHub(const ShellView& view, MenuNavigation& navigation);
+    // The hub's own X and Y (Watch only on a set, arm Delete on a message): true when taken.
+    bool HubShortcut(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
+    // The hub's event while one is open, else empty.
+    const std::string& HubEvent() const { return hubEvent_; }
     void LeaveOrganize() { deskEntered_.clear(); }
     // Whether a desk set is the organizer's own (tournament_matches::OwnMatch).
     bool OwnSet(const ShellView& view, const netplay::DeskSet& set) const;
@@ -270,6 +284,18 @@ private:
     void DraftRows(const ShellView& view, std::vector<MenuEntry>& rows, std::string& title, bool busy) const;
     bool DeskActivate(const MenuAction& a, const ShellView& view, MenuNavigation& navigation);
     bool DeskAccept(const MenuAction& a, const ShellView& view);
+    // The hub's read every few seconds while it shows (the chat after the
+    // last message heard), and the events the player is in on the
+    // Tournaments area; its rows, presses and typed text.
+    void HubPoll(const ShellView& view, const std::string& screen);
+    void HubRows(const ShellView& view, std::vector<MenuEntry>& rows, std::string& title) const;
+    // One card per event the player is in, on the Tournaments area.
+    void HubEventRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
+    bool HubActivate(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
+    bool HubAccept(const MenuAction& action, const ShellView& view);
+    // Asks the site to let this player watch `set` (its match `match`), then
+    // watches it following `stream` of `event`.
+    void HubWatch(const ShellView& view, const std::string& event, const std::string& set, const std::string& match, int stream);
     // A set's actions (call, hold, watch, stream, decide or void a game),
     // as desk-set lists them and the desk's open card shows them.
     void SetActionRows(const ShellView& view, const netplay::DeskSet& set, std::vector<MenuEntry>& rows, bool busy) const;
@@ -397,6 +423,20 @@ private:
     // its service: watched once the site says yes.
     std::string deskWatch_, deskWatchBridge_;
     bool sentDeskWatch_ = false;
+    // A watch from the hub follows its event's stream `deskWatchStream_`
+    // (deskWatchEvent_, empty for the desk's own event and stream 0).
+    std::string deskWatchEvent_;
+    int deskWatchStream_ = 0;
+    // The hub: its event (returned to after a set), when it is read next,
+    // when the events the player is in are read next, and whether its last
+    // read failed. The People row open in place and its Make streamer armed
+    // to confirm, and the chat message whose Delete is armed. The play and
+    // the followed stream seen last, to tell when one ends, and a return
+    // waiting for the post-match prompt to close.
+    std::string hubEvent_, chatDraft_, promoteOpen_, promoteArmed_, chatArmed_, hubFollowed_;
+    double hubReadAt_ = 0, hubEventsAt_ = 0;
+    bool hubFailed_ = false, hubReturn_ = false;
+    netplay::tournament::Phase hubPhase_ = netplay::tournament::Phase::Idle;
     // Fix result's draft: each side's games (at most `most`; the one ahead
     // wins) and what they were, a disqualified slot (-1 none), or a reset to replay.
     struct ResultFix { std::string set; int score[2] = {0, 0}, from[2] = {0, 0}; int most = 2, dq = -1; bool reset = false; };

@@ -63,6 +63,10 @@ public:
     // The public archive's sets of one player (an exact name), on this tab: for a profile's Find sets and a
     // row's Find this player's sets. Back returns to the screen it was called from.
     void OpenFor(const std::string& playerName, MenuNavigation& navigation) { Browse(netplay::archive::Filter::Named(playerName)); navigation.Push(Screen); }
+    // The sets of one event (its archive title), on this tab: the tournament hub's Replays of this event.
+    void OpenForEvent(const std::string& eventTitle, MenuNavigation& navigation) {
+        netplay::archive::Filter filter; filter.event = eventTitle; Browse(std::move(filter)); navigation.Push(Screen);
+    }
     // Browse by `filter` from the first page (Find this player's sets sets only a name).
     void Browse(netplay::archive::Filter filter);
     // Whether `screen` is the list this tab shows its sets on.
