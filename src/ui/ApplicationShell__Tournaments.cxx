@@ -23,8 +23,9 @@
 
 namespace sf4e { namespace ui {
 namespace {
-// The tabs, in order. The organizer's pages under Organize show none.
+// The tabs, in order. The organizer's pages under Organize show none, but for the desk opened from Organize.
 constexpr const char* Tabs[] = {"tournament-matches", "tm-bracket", "tournament-desk", "tm-setup"};
+bool OnOrganizeTab(const std::string& screen, const MenuNavigation& nav) { return screen == "desk-event" && nav.Parent() == "tournament-desk"; }
 
 // The set a row is about: a set's own row, or a need about it ("dk-need:<kind>:<set>").
 const netplay::DeskSet* SetOf(const ShellView& v, const std::string& row) {
@@ -130,6 +131,13 @@ class ApplicationShell::TournamentsScreens final : public ScreenPanel {
 public:
     bool Owns(const std::string& screen) const override { return IdentityPanel::TournamentScreen(screen); }
     std::vector<MenuEntry> Rows(const ScreenFrame& f, bool, std::string& title) const override {
+        // Each move between the area's pages goes in the log, for reports of a page that changed by itself.
+        if (f.screen != shown_) {
+            if (f.shell.chatLog_) f.shell.chatLog_("Tournaments: page " + (shown_.empty() ? std::string("(none)") : shown_) + " -> " + f.screen);
+            shown_ = f.screen;
+        }
+        // Another tab: Organize opens the live tournament's desk again when the organizer comes back to it.
+        if (!IdentityPanel::OrganizePage(f.screen)) f.shell.identity_.LeaveOrganize();
         // Organize: straight to the desk of a tournament under way.
         if (f.screen == "tournament-desk" && f.shell.identity_.EnterLiveDesk(f.view, f.shell.menu_.navigation)) return {};
         auto rows = f.shell.identity_.Rows(f.view, f.screen, title);
@@ -220,12 +228,14 @@ public:
     // The tabs, where the screen sits, an official tournament's badge, and what X and Y do here.
     void Dress(const ScreenFrame& f, GameMenu& menu) const override {
         const auto& identity = f.shell.identity_;
+        // A tournament's desk opened from Organize is Organize's page: the tabs stay, LB and RB leave it for the others.
+        const std::string at = OnOrganizeTab(f.screen, f.shell.menu_.navigation) ? std::string("tournament-desk") : f.screen;
         for (const char* tab : Tabs) {
-            if (f.screen == tab) menu.tab = static_cast<int>(menu.tabs.size());
+            if (at == tab) menu.tab = static_cast<int>(menu.tabs.size());
             menu.tabs.push_back({tab, MenuScreenName(tab)});
         }
         if (menu.tab < 0) menu.tabs.clear();
-        menu.eyebrow = std::string(loc::T("screen.tournaments")) + " \xC2\xB7 " + MenuScreenName(menu.tab < 0 ? "tournament-desk" : f.screen);
+        menu.eyebrow = std::string(loc::T("screen.tournaments")) + " \xC2\xB7 " + MenuScreenName(menu.tab < 0 ? std::string("tournament-desk") : at);
         const auto* event = f.screen == "desk-event" || f.screen == "desk-draft" || f.screen == "tm-bracket" ? identity.DeskShown(f.view) : nullptr;
         // The desk's header: the event's state, format and first-to, and who has checked in.
         // On a narrow screen only the state fits beside the title.
@@ -252,7 +262,7 @@ public:
     }
 private:
     // The bracket card focused when it was last drawn, and My matches' row.
-    mutable std::string bracketFocus_, matchesFocus_, deskFocus_;
+    mutable std::string bracketFocus_, matchesFocus_, deskFocus_, shown_;
 };
 
 const ScreenPanel& ApplicationShell::TournamentsOwner() {
