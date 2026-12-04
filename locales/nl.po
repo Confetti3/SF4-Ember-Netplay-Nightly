@@ -11496,3 +11496,99 @@ msgstr "Je hebt vandaag het maximale aantal meldingen verstuurd."
 
 msgid "report.failed"
 msgstr "De melding kon niet worden verstuurd. Probeer het later opnieuw."
+
+msgid "hub.title"
+msgstr "Tournament hub"
+
+msgid "hub.role_organizer"
+msgstr "Organizer"
+
+msgid "hub.role_streamer"
+msgstr "Streamer {0}"
+
+msgid "hub.role_player"
+msgstr "Player"
+
+msgid "hub.my_set"
+msgstr "Your set"
+
+msgid "hub.go_to_set_room"
+msgstr "Go to my set room"
+
+msgid "hub.no_set"
+msgstr "No set for you right now. Your next one shows here when it is called."
+
+msgid "hub.streams"
+msgstr "Streams"
+
+msgid "hub.stream_n"
+msgstr "Stream {0}"
+
+msgid "hub.on_stream"
+msgstr "On stream"
+
+msgid "hub.on_deck"
+msgstr "On deck"
+
+msgid "hub.no_stream_set"
+msgstr "Nothing on this stream yet"
+
+msgid "hub.go_now"
+msgstr "Go now"
+
+msgid "hub.own_rooms"
+msgstr "Playing in their own rooms"
+
+msgid "hub.playing"
+msgstr "Playing"
+
+msgid "hub.waiting"
+msgstr "Waiting"
+
+msgid "hub.done"
+msgstr "Done"
+
+msgid "hub.people"
+msgstr "People"
+
+msgid "hub.make_streamer"
+msgstr "Make Streamer 2"
+
+msgid "hub.remove_streamer"
+msgstr "Stop streaming"
+
+msgid "hub.confirm_streamer"
+msgstr "Press again to confirm: {0}"
+
+msgid "hub.show_on_stream"
+msgstr "Show on my stream"
+
+msgid "hub.watch"
+msgstr "Watch"
+
+msgid "hub.replays"
+msgstr "Replays of this event"
+
+msgid "hub.chat"
+msgstr "Hub chat"
+
+msgid "hub.chat_say"
+msgstr "Say something"
+
+msgid "hub.chat_empty"
+msgstr "No messages yet"
+
+msgid "hub.chat_delete"
+msgstr "Delete message"
+
+msgid "hub.chat_too_fast"
+msgstr "Slow down: wait a moment before the next message."
+
+msgid "hub.chat_too_long"
+msgstr "A message is one line of at most 300 characters."
+
+msgid "hub.read_failed"
+msgstr "The tournament hub could not be read"
+
+msgid "tournaments.hub_card"
+msgstr "Tournament room: {0}"

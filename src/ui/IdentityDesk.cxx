@@ -150,7 +150,8 @@ bool IdentityPanel::EnterLiveDesk(const ShellView& v, MenuNavigation& nav) {
     const auto* live = OrganizedLive(v);
     if (!live || deskEntered_ == live->id) return false;
     deskEntered_ = deskEvent_ = live->id; deskReadAt_ = 0;
-    nav.Push("desk-event");
+    // The live tournament's desk is in its hub, with the streams and the chat.
+    OpenHub(live->id, nav);
     return true;
 }
 
@@ -158,8 +159,8 @@ void IdentityPanel::OpenDesk(const ShellView& v, MenuNavigation& nav) {
     const auto* live = OrganizedLive(v);
     if (!live) return;
     deskEvent_ = live->id; deskReadAt_ = 0;
-    // Back from the desk returns to the set the organizer plays.
-    nav.Push("tournament-desk"); nav.Push("desk-event");
+    // Back from the desk (in the hub) returns to the set the organizer plays.
+    nav.Push("tournament-desk"); OpenHub(live->id, nav);
 }
 
 bool IdentityPanel::OwnSet(const ShellView& v, const netplay::DeskSet& s) const {
@@ -297,7 +298,9 @@ const netplay::DeskSet* IdentityPanel::DeskSelected(const ShellView& v) const {
 }
 
 void IdentityPanel::DeskPoll(const ShellView& v, const std::string& screen) {
-    if (!DeskScreen(screen) || now_ < deskReadAt_ || sent_ || !queue_.empty()) return;
+    // An organizer's hub reads the desk of its event too.
+    const bool hub = screen == HubScreenId && v.identity.hub.role == "organizer" && v.identity.hub.event == hubEvent_;
+    if ((!DeskScreen(screen) && !hub) || now_ < deskReadAt_ || sent_ || !queue_.empty()) return;
     const auto* ember = EmberBridge(v);
     if (!ember) return;
     deskReadAt_ = now_ + DeskReadSeconds;
@@ -309,7 +312,7 @@ void IdentityPanel::DeskPoll(const ShellView& v, const std::string& screen) {
     IdentityRequest list = read;
     if (!card) Queue(IdentityRequest(list));
     const auto* shown = DeskShown(v);
-    if ((screen == "desk-event" || screen == "tm-bracket") && shown) {
+    if ((screen == "desk-event" || screen == "tm-bracket" || hub) && shown) {
         read.target = shown->id;
         read.command = deskOpen_;
         Queue(std::move(read));
@@ -643,6 +646,7 @@ bool IdentityPanel::DeskAccept(const MenuAction& a, const ShellView& v) {
 
 void IdentityPanel::DeskShortcut(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
     const std::string screen = nav.Screen(), focus = nav.Focus();
+    if (screen == HubScreenId && HubShortcut(a, v, nav)) return;
     // X on Setup: the first step still to do.
     if (screen == "tm-setup" && a.delta == MenuInput::Fighter) {
         if (const auto next = SetupNext(v); !next.empty()) Activate({MenuAction::Activate, next}, v, nav);
@@ -658,7 +662,7 @@ void IdentityPanel::DeskShortcut(const MenuAction& a, const ShellView& v, MenuNa
         return;
     }
     const std::string target = focus.compare(0, 7, "dk-set:") == 0 ? focus.substr(7) : NeedSet(focus);
-    if ((screen != "desk-event" && screen != "tm-bracket") || target.empty()) return;
+    if ((screen != "desk-event" && screen != "tm-bracket" && screen != HubScreenId) || target.empty()) return;
     if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
     deskSet_ = target;
     // Y opens the set, to decide its games; X on the run page holds it or lets it go.
@@ -666,6 +670,6 @@ void IdentityPanel::DeskShortcut(const MenuAction& a, const ShellView& v, MenuNa
         deskReadAt_ = 0;
         OpenCard(target, focus, nav);
     }
-    else if (screen == "desk-event") DeskActivate({MenuAction::Activate, "dk-hold"}, v, nav);
+    else if (screen == "desk-event" || screen == HubScreenId) DeskActivate({MenuAction::Activate, "dk-hold"}, v, nav);
 }
 } }

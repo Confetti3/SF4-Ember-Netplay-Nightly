@@ -84,7 +84,7 @@ bool IdentityPanel::Owns(const std::string& screen) {
 }
 
 bool IdentityPanel::TournamentScreen(const std::string& screen) {
-    return screen == "tm-setup" || screen == "tm-bracket" || screen == "tournament-matches" || DeskScreen(screen);
+    return screen == "tm-setup" || screen == "tm-bracket" || screen == "tournament-matches" || screen == HubScreenId || DeskScreen(screen);
 }
 
 // The screens that show the Discord account and the desk on Ember's own
@@ -109,7 +109,9 @@ bool IdentityPanel::Superseded() const {
 }
 
 void IdentityPanel::ReadFailed() {
-    if (sentDeskWatch_) deskWatch_.clear();
+    if (sentDeskWatch_) { deskWatch_.clear(); deskWatchEvent_.clear(); deskWatchStream_ = 0; }
+    // The hub tries again a little later, and says so on its page.
+    if (sentOp_ == IdentityOp::HubRead && !sentTarget_.empty()) { hubFailed_ = true; hubReadAt_ = now_ + 10; }
     if (DeskScreen(lastScreen_) && (sentOp_ == IdentityOp::DeskRead || sentOp_ == IdentityOp::BridgeInspect || sentOp_ == IdentityOp::BridgeList))
         deskFailed_ = true;
     // A background read on Home is tried again a little later.
@@ -258,7 +260,7 @@ void IdentityPanel::Refresh(const ShellView&, const std::string& screen) {
     IdentityRequest status; status.op = IdentityOp::Status; Queue(std::move(status));
     if (screen == DiscordConnectScreen) connectLookedUp_ = false;
     // Organize and Bracket read Ember's own service for its bracket site themselves.
-    if (screen == "linked-accounts" || screen == "tournament-matches" || screen == DiscordConnectScreen || DeskScreen(screen)) {
+    if (screen == "linked-accounts" || screen == "tournament-matches" || screen == DiscordConnectScreen || DeskScreen(screen) || screen == HubScreenId) {
         IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list));
     }
     if (screen == "tournament-matches") wantAssignments_ = true;
@@ -292,6 +294,7 @@ void IdentityPanel::Update(const ShellView& v, const std::string& screen, const 
         else if (!servicesKnown_ && v.identity.state == "ready") { IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list)); }
     }
     SendTournament(v, screen, submit);
+    HubPoll(v, screen);
     DeskPoll(v, screen);
     // While a site's page is open in the browser, the account is read again
     // every few seconds, so the screen shows it connected by itself.
@@ -407,6 +410,14 @@ void IdentityPanel::Finish(const ShellView& v) {
             return;
         }
         ReadFailed();
+        // The hub's reads fail on its page, which says so with a retry; a chat
+        // message the site refused says why in the chat's words.
+        if (sentOp_ == IdentityOp::HubRead) return;
+        if (sentOp_ == IdentityOp::DeskAct && sentTarget_.size() > 5 && sentTarget_.compare(sentTarget_.size() - 5, 5, "/chat") == 0) {
+            const bool fast = id.failure == "http_429" || id.failure == "rate_limited";
+            const bool bad = id.failure == "http_400" || id.failure == "invalid_request";
+            if (fast || bad) { Say(loc::T(fast ? "hub.chat_too_fast" : "hub.chat_too_long"), Tone::Error); DropQueue(); return; }
+        }
         // A background read on Home fails quietly; it is tried again.
         if (Owns(lastScreen_) || !Retirable(sentOp_)) Say(FailureText(id.failure), Tone::Error);
         DropQueue(); return;
@@ -497,6 +508,13 @@ void IdentityPanel::Finish(const ShellView& v) {
         }
         break;
     case IdentityOp::DeskRead: deskFailed_ = false; break;
+    case IdentityOp::HubRead:
+        hubFailed_ = false;
+        // An organizer's hub is their desk too: its sets and needs are read with it.
+        if (!sentTarget_.empty() && id.hub.event == sentTarget_ && id.hub.role == "organizer" && deskEvent_ != id.hub.event) {
+            deskEvent_ = id.hub.event; deskReadAt_ = 0;
+        }
+        break;
     case IdentityOp::DeskAct:
         // The desk shows what the action changed at once; a new tournament
         // opens on its screen.
@@ -504,10 +522,12 @@ void IdentityPanel::Finish(const ShellView& v) {
         if (!id.deskMade.empty()) deskEvent_ = id.deskMade;
         if (sentDeskWatch_ && !deskWatch_.empty()) {
             // A watch from the desk follows its event's stream on to the next set when this one ends.
+            // One from the hub follows the stream it was shown on.
             netplay::tournament::Command watch{netplay::tournament::Command::Op::Watch, deskWatchBridge_, deskWatch_};
-            watch.event = deskEvent_;
+            watch.event = deskWatchEvent_.empty() ? deskEvent_ : deskWatchEvent_;
+            watch.stream = deskWatchStream_;
             play_ = std::move(watch);
-            deskWatch_.clear();
+            deskWatch_.clear(); deskWatchEvent_.clear(); deskWatchStream_ = 0;
         }
         break;
     case IdentityOp::DeskStop: Say(loc::T("desk.done"), Tone::Success, 4); deskReadAt_ = 0; break;
@@ -746,9 +766,12 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
     } else if (screen == "tournament-matches") {
         title = loc::T("screen.tournament_matches");
         MatchesRows(v, rows);
+        HubEventRows(v, rows);
     } else if (screen == "tm-setup") {
         title = loc::T("tm.setup.title");
         SetupRows(v, rows);
+    } else if (screen == HubScreenId) {
+        HubRows(v, rows, title);
     } else if (DeskScreen(screen)) {
         DeskRows(v, screen, rows, title);
     }
@@ -766,6 +789,7 @@ void IdentityPanel::Activate(const MenuAction& a, const ShellView& v, MenuNaviga
     // Back to the set: the room screen of the match's room this PC is in.
     if (a.id == "tm-room") { nav.Home(); nav.Push("room"); return; }
     if (a.id == "tm-desk") { OpenDesk(v, nav); return; }
+    if (HubActivate(a, v, nav)) return;
     if (DeskActivate(a, v, nav)) return;
     if (ConnectActivate(a, v) || SignInActivate(a, v)) return;
     if (MatchesActivate(a, v)) return;
@@ -808,7 +832,7 @@ void IdentityPanel::Activate(const MenuAction& a, const ShellView& v, MenuNaviga
 }
 
 void IdentityPanel::Accept(const MenuAction& a, const ShellView& v) {
-    if (DeskAccept(a, v)) return;
+    if (HubAccept(a, v) || DeskAccept(a, v)) return;
     if (a.id == "id-new-passphrase") Assign(newPassphrase_, a.text);
     else if (a.id == "id-new-confirm") Assign(newConfirm_, a.text);
     else if (a.id == "id-backup-passphrase") Assign(backupPassphrase_, a.text);
