@@ -116,7 +116,8 @@ bool DrawsDesk(const std::vector<MenuEntry>& rows) {
     });
 }
 
-void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed, const DeskCardState& card) {
+void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed, const DeskCardState& card,
+    const DeskHubPanes* hub) {
     const float s = Scale();
     const auto& c = v2::Colors();
     auto* d = ImGui::GetWindowDrawList();
@@ -261,6 +262,7 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
                 y += b.H() + 4 * s;
             }
         }
+        if (hub && hub->left) { y += 8 * s; hub->left(x, y, w); }
     }
 
     // Live sets: a grid of cards, each with its players, fighters, score, games and Discord state.
@@ -269,7 +271,9 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
         const int k = column(1);
         float& y = colY[k];
         const float x = colX[k], w = colW[k];
-        heading(x, y, w, loc::T("desk.pane.live"), loc::Tf("desk.pane.live_count", live.size()));
+        // On the hub the stream tables come first, and the live sets are the open ones.
+        if (hub && hub->centre) hub->centre(x, y, w);
+        heading(x, y, w, loc::T(hub ? "hub.open_sets" : "desk.pane.live"), loc::Tf("desk.pane.live_count", live.size()));
         const int across = w / s >= 620 ? 2 : 1;
         const float cardW = (w - (across - 1) * 10 * s) / across, cardH = 238 * s;
         int at = 0;
@@ -386,6 +390,7 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
                 y += 24 * s;
             }
         }
+        if (hub && hub->centreEnd) { y += 8 * s; hub->centreEnd(x, y, w); }
     }
 
     // The stream first, in sight without scrolling; then Up next (sets to call, then later ones with what they wait for) and the event.
@@ -393,96 +398,100 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
         const int k = column(2);
         float& y = colY[k];
         const float x = colX[k], w = colW[k];
-        // The stream: the set on it, the set on deck, the next one, and its queue.
-        if (y > top) y += 10 * s;
-        heading(x, y, w, loc::T("desk.pane.stream"), {});
-        const auto* streamed = board.streamSet.empty() ? nullptr : FindSet(sets, board.streamSet);
-        const auto versus = [&](const DeskSet& set) { return loc::Tf("desk.set_versus", SetNumber(sets, set.id), Name(set.players[0]), Name(set.players[1])); };
-        {
-            const v2::Box b{ImVec2(x, y), ImVec2(x + w, y + (streamed ? 56 : 36) * s)};
-            d->AddRectFilled(b.min, b.max, c.panel, 2 * s);
-            d->AddRect(b.min, b.max, streamed ? c.accent : c.border, 2 * s);
-            if (streamed) {
-                v2::Text(d, ImVec2(b.min.x + 10 * s, b.min.y + 6 * s), b.W() - 20 * s, loc::T("desk.stream.now"), 12 * s, c.accentLight, HeadingFont(), false, false);
-                v2::Text(d, ImVec2(b.min.x + 10 * s, b.min.y + 26 * s), b.W() - 70 * s, versus(*streamed), 15 * s, c.text, nullptr, false, false);
-                v2::TextEnd(d, ImVec2(b.min.x, b.min.y + 24 * s), b.W() - 10 * s, std::to_string(streamed->score[0]) + "-" + std::to_string(streamed->score[1]), 18 * s, c.text);
-            } else {
-                v2::Text(d, ImVec2(b.min.x + 10 * s, b.min.y + 9 * s), b.W() - 20 * s, loc::T("desk.stream.none"), 15 * s, c.muted, nullptr, true, false);
-            }
-            y += b.H() + 8 * s;
-        }
-        // On deck: both players in their room, held until the set on stream
-        // ends and the break is over, or until Go now.
-        if (const auto* deck = board.onDeck.set.empty() ? nullptr : FindSet(sets, board.onDeck.set)) {
-            const auto& od = board.onDeck;
-            const float pad = 10 * s;
-            const v2::Box b{ImVec2(x, y), ImVec2(x + w, y + 180 * s)};
-            d->AddRectFilled(b.min, b.max, c.panel, 3 * s);
-            d->AddRectFilled(b.min, ImVec2(b.min.x + 3 * s, b.max.y), ToneOf(Tone::Pending));
-            const auto in = v2::Inset(b, 12 * s, pad);
-            v2::Text(d, in.min, in.W(), loc::T("desk.stream.on_deck"), 12 * s, c.muted, HeadingFont(), false, false);
-            const std::string held = loc::T("desk.live.held_stream");
-            v2::Chip(d, ImVec2(in.max.x - v2::ChipWidth(held), in.min.y - 3 * s), held, ToneOf(Tone::Pending));
-            v2::Text(d, ImVec2(in.min.x, in.min.y + 20 * s), in.W(), versus(*deck), 15 * s, c.text, HeadingFont(), false, false);
-            for (int slot = 0; slot < 2; ++slot) {
-                const float py = in.min.y + 46 * s + slot * 24 * s;
-                const bool ready = od.ready[slot];
-                const ImU32 tone = ready ? ToneOf(Tone::Success) : ToneOf(Tone::Pending);
-                d->AddCircleFilled(ImVec2(in.min.x + 5 * s, py + 9 * s), 5 * s, tone);
-                const std::string state = loc::T(ready ? "desk.stream.player_ready" : "desk.stream.player_waiting");
-                const float sw = ImGui::CalcTextSize(state.c_str()).x * 14 * s / ImGui::GetFontSize();
-                v2::Text(d, ImVec2(in.min.x + 18 * s, py), in.W() - sw - 26 * s, Name(deck->players[slot]), 14 * s, c.text, nullptr, false, false);
-                v2::TextEnd(d, ImVec2(in.min.x, py), in.W(), state, 14 * s, tone);
-            }
-            // When it starts: a countdown once the set on stream ended, else after which set.
-            std::string when;
-            if (od.startsAt && od.startsAt > now) when = loc::Tf("desk.stream.starts_in", Clock(now, od.startsAt));
-            else if (!od.breakSeconds) when = loc::Tf("desk.stream.starts_after_go", streamed ? SetNumber(sets, streamed->id) : 0);
-            else when = loc::Tf("desk.stream.starts_after", BreakText(od.breakSeconds), streamed ? SetNumber(sets, streamed->id) : 0);
-            v2::Text(d, ImVec2(in.min.x, in.min.y + 98 * s), in.W(), when, 14 * s, c.muted, nullptr, false, false);
-            if (const auto* go = RowOf(rows, "dk-go-now"); go || open) {
-                const v2::Box gb{ImVec2(in.min.x, in.max.y - 30 * s), ImVec2(in.min.x + (std::min)(in.W(), 160 * s), in.max.y)};
-                const auto hit = press(go, gb);
-                v2::Button(d, gb, go ? go->label : std::string(loc::T("desk.stream.go_now")), v2::ButtonKind::Primary, focusedOn(go), hit.hovered, !go || go->enabled);
-            }
-            y += b.H() + 8 * s;
-            // The break after the set on stream: Off, 30 s, 60 s or 2 min; Left and Right change it.
-            if (const auto* brk = RowOf(rows, "dk-break"); brk || open) {
-                const bool focused = focusedOn(brk);
-                v2::Text(d, ImVec2(x, y), w, loc::T("desk.stream.break"), 13 * s, c.muted, nullptr, false, false);
-                y += 20 * s;
-                constexpr unsigned options[] = {0, 30, 60, 120};
-                const float segW = w / 4;
-                const v2::Box all{ImVec2(x, y), ImVec2(x + w, y + 32 * s)};
-                const auto hit = press(brk, all);
-                d->AddRect(all.min, all.max, c.border, 3 * s);
-                for (int k = 0; k < 4; ++k) {
-                    const v2::Box seg{ImVec2(x + k * segW, y), ImVec2(x + (k + 1) * segW, y + 32 * s)};
-                    const bool on = options[k] == od.breakSeconds;
-                    if (on) d->AddRectFilled(seg.min, seg.max, c.accent, 3 * s);
-                    v2::Text(d, ImVec2(seg.min.x, seg.min.y + 7 * s), seg.W(), BreakText(options[k]), 14 * s, on ? c.ink : c.text, nullptr, true, false);
+        // On the hub the stream tables hold the stream; its column starts with the chat.
+        if (hub) {
+            if (hub->right) hub->right(x, y, w);
+        } else {
+            // The stream: the set on it, the set on deck, the next one, and its queue.
+            if (y > top) y += 10 * s;
+            heading(x, y, w, loc::T("desk.pane.stream"), {});
+            const auto* streamed = board.streamSet.empty() ? nullptr : FindSet(sets, board.streamSet);
+            const auto versus = [&](const DeskSet& set) { return loc::Tf("desk.set_versus", SetNumber(sets, set.id), Name(set.players[0]), Name(set.players[1])); };
+            {
+                const v2::Box b{ImVec2(x, y), ImVec2(x + w, y + (streamed ? 56 : 36) * s)};
+                d->AddRectFilled(b.min, b.max, c.panel, 2 * s);
+                d->AddRect(b.min, b.max, streamed ? c.accent : c.border, 2 * s);
+                if (streamed) {
+                    v2::Text(d, ImVec2(b.min.x + 10 * s, b.min.y + 6 * s), b.W() - 20 * s, loc::T("desk.stream.now"), 12 * s, c.accentLight, HeadingFont(), false, false);
+                    v2::Text(d, ImVec2(b.min.x + 10 * s, b.min.y + 26 * s), b.W() - 70 * s, versus(*streamed), 15 * s, c.text, nullptr, false, false);
+                    v2::TextEnd(d, ImVec2(b.min.x, b.min.y + 24 * s), b.W() - 10 * s, std::to_string(streamed->score[0]) + "-" + std::to_string(streamed->score[1]), 18 * s, c.text);
+                } else {
+                    v2::Text(d, ImVec2(b.min.x + 10 * s, b.min.y + 9 * s), b.W() - 20 * s, loc::T("desk.stream.none"), 15 * s, c.muted, nullptr, true, false);
                 }
-                if (focused || hit.hovered) v2::Focus(d, all.min, all.max);
-                y += all.H() + 10 * s;
+                y += b.H() + 8 * s;
+            }
+            // On deck: both players in their room, held until the set on stream
+            // ends and the break is over, or until Go now.
+            if (const auto* deck = board.onDeck.set.empty() ? nullptr : FindSet(sets, board.onDeck.set)) {
+                const auto& od = board.onDeck;
+                const float pad = 10 * s;
+                const v2::Box b{ImVec2(x, y), ImVec2(x + w, y + 180 * s)};
+                d->AddRectFilled(b.min, b.max, c.panel, 3 * s);
+                d->AddRectFilled(b.min, ImVec2(b.min.x + 3 * s, b.max.y), ToneOf(Tone::Pending));
+                const auto in = v2::Inset(b, 12 * s, pad);
+                v2::Text(d, in.min, in.W(), loc::T("desk.stream.on_deck"), 12 * s, c.muted, HeadingFont(), false, false);
+                const std::string held = loc::T("desk.live.held_stream");
+                v2::Chip(d, ImVec2(in.max.x - v2::ChipWidth(held), in.min.y - 3 * s), held, ToneOf(Tone::Pending));
+                v2::Text(d, ImVec2(in.min.x, in.min.y + 20 * s), in.W(), versus(*deck), 15 * s, c.text, HeadingFont(), false, false);
+                for (int slot = 0; slot < 2; ++slot) {
+                    const float py = in.min.y + 46 * s + slot * 24 * s;
+                    const bool ready = od.ready[slot];
+                    const ImU32 tone = ready ? ToneOf(Tone::Success) : ToneOf(Tone::Pending);
+                    d->AddCircleFilled(ImVec2(in.min.x + 5 * s, py + 9 * s), 5 * s, tone);
+                    const std::string state = loc::T(ready ? "desk.stream.player_ready" : "desk.stream.player_waiting");
+                    const float sw = ImGui::CalcTextSize(state.c_str()).x * 14 * s / ImGui::GetFontSize();
+                    v2::Text(d, ImVec2(in.min.x + 18 * s, py), in.W() - sw - 26 * s, Name(deck->players[slot]), 14 * s, c.text, nullptr, false, false);
+                    v2::TextEnd(d, ImVec2(in.min.x, py), in.W(), state, 14 * s, tone);
+                }
+                // When it starts: a countdown once the set on stream ended, else after which set.
+                std::string when;
+                if (od.startsAt && od.startsAt > now) when = loc::Tf("desk.stream.starts_in", Clock(now, od.startsAt));
+                else if (!od.breakSeconds) when = loc::Tf("desk.stream.starts_after_go", streamed ? SetNumber(sets, streamed->id) : 0);
+                else when = loc::Tf("desk.stream.starts_after", BreakText(od.breakSeconds), streamed ? SetNumber(sets, streamed->id) : 0);
+                v2::Text(d, ImVec2(in.min.x, in.min.y + 98 * s), in.W(), when, 14 * s, c.muted, nullptr, false, false);
+                if (const auto* go = RowOf(rows, "dk-go-now"); go || open) {
+                    const v2::Box gb{ImVec2(in.min.x, in.max.y - 30 * s), ImVec2(in.min.x + (std::min)(in.W(), 160 * s), in.max.y)};
+                    const auto hit = press(go, gb);
+                    v2::Button(d, gb, go ? go->label : std::string(loc::T("desk.stream.go_now")), v2::ButtonKind::Primary, focusedOn(go), hit.hovered, !go || go->enabled);
+                }
+                y += b.H() + 8 * s;
+                // The break after the set on stream: Off, 30 s, 60 s or 2 min; Left and Right change it.
+                if (const auto* brk = RowOf(rows, "dk-break"); brk || open) {
+                    const bool focused = focusedOn(brk);
+                    v2::Text(d, ImVec2(x, y), w, loc::T("desk.stream.break"), 13 * s, c.muted, nullptr, false, false);
+                    y += 20 * s;
+                    constexpr unsigned options[] = {0, 30, 60, 120};
+                    const float segW = w / 4;
+                    const v2::Box all{ImVec2(x, y), ImVec2(x + w, y + 32 * s)};
+                    const auto hit = press(brk, all);
+                    d->AddRect(all.min, all.max, c.border, 3 * s);
+                    for (int k = 0; k < 4; ++k) {
+                        const v2::Box seg{ImVec2(x + k * segW, y), ImVec2(x + (k + 1) * segW, y + 32 * s)};
+                        const bool on = options[k] == od.breakSeconds;
+                        if (on) d->AddRectFilled(seg.min, seg.max, c.accent, 3 * s);
+                        v2::Text(d, ImVec2(seg.min.x, seg.min.y + 7 * s), seg.W(), BreakText(options[k]), 14 * s, on ? c.ink : c.text, nullptr, true, false);
+                    }
+                    if (focused || hit.hovered) v2::Focus(d, all.min, all.max);
+                    y += all.H() + 10 * s;
+                }
+            }
+            if (const auto* nextRow = RowOf(rows, "dk-stream-next")) {
+                const v2::Box b{ImVec2(x, y), ImVec2(x + w, y + 42 * s)};
+                const auto hit = press(nextRow, b);
+                v2::Button(d, b, nextRow->label, v2::ButtonKind::Secondary, nextRow->id == nav.Focus(), hit.hovered, nextRow->enabled);
+                y += b.H() + 8 * s;
+            }
+            if (!board.streamQueue.empty()) {
+                v2::Text(d, ImVec2(x, y), w, loc::T("desk.stream.queue"), 14 * s, c.muted, nullptr, false, false);
+                y += 22 * s;
+                int n = 0;
+                for (const auto& id : board.streamQueue)
+                    if (const auto* set = FindSet(sets, id)) {
+                        v2::Text(d, ImVec2(x, y), w, std::to_string(++n) + ". " + versus(*set), 14 * s, c.text, nullptr, false, false);
+                        y += 22 * s;
+                    }
             }
         }
-        if (const auto* nextRow = RowOf(rows, "dk-stream-next")) {
-            const v2::Box b{ImVec2(x, y), ImVec2(x + w, y + 42 * s)};
-            const auto hit = press(nextRow, b);
-            v2::Button(d, b, nextRow->label, v2::ButtonKind::Secondary, nextRow->id == nav.Focus(), hit.hovered, nextRow->enabled);
-            y += b.H() + 8 * s;
-        }
-        if (!board.streamQueue.empty()) {
-            v2::Text(d, ImVec2(x, y), w, loc::T("desk.stream.queue"), 14 * s, c.muted, nullptr, false, false);
-            y += 22 * s;
-            int n = 0;
-            for (const auto& id : board.streamQueue)
-                if (const auto* set = FindSet(sets, id)) {
-                    v2::Text(d, ImVec2(x, y), w, std::to_string(++n) + ". " + versus(*set), 14 * s, c.text, nullptr, false, false);
-                    y += 22 * s;
-                }
-        }
-
         y += 10 * s;
         heading(x, y, w, loc::T("desk.group.next"), loc::T("desk.pane.next_aside"));
         const auto next = UpNext(board, sets);

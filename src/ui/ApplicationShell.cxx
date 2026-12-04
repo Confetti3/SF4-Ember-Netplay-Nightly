@@ -600,6 +600,7 @@ void ApplicationShell::Background(const ShellView& v,const room::Snapshot& room,
  ObserveTournamentSet(v);
  // Following goes on while Ember is hidden: a streamer hides it to show the games.
  UpdateFollow(v,now,submit);
+ UpdateStation(v,now,submit);
  // Not read: the player is not looking at Chat while Ember is hidden, whatever screen it was left on.
  // A message held there goes out all the same.
  ObserveChat(v,room);
@@ -798,6 +799,7 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  // After the frame's presses, so a Stop watching or a seat taken this frame
  // comes before any move following would make.
  UpdateFollow(v,now,submit);
+ UpdateStation(v,now,submit);
  // Every screen's frame ends here, the embedded ones' too: a toast said on
  // any of them shows at once, and one asked for is answered.
  AnswerToast(v,now,submit);

@@ -1,11 +1,12 @@
 // The tournament hub's rows and presses (TournamentHubScreen draws them):
 // one place for everyone in an event. Each set still plays in its own set
-// room; the hub shows every set as a card, the event's two streams, the
-// event chat and who is around, and leads the player to their set room with
-// one press. A streamer shows a set on their stream from its card; an
-// organizer has the desk in place (IdentityDesk.cxx), promotes a player to
-// Streamer 2 on their People row and deletes chat messages. Everything is
-// changed in place on the cards and rows: no list screens of its own.
+// room; the hub shows the event's stream tables first (IdentityHubTables.cxx:
+// table 1 the organizer's, one more per streamer), then every other set as
+// an open card, the event's replays, the chat and who is around, and leads
+// the player to their set room with one press. A streamer puts a set on their
+// table from its card; an organizer has the desk in place (IdentityDesk.cxx),
+// makes a player a streamer on their People row and deletes chat messages.
+// Everything is changed in place on the cards and rows: no list screens of its own.
 #include "IdentityPanel.hxx"
 #include "IdentityRows.hxx"
 #include "TournamentDeskBoard.hxx"
@@ -30,35 +31,45 @@ std::string Versus(const netplay::DeskSet& s) { return loc::Tf("desk.players", N
 std::string Score(const netplay::DeskSet& s) { return s.scored ? loc::Tf("desk.score", s.score[0], s.score[1]) : std::string(); }
 bool Starts(const std::string& id, const char* prefix) { return id.compare(0, std::char_traits<char>::length(prefix), prefix) == 0; }
 std::string After(const std::string& id, const char* prefix) { return id.substr(std::char_traits<char>::length(prefix)); }
-// The stream a set is on now (-1 none), and the stream it is on deck for.
+// The stream table a live set is on now (-1 none), and the one it is on deck at.
 int OnStream(const netplay::Hub& h, const std::string& set) {
-    for (const auto& s : h.streams) if (!set.empty() && s.set == set) return s.n;
+    for (const auto& s : h.streams) if (!set.empty() && s.current.kind == netplay::HubItem::Kind::Set && s.current.set == set) return s.n;
     return -1;
 }
 int OnDeck(const netplay::Hub& h, const std::string& set) {
-    for (const auto& s : h.streams) if (!set.empty() && s.onDeck == set) return s.n;
+    for (const auto& s : h.streams) if (!set.empty() && s.onDeck.kind == netplay::HubItem::Kind::Set && s.onDeck.set == set) return s.n;
     return -1;
 }
 // Which column a hub row is drawn in: 0 the player's set and the people, 1
-// the sets (or, beside an organizer's desk, the streams), 2 the chat and,
-// for everyone else, the streams.
-int HubColumn(const std::string& id, bool organizer) {
+// the stream tables, the open sets and the replays, 2 the chat.
+int HubColumn(const std::string& id) {
     if (id == "hb-myset" || Starts(id, "hb-person:") || Starts(id, "hb-promote:")) return 0;
-    if (Starts(id, "hb-set:")) return 1;
     if (Starts(id, "hb-chat")) return 2;
-    return organizer ? 1 : 2;
+    return 1;
 }
-// Who someone is in the event, in words.
-std::string RoleWord(const std::string& role) {
+// Who someone is in the event, in words; a streamer with their table's number.
+std::string RoleWord(const std::string& role, int table) {
     if (role == "organizer") return loc::T("hub.role_organizer");
-    if (role == "streamer") return loc::Tf("hub.role_streamer", 2);
+    if (role == "streamer") return loc::Tf("hub.role_streamer", table);
     return loc::T("hub.role_player");
+}
+// The table `discord` streams (-1 none), and the lowest table a new streamer gets (-1 when all four are taken).
+int StreamerTable(const netplay::Hub& h, const std::string& discord) {
+    for (const auto& s : h.streams) if (!discord.empty() && s.streamerDiscord == discord) return s.n;
+    return -1;
+}
+int FreeTable(const netplay::Hub& h) {
+    for (int n = 1; n < (std::min)(h.maxTables, 4); ++n) if (!h.Stream(n)) return n;
+    return -1;
 }
 }
 
 void IdentityPanel::OpenHub(const std::string& event, MenuNavigation& nav) {
     if (event.empty()) return;
-    if (event != hubEvent_) { promoteOpen_.clear(); promoteArmed_.clear(); chatArmed_.clear(); }
+    if (event != hubEvent_) {
+        promoteOpen_.clear(); promoteArmed_.clear(); chatArmed_.clear();
+        tableOpen_ = -1; tableArmed_.clear(); replayOpen_.clear(); replayGame_.clear(); stationTable_ = -1;
+    }
     hubEvent_ = event; hubReadAt_ = 0; hubFailed_ = false;
     nav.Push(HubScreenId);
 }
@@ -68,7 +79,8 @@ void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
     const auto* ember = EmberBridge(v);
     if (!ember || v.identity.state != "ready") return;
     IdentityRequest read; read.op = IdentityOp::HubRead; read.bridge = ember->id;
-    if (screen == HubScreenId && !hubEvent_.empty() && now_ >= hubReadAt_) {
+    // Station mode keeps reading its table off the hub's screen too, Ember hidden included.
+    if ((screen == HubScreenId || stationTable_ >= 0) && !hubEvent_.empty() && now_ >= hubReadAt_) {
         hubReadAt_ = now_ + HubReadSeconds;
         read.target = hubEvent_;
         // Only the chat after the last message heard; all of it for another event.
@@ -82,7 +94,8 @@ void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
 
 void IdentityPanel::HubEventRows(const ShellView& v, std::vector<MenuEntry>& rows) const {
     for (const auto& e : v.identity.hubEvents) {
-        auto row = Row("hb-event:" + e.id, loc::Tf("tournaments.hub_card", e.title), RoleWord(e.role));
+        const int table = e.id == v.identity.hub.event && v.identity.hub.myStream >= 0 ? v.identity.hub.myStream + 1 : 2;
+        auto row = Row("hb-event:" + e.id, loc::Tf("tournaments.hub_card", e.title), RoleWord(e.role, table));
         row.value = EventState({e.id, e.title, e.status});
         row.userText = true; row.valueHighlighted = e.status == "live";
         rows.push_back(std::move(row));
@@ -100,7 +113,6 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
     if (!h.title.empty()) title = h.title;
     const bool organizer = h.role == "organizer", streamer = h.role == "streamer";
     const bool takesPart = organizer || streamer || h.role == "player";
-    const std::size_t deskRows = rows.size();
     // The player's own set first: one press to its set room. An organizer who plays has the desk's My set.
     if (const auto* mine = h.meSet.empty() || organizer ? nullptr : desk_board::FindSet(h.sets, h.meSet)) {
         auto row = Row("hb-myset", loc::T("hub.go_to_set_room"), Versus(*mine) + "\n" + mine->roundLabel, !h.meMatch.empty());
@@ -109,14 +121,28 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
     } else if (h.role == "player") {
         rows.push_back(InfoRow("hb-noset", loc::T("hub.my_set"), {}, loc::T("hub.no_set")));
     }
+    std::vector<MenuEntry> desk;
     if (organizer) {
-        // The organizer's desk, in place: its needs, live sets, what to call next and the stream.
+        // The organizer's desk, in place: its needs, the open sets and what to call next. Its
+        // stream pane's rows are the stream tables' now: table 1's card has Go now and the break.
         std::string deskTitle;
-        DeskRows(v, "desk-event", rows, deskTitle);
-        // A set card open in place: only its own rows, the hub drawn still under it.
-        if (!deskOpen_.empty()) return;
+        DeskRows(v, "desk-event", desk, deskTitle);
+        // A set card open in place: only its own rows, with Send to table N, the hub drawn still under it.
+        if (!deskOpen_.empty()) {
+            SendRows(v, desk);
+            rows.insert(rows.end(), desk.begin(), desk.end());
+            return;
+        }
+        desk.erase(std::remove_if(desk.begin(), desk.end(), [](const MenuEntry& e) {
+            return e.id == "dk-go-now" || e.id == "dk-break" || e.id == "dk-stream-next";
+        }), desk.end());
+    }
+    // The stream tables first, then the desk or every other set as an open card.
+    TableRows(v, rows);
+    if (organizer) {
+        rows.insert(rows.end(), desk.begin(), desk.end());
     } else {
-        // Every set as a card: undecided first, grouped by where it is played, then the last decided.
+        // Undecided sets first, grouped by where they are played, then the last decided.
         const auto group = [&](const netplay::DeskSet& s) {
             if (s.state == "done") return std::string(loc::T("hub.done"));
             if (OnStream(h, s.id) >= 0) return std::string(loc::T("hub.on_stream"));
@@ -129,55 +155,39 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
                 if ((s.state == "done") != (pass == 1)) continue;
                 auto row = Row("hb-set:" + s.id, Versus(s), s.roundLabel, true);
                 row.value = Score(s); row.userText = true; row.group = group(s);
-                // A streamer shows a set under way on their stream; for anyone else a card informs.
+                // A streamer puts a set under way on their table; for anyone else a card informs.
                 const bool played = !s.matchId.empty() && s.state != "done";
-                if (streamer && played) row.hint = loc::T("hub.show_on_stream");
+                if (streamer && played && h.Stream(h.myStream)) row.hint = loc::T("hub.show_on_stream");
                 else row.info = true;
                 rows.push_back(std::move(row));
             }
     }
-    // The streams: who streams each, the set on it and the set on deck.
-    for (const auto& stream : h.streams) {
-        const auto* now = desk_board::FindSet(h.sets, stream.set);
-        const auto* deck = desk_board::FindSet(h.sets, stream.onDeck);
-        std::string detail = now ? loc::T("hub.on_stream") + std::string(": ") + Versus(*now) : std::string(loc::T("hub.no_stream_set"));
-        if (deck) detail += "\n" + std::string(loc::T("hub.on_deck")) + ": " + Versus(*deck);
-        auto row = InfoRow("hb-stream:" + std::to_string(stream.n), loc::Tf("hub.stream_n", stream.n + 1),
-            stream.streamerName.empty() ? std::string(loc::T("hub.role_organizer")) : stream.streamerName, detail);
-        row.userText = true; row.group = loc::T("hub.streams");
-        rows.push_back(std::move(row));
-        // The desk has Go now for the first stream; the second's is here.
-        if (organizer && stream.n == 1 && deck) {
-            rows.push_back(Row("hb-go-now:1", loc::T("hub.go_now"), Versus(*deck)));
-            rows.back().group = loc::T("hub.streams"); rows.back().userText = true;
-        }
-    }
-    if (streamer || organizer) {
-        rows.push_back(Row("hb-replays", loc::T("hub.replays"), h.archiveEvent, !h.archiveEvent.empty()));
-        rows.back().group = loc::T("hub.streams");
-    }
-    // People: an organizer's entrants (each can be made Streamer 2 in place), and who else is in the hub.
-    const auto* second = h.Stream(1);
+    // The event's replays, each sent to a table from its row.
+    ReplayRows(v, rows);
+    // People: an organizer's entrants (each can be made a streamer in place, with a table of
+    // their own), and who else is in the hub.
+    const int freeTable = FreeTable(h);
     const auto person = [&](const std::string& discord, const std::string& name, std::string value) {
         if (discord.empty()) return;
         if (std::any_of(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == "hb-person:" + discord; })) return;
-        const bool isStreamer = second && second->streamerDiscord == discord;
-        if (isStreamer) value = loc::Tf("hub.role_streamer", 2);
-        auto row = organizer ? Row("hb-person:" + discord, Name(name), RoleWord(isStreamer ? "streamer" : "player"))
+        const int table = StreamerTable(h, discord);
+        if (table >= 0) value = loc::Tf("hub.role_streamer", table + 1);
+        auto row = organizer ? Row("hb-person:" + discord, Name(name), RoleWord(table >= 0 ? "streamer" : "player", table + 1))
                              : InfoRow("hb-person:" + discord, Name(name), {}, {});
-        row.value = std::move(value); row.userText = true; row.group = loc::T("hub.people"); row.valueHighlighted = isStreamer;
+        row.value = std::move(value); row.userText = true; row.group = loc::T("hub.people"); row.valueHighlighted = table >= 0;
         rows.push_back(std::move(row));
         if (!organizer || promoteOpen_ != discord) return;
         const bool armed = promoteArmed_ == discord;
-        auto promote = Row("hb-promote:" + discord,
-            armed ? loc::Tf("hub.confirm_streamer", Name(name)) : std::string(loc::T(isStreamer ? "hub.remove_streamer" : "hub.make_streamer")),
-            loc::T("hub.make_streamer"));
+        std::string label = table >= 0 ? std::string(loc::T("hub.remove_streamer"))
+            : freeTable >= 0 ? loc::Tf("hub.make_streamer_table", freeTable + 1) : std::string(loc::T("hub.tables_full"));
+        if (armed) label = loc::Tf("hub.confirm_streamer", Name(name));
+        auto promote = Row("hb-promote:" + discord, label, loc::T("hub.tables"), table >= 0 || freeTable >= 0);
         promote.valueHighlighted = armed; promote.group = loc::T("hub.people");
         rows.push_back(std::move(promote));
     };
     if (organizer)
         for (const auto& e : h.entrants) person(e.discord, e.name, e.checkedIn ? std::string() : std::string(loc::T("desk.need.not_checked_in")));
-    for (const auto& p : h.present) person(p.discord, p.name, RoleWord(p.role));
+    for (const auto& p : h.present) person(p.discord, p.name, RoleWord(p.role, StreamerTable(h, p.discord) + 1));
     // The chat: the last messages, which an organizer can delete, then the line to type into.
     const std::size_t from = h.chat.size() > ChatShown ? h.chat.size() - ChatShown : 0;
     for (std::size_t i = from; i < h.chat.size(); ++i) {
@@ -194,15 +204,13 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
     rows.push_back(std::move(say));
     // Left and Right step between the hub's columns (the desk's own rows keep theirs).
     std::string first[3];
-    for (std::size_t i = deskRows; i < rows.size(); ++i) {
-        const auto& e = rows[i];
+    for (const auto& e : rows) {
         if (!Starts(e.id, "hb-") || e.info) continue;
-        if (auto& f = first[HubColumn(e.id, organizer)]; f.empty()) f = e.id;
+        if (auto& f = first[HubColumn(e.id)]; f.empty()) f = e.id;
     }
-    for (std::size_t i = deskRows; i < rows.size(); ++i) {
-        auto& e = rows[i];
+    for (auto& e : rows) {
         if (!Starts(e.id, "hb-")) continue;
-        const int column = HubColumn(e.id, organizer);
+        const int column = HubColumn(e.id);
         for (int k = column - 1; k >= 0 && e.left.empty(); --k) e.left = first[k];
         for (int k = column + 1; k < 3 && e.right.empty(); ++k) e.right = first[k];
     }
@@ -218,6 +226,7 @@ void IdentityPanel::HubWatch(const ShellView& v, const std::string& event, const
 
 bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
     if (Starts(a.id, "hb-event:")) { OpenHub(After(a.id, "hb-event:"), nav); return true; }
+    if (TableActivate(a, v, nav)) return true;
     if (!Starts(a.id, "hb-")) return false;
     const auto& h = v.identity.hub;
     if (a.id == "hb-retry") { hubFailed_ = false; hubReadAt_ = 0; return true; }
@@ -233,22 +242,16 @@ bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNav
         return true;
     }
     if (Starts(a.id, "hb-set:")) {
-        // A streamer's A: the set goes on their stream, and they watch it, following that stream.
+        // A streamer's A: the set goes on their table now, and they watch it, following that table.
         const auto* s = desk_board::FindSet(h.sets, After(a.id, "hb-set:"));
-        if (!s || h.role != "streamer" || h.myStream < 0 || s->matchId.empty()) return true;
-        DeskSend(v, event + "/streams/" + std::to_string(h.myStream), {{"set", s->id}});
+        if (!s || h.role != "streamer" || !h.Stream(h.myStream) || s->matchId.empty()) return true;
+        SendItem(v, h.myStream, s->id, "now");
         HubWatch(v, h.event, s->id, s->matchId, h.myStream);
         hubReadAt_ = 0;
         return true;
     }
-    if (Starts(a.id, "hb-go-now:")) {
-        const auto* stream = h.Stream(std::atoi(After(a.id, "hb-go-now:").c_str()));
-        if (stream && !stream->onDeck.empty()) DeskSend(v, event + "/sets/" + stream->onDeck + "/hold", {{"held", false}});
-        hubReadAt_ = 0;
-        return true;
-    }
     if (Starts(a.id, "hb-person:")) {
-        // A person's row opens in place, with Make streamer 2 (or Remove) under it.
+        // A person's row opens in place, with Make streamer: table N (or Stop streaming) under it.
         const auto who = After(a.id, "hb-person:");
         promoteArmed_.clear();
         promoteOpen_ = promoteOpen_ == who ? std::string() : who;
@@ -259,9 +262,10 @@ bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNav
         // The first press arms it; the second, on the same button, sends it.
         const auto who = After(a.id, "hb-promote:");
         if (promoteArmed_ != who) { promoteArmed_ = who; return true; }
-        const auto* second = h.Stream(1);
-        const bool remove = second && second->streamerDiscord == who;
-        DeskSend(v, event + "/streams/1", {{"streamer", remove ? nlohmann::json() : nlohmann::json(who)}});
+        // A new streamer gets the lowest free table; Stop streaming removes theirs, whose queue goes back to table 1.
+        const int table = StreamerTable(h, who), freeTable = FreeTable(h);
+        if (table >= 0) DeskSend(v, event + "/streams/" + std::to_string(table), {{"streamer", nlohmann::json()}});
+        else if (freeTable >= 0) DeskSend(v, event + "/streams/" + std::to_string(freeTable), {{"streamer", {{"discord", who}}}});
         promoteArmed_.clear(); promoteOpen_.clear(); hubReadAt_ = 0;
         nav.Prefer("hb-person:" + who);
         return true;
@@ -275,11 +279,12 @@ bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNav
         }
         return true;
     }
-    // The text row and the information rows have nothing more to do here; Replays is the shell's.
-    return a.id != "hb-replays";
+    // The text row and the information rows have nothing more to do here.
+    return true;
 }
 
 bool IdentityPanel::HubAccept(const MenuAction& a, const ShellView& v) {
+    if (TableAdjust(a, v)) return true;
     if (a.kind != MenuAction::TextAccepted || a.id != "hb-chat-say") return false;
     const auto& h = v.identity.hub;
     // One line of at most 300 characters; the site says the same.
@@ -298,13 +303,14 @@ bool IdentityPanel::HubAccept(const MenuAction& a, const ShellView& v) {
 bool IdentityPanel::HubShortcut(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
     const auto& h = v.identity.hub;
     const std::string focus = nav.Focus();
+    if (TableShortcut(a, v, focus)) return true;
     // Y on a message: an organizer arms its Delete, which A then confirms.
     if (a.delta == MenuInput::Options && Starts(focus, "hb-chat:") && h.role == "organizer") {
         const auto n = After(focus, "hb-chat:");
         chatArmed_ = chatArmed_ == n ? std::string() : n;
         return true;
     }
-    // X on a set: a streamer watches it without putting it on their stream.
+    // X on a set: a streamer watches it without putting it on their table.
     if (a.delta == MenuInput::Fighter && Starts(focus, "hb-set:") && h.role == "streamer") {
         if (const auto* s = desk_board::FindSet(h.sets, After(focus, "hb-set:")); s && !s->matchId.empty())
             HubWatch(v, h.event, s->id, s->matchId, h.myStream < 0 ? 0 : h.myStream);
