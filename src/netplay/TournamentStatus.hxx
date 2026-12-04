@@ -70,7 +70,7 @@ struct Command {
 	std::string bridgeId, matchId;
 	// Watch: the organizer's desk event whose stream the watch follows on to
 	// the next set when this one ends; empty for a watch of one match.
-	// `stream`: which of the event's streams it follows (0 or 1).
+	// `stream`: which of the event's stream tables it follows (0..3, table n+1).
 	std::string event;
 	int stream = 0;
 	// RoomCreate names and sizes the new room; RoomTicket names the room to join.
@@ -97,7 +97,7 @@ struct Command {
 	std::uint64_t request = 0;
 	static constexpr std::size_t MaxField = 256;
 	bool Valid() const {
-		return bridgeId.size() <= MaxField && matchId.size() <= MaxField && roomId.size() <= MaxField && event.size() <= 64 && stream >= 0 && stream <= 1 &&
+		return bridgeId.size() <= MaxField && matchId.size() <= MaxField && roomId.size() <= MaxField && event.size() <= 64 && stream >= 0 && stream <= 3 &&
 			roomName.size() <= 64 && capacity >= 0 && capacity <= 16 && listingName.size() <= 32 &&
 			listingCountry.size() <= 2 && card.size() <= MaxField;
 	}
@@ -170,7 +170,7 @@ struct WatchStatus {
 	WatchNotice notice = WatchNotice::None;
 	std::uint64_t noticeSequence = 0;
 	// The desk event whose stream this watch follows; empty when it does not.
-	// followStream: which of its streams (0 or 1).
+	// followStream: which of its stream tables (0..3).
 	std::string followEvent;
 	int followStream = 0;
 };

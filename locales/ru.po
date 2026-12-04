@@ -11518,20 +11518,11 @@ msgstr "Go to my set room"
 msgid "hub.no_set"
 msgstr "No set for you right now. Your next one shows here when it is called."
 
-msgid "hub.streams"
-msgstr "Streams"
-
-msgid "hub.stream_n"
-msgstr "Stream {0}"
-
 msgid "hub.on_stream"
 msgstr "On stream"
 
 msgid "hub.on_deck"
 msgstr "On deck"
-
-msgid "hub.no_stream_set"
-msgstr "Nothing on this stream yet"
 
 msgid "hub.go_now"
 msgstr "Go now"
@@ -11551,9 +11542,6 @@ msgstr "Done"
 msgid "hub.people"
 msgstr "People"
 
-msgid "hub.make_streamer"
-msgstr "Make Streamer 2"
-
 msgid "hub.remove_streamer"
 msgstr "Stop streaming"
 
@@ -11565,9 +11553,6 @@ msgstr "Show on my stream"
 
 msgid "hub.watch"
 msgstr "Watch"
-
-msgid "hub.replays"
-msgstr "Replays of this event"
 
 msgid "hub.chat"
 msgstr "Hub chat"
@@ -11589,6 +11574,90 @@ msgstr "A message is one line of at most 300 characters."
 
 msgid "hub.read_failed"
 msgstr "The tournament hub could not be read"
+
+msgid "hub.tables"
+msgstr "Stream tables"
+
+msgid "hub.table_n"
+msgstr "Table {0}"
+
+msgid "hub.table_organizer"
+msgstr "Organizer's table"
+
+msgid "hub.table_yours"
+msgstr "Your table"
+
+msgid "hub.table_empty"
+msgstr "Nothing on this table yet"
+
+msgid "hub.now"
+msgstr "Now"
+
+msgid "hub.queue_n"
+msgstr "Queue ({0})"
+
+msgid "hub.replay_item"
+msgstr "Replay: {0}"
+
+msgid "hub.replay_game"
+msgstr "Replay, game {0}: {1}"
+
+msgid "hub.replay_all"
+msgstr "All games"
+
+msgid "hub.replay_g"
+msgstr "Game {0}"
+
+msgid "hub.send_to_table"
+msgstr "Send to table {0}"
+
+msgid "hub.send_to_table_detail"
+msgstr "Adds it to that table's queue"
+
+msgid "hub.play_on_my_table"
+msgstr "Play on my table"
+
+msgid "hub.skip"
+msgstr "Skip"
+
+msgid "hub.skip_detail"
+msgstr "The table moves on to the next item"
+
+msgid "hub.copy_obs"
+msgstr "Copy OBS link"
+
+msgid "hub.obs_copied"
+msgstr "OBS link copied"
+
+msgid "hub.station"
+msgstr "Station mode"
+
+msgid "hub.station_detail"
+msgstr "This game follows the table by itself: it watches each set and plays each replay"
+
+msgid "hub.watch_table"
+msgstr "Watch this table"
+
+msgid "hub.open_sets"
+msgstr "Open sets"
+
+msgid "hub.replays_event"
+msgstr "Replays of this event"
+
+msgid "hub.tables_full"
+msgstr "All 4 tables have a streamer"
+
+msgid "hub.make_streamer_table"
+msgstr "Make streamer: table {0}"
+
+msgid "hub.queue_detail"
+msgstr "Left or Right moves it, Y removes it"
+
+msgid "hub.queue_remove"
+msgstr "Remove from table {0}"
+
+msgid "hub.replay_missing"
+msgstr "That replay is not in the archive yet; skipped"
 
 msgid "tournaments.hub_card"
 msgstr "Tournament room: {0}"

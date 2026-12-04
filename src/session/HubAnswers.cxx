@@ -14,15 +14,62 @@ std::uint64_t Number(const json& object, const char* key) {
     const auto it = object.find(key);
     return it != object.end() && it->is_number_unsigned() ? it->get<std::uint64_t>() : 0;
 }
-// A stream number 0 or 1 at `key`, else -1 (null or missing).
-int StreamNumber(const json& object, const char* key) {
-    const auto it = object.find(key);
-    return it != object.end() && it->is_number_unsigned() && it->get<std::uint64_t>() <= 1 ? static_cast<int>(it->get<std::uint64_t>()) : -1;
-}
 const json& ListAt(const json& object, const char* key) {
     static const json empty = json::array();
     const auto it = object.find(key);
     return it != object.end() && it->is_array() ? *it : empty;
+}
+// A stream table number 0..3 at `key`, else -1 (null or missing).
+int StreamNumber(const json& object, const char* key) {
+    const auto it = object.find(key);
+    return it != object.end() && it->is_number_unsigned() && it->get<std::uint64_t>() <= 3 ? static_cast<int>(it->get<std::uint64_t>()) : -1;
+}
+// The item token at `key` (a live set or a replay), None when missing or not a token.
+netplay::HubItem Item(const json& object, const char* key) {
+    const auto it = object.find(key);
+    return it == object.end() || !it->is_string() ? netplay::HubItem{} : netplay::ParseHubItem(it->get_ref<const std::string&>());
+}
+// A small count at `key`, at most `most`; `otherwise` when missing.
+int Count(const json& object, const char* key, int most, int otherwise) {
+    const auto it = object.find(key);
+    return it != object.end() && it->is_number_unsigned() ? static_cast<int>((std::min<std::uint64_t>)(it->get<std::uint64_t>(), most)) : otherwise;
+}
+netplay::HubStream DecodeStream(const json& s) {
+    netplay::HubStream stream;
+    stream.n = (std::max)(0, StreamNumber(s, "n"));
+    stream.table = stream.n + 1;
+    stream.current = Item(s, "set"); stream.onDeck = Item(s, "on_deck");
+    stream.url = Text(s, "url", 256);
+    stream.breakSeconds = Count(s, "break_secs", 600, 60);
+    // The overlay link for OBS: the helper's absolute address of the site's overlay page, nothing else.
+    if (const auto overlay = Text(s, "overlay", 300); overlay.compare(0, 8, "https://") == 0 || overlay.compare(0, 7, "http://") == 0)
+        if (overlay.find_first_of(" \t\r\n") == std::string::npos) stream.overlayUrl = overlay;
+    for (const auto& q : ListAt(s, "queue"))
+        if (q.is_string() && stream.queue.size() < 12)
+            if (auto item = netplay::ParseHubItem(q.get<std::string>()); !item.Empty()) stream.queue.push_back(std::move(item));
+    for (const auto& c : ListAt(s, "casters"))
+        if (c.is_string() && stream.casters.size() < 4) stream.casters.push_back(Utf8Head(c.get<std::string>(), 40));
+    if (const auto who = s.find("streamer"); who != s.end() && who->is_object()) {
+        stream.streamerDiscord = Text(*who, "discord", 32); stream.streamerName = Text(*who, "name", 64);
+    }
+    return stream;
+}
+netplay::HubReplay DecodeReplay(const json& r) {
+    netplay::HubReplay replay;
+    replay.set = Text(r, "set", 64); replay.matchId = Text(r, "match_id", 64);
+    replay.round = Text(r, "round", 64);
+    if (replay.round.empty()) replay.round = Text(r, "round_label", 64);
+    const auto& players = ListAt(r, "players");
+    for (std::size_t i = 0; i < 2 && i < players.size(); ++i)
+        if (players[i].is_string()) replay.players[i] = Utf8Head(players[i].get<std::string>(), 64);
+    const auto& score = ListAt(r, "score");
+    if (score.size() == 2 && score[0].is_number_unsigned() && score[1].is_number_unsigned()) {
+        replay.score[0] = static_cast<int>((std::min<std::uint64_t>)(score[0].get<std::uint64_t>(), 99));
+        replay.score[1] = static_cast<int>((std::min<std::uint64_t>)(score[1].get<std::uint64_t>(), 99));
+        replay.scored = true;
+    }
+    replay.games = Count(r, "games", 9, 0);
+    return replay;
 }
 }
 
@@ -56,18 +103,12 @@ netplay::Hub DecodeHub(const json& data) {
     hub.gamesToWin = static_cast<int>((std::min<std::uint64_t>)(Number(data, "games_to_win"), 9));
     for (const auto& set : ListAt(data, "sets"))
         if (set.is_object() && hub.sets.size() < 64) hub.sets.push_back(DecodeDeskSet(set));
-    for (const auto& s : ListAt(data, "streams")) {
-        if (!s.is_object() || hub.streams.size() >= 2) continue;
-        netplay::HubStream stream;
-        stream.n = (std::max)(0, StreamNumber(s, "n"));
-        stream.set = Text(s, "set", 64); stream.onDeck = Text(s, "on_deck", 64); stream.url = Text(s, "url", 256);
-        for (const auto& q : ListAt(s, "queue"))
-            if (q.is_string() && stream.queue.size() < 8) stream.queue.push_back(Utf8Head(q.get<std::string>(), 64));
-        if (const auto who = s.find("streamer"); who != s.end() && who->is_object()) {
-            stream.streamerDiscord = Text(*who, "discord", 32); stream.streamerName = Text(*who, "name", 64);
-        }
-        hub.streams.push_back(std::move(stream));
-    }
+    for (const auto& s : ListAt(data, "streams"))
+        if (s.is_object() && hub.streams.size() < 4) hub.streams.push_back(DecodeStream(s));
+    hub.maxTables = (std::max)(1, Count(data, "max_tables", 4, 4));
+    for (const auto& r : ListAt(data, "replays"))
+        if (r.is_object() && hub.replays.size() < 24)
+            if (auto replay = DecodeReplay(r); netplay::hub_item::SetId(replay.set)) hub.replays.push_back(std::move(replay));
     hub.archiveEvent = Text(data, "archive_event", 100);
     if (const auto chat = data.find("chat"); chat != data.end() && chat->is_object()) {
         for (const auto& m : ListAt(*chat, "items"))

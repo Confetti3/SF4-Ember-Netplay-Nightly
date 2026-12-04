@@ -18,6 +18,7 @@
 #include "../platform/Links.hxx"
 #include <imgui.h>
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 #include <iterator>
 #include <map>
@@ -168,11 +169,6 @@ public:
             f.shell.Send(std::move(r), submit);
             return true;
         }
-        // The hub's Replays of this event: the Archive tab on the event's games.
-        if (a.id == "hb-replays") {
-            if (!f.view.identity.hub.archiveEvent.empty()) f.shell.archive_.OpenForEvent(f.view.identity.hub.archiveEvent, f.shell.menu_.navigation);
-            return true;
-        }
         f.shell.identity_.Activate(a, f.view, f.shell.menu_.navigation);
         return true;
     }
@@ -292,6 +288,8 @@ public:
         const std::string& focus = menu.navigation.Focus();
         if (hubScreen && hub.role == "streamer" && focus.compare(0, 7, "hb-set:") == 0) hints.push_back({MenuInput::Fighter, loc::T("hub.watch")});
         if (hubScreen && hub.role == "organizer" && focus.compare(0, 8, "hb-chat:") == 0) hints.push_back({MenuInput::Options, loc::T("hub.chat_delete")});
+        // Y on a table's queue item arms its Remove.
+        if (hubScreen && focus.compare(0, 6, "hb-tq:") == 0) hints.push_back({MenuInput::Options, loc::Tf("hub.queue_remove", std::atoi(focus.c_str() + 6) + 1)});
         if (f.screen == "tm-bracket" && f.view.identity.deskEvents.size() > 1) hints.push_back({MenuInput::Fighter, loc::T("tm.bracket.next")});
         if ((f.screen == "desk-event" || f.screen == "tm-bracket" || hubScreen) && set) hints.push_back({MenuInput::Options, loc::T("tm.set.open")});
         menu.shortcutHints = ShortcutHints(hints);

@@ -28,9 +28,15 @@ void ShootHub(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,const 
     id.deskBoard.event="larpscup";id.deskBoard.title="LarpsCup";id.deskBoard.state="live";id.deskBoard.rounds=3;id.deskBoard.gamesToWin=2;
     id.deskBoard.streamSet="r2-1";id.deskBoard.streamQueue={"r3-1"};id.deskBoard.onDeck.set="r3-1";id.deskBoard.onDeck.ready[0]=true;
     auto& h=id.hub;h.event="larpscup";h.title="LarpsCup";h.status="live";h.format="double";h.gamesToWin=2;h.archiveEvent="LarpsCup";h.sets=sets;
-    netplay::HubStream s1;s1.n=0;s1.set="r2-1";s1.onDeck="r3-1";s1.queue={"r3-1"};
-    netplay::HubStream s2;s2.n=1;s2.set="l1-1";s2.streamerDiscord="d_minnow";s2.streamerName="Minnow";
-    h.streams={s1,s2};
+    // Three stream tables: the organizer's (a live set, the set on deck and a replay queued), Minnow's and Quill's (a replay playing).
+    const auto item=[](const char* token){return netplay::ParseHubItem(token);};
+    netplay::HubStream s1;s1.n=0;s1.table=1;s1.current=item("r2-1");s1.onDeck=item("r3-1");s1.queue={item("r3-1"),item("replay:r1-2")};
+    s1.overlayUrl="https://brackets.example/overlay/larpscup/scoreboard?stream=1";
+    netplay::HubStream s2;s2.n=1;s2.table=2;s2.current=item("l1-1");s2.streamerDiscord="d_minnow";s2.streamerName="Minnow";
+    netplay::HubStream s3;s3.n=2;s3.table=3;s3.current=item("replay:r1-1:2");s3.onDeck=item("r2-2");s3.queue={item("r2-2")};s3.streamerDiscord="d_quill";s3.streamerName="Quill";
+    h.streams={s1,s2,s3};
+    {netplay::HubReplay r;r.set="r1-1";r.matchId="emt_r1-1";r.round="Round 1";r.players[0]="Ashgrove";r.players[1]="Minnow";r.score[0]=2;r.scored=true;r.games=2;
+     netplay::HubReplay q=r;q.set="r1-2";q.matchId="emt_r1-2";q.players[0]="Kuro";q.players[1]="Velvet";q.score[0]=1;q.score[1]=2;q.games=3;h.replays={q,r};}
     h.chat={{1,1794510000,"d_org","FRaccie","Set 5 is on Stream 1"},{2,1794510030,"d_velvet","Velvet","gg game 2"},{3,1794510050,"d_kuro","Kuro","one sec, pad"},
         {4,1794510070,"d_org","FRaccie","Kuro you are on deck, join your set room please"},{5,1794510090,"d_minnow","Minnow","ready"}};
     h.chatLast=5;

@@ -65,7 +65,7 @@ enum class WatchRoomEnd : std::uint8_t {
 class WatchPlay {
 public:
 	// `event`, the organizer's desk event, makes the watch follow its stream
-	// `stream` (0 the event's first, 1 its second): once the match is over and
+	// `stream` (its stream table, 0..3): once the match is over and
 	// its room left, that stream's next set is asked for.
 	void Start(std::string bridgeId, std::string matchId, std::uint64_t nowMs, std::string event = {}, int stream = 0);
 	// Stops watching: tells the bridge, then leaves the room. Safe in any phase.

@@ -84,6 +84,15 @@ public:
     bool HubShortcut(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
     // The hub's event while one is open, else empty.
     const std::string& HubEvent() const { return hubEvent_; }
+    // Station mode (ApplicationShell__Station.cxx): the stream table (0..3)
+    // this game follows by itself, -1 off. Turned on from the player's own
+    // table card; it stays on while the hub's event is the same.
+    int StationTable() const { return stationTable_; }
+    void StopStation() { stationTable_ = -1; }
+    // The station watches a live set of its table, following that table.
+    void StationWatch(const ShellView& view, const std::string& set, const std::string& match, int table) { HubWatch(view, hubEvent_, set, match, table); }
+    // The station's table moves on from `token` (a replay played, or missing from the archive).
+    void StationAdvance(const ShellView& view, int table, const std::string& token);
     void LeaveOrganize() { deskEntered_.clear(); }
     // Whether a desk set is the organizer's own (tournament_matches::OwnMatch).
     bool OwnSet(const ShellView& view, const netplay::DeskSet& set) const;
@@ -293,6 +302,21 @@ private:
     void HubEventRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
     bool HubActivate(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
     bool HubAccept(const MenuAction& action, const ShellView& view);
+    // The stream tables (IdentityHubTables.cxx): each table a card that opens
+    // in place with its queue, Go now, Skip, the break, Copy OBS link, Watch
+    // and Station mode; the event's replays, each sent to a table from its
+    // row. Their presses, Left/Right and Y.
+    void TableRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
+    void ReplayRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
+    // An organizer's open set card on the hub: Send to table N in place of the desk's stream row.
+    void SendRows(const ShellView& view, std::vector<MenuEntry>& rows) const;
+    bool TableActivate(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
+    bool TableAdjust(const MenuAction& action, const ShellView& view);
+    bool TableShortcut(const MenuAction& action, const ShellView& view, const std::string& focus);
+    // Whether the asker may change stream table `n` (organizers any, a streamer their own).
+    bool MayRunTable(const netplay::Hub& hub, int n) const;
+    // Adds `token` to table `n` (`at`: end, next or now).
+    void SendItem(const ShellView& view, int n, const std::string& token, const char* at);
     // Asks the site to let this player watch `set` (its match `match`), then
     // watches it following `stream` of `event`.
     void HubWatch(const ShellView& view, const std::string& event, const std::string& set, const std::string& match, int stream);
@@ -434,6 +458,13 @@ private:
     // the followed stream seen last, to tell when one ends, and a return
     // waiting for the post-match prompt to close.
     std::string hubEvent_, chatDraft_, promoteOpen_, promoteArmed_, chatArmed_, hubFollowed_;
+    // The stream tables: the card open in place (-1 none), the queue item
+    // whose Remove is armed ("<n>:<i>"), the replay row open with its Send
+    // rows and each replay row's game pick (0 all, else the game), and the
+    // table Station mode follows (-1 off).
+    int tableOpen_ = -1, stationTable_ = -1;
+    std::string tableArmed_, replayOpen_;
+    std::map<std::string, int> replayGame_;
     double hubReadAt_ = 0, hubEventsAt_ = 0;
     bool hubFailed_ = false, hubReturn_ = false;
     netplay::tournament::Phase hubPhase_ = netplay::tournament::Phase::Idle;

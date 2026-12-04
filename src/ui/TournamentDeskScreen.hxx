@@ -9,6 +9,7 @@
 #include "MenuNavigation.hxx"
 #include "ShellView.hxx"
 #include <imgui.h>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -19,8 +20,16 @@ bool DrawsDesk(const std::vector<MenuEntry>& rows);
 // The set card open in place (IdentityPanel::DeskCard): its set, empty when
 // none, and whether its result is being fixed. The rows are then the card's own.
 struct DeskCardState { std::string set; bool fixing = false; };
+// The hub's own panes inside an organizer's desk (DrawHub): each draws at x
+// in width w from y and moves y on. `left` goes under Needs you, `centre`
+// over the live sets (then called the open sets), `centreEnd` under the
+// bracket, and `right` in place of the desk's stream pane.
+struct DeskHubPanes {
+    std::function<void(float x, float& y, float w)> left, centre, centreEnd, right;
+};
 // `changed`: the focus moved since the last frame, so its card scrolls into view.
-void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed, const DeskCardState& card = {});
+void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed, const DeskCardState& card = {},
+    const DeskHubPanes* hub = nullptr);
 // The open card, drawn over the desk at `anchor` (its place there), as wide as it needs between `left` and
 // `right` (TournamentDeskCard.cxx). Returns where it ends.
 float DrawDeskCard(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed,
