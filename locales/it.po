@@ -5232,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, pareggi {2}"
 
-msgid "desk.state"
-msgstr "Stato"
-
 msgid "desk.call"
 msgstr "Richiama"
 

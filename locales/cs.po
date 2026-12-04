@@ -5232,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, remízy {2}"
 
-msgid "desk.state"
-msgstr "Stav"
-
 msgid "desk.call"
 msgstr "Vyvolat znovu"
 

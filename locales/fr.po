@@ -5232,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, égalités {2}"
 
-msgid "desk.state"
-msgstr "État"
-
 msgid "desk.call"
 msgstr "Rappeler"
 

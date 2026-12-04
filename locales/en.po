@@ -4826,9 +4826,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, drawn {2}"
 
-msgid "desk.state"
-msgstr "State"
-
 msgid "desk.call"
 msgstr "Call again"
 

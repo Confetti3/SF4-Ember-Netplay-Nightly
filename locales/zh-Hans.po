@@ -5232,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}，平局 {2}"
 
-msgid "desk.state"
-msgstr "状态"
-
 msgid "desk.call"
 msgstr "再次叫号"
 

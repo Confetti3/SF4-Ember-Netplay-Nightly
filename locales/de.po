@@ -5232,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, {2} unentschieden"
 
-msgid "desk.state"
-msgstr "Status"
-
 msgid "desk.call"
 msgstr "Erneut aufrufen"
 

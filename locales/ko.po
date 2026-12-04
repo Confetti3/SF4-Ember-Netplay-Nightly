@@ -5232,9 +5232,6 @@ msgstr "{0} – {1}"
 msgid "desk.score_draws"
 msgstr "{0} – {1}, 무승부 {2}"
 
-msgid "desk.state"
-msgstr "상태"
-
 msgid "desk.call"
 msgstr "다시 호출"
 
