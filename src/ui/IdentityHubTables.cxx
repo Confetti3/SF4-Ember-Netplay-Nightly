@@ -37,11 +37,12 @@ const netplay::HubReplay* FindReplay(const netplay::Hub& h, const std::string& s
     for (const auto& r : h.replays) if (r.set == set) return &r;
     return nullptr;
 }
-// A queue item that may move to another table: a replay, or a live set not yet under way or decided.
+// A queue item that may move to another table: a replay, or a live set not started, as the site
+// says (setStarted): not decided or in review, no game played. Its Ember match made is no start.
 bool Movable(const netplay::Hub& h, const HubItem& item) {
     if (item.kind != HubItem::Kind::Set) return !item.Empty();
     const auto* s = desk_board::FindSet(h.sets, item.set);
-    return !s || (s->state != "playing" && s->state != "done" && s->state != "needs_review" && s->games.empty());
+    return !s || (s->state != "done" && s->state != "needs_review" && s->games.empty() && s->results.empty() && s->score[0] + s->score[1] == 0);
 }
 std::string BreakText(int seconds) { return seconds ? loc::Tf("desk.stream.seconds", seconds) : std::string(loc::T("desk.stream.break_off")); }
 // A queue's tokens, leaving out the item at `skip` (none when it is past the end).

@@ -26,8 +26,10 @@ const bridge = {
   async lookupPlayers(ids: string[]) {
     return ids.map((id) => Number(id.slice(-2))).filter((n) => n >= 1 && n <= 9).map((n) => ({ discord_user_id: discordId(n), ember_id: emberId(n), participant_id: `prt_${n}` }));
   },
-  async getMatch() {
-    return {};
+  /** Each Ember match's games as the bridge has them, by match ID. */
+  matches: new Map<string, object>(),
+  async getMatch(match: string) {
+    return this.matches.get(match) ?? {};
   },
   async recordGame() {
     return {};
@@ -154,6 +156,13 @@ test("a playing streamer's own set joins the end of their table's queue once; ne
   assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/2`, { streamer: { discord: discordId(1), kind: "plays" } }))[1].error, "only an entrant plays");
 });
 
+test("a playing streamer's own set with its Ember match but no game yet still joins their table", async () => {
+  const { id, round1: [a], underway, table } = await event("Made match");
+  await underway(a.id, "emt_made-a");
+  await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer: { discord: discordOf(a.entries[0]), kind: "plays" } });
+  assert.equal((await table(1)).set, a.id);
+});
+
 test("two playing streamers in one set: the lower table takes it", async () => {
   const { id, round1: [a, b], setOf, decide, table } = await event("Both play");
   // a's and b's first players meet in round 2; table 4 plays a's, table 3 b's.
@@ -200,8 +209,15 @@ test("move between tables: organizers only, never what started, a full table cha
   [status, body] = await move("org", d.id, 2);
   assert.deepEqual([status, body.n, body.queue], [200, 2, [d.id]]);
   assert.equal((await setOf(d.id)).on_deck, true);
+  // Its Ember match made but no game played yet: it has not started.
   await underway(d.id, "emt_move-d");
-  assert.equal((await move("org", d.id, 0, 2))[1].error, "it has started");
+  [status, body] = await move("org", d.id, 0, 2);
+  assert.deepEqual([status, body.queue], [200, [d.id]], JSON.stringify(body));
+  // A game played (read from the bridge by the overlay): it has.
+  bridge.matches.set("emt_move-d", { participants: [], attempts: [{ attempt_id: "g1", seq: 1, outcome: "p1_win", state: "accepted" }] });
+  await call("", "GET", `/tournaments/${id}/overlay?set=${d.id}`);
+  assert.equal((await setOf(d.id)).live_games?.length, 1);
+  assert.equal((await move("org", d.id, 2))[1].error, "it has started");
 });
 
 test("match links in the JSON for a set's own fighters and the staff only", async () => {

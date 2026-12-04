@@ -99,6 +99,17 @@ export const isReplay = (token: string | null | undefined): boolean => !!token &
 /** Whether table n + 1 exists: the organizers' always, a streamer's while it has its streamer. */
 export const tableExists = (tournament: Tournament, n: number): boolean => n === 0 || (n > 0 && n < MAX_STREAMS && !!streamAt(tournament, n)?.streamer);
 
+/**
+ * Whether a live set has started, so it no longer moves between tables: it
+ * is decided, or has a game played or in review (a score, a game the bridge
+ * has so far, a reported game). A set with its Ember match made but no game
+ * yet (`underway`) has not, nor has one its organizers hold. The item on a
+ * table now counts as started too (moveItem).
+ */
+export function setStarted(set: BracketSet): boolean {
+  return !!set.winner || !!set.live_games?.length || !!set.games?.length || (!!set.scores && set.scores[0] + set.scores[1] > 0);
+}
+
 /** Every set a stream may show: the bracket's, and in a team event each tie's legs too. */
 export function streamable(tournament: Tournament): BracketSet[] {
   return [...tournament.sets, ...(tournament.ties ?? []).flatMap((tie) => tie.legs)];
@@ -131,9 +142,9 @@ export function advanceStream(tournament: Tournament): Map<number, BracketSet> {
 
 /**
  * A playing streamer's own sets join the end of their table's queue, once
- * each (`auto_table`): a set both players are known for, not under way and
- * on no table. The organizers may move or remove it after; it is never
- * queued again. A full queue leaves it to retry. With two playing streamers
+ * each (`auto_table`): a set both players are known for, not started
+ * (setStarted) and on no table. The organizers may move or remove it after;
+ * it is never queued again. A full queue leaves it to retry. With two playing streamers
  * in one set, the lower table takes it. Returns the live set each table
  * moved on to, as advanceStream does.
  */
@@ -146,7 +157,7 @@ export function queueOwnSets(tournament: Tournament): Map<number, BracketSet> {
     const ember = tournament.entrants.find((each) => each.discord === stream.streamer!.discord)?.ember_id;
     if (!ember) continue;
     for (const set of streamable(tournament)) {
-      if (set.winner || !set.entries[0] || !set.entries[1] || !set.entries.includes(ember) || set.underway || set.auto_table !== undefined || onTable(set.id)) continue;
+      if (set.winner || !set.entries[0] || !set.entries[1] || !set.entries.includes(ember) || setStarted(set) || set.auto_table !== undefined || onTable(set.id)) continue;
       if (stream.set === null) {
         stream.set = set.id;
         moved.set(n, set);
