@@ -7,6 +7,15 @@ import type { Series } from "./series.ts";
 import type { Team } from "./team.ts";
 import type { Tournament } from "./tournament.ts";
 
+/** One message of an event's chat. */
+export interface ChatRow {
+  n: number;
+  at: string;
+  discord: string;
+  name: string;
+  text: string;
+}
+
 // ponytail: each write saves the whole tournament, fine for brackets of a few
 // hundred players; give sets their own rows if events get bigger.
 export class Store {
@@ -22,7 +31,9 @@ export class Store {
       CREATE TABLE IF NOT EXISTS teams (id TEXT PRIMARY KEY, doc TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS awards (discord TEXT NOT NULL, kind TEXT NOT NULL, given_for TEXT NOT NULL, doc TEXT NOT NULL,
         PRIMARY KEY (discord, kind, given_for));
-      CREATE TABLE IF NOT EXISTS overlay_keys (discord TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, pinned TEXT)`);
+      CREATE TABLE IF NOT EXISTS overlay_keys (discord TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, pinned TEXT);
+      CREATE TABLE IF NOT EXISTS event_chat (tournament TEXT NOT NULL, n INTEGER NOT NULL, at TEXT NOT NULL, discord TEXT NOT NULL, name TEXT NOT NULL,
+        text TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (tournament, n))`);
   }
 
   /** An organizer's overlay key (`overlay-follow.ts`) and pinned event, made with `fresh` the first time. */
@@ -83,7 +94,39 @@ export class Store {
   }
 
   delete(id: string): boolean {
+    this.db.prepare("DELETE FROM event_chat WHERE tournament = ?").run(id);
     return this.db.prepare("DELETE FROM tournaments WHERE id = ?").run(id).changes === 1;
+  }
+
+  /** Adds a message to an event's chat (`hub-routes.ts`), numbered after the last. */
+  chatAdd(tournament: string, discord: string, name: string, text: string, at: string): ChatRow {
+    return this.transaction(() => {
+      const n = this.chatLast(tournament) + 1;
+      this.db.prepare("INSERT INTO event_chat (tournament, n, at, discord, name, text) VALUES (?, ?, ?, ?, ?, ?)").run(tournament, n, at, discord, name, text);
+      return { n, at, discord, name, text };
+    });
+  }
+
+  /** The newest `limit` messages after number `since` that are not deleted, oldest first. */
+  chatSince(tournament: string, since: number, limit = 50): ChatRow[] {
+    const sql = `SELECT n, at, discord, name, text FROM (SELECT * FROM event_chat WHERE tournament = ? AND n > ? AND deleted = 0 ORDER BY n DESC LIMIT ?) ORDER BY n`;
+    return (this.db.prepare(sql).all(tournament, since, limit) as unknown as ChatRow[]).map((row) => ({ ...row }));
+  }
+
+  /** The numbers of deleted messages among the last 200, so a reader drops them. */
+  chatRemoved(tournament: string): number[] {
+    const sql = "SELECT n FROM event_chat WHERE tournament = ? AND deleted = 1 AND n > ? ORDER BY n";
+    return (this.db.prepare(sql).all(tournament, this.chatLast(tournament) - 200) as { n: number }[]).map((row) => row.n);
+  }
+
+  /** Deletes message `n`; false when there is no such message. */
+  chatDelete(tournament: string, n: number): boolean {
+    return this.db.prepare("UPDATE event_chat SET deleted = 1 WHERE tournament = ? AND n = ?").run(tournament, n).changes === 1;
+  }
+
+  /** The last message's number, 0 for none. */
+  chatLast(tournament: string): number {
+    return ((this.db.prepare("SELECT MAX(n) AS n FROM event_chat WHERE tournament = ?").get(tournament) as { n: number | null }).n ?? 0);
   }
 
   league(id: string): League | undefined {

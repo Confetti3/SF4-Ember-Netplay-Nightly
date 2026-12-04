@@ -419,3 +419,14 @@ until it closes.
 5. Bridge: public packs for finished public events; site: replay links and
    clip manifests; game: open a clip by link.
 6. Site and notifier: the vote.
+
+## 18. Hub, event chat and a second stream
+
+The game's tournament hub is one place for everyone in an event (`src/hub-routes.ts`). Each set still plays in its own set room; the hub only reads and links.
+
+- `GET /hub` lists the events in check-in or live where the signed-in user is an organizer, a streamer or an entrant, with that role.
+- `GET /tournaments/{id}/hub?since=N` gives the asker's role, their own undecided set, the tournament as `GET /tournaments/{id}` shows it, every stream with its set, queue, set on deck and streamer, the title the replay archive is filtered by, the chat messages after number N, and who read the hub in the last 90 seconds. Presence is kept in memory only.
+- `POST /tournaments/{id}/chat` with `{"text"}` adds a message: organizers, streamers and entrants only, one line of 1 to 300 characters, at most one every 2 seconds and 10 a minute per person (429 with `retry_after`). Messages are kept in their own table, `event_chat`, never in the tournament. `DELETE /tournaments/{id}/chat/{n}` lets an organizer remove one; readers get removed numbers in `chat.removed`. Nothing goes to Discord yet.
+- `PUT /tournaments/{id}/streams/{n}` changes stream 0 (the old `stream`) or stream 1 (`streams[0]`) with the same body as `PUT /stream`, plus `streamer` (a Discord user ID or null) that only organizers set. The streamer must be an entrant, an organizer or someone in the hub. A streamer may change their own stream, except its streamer. A set sits on one stream only (409). Each stream has its own on-deck hold and break.
+- A streamer may watch any set of the event (`POST /sets/{set}/watch`) and follows their stream with `POST /watch-next` and `{"after", "stream": n}`. The right to watch is still granted per match on the bridge, so a demoted streamer keeps the matches already granted until they end.
+- The overlays show the second stream's set with `?set=stream2`.

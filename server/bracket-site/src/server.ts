@@ -21,6 +21,7 @@ import { formatOf, groupRuleOf, leagueRoutes, teamRule } from "./league-routes.t
 import { teamRoutes } from "./team-routes.ts";
 import { eventTeamRoutes } from "./event-team-routes.ts";
 import { dashRoutes } from "./dash-routes.ts";
+import { hubRoutes } from "./hub-routes.ts";
 import { KEY } from "./overlay-follow.ts";
 import { overlayRoutes } from "./overlay-routes.ts";
 import { isPrivate, push, setCalled, stats } from "./live.ts";
@@ -253,6 +254,7 @@ export function bracketSite(options: Options): Server {
   const routes: Route[] = [
     ...leagueRoutes(leagues),
     ...dashRoutes(leagues),
+    ...hubRoutes({ store, found, view, signedIn, manager, manages, now, change, letWatch }),
     ...teamManageRoutes(leagues),
     ...teamRoutes({ ...leagues, change }),
     ...eventTeamRoutes({ ...leagues, change }),
@@ -644,39 +646,6 @@ export function bracketSite(options: Options): Server {
           set.held = body.held;
         });
         return [200, view(tournament)];
-      },
-    ],
-    [
-      "POST",
-      /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/watch$/,
-      async (request, [id, setId]) => {
-        // The organizer watches the set from the game: the bridge lets their
-        // Ember ID into this match's room, and their helper asks to watch it.
-        const [match] = played(request, id!, setId!);
-        const ember = await letWatch(request, match);
-        return [200, { match_id: match, ember_id: ember }];
-      },
-    ],
-    [
-      "POST",
-      /^\/tournaments\/([^/]+)\/watch-next$/,
-      async (request, [id]) => {
-        // The set an organizer's game watches once the one it watched has
-        // ended, so the streamer is never left in a finished set's room: the
-        // set on stream, the one on deck, then the queue, each with an Ember
-        // match still to finish. None: the game goes back to the desk.
-        const tournament = manager(request, found(id!));
-        const body = await readJson(request);
-        const after = typeof body.after === "string" ? body.after : null;
-        const stream = tournament.stream;
-        const sets = streamable(tournament);
-        const order = stream ? [stream.set, ...sets.filter((set) => set.on_deck).map((set) => set.id), ...stream.queue] : [];
-        const next = order
-          .map((setId) => sets.find((set) => set.id === setId))
-          .find((set) => set && set.ember_match && !set.winner && set.ember_match !== after);
-        if (!next) return [200, { match_id: null, set: null }];
-        await letWatch(request, next.ember_match!);
-        return [200, { match_id: next.ember_match, set: next.id }];
       },
     ],
     [
