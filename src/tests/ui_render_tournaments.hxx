@@ -30,7 +30,7 @@ void ShootTournaments(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& vie
     id.deskEvents={draft,live};
     // Organize opens on the live tournament's desk once; Back shows the list.
     page("tournament-desk");draw(nullptr,0,6);
-    Require(shell.Navigation().Screen()=="desk-event","Organize did not open the live tournament's desk");
+    Require(shell.Navigation().Screen()=="tournament-hub","Organize did not open the live tournament's desk");
     draw(nullptr,MenuInput::Back,1);draw(nullptr,0,6);draw("tourn-organize");
     Require(shell.Navigation().Screen()=="tournament-desk","Back from the desk did not show the list");
     draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);draw(nullptr,MenuInput::Select,1);draw(nullptr,0,4);draw("tourn-draft");

@@ -170,8 +170,8 @@ void TournamentsArea(){
  netplay::DeskSet set;set.id="r1-1";set.round=1;set.players[0]="Kuro";set.players[1]="Velvet";set.state="waiting";set.revision="2";id.deskSets={set};
  id.deskAccess={true,false,true};
  h.Screen("tournament-desk");Profile(h);for(int i=0;i<6;++i)h.answer();
- // A live tournament's desk opens by itself.
- Check(h.shell.Navigation().Screen()=="desk-event","Organize did not open the live tournament's desk");
+ // A live tournament's desk opens by itself, in its hub.
+ Check(h.shell.Navigation().Screen()=="tournament-hub","Organize did not open the live tournament's desk");
  for(int i=0;i<3;++i)h.answer();
  h.Choose("dk-set:r1-1");
  Check(h.until(IdentityOp::DeskAct)&&sent()->target=="/tournaments/t1/sets/r1-1/call","Select on a waiting set did not call it");
@@ -180,7 +180,7 @@ void TournamentsArea(){
  Check(h.until(IdentityOp::DeskAct)&&sent()->target=="/tournaments/t1/sets/r1-1/hold"&&sent()->command==R"({"held":true})","X on a set did not hold it");
  for(int i=0;i<3;++i)h.answer();
  h.FocusOn("dk-set:r1-1");h.Press(MenuInput::Options);
- Check(h.shell.Navigation().Screen()=="desk-event"&&h.row("dk-close")&&!h.row("dk-set:r1-1"),"Y on a set did not open its card in place");
+ Check(h.shell.Navigation().Screen()=="tournament-hub"&&h.row("dk-close")&&!h.row("dk-set:r1-1"),"Y on a set did not open its card in place");
  // An organizer who also plays (gap 15): their own set says so, its decisions
  // warn, the run page leads back to it, and their matches lead to the desk.
  Check(!h.row("dk-own"),"Another's set was taken for the organizer's own");
@@ -193,7 +193,7 @@ void TournamentsArea(){
  id.deskSets.push_back(other);
  // Close on the card (a toast about the organizer's own match may hold B here).
  h.Choose("dk-close");h.Frame(0,3);
- Check(h.shell.Navigation().Screen()=="desk-event"&&!h.row("dk-close"),"Close did not close the set's card");
+ Check(h.shell.Navigation().Screen()=="tournament-hub"&&!h.row("dk-close"),"Close did not close the set's card");
  Check(h.row("dk-myset")&&h.index("dk-myset")==0,"The run page does not lead the organizer back to their set");
  // The drawn desk's columns: Right from what needs the organizer reaches the live sets, then Up next.
  Check(h.row("dk-myset")->right=="dk-set:r1-1"&&h.row("dk-set:r1-1")->left=="dk-myset"&&h.row("dk-set:r1-1")->right=="dk-set:r1-2",
@@ -203,7 +203,7 @@ void TournamentsArea(){
  Check(h.shell.Navigation().Screen()=="tournament-matches","My set did not open the organizer's matches");
  Check(h.row("tm-desk"),"The organizer's matches do not lead to the desk");
  h.Choose("tm-desk");
- Check(h.shell.Navigation().Screen()=="desk-event","The desk switch did not open the live tournament");
+ Check(h.shell.Navigation().Screen()=="tournament-hub","The desk switch did not open the live tournament");
 }
 // Organize with a tournament under way opens its desk and keeps it: refreshes do not move the
 // organizer off it, and leaving for another tab and coming back to Organize shows the desk again.
@@ -220,13 +220,13 @@ void OrganizeKeepsTheDesk(){
  h.Screen("online");h.shell.Navigation().Push("tournament-matches");h.Frame();
  Profile(h);
  h.Press(MenuInput::NextTab);h.Press(MenuInput::NextTab);h.Frame(0,4);
- Check(h.shell.Navigation().Screen()=="desk-event","Organize with a live tournament did not open its desk");
+ Check(h.shell.Navigation().Screen()=="tournament-hub","Organize with a live tournament did not open its desk");
  for(int i=0;i<3;++i){h.Frame(0,12,1.f);for(int k=0;k<6;++k)h.answer();
-  Check(h.shell.Navigation().Screen()=="desk-event","A refresh moved the organizer off the desk");}
+  Check(h.shell.Navigation().Screen()=="tournament-hub","A refresh moved the organizer off the desk");}
  h.Press(MenuInput::PrevTab);h.Frame(0,4);
  Check(h.trail()=="home>online>tm-bracket","LB on the desk did not go to the Bracket tab in its place");
  h.Press(MenuInput::NextTab);h.Frame(0,4);
- Check(h.shell.Navigation().Screen()=="desk-event","Coming back to Organize did not show the desk again");
+ Check(h.shell.Navigation().Screen()=="tournament-hub","Coming back to Organize did not show the desk again");
  h.Press(MenuInput::Back);h.Frame(0,4);
  Check(h.shell.Navigation().Screen()=="tournament-desk","Back from the desk did not go to Organize's list");
  h.Frame(0,12,1.f);for(int k=0;k<6;++k)h.answer();
