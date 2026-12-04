@@ -680,8 +680,8 @@ void ApplicationShell::ShowTab(const std::string& screen) {
     auto& nav = menu_.navigation;
     const std::string tab = SettingsTabOf(screen);
     // The tab shown leaves with the panel open on it; at the root the tab is pushed.
-    // A tournament's desk is Organize's page: a tab leaves both.
-    const bool page = SettingsTabOf(nav.Screen()) != nav.Screen() || (nav.Screen() == "desk-event" && nav.Parent() == "tournament-desk");
+    // A tournament's desk, or the hub that holds it, is Organize's page: a tab leaves both.
+    const bool page = SettingsTabOf(nav.Screen()) != nav.Screen() || ((nav.Screen() == "desk-event" || nav.Screen() == "tournament-hub") && nav.Parent() == "tournament-desk");
     nav.Replace(tab, page ? 2 : 1);
     if (tab == screen) return;
     nav.Prefer(screen);

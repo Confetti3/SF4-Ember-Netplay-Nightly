@@ -26,7 +26,10 @@ namespace sf4e { namespace ui {
 namespace {
 // The tabs, in order. The organizer's pages under Organize show none, but for the desk opened from Organize.
 constexpr const char* Tabs[] = {"tournament-matches", "tm-bracket", "tournament-desk", "tm-setup"};
-bool OnOrganizeTab(const std::string& screen, const MenuNavigation& nav) { return screen == "desk-event" && nav.Parent() == "tournament-desk"; }
+// The desk, or the live tournament's hub that holds it, opened from Organize.
+bool OnOrganizeTab(const std::string& screen, const MenuNavigation& nav) {
+    return (screen == "desk-event" || screen == IdentityPanel::HubScreenId) && nav.Parent() == "tournament-desk";
+}
 
 // The set a row is about: a set's own row, or a need about it ("dk-need:<kind>:<set>").
 const netplay::DeskSet* SetOf(const ShellView& v, const std::string& row) {
