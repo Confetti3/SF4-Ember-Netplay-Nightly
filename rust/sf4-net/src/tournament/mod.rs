@@ -13,6 +13,7 @@ mod client;
 mod desk;
 mod discord;
 mod friends;
+mod hub;
 mod levels;
 mod moderation;
 mod play;
@@ -179,6 +180,18 @@ pub enum Request {
         bridge_id: String,
         event: String,
         after: String,
+        /// The event's stream the watch follows: 0 or 1.
+        #[serde(default)]
+        stream: u8,
+    },
+    /// The tournament hub: the player's live events, or `event`'s hub with
+    /// its chat after message `since`.
+    HubRead {
+        bridge_id: String,
+        #[serde(default)]
+        event: Option<String>,
+        #[serde(default)]
+        since: u64,
     },
     /// Deletes the organizer's tournament `event` on the site.
     DeskStop {
@@ -449,6 +462,7 @@ requests! {
     DeskAct => "desk_act", Bridge;
     DeskStop => "desk_stop", Bridge;
     WatchNext => "watch_next", Bridge;
+    HubRead => "hub_read", Bridge;
     DeskOpen => "desk_open", Bridge;
     DeskRedeem => "desk_redeem", Bridge;
     MatchClaim => "match_claim", Bridge;
@@ -1248,9 +1262,19 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             bridge_id,
             event,
             after,
+            stream,
         } => {
-            let what = format!("watch next in {event}");
-            desk_logged(&what, desk::watch_next(shared, &bridge_id, &event, &after).await)
+            let what = format!("watch next in {event} stream {stream}");
+            let outcome = desk::watch_next(shared, &bridge_id, &event, &after, stream).await;
+            desk_logged(&what, outcome)
+        }
+        Request::HubRead {
+            bridge_id,
+            event,
+            since,
+        } => {
+            let what = format!("hub read {}", event.as_deref().unwrap_or("events"));
+            desk_logged(&what, hub::read(shared, &bridge_id, event.as_deref(), since).await)
         }
         Request::DeskStop { bridge_id, event } => {
             let what = format!("stop {event}");
