@@ -8,7 +8,7 @@ import { champion, outPlace, roundLabel, setLabel, stage, status, type BracketSe
 import { isDouble, overall } from "./group.ts";
 import { isPrivate } from "./live.ts";
 import { placements } from "./league.ts";
-import { directorOf, streamable, streamAt, streamOf, type Plate } from "./stream.ts";
+import { directorOf, isReplay, itemSet, parseItem, streamable, streamAt, type Plate, type Stream } from "./stream.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface PlayerView {
@@ -37,8 +37,12 @@ export interface Overlay {
   version: string;
   tournament: { id: string; title: string; format: string; state: string; games_to_win: number; team: { size: number; mode: string } | null; starts_at: string | null; entrants: number };
   casters: string[];
-  /** The set its organizers put on stream, or null (then `set` is the first set being played). */
+  /** The set its organizers put on this table (a replay's set too), or null (then table 1's `set` is the first set being played). */
   stream_set: string | null;
+  /** The stream table these overlays show, from 1. */
+  table: number;
+  /** The table shows a replay of a decided set: all its games (game null) or one. */
+  replay: { game: number | null } | null;
   set: SetView | null;
   queue: SetView[];
   /** Ranked within the pool; `pool` is its letter when there are several, as the public page names them. */
@@ -57,23 +61,35 @@ const FEED_SHOWN = 10;
 /** A fighter's code as the game names it (`RYU`, `BLR`). */
 const FIGHTER = /^[A-Z0-9]{2,4}$/;
 
+/** The stream number a set key names: "stream" is 0 (table 1), "stream2" to "stream4" the others; null for a set ID. */
+export function streamNumber(which: string): number | null {
+  const m = /^stream([2-4])?$/.exec(which);
+  return m ? (m[1] ? Number(m[1]) - 1 : 0) : null;
+}
+
+const noStream: Stream = { set: null, queue: [], casters: [] };
+const tableOf = (tournament: Tournament, n: number): Stream => streamAt(tournament, n) ?? noStream;
+
 /**
- * The set `which` names: "stream" is the organizers' stream set, or when
- * none the first set being played; anything else a set's ID. Undefined for
- * an ID the tournament does not have.
+ * The set `which` names: "stream" (table 1) is the organizers' table's set,
+ * or when none the first set being played; "stream2" to "stream4" the set on
+ * that table only; a replay on a table shows its decided set. Anything else
+ * is a set's ID. Undefined for an ID the tournament does not have.
  */
 export function chosenSet(tournament: Tournament, which: string): BracketSet | null | undefined {
   const sets = streamable(tournament);
-  if (which !== "stream" && which !== "stream2") return sets.find((set) => set.id === which);
-  // stream2 is the second stream (stream.ts), which shows only its own set.
-  const stream = which === "stream" ? streamOf(tournament).set : (streamAt(tournament, 1)?.set ?? null);
-  if (stream !== null) return sets.find((set) => set.id === stream) ?? null;
-  if (which === "stream2") return null;
+  const n = streamNumber(which);
+  if (n === null) return sets.find((set) => set.id === which);
+  const on = itemSet(tableOf(tournament, n).set);
+  if (on !== null) return sets.find((set) => set.id === on) ?? null;
+  if (n > 0) return null;
   return sets.filter((set) => set.underway && !set.winner).sort(order(tournament))[0] ?? null;
 }
 
-/** The overlay of `tournament` with `set` as its main set. */
-export function overlay(tournament: Tournament, set: BracketSet | null): Overlay {
+/** The overlay of `tournament` with `set` as its main set, for stream table n + 1. */
+export function overlay(tournament: Tournament, set: BracketSet | null, n = 0): Overlay {
+  const table = tableOf(tournament, n);
+  const item = parseItem(table.set);
   const view = (each: BracketSet) => setView(tournament, each);
   const body: Omit<Overlay, "version"> = {
     tournament: {
@@ -86,16 +102,18 @@ export function overlay(tournament: Tournament, set: BracketSet | null): Overlay
       starts_at: tournament.starts_at ?? null,
       entrants: tournament.entrants.filter((each) => !each.out).length,
     },
-    casters: streamOf(tournament).casters,
-    stream_set: streamOf(tournament).set,
+    casters: table.casters,
+    stream_set: item?.set ?? null,
+    table: n + 1,
+    replay: item?.kind === "replay" ? { game: item.game } : null,
     set: set ? view(set) : null,
-    queue: queue(tournament, set).map(view),
+    queue: queue(tournament, set, table).map(view),
     standings: tournament.group ? standings(tournament) : null,
     bracket: bracket(tournament),
     podium: podium(tournament),
     feed: (tournament.feed ?? []).filter((item) => !isPrivate(item)).slice(-FEED_SHOWN).map(({ n, kind, text, at }) => ({ n, kind, text, at })),
     last_done: lastDone(tournament),
-    director: director(tournament, set),
+    director: director(table, set),
   };
   return { version: createHash("sha256").update(JSON.stringify(body)).digest("base64url").slice(0, 16), ...body };
 }
@@ -108,8 +126,8 @@ function lastDone(tournament: Tournament): SetView | null {
 }
 
 /** The desk's director for the overlays: a pin ends when the set it was made on ends or leaves the stream. */
-function director(tournament: Tournament, set: BracketSet | null): Overlay["director"] {
-  const { mode, pin, pin_set, hidden } = directorOf(streamOf(tournament));
+function director(table: Stream, set: BracketSet | null): Overlay["director"] {
+  const { mode, pin, pin_set, hidden } = directorOf(table);
   const pinned = pin !== null && (set?.id ?? null) === pin_set && !set?.winner;
   return { mode, pin: pinned ? pin : null, hidden };
 }
@@ -131,11 +149,12 @@ function standings(tournament: Tournament): Overlay["standings"] {
     }));
 }
 
-/** The organizers' queue after `set`, then other sets about to start: both players known, not yet played. */
-function queue(tournament: Tournament, set: BracketSet | null): BracketSet[] {
+/** The table's live queue after `set`, then other sets about to start: both players known, not yet played. */
+function queue(tournament: Tournament, set: BracketSet | null, table: Stream): BracketSet[] {
   const sets = streamable(tournament);
-  const queued = streamOf(tournament)
-    .queue.map((id) => sets.find((each) => each.id === id))
+  const queued = table.queue
+    .filter((token) => !isReplay(token))
+    .map((id) => sets.find((each) => each.id === id))
     .filter((each): each is BracketSet => !!each && !each.winner && each.id !== set?.id);
   // In a team event its players play the legs; a tie shows itself only until they begin.
   const begun = new Set((tournament.ties ?? []).filter((tie) => tie.legs.length).map((tie) => tie.set));

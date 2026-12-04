@@ -10,10 +10,10 @@ import type { IncomingMessage } from "node:http";
 import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import type { BracketSet } from "./bracket.ts";
 import { fail, readJson, type Route } from "./http.ts";
-import { chosenSet, gamesFromMatch, overlay, playingNow } from "./overlay.ts";
+import { chosenSet, gamesFromMatch, overlay, playingNow, streamNumber } from "./overlay.ts";
 import { followRoutes } from "./overlay-follow.ts";
 import type { Store } from "./store.ts";
-import { streamable, streamOf } from "./stream.ts";
+import { isReplay, streamable, streamAt, streamOf } from "./stream.ts";
 import { applyStreamBody } from "./stream-routes.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -65,15 +65,17 @@ export function overlayRoutes(context: OverlayContext): Route[] {
     return done;
   }
 
-  /** The overlay data of tournament `id` for the set `which` ("stream" or a set ID), its live score read first. */
+  /** The overlay data of tournament `id` for the set `which` ("stream" to "stream4", a table, or a set ID), its live score read first. */
   async function overlayOf(id: string, which: string) {
     const before = found(id);
     const set = chosenSet(before, which);
     if (set === undefined) fail(404, `no set ${which}`);
-    const stream = streamOf(before).queue.map((each) => streamable(before).find((one) => one.id === each)).filter((each) => !!each);
+    const n = streamNumber(which) ?? 0;
+    const queued = (streamAt(before, n)?.queue ?? []).filter((each) => !isReplay(each));
+    const stream = queued.map((each) => streamable(before).find((one) => one.id === each)).filter((each) => !!each);
     await refresh(before, [...(set ? [set] : []), ...stream]);
     const tournament = found(id);
-    return overlay(tournament, chosenSet(tournament, which) ?? null);
+    return overlay(tournament, chosenSet(tournament, which) ?? null, n);
   }
 
   async function refresh(tournament: Tournament, sets: BracketSet[]): Promise<void> {

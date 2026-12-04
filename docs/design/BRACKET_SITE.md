@@ -420,13 +420,28 @@ until it closes.
    clip manifests; game: open a clip by link.
 6. Site and notifier: the vote.
 
-## 18. Hub, event chat and a second stream
+## 18. Hub, event chat and stream tables
 
-The game's tournament hub is one place for everyone in an event (`src/hub-routes.ts`). Each set still plays in its own set room; the hub only reads and links.
+The game's tournament hub is one place for everyone in an event (`src/hub-routes.ts`, `src/stream-table-routes.ts`). Each set still plays in its own set room; the hub only reads and links.
+
+**Stream tables.** Table 1 is the organizers' own stream table and always exists. Each promoted streamer adds one more, up to 4 in all. On the wire a table is still a stream: table N is stream n = N - 1, stream 0 is `tournament.stream` and stream n is `tournament.streams[n - 1]`. Sets on no table stay open: they play in their own set rooms as before.
+
+**Items.** A table holds the item on it (`set`), a queue of up to 12 items and the items' on-deck hold. An item is one token everywhere (site, helper, game):
+
+- a live set: its set ID, valid while the set is undecided. A live set sits on one table at most.
+- a replay: `replay:<set>` for every game of a decided set, or `replay:<set>:<g>` for game g (1 to 9, in archive order). Valid once the set is decided and has an Ember match. A replay may be on several tables and needs no hold.
+
+A decided live set on a table gives way to the first queued item, as before. A replay stays on the table until the table is moved on. Only a live set waits on deck.
+
+**Routes.**
 
 - `GET /hub` lists the events in check-in or live where the signed-in user is an organizer, a streamer or an entrant, with that role.
-- `GET /tournaments/{id}/hub?since=N` gives the asker's role, their own undecided set, the tournament as `GET /tournaments/{id}` shows it, every stream with its set, queue, set on deck and streamer, the title the replay archive is filtered by, the chat messages after number N, and who read the hub in the last 90 seconds. Presence is kept in memory only.
+- `GET /tournaments/{id}/hub?since=N` gives the asker's role, their own undecided set, the tournament as `GET /tournaments/{id}` shows it, the existing tables (`streams[]`: `n`, `table`, `set`, `item`, `queue`, `on_deck`, `streamer`, `url`, `casters`, `break_secs`, `overlay` path), `max_tables` (4), `my_stream`, the event's replays (`replays[]`: decided sets with an Ember match, the one decided last first, at most 24), the title the replay archive is filtered by, the chat messages after number N, and who read the hub in the last 90 seconds. Presence is kept in memory only.
 - `POST /tournaments/{id}/chat` with `{"text"}` adds a message: organizers, streamers and entrants only, one line of 1 to 300 characters, at most one every 2 seconds and 10 a minute per person (429 with `retry_after`). Messages are kept in their own table, `event_chat`, never in the tournament. `DELETE /tournaments/{id}/chat/{n}` lets an organizer remove one; readers get removed numbers in `chat.removed`. Nothing goes to Discord yet.
-- `PUT /tournaments/{id}/streams/{n}` changes stream 0 (the old `stream`) or stream 1 (`streams[0]`) with the same body as `PUT /stream`, plus `streamer` (a Discord user ID or null) that only organizers set. The streamer must be an entrant, an organizer or someone in the hub. A streamer may change their own stream, except its streamer. A set sits on one stream only (409). Each stream has its own on-deck hold and break.
-- A streamer may watch any set of the event (`POST /sets/{set}/watch`) and follows their stream with `POST /watch-next` and `{"after", "stream": n}`. The right to watch is still granted per match on the bridge, so a demoted streamer keeps the matches already granted until they end.
-- The overlays show the second stream's set with `?set=stream2`.
+- `PUT /tournaments/{id}/streams/{n}` (n 0 to 3) changes a table with the same body as `PUT /stream` (set and queue take item tokens), plus `streamer` (a Discord user ID or null) that only organizers set. The streamer must be an entrant, an organizer or someone in the hub, and streams one table at most (409). Setting a streamer makes table n + 1 exist; `streamer: null` removes it: what was on it and its queue go to the end of table 1's queue (live sets already there skipped, cut at 12), and the rest of that body is ignored. Changing the items of a table that does not exist is 404. A streamer may change their own table, except its streamer.
+- `POST /tournaments/{id}/streams/{n}/items` with `{"item", "at"}` hands an item to a table: `end` (default) or `next` in its queue, or `now` on the table with what was on it first in the queue. A table with nothing on it takes the item at once. A live set is taken off any other table first. Organizers may use every table, a streamer their own. 400 bad token, 404 unknown set or table, 409 a decided live set, a replay of an undecided set or one without an Ember match, or a full queue.
+- `POST /tournaments/{id}/streams/{n}/advance` with `{"after"}` moves a table on to its first queued item when `after` is still what is on it; otherwise nothing changes, so a repeated ask is harmless. Used by Skip, by Go when a replay or nothing is on the table, and by a station when its replay has played.
+- A streamer may watch any set of the event (`POST /sets/{set}/watch`) and follows their table with `POST /watch-next` and `{"after", "stream": n}` (0 to 3). The answer always has `item`, what is on the table; with a replay on it, `match_id` and `set` are null and the game goes back to the hub, whose station plays the replay. The right to watch is still granted per match on the bridge, so a demoted streamer keeps the matches already granted until they end.
+- A live set that a table moves on to is called out on Discord and its hold lets go after that table's break (or waits for Go when the break is 0). Replays are never called out.
+
+**Overlays per table.** Every overlay page takes `?stream=N` (1 to 4) for table N, which is the set key `stream` (N = 1) or `streamN`; `?set=stream2` and the like keep working, also on `/overlay/o/{key}/{kind}`. Casters, the set shown, the queue and the director all come from that table. Tables 2 to 4 show only their own item; table 1 with nothing on it shows the first set being played. The overlay data adds `table` and `replay` (`{game}` or null); the scoreboard shows a Replay chip while a replay is on the table.

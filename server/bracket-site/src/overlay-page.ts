@@ -24,7 +24,7 @@ export const OVERLAY_HEADERS = {
 
 export interface OverlayOptions {
   kind: OverlayKind;
-  /** "stream" (the organizer's stream set, else the first live one) or a set ID. */
+  /** "stream" (table 1: the organizer's set, else the first live one), "stream2" to "stream4" (tables 2 to 4) or a set ID. */
   set: string;
   theme: "ember" | "clean";
   lang: string;
@@ -49,7 +49,9 @@ export interface OverlayOptions {
 const SCENE = /^[^\p{Cc}]{1,64}$/u;
 
 export function overlayOptions(kind: OverlayKind, query: URLSearchParams): OverlayOptions {
-  const set = query.get("set") ?? "stream";
+  // ?stream=N picks stream table N (1 to 4); ?set= a table key or a set ID.
+  const table = query.get("stream");
+  const set = table !== null ? (/^[1-4]$/.test(table) ? (table === "1" ? "stream" : `stream${table}`) : "stream") : (query.get("set") ?? "stream");
   const scale = Number(query.get("scale") ?? "1");
   const scene = (name: string) => {
     const value = query.get(name);

@@ -106,7 +106,7 @@ test("the overlay has the contract's shape and nothing private", async () => {
   const [status, body, headers] = await overlay(id);
   assert.equal(status, 200);
   assert.equal(headers.get("etag"), `"${body.version}"`);
-  assert.deepEqual(Object.keys(body).sort(), ["bracket", "casters", "director", "feed", "last_done", "podium", "queue", "set", "standings", "stream_set", "tournament", "version"]);
+  assert.deepEqual(Object.keys(body).sort(), ["bracket", "casters", "director", "feed", "last_done", "podium", "queue", "replay", "set", "standings", "stream_set", "table", "tournament", "version"]);
   assert.deepEqual([body.last_done, body.director], [null, { mode: "auto", pin: null, hidden: [] }], "no result yet; Auto with nothing pinned until the desk says");
   assert.deepEqual(body.tournament, { id, title: "Shape", format: "single", state: "live", games_to_win: 2, team: null, starts_at: null, entrants: 4 });
   assert.equal(body.stream_set, null, "the organizers put nothing on stream");
@@ -207,7 +207,7 @@ test("only its organizers set the stream; unknown sets are 400; the queue moves 
   assert.equal((await put("p2", { set: "r1-1" }))[0], 403);
   assert.equal((await put("org", { set: "r7-1" }))[0], 400);
   assert.equal((await put("org", { queue: ["r1-1", "nope"] }))[0], 400);
-  assert.equal((await put("org", { queue: Array(9).fill("r1-1") }))[0], 400);
+  assert.equal((await put("org", { queue: Array(13).fill("r1-1") }))[0], 400);
   assert.equal((await put("org", { casters: ["x".repeat(41)] }))[0], 400);
   assert.equal((await put("org", { casters: ["a", "b", "c", "d", "e"] }))[0], 400);
   assert.equal((await put("org", { casters: [""] }))[0], 400);

@@ -1,0 +1,74 @@
+// Handing items to a stream table and moving a table on (POST
+// /tournaments/{id}/streams/{n}/items and /advance). An item is a live set or
+// a replay of a decided one (stream.ts, parseItem). A live set sits on one
+// table at most, so handing it to a table takes it off any other.
+import type { BracketSet } from "./bracket.ts";
+import { fail } from "./http.ts";
+import { allStreams, isReplay, MAX_QUEUE, streamable, streamAt, tableExists, type Stream } from "./stream.ts";
+import { knownItem } from "./stream-routes.ts";
+import type { Tournament } from "./tournament.ts";
+
+export type Place = "end" | "next" | "now";
+export const PLACES: Place[] = ["end", "next", "now"];
+
+/** Table n, or 404 when it does not exist. */
+export function tableAt(tournament: Tournament, n: number): Stream {
+  if (!tableExists(tournament, n)) fail(404, `no table ${n + 1}`);
+  return (n === 0 ? (tournament.stream ??= { set: null, queue: [], casters: [] }) : streamAt(tournament, n))!;
+}
+
+/** Whether an item stays on a table once it gives way: a live set still to play, or a replay. */
+function keeps(tournament: Tournament, token: string | null): token is string {
+  if (token === null) return false;
+  return isReplay(token) || streamable(tournament).some((set) => set.id === token && !set.winner);
+}
+
+/**
+ * Hands `token` to table n at `at`: the end of its queue, next in it, or on
+ * the table now with what was on it first in the queue. A table with nothing
+ * on it takes the item at once. Returns the live set each table moved on to,
+ * for the call-out and the on-deck hold.
+ */
+export function addItem(tournament: Tournament, n: number, token: unknown, at: Place): Map<number, BracketSet> {
+  const table = tableAt(tournament, n);
+  const item = knownItem(tournament, token, "item", 404);
+  const moved = new Map<number, BracketSet>();
+  if (isReplay(item)) table.queue = table.queue.filter((each) => each !== item);
+  else {
+    for (const { n: other, stream } of allStreams(tournament)) {
+      stream.queue = stream.queue.filter((each) => each !== item);
+      if (other === n || stream.set !== item) continue;
+      stream.set = stream.queue.shift() ?? null;
+      const set = liveSet(tournament, stream.set);
+      if (set) moved.set(other, set);
+    }
+    if (table.set === item) return moved;
+  }
+  if (table.set === null || at === "now") {
+    if (keeps(tournament, table.set) && table.set !== item) table.queue.unshift(table.set);
+    table.set = item;
+    const set = liveSet(tournament, item);
+    if (set) moved.set(n, set);
+  } else if (at === "next") table.queue.unshift(item);
+  else table.queue.push(item);
+  if (table.queue.length > MAX_QUEUE) fail(409, "queue full");
+  return moved;
+}
+
+/**
+ * Moves table n on when `after` is still what is on it: the first queued item
+ * takes its place. Anything else is a stale ask and changes nothing. Returns
+ * the live set it moved on to, if any.
+ */
+export function advanceTable(tournament: Tournament, n: number, after: unknown): Map<number, BracketSet> {
+  const table = tableAt(tournament, n);
+  const moved = new Map<number, BracketSet>();
+  if (typeof after !== "string" || table.set !== after) return moved;
+  table.set = table.queue.shift() ?? null;
+  const set = liveSet(tournament, table.set);
+  if (set) moved.set(n, set);
+  return moved;
+}
+
+const liveSet = (tournament: Tournament, token: string | null) =>
+  token === null || isReplay(token) ? undefined : streamable(tournament).find((set) => set.id === token && !set.winner);

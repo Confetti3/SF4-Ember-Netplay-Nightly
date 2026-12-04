@@ -1,12 +1,14 @@
-// A tournament's stream: the set on stream, the sets queued after it and the
-// casters' names, as its organizers set them for the overlays (overlay.ts).
+// A tournament's stream tables: table 1 is the organizers' own (stream 0),
+// each promoted streamer adds one more, up to 4. Each holds the item on it
+// (a live set or a replay of a decided one), the items queued after it and
+// the casters' names, as its organizers set them for the overlays (overlay.ts).
 import type { BracketSet } from "./bracket.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface Stream {
-  /** The set on stream, or null: the overlays then show the first set being played. */
+  /** The item on this table (an item token, see parseItem), or null: table 1's overlays then show the first set being played. */
   set: string | null;
-  /** The sets to stream next, in order; the first moves up when the stream set is decided. */
+  /** The items to show next, in order; a live set moves on when decided, a replay when the table advances. */
   queue: string[];
   casters: string[];
   /** Where to watch (an https page such as its Twitch channel), which Discord's stream call-out links. */
@@ -24,8 +26,8 @@ export interface Streamer {
   name: string;
 }
 
-/** Stream 0 is `tournament.stream`; stream n > 0 is `tournament.streams[n - 1]`. */
-export const MAX_STREAMS = 2;
+/** Stream 0 (table 1) is `tournament.stream`; stream n > 0 is `tournament.streams[n - 1]`, a table while it has a streamer. */
+export const MAX_STREAMS = 4;
 
 export const DEFAULT_BREAK_SECS = 60;
 export const MAX_BREAK_SECS = 600;
@@ -49,7 +51,7 @@ export interface Director {
 
 export const directorOf = (stream: Stream): Director => stream.overlay ?? { mode: "auto", pin: null, pin_set: null, hidden: [] };
 
-export const MAX_QUEUE = 8;
+export const MAX_QUEUE = 12;
 export const MAX_CASTERS = 4;
 
 export const streamOf = (tournament: Tournament): Stream => tournament.stream ?? { set: null, queue: [], casters: [] };
@@ -70,25 +72,51 @@ export function streamerOf(discord: string | null | undefined, tournament: Tourn
   return allStreams(tournament).find(({ stream }) => stream.streamer?.discord === discord)?.n ?? null;
 }
 
+/**
+ * An item on a table: a live set's ID, or "replay:<set>" for every game of a
+ * decided set, "replay:<set>:<g>" for its game g (1 to 9, in archive order).
+ */
+export const ITEM = /^(?:[A-Za-z0-9_-]{1,64}|replay:[A-Za-z0-9_-]{1,64}(?::[1-9])?)$/;
+export type Item = { kind: "set"; set: string } | { kind: "replay"; set: string; game: number | null };
+
+export function parseItem(token: unknown): Item | null {
+  if (typeof token !== "string" || !ITEM.test(token)) return null;
+  if (!token.startsWith("replay:")) return { kind: "set", set: token };
+  const [, set, game] = token.split(":");
+  return { kind: "replay", set: set!, game: game ? Number(game) : null };
+}
+/** The set an item token is about, or null for a bad token. */
+export const itemSet = (token: string | null | undefined): string | null => (token ? (parseItem(token)?.set ?? null) : null);
+export const isReplay = (token: string | null | undefined): boolean => !!token && parseItem(token)?.kind === "replay";
+
+/** Whether table n + 1 exists: the organizers' always, a streamer's while it has its streamer. */
+export const tableExists = (tournament: Tournament, n: number): boolean => n === 0 || (n > 0 && n < MAX_STREAMS && !!streamAt(tournament, n)?.streamer);
+
 /** Every set a stream may show: the bracket's, and in a team event each tie's legs too. */
 export function streamable(tournament: Tournament): BracketSet[] {
   return [...tournament.sets, ...(tournament.ties ?? []).flatMap((tie) => tie.legs)];
 }
 
 /**
- * Keeps each stream on sets still to play: a decided or vanished set leaves
- * the queue, and a decided stream set gives way to the first one queued.
- * Returns the set each stream moved on to, by stream number.
+ * Keeps each table on items still to show: a live set leaves the queue once
+ * decided or gone, a replay only once its set is gone, and a decided live set
+ * on the table gives way to the first item queued. A replay on the table
+ * stays until the table advances (stream-items.ts). Returns the live set each
+ * table moved on to, by stream number.
  */
 export function advanceStream(tournament: Tournament): Map<number, BracketSet> {
   const moved = new Map<number, BracketSet>();
   const sets = streamable(tournament);
-  const toPlay = (id: string) => sets.some((set) => set.id === id && !set.winner);
+  const keep = (token: string) => {
+    const item = parseItem(token);
+    const set = item && sets.find((each) => each.id === item.set);
+    return !!set && (item!.kind === "replay" || !set.winner);
+  };
   for (const { n, stream } of allStreams(tournament)) {
-    stream.queue = stream.queue.filter(toPlay);
-    if (stream.set === null || toPlay(stream.set)) continue;
+    stream.queue = stream.queue.filter(keep);
+    if (stream.set === null || isReplay(stream.set) || keep(stream.set)) continue;
     stream.set = stream.queue.shift() ?? null;
-    const next = sets.find((set) => set.id === stream.set);
+    const next = !isReplay(stream.set) && sets.find((set) => set.id === stream.set);
     if (next) moved.set(n, next);
   }
   return moved;
@@ -119,7 +147,8 @@ export function holdOnDeck(tournament: Tournament, moved: Map<number, BracketSet
     const secs = streamAt(tournament, n)?.break_secs ?? DEFAULT_BREAK_SECS;
     if (set.start_held && secs > 0) set.release_at = new Date(Date.parse(at) + secs * 1000).toISOString();
   }
-  const next = new Set(streams.flatMap(({ stream }) => (stream.set !== null && stream.queue[0] ? [stream.queue[0]] : [])));
+  // Only a live set waits on deck; a replay needs no players.
+  const next = new Set(streams.flatMap(({ stream }) => (stream.set !== null && stream.queue[0] && !isReplay(stream.queue[0]) ? [stream.queue[0]] : [])));
   for (const set of sets) {
     if (!set.on_deck || next.has(set.id)) continue;
     delete set.on_deck;
