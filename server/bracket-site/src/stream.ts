@@ -24,7 +24,14 @@ export interface Stream {
 export interface Streamer {
   discord: string;
   name: string;
+  /** `plays`: an entrant who also plays, whose own sets join their table's queue once each; `stream_only`: streams what they are handed. */
+  kind?: StreamerKind;
 }
+
+export type StreamerKind = "plays" | "stream_only";
+export const STREAMER_KINDS: StreamerKind[] = ["plays", "stream_only"];
+/** A streamer's kind; one stored before kinds existed streams only. */
+export const kindOf = (streamer: Streamer): StreamerKind => streamer.kind ?? "stream_only";
 
 /** Stream 0 (table 1) is `tournament.stream`; stream n > 0 is `tournament.streams[n - 1]`, a table while it has a streamer. */
 export const MAX_STREAMS = 4;
@@ -123,13 +130,43 @@ export function advanceStream(tournament: Tournament): Map<number, BracketSet> {
 }
 
 /**
- * Each stream's next set waits ready: the first queued set, while a set is on
- * that stream, is held (`start_held`, `on_deck`), so its players join its room
- * and ready while the stream set plays. A set that leaves that place on every
- * stream is let go. When a stream moves on to it (`moved`), its hold lets go
- * after that stream's break, or waits for the desk's Go when the break is 0.
- * A hold whose time has come is let go here too; the bridge lets it go by
- * itself at the same time.
+ * A playing streamer's own sets join the end of their table's queue, once
+ * each (`auto_table`): a set both players are known for, not under way and
+ * on no table. The organizers may move or remove it after; it is never
+ * queued again. A full queue leaves it to retry. With two playing streamers
+ * in one set, the lower table takes it. Returns the live set each table
+ * moved on to, as advanceStream does.
+ */
+export function queueOwnSets(tournament: Tournament): Map<number, BracketSet> {
+  const moved = new Map<number, BracketSet>();
+  const streams = allStreams(tournament);
+  const onTable = (id: string) => streams.some(({ stream }) => stream.set === id || stream.queue.includes(id));
+  for (const { n, stream } of streams) {
+    if (!stream.streamer || kindOf(stream.streamer) !== "plays" || !tableExists(tournament, n)) continue;
+    const ember = tournament.entrants.find((each) => each.discord === stream.streamer!.discord)?.ember_id;
+    if (!ember) continue;
+    for (const set of streamable(tournament)) {
+      if (set.winner || !set.entries[0] || !set.entries[1] || !set.entries.includes(ember) || set.underway || set.auto_table !== undefined || onTable(set.id)) continue;
+      if (stream.set === null) {
+        stream.set = set.id;
+        moved.set(n, set);
+      } else if (stream.queue.length < MAX_QUEUE) stream.queue.push(set.id);
+      else continue;
+      set.auto_table = n;
+    }
+  }
+  return moved;
+}
+
+/**
+ * Every live set queued on a table waits ready: it is held (`start_held`),
+ * so its players may join its room and ready but not start. The first queued
+ * set of a table with something on it is on deck (`on_deck`), every other
+ * one waits its turn (`queue_hold`). A set that leaves every queue is let go.
+ * When a table moves on to a held set (`moved`), its hold lets go after that
+ * table's break, or waits for the desk's Go when the break is 0. A hold whose
+ * time has come is let go here too; the bridge lets it go by itself at the
+ * same time. The desk's own holds (neither flag) are left alone.
  */
 export function holdOnDeck(tournament: Tournament, moved: Map<number, BracketSet>, at: string): void {
   const streams = allStreams(tournament);
@@ -142,24 +179,37 @@ export function holdOnDeck(tournament: Tournament, moved: Map<number, BracketSet
   }
   if (!streams.length) return;
   for (const [n, set] of moved) {
-    if (!set.on_deck) continue;
+    if (!set.on_deck && !set.queue_hold) continue;
     delete set.on_deck;
+    delete set.queue_hold;
     const secs = streamAt(tournament, n)?.break_secs ?? DEFAULT_BREAK_SECS;
     if (set.start_held && secs > 0) set.release_at = new Date(Date.parse(at) + secs * 1000).toISOString();
   }
-  // Only a live set waits on deck; a replay needs no players.
-  const next = new Set(streams.flatMap(({ stream }) => (stream.set !== null && stream.queue[0] && !isReplay(stream.queue[0]) ? [stream.queue[0]] : [])));
+  // Only a live set waits; a replay needs no players.
+  const place = new Map<string, "on_deck" | "queue_hold">();
+  for (const { stream } of streams) {
+    stream.queue.forEach((token, i) => {
+      if (!isReplay(token)) place.set(token, i === 0 && stream.set !== null ? "on_deck" : "queue_hold");
+    });
+  }
   for (const set of sets) {
-    if (!set.on_deck || next.has(set.id)) continue;
+    if ((!set.on_deck && !set.queue_hold) || place.has(set.id)) continue;
     delete set.on_deck;
+    delete set.queue_hold;
     delete set.start_held;
     delete set.release_at;
   }
-  for (const id of next) {
-    const deck = sets.find((set) => set.id === id && !set.winner);
-    if (deck && !deck.on_deck && !deck.held) {
-      deck.on_deck = true;
-      deck.start_held = true;
+  for (const [id, flag] of place) {
+    const set = sets.find((each) => each.id === id && !each.winner);
+    if (!set || set.held) continue;
+    const other = flag === "on_deck" ? "queue_hold" : "on_deck";
+    if (set[other]) {
+      // Already held in another place: only the place changes.
+      delete set[other];
+      set[flag] = true;
+    } else if (!set[flag]) {
+      set[flag] = true;
+      set.start_held = true;
     }
   }
 }

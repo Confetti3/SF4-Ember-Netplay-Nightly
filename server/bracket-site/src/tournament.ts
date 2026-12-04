@@ -9,7 +9,7 @@ import { buildReport, type Report } from "./report.ts";
 import { groupOver, isDouble, isGroup, startGroup, step, type Group, type GroupRule } from "./group.ts";
 import { callOrders, startNotes, type JoinRequest } from "./event-teams.ts";
 import { ready, seedTeams, tidyLegs, type TeamEntry, type TeamRule, type Tie } from "./team.ts";
-import { advanceStream, holdOnDeck, streamAt, type Stream } from "./stream.ts";
+import { advanceStream, holdOnDeck, queueOwnSets, streamAt, type Stream } from "./stream.ts";
 
 export type State = "draft" | "planned" | "sign_ups" | "check_in" | "live" | "finished" | "archived" | "cancelled";
 
@@ -239,7 +239,9 @@ export function seed(tournament: Tournament): { playing: Entrant[]; dropped: Ent
  */
 /** Each stream past decided sets; the set it moves on to is called out. */
 function moveStream(tournament: Tournament, at: string): void {
-  const moved = advanceStream(tournament);
+  // A playing streamer's own sets join their table first, then the tables move on.
+  const moved = queueOwnSets(tournament);
+  for (const [n, set] of advanceStream(tournament)) moved.set(n, set);
   for (const [n, set] of moved) setOnStream(tournament, set, at, streamAt(tournament, n));
   holdOnDeck(tournament, moved, at);
 }

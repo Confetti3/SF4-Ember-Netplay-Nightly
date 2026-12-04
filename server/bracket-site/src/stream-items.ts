@@ -71,5 +71,24 @@ export function advanceTable(tournament: Tournament, n: number, after: unknown):
   return moved;
 }
 
+/**
+ * Moves an item queued on table n, not started yet, to table `to` (`end` or
+ * `next` in its queue; an empty table takes it at once). A replay already on
+ * `to` stays there once. 404 when it is not queued on n, 409 when it is on n
+ * now, under way or decided, or when `to`'s queue is full (nothing changes).
+ */
+export function moveItem(tournament: Tournament, n: number, token: unknown, to: number, at: "end" | "next"): Map<number, BracketSet> {
+  const from = tableAt(tournament, n);
+  const target = tableAt(tournament, to);
+  if (typeof token === "string" && from.set === token) fail(409, "it has started");
+  if (typeof token !== "string" || !from.queue.includes(token)) fail(404, `item is not queued on table ${n + 1}`);
+  const set = isReplay(token) ? undefined : streamable(tournament).find((each) => each.id === token);
+  if (set && (set.underway || set.winner)) fail(409, "it has started");
+  const there = isReplay(token) && (target.set === token || target.queue.includes(token));
+  if (!there && target.set !== null && target.queue.length >= MAX_QUEUE) fail(409, "queue full");
+  from.queue = from.queue.filter((each) => each !== token);
+  return there ? new Map() : addItem(tournament, to, token, at);
+}
+
 const liveSet = (tournament: Tournament, token: string | null) =>
   token === null || isReplay(token) ? undefined : streamable(tournament).find((set) => set.id === token && !set.winner);

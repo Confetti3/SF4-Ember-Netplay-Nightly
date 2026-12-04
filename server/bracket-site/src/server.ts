@@ -27,8 +27,8 @@ import { overlayRoutes } from "./overlay-routes.ts";
 import { isPrivate, push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
-import { playable, playUrl } from "./page-matches.ts";
-import { streamable } from "./stream.ts";
+import { linkFor, type Viewer } from "./page-matches.ts";
+import { streamable, streamerOf } from "./stream.ts";
 import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
 import { setDiscordRoutes } from "./set-discord.ts";
@@ -110,7 +110,7 @@ export function bracketSite(options: Options): Server {
   const { store } = options;
   const now = () => (options.now?.() ?? new Date()).toISOString();
   const found = (id: string) => store.get(id) ?? fail(404, `no tournament ${id}`);
-  const view = (tournament: Tournament) => viewOf(tournament, !!options.testPlayers, options.bridgeId);
+  const view = (tournament: Tournament, viewer?: Viewer) => viewOf(tournament, !!options.testPlayers, options.bridgeId, viewer);
 
   /** Who is asking; an organizer also when the site made them one (`ember.ts`). */
   function actor(request: IncomingMessage): Actor | undefined {
@@ -138,6 +138,11 @@ export function bracketSite(options: Options): Server {
   const organizes = (who: Actor | undefined, managed: { organizers: string[] }) =>
     !!who && (who.operator || (who.organizer && who.discord !== null && managed.organizers.includes(who.discord)));
   const manages = (who: Actor | undefined, managed: { organizers: string[] }) => organizes(who, managed) || !!who?.admin;
+  /** The tournament as the asker may see it: match links for their own sets, all of them for its staff, none signed out. */
+  const seen = (request: IncomingMessage, t: Tournament) => {
+    const who = (() => { try { return actor(request); } catch { return undefined; } })();
+    return view(t, who && { ember: (who.discord && t.entrants.find((each) => each.discord === who.discord)?.ember_id) || null, staff: manages(who, t) || streamerOf(who.discord, t) !== null });
+  };
   /** An admin's change to a tournament they do not organize, written to the admin log once it succeeds. */
   const adminActs = new WeakMap<IncomingMessage, { by: string; tournament: string; why: string }>();
   const manager = (request: IncomingMessage, tournament: Tournament) => {
@@ -298,7 +303,7 @@ export function bracketSite(options: Options): Server {
         const acted = adminActs.get(request);
         adminActs.delete(request);
         if (acted) options.admin?.log(acted.by, "score.correct", setId!, id!, why);
-        return [200, view(tournament)];
+        return [200, seen(request, tournament)];
       },
     ],
     [
@@ -328,7 +333,7 @@ export function bracketSite(options: Options): Server {
         if (!tournament.title) fail(400, "title is 1 to 100 characters");
         if (tournament.season && !store.leagueOf(tournament.season)) fail(400, `no season ${tournament.season}`);
         if (!store.add(tournament)) fail(409, `tournament ${id} exists`);
-        return [201, view(tournament)];
+        return [201, seen(request, tournament)];
       },
     ],
     [
@@ -338,10 +343,10 @@ export function bracketSite(options: Options): Server {
         const who = signedIn(request);
         // An admin's own only: every tournament is on the admin desk.
         const mine = store.all().filter((tournament) => organizes(who, tournament) && tournament.state !== "archived");
-        return [200, { tournaments: mine.map(view) }];
+        return [200, { tournaments: mine.map((each) => seen(request, each)) }];
       },
     ],
-    ["GET", /^\/tournaments\/([^/]+)$/, (_, [id]) => [200, view(found(id!))]],
+    ["GET", /^\/tournaments\/([^/]+)$/, (request, [id]) => [200, seen(request, found(id!))]],
     [
       "GET",
       /^\/tournaments\/([^/]+)\/feed$/,
@@ -509,7 +514,7 @@ export function bracketSite(options: Options): Server {
       async (request, [id]) => {
         const body = await readJson(request);
         const who = signedIn(request);
-        return [200, view(change(id!, request, (tournament) => {
+        return [200, seen(request, change(id!, request, (tournament) => {
           // Its Discord channel and Ready may change any time; the rest, rules text included, is fixed once it is live, so players play by what they signed up for.
           if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook" && key !== "ready_check")) throw new Conflict(`its settings and rules are fixed while ${tournament.state}`);
           settings(tournament, body, who.operator ? null : who.discord);
@@ -550,7 +555,7 @@ export function bracketSite(options: Options): Server {
             }
           });
         }
-        return [200, view(change(id!, request, (tournament) => {
+        return [200, seen(request, change(id!, request, (tournament) => {
           if (action === "start" && seeding === "random") shuffle(tournament.entrants);
           if (action === "start" && seeding === "points") byPoints(tournament);
           if (action === "start" && options.testPlayers) makeTestPlayers(tournament);
@@ -609,7 +614,7 @@ export function bracketSite(options: Options): Server {
         const scores = body.scores as Record<string, number>;
         if (typeof body.winner !== "string" || typeof scores !== "object" || scores === null) fail(400, "a result is { winner, scores: { <ember id>: <games> } }");
         record(store, tournament, setId!, { winner: body.winner, scores, key: null });
-        return [200, view(found(id!))];
+        return [200, seen(request, found(id!))];
       },
     ],
     [
@@ -634,7 +639,7 @@ export function bracketSite(options: Options): Server {
             else delete set.start_held;
             if (set.ember_match) set.hold_sent = body.held ? "held:" : "free";
           });
-          return [200, view(tournament)];
+          return [200, seen(request, tournament)];
         }
         const tournament = change(id!, request, (tournament) => {
           const set = tournament.sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
@@ -645,7 +650,7 @@ export function bracketSite(options: Options): Server {
           if (body.held && set.underway) fail(409, "the set is already being played");
           set.held = body.held;
         });
-        return [200, view(tournament)];
+        return [200, seen(request, tournament)];
       },
     ],
     [
@@ -938,7 +943,7 @@ function shuffle<T>(items: T[]): void {
 }
 
 /** The tournament as anyone may see it, with the actions its state allows; `test_players` when unlinked players join as test players. */
-function viewOf(tournament: Tournament, testPlayers: boolean, bridgeId?: string): Json {
+function viewOf(tournament: Tournament, testPlayers: boolean, bridgeId?: string, viewer?: Viewer): Json {
   // The feed, report, clips and vote have routes of their own; a vote's ballots are never shown.
   const { feed: _, report: __, clips: ___, vote: ____, discord_webhook: webhook, discord_problem: _____, ties, ...shown } = tournament;
   return {
@@ -948,10 +953,10 @@ function viewOf(tournament: Tournament, testPlayers: boolean, bridgeId?: string)
     discord: !!webhook,
     ...(testPlayers ? { test_players: true } : {}),
     actions: actions(tournament),
-    // A set being played through Ember carries its match link, as the players' Discord message does.
+    // A set being played through Ember carries its match link, as the players' Discord message does: for its own players and the staff only.
     sets: tournament.sets.map((played) => {
       const { key: _, dms: __, ready: ___, ...set } = played;
-      const url = playable(played) ? playUrl(bridgeId, played.ember_match) : null;
+      const url = linkFor(played, viewer, bridgeId);
       return { ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)), ...(url ? { play_url: url } : {}) };
     }),
   };

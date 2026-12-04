@@ -24,12 +24,28 @@ export function playUrl(bridgeId: string | undefined, ember_match: string | unde
 /** A 1v1 set (or a team event's leg) being played through Ember: both players known, not decided, its Ember match made, no test player. */
 export const playable = (set: BracketSet) => !set.winner && status(set) === "open" && !!set.ember_match && !byHand(set) && !!set.entries[0] && !!set.entries[1];
 
+/** Who reads a tournament's JSON: their Ember ID in it, and whether they are its staff (an organizer or a streamer). */
+export interface Viewer {
+  ember: string | null;
+  staff: boolean;
+}
+
+/**
+ * The match link a set carries in the JSON for `viewer`: only its own
+ * fighters and the event's staff get one, so set rooms stay private to
+ * whoever holds the link; none for an anonymous reader.
+ */
+export function linkFor(set: BracketSet, viewer: Viewer | undefined, bridgeId: string | undefined): string | null {
+  if (!viewer || !playable(set)) return null;
+  return viewer.staff || (!!viewer.ember && set.entries.includes(viewer.ember)) ? playUrl(bridgeId, set.ember_match) : null;
+}
+
 /** What the page links a set to: who sees which button. */
 export interface Linking {
   bridgeId?: string;
   /** The viewer's Ember ID, when they signed in and are in the event. */
   me: string | null;
-  /** The organizer's connection lets anyone with a match link watch. */
+  /** The viewer is staff (an organizer or a streamer) and the organizer's connection lets link holders watch. */
   watch: boolean;
 }
 

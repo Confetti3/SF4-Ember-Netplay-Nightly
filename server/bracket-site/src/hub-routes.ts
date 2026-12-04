@@ -8,16 +8,19 @@ import type { IncomingMessage } from "node:http";
 
 import { status } from "./bracket.ts";
 import { fail, Failure, readJson, type Json, type Route } from "./http.ts";
+import type { Viewer } from "./page-matches.ts";
+import { findByMatch, seatOf } from "./seat.ts";
 import type { Actor } from "./server.ts";
 import type { Store } from "./store.ts";
-import { allStreams, DEFAULT_BREAK_SECS, MAX_STREAMS, parseItem, streamable, streamerOf, streamOf, tableExists, type Stream } from "./stream.ts";
+import { allStreams, DEFAULT_BREAK_SECS, kindOf, MAX_STREAMS, parseItem, streamable, streamerOf, streamOf, tableExists, type Stream } from "./stream.ts";
 import { replaysOf, tableRoutes } from "./stream-table-routes.ts";
 import type { Tournament } from "./tournament.ts";
 
 export interface HubContext {
   store: Store;
   found: (id: string) => Tournament;
-  view: (tournament: Tournament) => Json;
+  /** The tournament as `viewer` may see it: match links only for their own sets, or all for staff (page-matches.ts). */
+  view: (tournament: Tournament, viewer?: Viewer) => Json;
   signedIn: (request: IncomingMessage) => Actor;
   manager: (request: IncomingMessage, tournament: Tournament) => Tournament;
   manages: (who: Actor | undefined, managed: { organizers: string[] }) => boolean;
@@ -74,29 +77,35 @@ export function hubRoutes(context: HubContext): Route[] {
     })(),
     queue: stream.queue,
     on_deck: stream.set !== null ? (stream.queue[0] ?? null) : null,
-    streamer: stream.streamer ? { discord: stream.streamer.discord, name: stream.streamer.name } : null,
+    streamer: stream.streamer ? { discord: stream.streamer.discord, name: stream.streamer.name, kind: kindOf(stream.streamer) } : null,
     url: stream.url ?? null,
     casters: stream.casters,
     break_secs: stream.break_secs ?? DEFAULT_BREAK_SECS,
     overlay: `/overlay/${encodeURIComponent(id)}/scoreboard?stream=${n + 1}`,
   });
-  /** The asker's undecided set, one under way first. */
+  /** The asker's undecided set, one under way first, and where it stands on the tables. */
   function mySet(who: Actor, t: Tournament) {
     const ember = entrantOf(who, t)?.ember_id;
-    if (!ember) return { set: null, match_id: null };
+    if (!ember) return { set: null, match_id: null, seat: null };
     const rank = (set: ReturnType<typeof streamable>[number]) => (set.underway ? 0 : status(set) === "open" ? 1 : 2);
     const mine = streamable(t)
       .filter((set) => !set.winner && set.entries.includes(ember))
       .sort((a, b) => rank(a) - rank(b))[0];
-    return { set: mine?.id ?? null, match_id: mine?.ember_match ?? null };
+    return { set: mine?.id ?? null, match_id: mine?.ember_match ?? null, seat: mine ? seatOf(t, mine) : null };
   }
 
   return [
     [
       "GET",
       /^\/hub$/,
-      (request) => {
+      (request, _, url) => {
         const who = signedIn(request);
+        // ?match=<emt>: where that set stands, for one of its fighters or its organizers only; null for anyone else.
+        const match = url.searchParams.get("match");
+        if (match !== null && !/^emt_[A-Za-z0-9-]{1,64}$/.test(match)) fail(400, "match is an Ember match ID");
+        const asked = match ? findByMatch(store, match) : null;
+        const ember = asked && entrantOf(who, asked.tournament)?.ember_id;
+        const seat = asked && ((ember && asked.set.entries.includes(ember)) || manages(who, asked.tournament)) ? seatOf(asked.tournament, asked.set) : null;
         const events = who.discord
           ? store
               .all()
@@ -107,7 +116,7 @@ export function hubRoutes(context: HubContext): Route[] {
               })
               .filter((each) => !!each)
           : [];
-        return [200, { events }];
+        return [200, match === null ? { events } : { events, seat }];
       },
     ],
     [
@@ -132,7 +141,7 @@ export function hubRoutes(context: HubContext): Route[] {
             role,
             my_stream: streamerOf(who.discord, t) ?? (role === "organizer" ? 0 : null),
             me: mySet(who, t),
-            tournament: context.view(t),
+            tournament: context.view(t, { ember: entrantOf(who, t)?.ember_id ?? null, staff: role === "organizer" || role === "streamer" }),
             streams,
             max_tables: MAX_STREAMS,
             replays: replaysOf(t),
