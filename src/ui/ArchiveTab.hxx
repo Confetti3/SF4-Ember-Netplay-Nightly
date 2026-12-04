@@ -67,6 +67,12 @@ public:
     void OpenForEvent(const std::string& eventTitle, MenuNavigation& navigation) {
         netplay::archive::Filter filter; filter.event = eventTitle; Browse(std::move(filter)); navigation.Push(Screen);
     }
+    // Station mode's replay (ApplicationShell__Station.cxx): browses the sets of `event` (asking for its first page on
+    // `bridge` while none is heard), finds the set whose ID is `matchId` and fills `queue` with its games, or with game
+    // `game` alone (1-based; 0 for all). Listing: still waiting for the listing. Missing: the listing has no such set or game.
+    enum class Queueing { Listing, Queued, Missing };
+    Queueing QueueMatch(const std::string& event, const std::string& matchId, int game, const ShellView& view, const std::string& bridge,
+        const Submit& submit, WatchQueue& queue);
     // Browse by `filter` from the first page (Find this player's sets sets only a name).
     void Browse(netplay::archive::Filter filter);
     // Whether `screen` is the list this tab shows its sets on.

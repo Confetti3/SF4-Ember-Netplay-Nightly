@@ -565,6 +565,21 @@ private:
     void ToggleFollow(const ShellView& view, const Submit& submit);
     void NoteWatching(const room::Action& sent, const room::Snapshot& room);
     void UpdateFollow(const ShellView& view, double now, const Submit& submit);
+    // Station mode (ApplicationShell__Station.cxx): this game follows its
+    // stream table by itself, drawn or hidden. It watches each live set and
+    // plays each replay through the archive, then moves the table on. The
+    // replay's games still to play, the item in hand, whether a game of it
+    // was started and the replays' return count then, the item whose advance
+    // was sent, and the live set last watched and when.
+    struct Station {
+        std::string item, advanced, watched;
+        bool queued = false, playing = false;
+        std::uint64_t returns = 0;
+        double playedAt = 0, watchedAt = 0;
+    };
+    Station station_;
+    WatchQueue stationQueue_;
+    void UpdateStation(const ShellView& view, double now, const Submit& submit);
     // The post-match prompt (ApplicationShell__PostMatch.cxx, PostMatchPrompt.hxx),
     // over the WIN screen on its own screen, "post-match"; what it leaves to do
     // once the game is over; its focused button last frame (a change scrolls it

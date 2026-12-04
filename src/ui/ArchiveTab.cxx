@@ -476,6 +476,34 @@ std::vector<QueuedGame> ArchiveTab::Games(const Entry& entry, const ShellView& v
     return games;
 }
 
+ArchiveTab::Queueing ArchiveTab::QueueMatch(const std::string& event, const std::string& matchId, int game, const ShellView& v,
+    const std::string& bridge, const Submit& submit, WatchQueue& queue) {
+    if (event.empty() || matchId.empty()) return Queueing::Missing;
+    Filter wanted;
+    wanted.event = event;
+    if (!(filter_ == wanted)) Browse(wanted);
+    if (bridge.empty()) return Queueing::Listing;
+    bridge_ = bridge;
+    Regroup(v);
+    const auto& status = Slot(v);
+    if (!Heard(v) || status.state == netplay::archive::Status::State::Loading || status.state == netplay::archive::Status::State::Idle) {
+        commands::ArchiveList want;
+        want.bridge = bridge; want.filter = filter_; want.profile = place_.profile;
+        if (!(want == last_ && status.revision == revision_) && submit(want)) { last_ = std::move(want); revision_ = status.revision; }
+        return Queueing::Listing;
+    }
+    if (status.state != netplay::archive::Status::State::Listed) return Queueing::Missing;
+    const Entry* entry = Find(matchId);
+    if (!entry || entry->games.empty()) return Queueing::Missing;
+    auto games = Games(*entry, v);
+    if (game > 0) {
+        if (static_cast<std::size_t>(game) > games.size()) return Queueing::Missing;
+        games = {games[static_cast<std::size_t>(game) - 1]};
+    }
+    queue.Fill(std::move(games));
+    return Queueing::Queued;
+}
+
 void ArchiveTab::WatchFrom(const Entry& entry, std::size_t from, const ShellView& v, const Submit& submit, WatchQueue& queue, std::string& error) const {
     if (!(v.replays.ready && v.archiveFetch.fetching.empty())) return;
     queue.Fill(Games(entry, v), false, from);
