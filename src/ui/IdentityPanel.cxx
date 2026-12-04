@@ -234,13 +234,14 @@ void IdentityPanel::Queue(IdentityRequest request, bool lookUp, std::string acco
     if (owner != journey_ && Retirable(request.op)) return;
     // A read the same as one of the screens' waiting or out for this journey
     // adds nothing: its answer is handled for whichever screen is open when it comes.
+    // What it reads counts too: the desk's list of tournaments and one tournament's sets are two reads.
     if (netplay::EffectOf(request.op) == netplay::IdentityEffect::Read) {
         if (sent_ && sentOwner_ == Owner::Screens && sentJourney_ == owner && sentOp_ == request.op && sentBridge_ == request.bridge &&
-            sentOrigin_ == request.origin && sentLookUp_ == lookUp &&
+            sentOrigin_ == request.origin && sentTarget_ == request.target && sentCommand_ == request.command && sentLookUp_ == lookUp &&
             sentAccount_ == account && sentReads_ == reads) return;
         const bool waiting = std::any_of(queue_.begin(), queue_.end(), [&](const Queued& q) {
             return q.owner == Owner::Screens && q.journey == owner && q.request.op == request.op && q.request.bridge == request.bridge &&
-                q.request.origin == request.origin && q.lookUp == lookUp && q.account == account && q.reads == reads;
+                q.request.origin == request.origin && q.request.target == request.target && q.request.command == request.command && q.lookUp == lookUp && q.account == account && q.reads == reads;
         });
         if (waiting) return;
     }
@@ -347,6 +348,7 @@ void IdentityPanel::Send(const ShellView& v, const Submit& submit, double now) {
     action.identity.ticket = ++nextTicket_;
     const auto ticket = action.identity.ticket;
     sentOp_ = action.identity.op; sentBridge_ = action.identity.bridge; sentOrigin_ = action.identity.origin;
+    sentTarget_ = action.identity.target; sentCommand_ = action.identity.command;
     const auto& target = action.identity.target;
     sentDeskWatch_ = sentOp_ == IdentityOp::DeskAct && target.size() > 6 && target.compare(target.size() - 6, 6, "/watch") == 0;
     if (submit(std::move(action))) { sent_ = ticket; sentAt_ = now; }

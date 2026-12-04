@@ -376,7 +376,7 @@ private:
     // players trust; any other can be typed over it.
     std::string restorePath_, origin_ = EmberService, code_;
     // The selected service and site, and the service whose links the view lists.
-    std::string bridge_, connection_, listedBridge_, sentBridge_, sentOrigin_;
+    std::string bridge_, connection_, listedBridge_, sentBridge_, sentOrigin_, sentTarget_, sentCommand_;
     // Each account last read, by sign-in and service: its
     // user ID (empty when none is connected), name and when it connected,
     // whether it was ever read, and whether the latest read of the service

@@ -250,6 +250,17 @@ void DeskInGame(){
  h.Choose("dk-start");h.Press(MenuInput::Right);h.Press(MenuInput::Select);
  Check(sent()->target=="/tournaments/t9/state"&&sent()->command==R"({"action":"start"})","Start was not sent");
  id.deskEvents[0].status="live";id.deskEvents[0].actions={"reset","cancel"};
+ {
+  // Each poll reads the list of tournaments and the shown one's sets: the second read is not dropped as the same as the first.
+  const auto before=h.sent().size();
+  for(int i=0;i<8;++i)h.answer();
+  bool listed=false,sets=false;
+  for(auto i=before;i<h.sent().size();++i)if(h.sent()[i]->op==IdentityOp::DeskRead){
+   if(h.sent()[i]->target.empty())listed=true;
+   else if(h.sent()[i]->target=="t9"&&h.sent()[i]->command.empty())sets=true;
+  }
+  Check(listed&&sets,"The desk read its tournaments but never the live one's sets");
+ }
  netplay::DeskSet set;set.id="r1-1";set.roundLabel="Final";set.round=1;set.players[0]="Kuro";set.players[1]="Velvet";set.state="needs_review";
  set.matchId="emt_1";set.revision="4";set.games={{"att_1","","review"}};set.entries[0]="emb_kuro";set.entries[1]="emb_velvet";
  id.deskEvent="t9";id.deskSets={set};settle();
