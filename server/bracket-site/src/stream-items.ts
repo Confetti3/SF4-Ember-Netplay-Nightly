@@ -57,13 +57,14 @@ export function addItem(tournament: Tournament, n: number, token: unknown, at: P
 
 /**
  * Moves table n on when `after` is still what is on it: the first queued item
- * takes its place. Anything else is a stale ask and changes nothing. Returns
+ * takes its place (`after` null starts an empty table on its queue). Anything
+ * else is a stale ask and changes nothing. Returns
  * the live set it moved on to, if any.
  */
 export function advanceTable(tournament: Tournament, n: number, after: unknown): Map<number, BracketSet> {
   const table = tableAt(tournament, n);
   const moved = new Map<number, BracketSet>();
-  if (typeof after !== "string" || table.set !== after) return moved;
+  if ((after !== null && typeof after !== "string") || table.set !== after) return moved;
   table.set = table.queue.shift() ?? null;
   const set = liveSet(tournament, table.set);
   if (set) moved.set(n, set);

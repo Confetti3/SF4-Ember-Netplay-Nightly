@@ -54,6 +54,9 @@ export function removeTable(tournament: Tournament, n: number): void {
  * undefined for anyone else.
  */
 export function applyStreamBody(tournament: Tournament, n: number, body: Json, asStreamer: boolean, nameOf: (discord: string) => string | undefined = () => undefined): Stream {
+  // The game sends {discord}, the web desk a bare ID; both name the streamer.
+  const named = body.streamer as { discord?: unknown } | null | undefined;
+  if (named && typeof named === "object" && !Array.isArray(named)) body = { ...body, streamer: named.discord };
   const sets = streamable(tournament);
   const known = (value: unknown, what: string) => knownItem(tournament, value, what);
   if (n > 0 && body.streamer === null && !asStreamer) {

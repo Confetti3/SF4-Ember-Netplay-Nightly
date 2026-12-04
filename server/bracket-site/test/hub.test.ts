@@ -122,7 +122,8 @@ test("an organizer promotes a streamer, who runs their own stream only and follo
   assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer }))[0], 400, "not in the event or the hub yet");
   await call("p8", "GET", `/tournaments/${id}/hub`);
   assert.equal((await call("p8", "PUT", `/tournaments/${id}/streams/1`, { streamer }))[0], 403, "only organizers promote");
-  let [status, body] = await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer });
+  // The game names the streamer as {discord}, the web desk as a bare ID.
+  let [status, body] = await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer: { discord: streamer } });
   assert.equal(status, 200, JSON.stringify(body));
   assert.deepEqual(body.streamer, { discord: streamer, name: "Player 8" });
   [status, body] = await call("p8", "PUT", `/tournaments/${id}/streams/1`, { set: second.id, url: "https://twitch.tv/two" });
