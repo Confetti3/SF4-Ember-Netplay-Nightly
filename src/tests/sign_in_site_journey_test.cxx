@@ -141,6 +141,9 @@ void ConnectedAgain(){
    same?"Signing in again with the same account did not finish":"Another account connected at the same time did not finish");
  }
 }
+// True when a hub read for `event` was sent.
+bool HubReadOf(const Journey& h,const char* event){
+ for(const auto* r:h.sent())if(r->op==sf4e::netplay::IdentityOp::HubRead&&r->target==event)return true;return false;}
 // The organizer runs a tournament on the bracket site Ember's own service
 // names, from the Tournaments area's Organize tab alone: offered once the
 // service names a site, the invite asked for until it is redeemed, a
@@ -169,9 +172,13 @@ void TournamentsArea(){
  netplay::DeskEvent live;live.id="t1";live.title="Weekly";live.status="live";id.deskEvents={live};id.deskEvent="t1";
  netplay::DeskSet set;set.id="r1-1";set.round=1;set.players[0]="Kuro";set.players[1]="Velvet";set.state="waiting";set.revision="2";id.deskSets={set};
  id.deskAccess={true,false,true};
+ // The hub as the helper reads it: the organizer's hub draws the desk.
+ id.hub.event="t1";id.hub.title="Weekly";id.hub.status="live";id.hub.role="organizer";id.hub.sets={set};
  h.Screen("tournament-desk");Profile(h);for(int i=0;i<6;++i)h.answer();
- // A live tournament's desk opens by itself, in its hub.
+ // A live tournament's desk opens by itself, in its hub, which reads the event.
  Check(h.shell.Navigation().Screen()=="tournament-hub","Organize did not open the live tournament's desk");
+ for(int i=0;i<6&&!h.count(IdentityOp::HubRead);++i){h.Frame(0,12,1.f);h.answer();}
+ Check(h.count(IdentityOp::HubRead)&&HubReadOf(h,"t1"),"The hub did not read its event");
  for(int i=0;i<3;++i)h.answer();
  h.Choose("dk-set:r1-1");
  Check(h.until(IdentityOp::DeskAct)&&sent()->target=="/tournaments/t1/sets/r1-1/call","Select on a waiting set did not call it");
@@ -217,6 +224,7 @@ void OrganizeKeepsTheDesk(){
  netplay::DeskSet done;done.id="r1-2";done.round=1;done.players[0]="Kuro";done.players[1]="Velvet";done.state="done";done.scored=true;done.score[0]=2;
  netplay::DeskSet open;open.id="r1-1";open.round=1;open.players[0]="FRaccie";open.players[1]="larps";open.state="playing";open.matchId="emt_215cf9be";
  id.deskEvent="larpscup";id.deskSets={open,done};
+ id.hub.event="larpscup";id.hub.title="LarpsCup";id.hub.status="live";id.hub.role="organizer";id.hub.sets={open,done};
  h.Screen("online");h.shell.Navigation().Push("tournament-matches");h.Frame();
  Profile(h);
  h.Press(MenuInput::NextTab);h.Press(MenuInput::NextTab);h.Frame(0,4);
