@@ -180,7 +180,7 @@ pub enum Request {
         bridge_id: String,
         event: String,
         after: String,
-        /// The event's stream the watch follows: 0 or 1.
+        /// The stream table the watch follows: 0 to 3 (table 1 to 4).
         #[serde(default)]
         stream: u8,
     },
