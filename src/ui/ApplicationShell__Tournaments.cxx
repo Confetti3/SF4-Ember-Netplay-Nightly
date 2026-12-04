@@ -11,6 +11,7 @@
 #include "TournamentMatchesScreen.hxx"
 #include "TournamentDeskBoard.hxx"
 #include "TournamentDeskScreen.hxx"
+#include "TournamentHubScreen.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "../common/Localization.hxx"
@@ -148,7 +149,7 @@ public:
         }
         // A set card just opened on the desk, or a row gone from it: its first button takes the focus.
         auto& nav = f.shell.menu_.navigation;
-        if ((f.screen == "desk-event" || f.screen == "tm-bracket") && !f.shell.identity_.DeskCard().set.empty() && !rows.empty() &&
+        if ((f.screen == "desk-event" || f.screen == "tm-bracket" || f.screen == IdentityPanel::HubScreenId) && !f.shell.identity_.DeskCard().set.empty() && !rows.empty() &&
             std::none_of(rows.begin(), rows.end(), [&](const MenuEntry& e) { return e.id == nav.Focus(); }))
             if (const auto first = std::find_if(rows.begin(), rows.end(), [](const MenuEntry& e) { return !e.info; }); first != rows.end()) nav.Focus(first->id, rows);
         return rows;
@@ -164,6 +165,11 @@ public:
             f.shell.Send(std::move(r), submit);
             return true;
         }
+        // The hub's Replays of this event: the Archive tab on the event's games.
+        if (a.id == "hb-replays") {
+            if (!f.view.identity.hub.archiveEvent.empty()) f.shell.archive_.OpenForEvent(f.view.identity.hub.archiveEvent, f.shell.menu_.navigation);
+            return true;
+        }
         f.shell.identity_.Activate(a, f.view, f.shell.menu_.navigation);
         return true;
     }
@@ -172,7 +178,8 @@ public:
     void Shortcut(const ScreenFrame& f, const MenuAction& a) const override { f.shell.identity_.DeskShortcut(a, f.view, f.shell.menu_.navigation); }
     // An organizer runs a tournament from a room too: X and Y on its sets are the desk's there.
     bool TakesShortcut(const ScreenFrame& f, const MenuAction& a) const override {
-        return (a.delta == MenuInput::Fighter || a.delta == MenuInput::Options) && (f.screen == "desk-event" || f.screen == "tm-bracket" || f.screen == "tm-setup");
+        return (a.delta == MenuInput::Fighter || a.delta == MenuInput::Options) &&
+            (f.screen == "desk-event" || f.screen == "tm-bracket" || f.screen == "tm-setup" || f.screen == IdentityPanel::HubScreenId);
     }
     // A tournament's facts under its card, and its page as a QR code to pass on.
     GameMenu::Detail Detail(const ScreenFrame& f) const override {
@@ -202,6 +209,16 @@ public:
                 const bool changed = nav.Focus() != *drawn;
                 *drawn = nav.Focus();
                 DrawMyMatches(*view, rows, nav, action, changed);
+            };
+        }
+        // The hub: the event's sets, streams and chat; an organizer's desk is in it.
+        if (f.screen == IdentityPanel::HubScreenId && f.rows && (DrawsHub(*f.rows) || DrawsDesk(*f.rows))) {
+            const ShellView* view = &f.view; std::string* drawn = &hubFocus_;
+            const auto card = f.shell.identity_.DeskCard();
+            return [view, drawn, card](const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, float, const MenuVisualFeedback&) {
+                const bool changed = nav.Focus() != *drawn;
+                *drawn = nav.Focus();
+                DrawHub(*view, rows, nav, action, changed, {card.set, card.fixing});
             };
         }
         // The run page: what needs the organizer, the live sets and what to call next, as the desk.
@@ -250,19 +267,35 @@ public:
                 menu.headerChips.push_back({loc::Tf("desk.checked_in", board.checkedIn, board.entrants), v2::Colors().muted});
         }
         if (event && event->official) menu.headerChips.push_back({loc::T("tm.official"), v2::TierColor(v2::Tier::Gold).stripe});
+        // The hub's header: the event's state, format and first-to, and who the player is there.
+        const auto& hub = f.view.identity.hub;
+        if (f.screen == IdentityPanel::HubScreenId && hub.event == identity.HubEvent() && !hub.event.empty()) {
+            menu.headerChips.push_back({identity.EventState({hub.event, hub.title, hub.status}), hub.status == "live" ? v2::Colors().ready : v2::Colors().muted});
+            if (roomy) {
+                menu.headerChips.push_back({loc::T(hub.format == "double" ? "tm.format.double" : "tm.format.single"), v2::Colors().muted});
+                if (hub.gamesToWin) menu.headerChips.push_back({loc::Tf("desk.draft.ft", hub.gamesToWin), v2::Colors().muted});
+            }
+            if (hub.role == "organizer") menu.headerChips.push_back({loc::T("hub.role_organizer"), v2::Colors().accent});
+            else if (hub.role == "streamer") menu.headerChips.push_back({loc::Tf("hub.role_streamer", hub.myStream + 1), v2::Colors().accent});
+            else if (hub.role == "player") menu.headerChips.push_back({loc::T("hub.role_player"), v2::Colors().muted});
+        }
         // An open set card takes B, to close it or drop its draft.
-        if ((f.screen == "desk-event" || f.screen == "tm-bracket") && !identity.DeskCard().set.empty()) menu.ownsBack = true;
+        if ((f.screen == "desk-event" || f.screen == "tm-bracket" || f.screen == IdentityPanel::HubScreenId) && !identity.DeskCard().set.empty()) menu.ownsBack = true;
         std::vector<std::pair<unsigned, std::string>> hints;
         const auto* set = SetOf(f.view, menu.navigation.Focus());
         if (f.screen == "tm-setup" && !identity.SetupNext(f.view).empty()) hints.push_back({MenuInput::Fighter, loc::T("tm.setup.fix_all")});
-        if (f.screen == "desk-event" && set) hints.push_back({MenuInput::Fighter, loc::T(set->held ? "desk.release" : "desk.hold")});
+        const bool hubScreen = f.screen == IdentityPanel::HubScreenId;
+        if ((f.screen == "desk-event" || hubScreen) && set) hints.push_back({MenuInput::Fighter, loc::T(set->held ? "desk.release" : "desk.hold")});
+        const std::string& focus = menu.navigation.Focus();
+        if (hubScreen && hub.role == "streamer" && focus.compare(0, 7, "hb-set:") == 0) hints.push_back({MenuInput::Fighter, loc::T("hub.watch")});
+        if (hubScreen && hub.role == "organizer" && focus.compare(0, 8, "hb-chat:") == 0) hints.push_back({MenuInput::Options, loc::T("hub.chat_delete")});
         if (f.screen == "tm-bracket" && f.view.identity.deskEvents.size() > 1) hints.push_back({MenuInput::Fighter, loc::T("tm.bracket.next")});
-        if ((f.screen == "desk-event" || f.screen == "tm-bracket") && set) hints.push_back({MenuInput::Options, loc::T("tm.set.open")});
+        if ((f.screen == "desk-event" || f.screen == "tm-bracket" || hubScreen) && set) hints.push_back({MenuInput::Options, loc::T("tm.set.open")});
         menu.shortcutHints = ShortcutHints(hints);
     }
 private:
     // The bracket card focused when it was last drawn, and My matches' row.
-    mutable std::string bracketFocus_, matchesFocus_, deskFocus_, shown_;
+    mutable std::string bracketFocus_, matchesFocus_, deskFocus_, hubFocus_, shown_;
 };
 
 const ScreenPanel& ApplicationShell::TournamentsOwner() {
