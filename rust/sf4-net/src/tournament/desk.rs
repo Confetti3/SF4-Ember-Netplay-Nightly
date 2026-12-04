@@ -19,6 +19,7 @@ use super::{
     bridges::Approved,
     browser,
     client::{self, Body, BridgeCall, SiteSession, Verb},
+    hub,
 };
 
 const TOURNAMENTS: &str = "/tournaments";
@@ -188,8 +189,10 @@ pub async fn act(shared: &Arc<Shared>, bridge_id: &str, path: &str, mut command:
 }
 
 /// The set to watch after the match `after` ended, in the organizer's
-/// tournament `event`: `{ "match_id": <id or null>, "set": <id or null> }`.
-/// The site picks it and lets the organizer's Ember ID watch it.
+/// tournament `event`: `{ "match_id": <id or null>, "set": <id or null>,
+/// "item": <table item or null> }`. The site picks it from stream table
+/// `stream` (0 to 3) and lets the asker's Ember ID watch it; a replay item
+/// comes with no match, the game plays it from the archive.
 pub async fn watch_next(
     shared: &Arc<Shared>,
     bridge_id: &str,
@@ -197,7 +200,7 @@ pub async fn watch_next(
     after: &str,
     stream: u8,
 ) -> Outcome {
-    if !is_slug(event) || after.is_empty() || after.len() > 64 || stream > 1 {
+    if !is_slug(event) || after.is_empty() || after.len() > 64 || stream > 3 {
         return Err(invalid_request());
     }
     let path = format!("{TOURNAMENTS}/{event}/watch-next");
@@ -206,7 +209,11 @@ pub async fn watch_next(
     let call = BridgeCall::new(Verb::Post, &path, &[200]).body(Body::Json(&bytes));
     let (_, status, body) = site_call(shared, bridge_id, &call).await?;
     let found = answer(status, &body)?;
-    Ok(Some(json!({ "match_id": text(&found["match_id"]), "set": text(&found["set"]) })))
+    Ok(Some(json!({
+        "match_id": text(&found["match_id"]),
+        "set": text(&found["set"]),
+        "item": hub::item(&found["item"]),
+    })))
 }
 
 /// Deletes the organizer's tournament `event` on the site.
@@ -270,7 +277,10 @@ fn verb_of(path: &str) -> Option<Verb> {
     match parts.as_slice() {
         [event] if is_slug(event) => Some(Verb::Patch),
         [event, "state" | "stream"] if is_slug(event) => Some(Verb::Put),
-        [event, "streams", "0" | "1"] if is_slug(event) => Some(Verb::Put),
+        [event, "streams", "0" | "1" | "2" | "3"] if is_slug(event) => Some(Verb::Put),
+        [event, "streams", "0" | "1" | "2" | "3", "items" | "advance"] if is_slug(event) => {
+            Some(Verb::Post)
+        }
         [event, "chat"] if is_slug(event) => Some(Verb::Post),
         [event, "chat", n]
             if is_slug(event)
@@ -581,12 +591,15 @@ fn board(found: &Value, attention: Option<&Value>) -> Value {
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or_default();
+    // The desk shows table 1's live sets only; its replays are the hub's.
     let stream = &found["stream"];
+    let live = |v: &&Value| !v.as_str().is_some_and(hub::is_replay);
     let queue: Vec<Value> = stream["queue"]
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or_default()
         .iter()
+        .filter(live)
         .take(8)
         .map(text)
         .collect();
@@ -601,7 +614,7 @@ fn board(found: &Value, attention: Option<&Value>) -> Value {
         "check_in": found["check_in"] == true,
         // The break between stream sets: 60 s unless the organizer set it.
         "stream": {
-            "set": text(&stream["set"]),
+            "set": Some(&stream["set"]).filter(live).map_or(Value::Null, text),
             "queue": queue,
             "break_secs": stream["break_secs"].as_u64().unwrap_or(60).min(600),
         },
@@ -684,6 +697,12 @@ mod tests {
         assert_eq!(verb_of("/tournaments/weekly_3/state"), Some(Verb::Put));
         assert_eq!(verb_of("/tournaments/weekly_3/stream"), Some(Verb::Put));
         assert_eq!(verb_of("/tournaments/w/streams/1"), Some(Verb::Put));
+        assert_eq!(verb_of("/tournaments/w/streams/3"), Some(Verb::Put));
+        assert_eq!(verb_of("/tournaments/w/streams/2/items"), Some(Verb::Post));
+        assert_eq!(
+            verb_of("/tournaments/w/streams/0/advance"),
+            Some(Verb::Post)
+        );
         assert_eq!(verb_of("/tournaments/w/chat"), Some(Verb::Post));
         assert_eq!(verb_of("/tournaments/w/chat/42"), Some(Verb::Delete));
         for end in ["hold", "call", "adjudications", "watch", "fix"] {
@@ -700,7 +719,9 @@ mod tests {
             "/tournaments/w/sets/../hold",
             "/tournaments/a.b",
             "/tournaments/w/state/x",
-            "/tournaments/w/streams/2",
+            "/tournaments/w/streams/4",
+            "/tournaments/w/streams/4/items",
+            "/tournaments/w/streams/1/queue",
             "/tournaments/w/chat/x1",
             "/tournaments/w/chat/12345678901",
             "/organizer-invites",
@@ -797,7 +818,7 @@ mod tests {
         let found = json!({
             "title": "Weekly", "state": "live", "format": "double", "rounds": 3, "games_to_win": 2, "check_in": true,
             "entrants": [{ "checked_in": true }, { "checked_in": false }, { "checked_in": true }],
-            "stream": { "set": "r2-1", "queue": ["r2-2", 7] },
+            "stream": { "set": "r2-1", "queue": ["r2-2", "replay:r1-1:2", 7] },
         });
         let bare = board(&found, None);
         assert_eq!(bare["checked_in"], 2);
@@ -807,6 +828,8 @@ mod tests {
             json!({ "set": "r2-1", "queue": ["r2-2", null], "break_secs": 60 })
         );
         assert!(bare.get("needs").is_none());
+        let replaying = json!({ "stream": { "set": "replay:r1-1", "queue": [] } });
+        assert_eq!(board(&replaying, None)["stream"]["set"], Value::Null);
         let attention = json!({
             "sets": [{ "set": "r1-1", "reason": "waiting", "since": "2026-11-12T19:00:00.000Z", "players": ["a", "b"] },
                      { "set": "r1-2", "reason": "not_reached", "since": null, "not_reached": ["Velvet"] }],
