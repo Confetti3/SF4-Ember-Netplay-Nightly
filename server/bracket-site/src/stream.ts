@@ -93,6 +93,18 @@ export function letsGo(discord: string | null | undefined, tournament: Tournamen
 }
 
 /**
+ * The held set table n's Go lets go: the one on the table when it is held,
+ * else the one on deck. None when the table holds nothing.
+ */
+export function heldOn(tournament: Tournament, n: number): BracketSet | undefined {
+  const stream = streamAt(tournament, n);
+  if (!stream) return undefined;
+  const sets = streamable(tournament);
+  const held = (id: string | null) => sets.find((set) => set.id === id && set.start_held && !set.winner);
+  return held(stream.set) ?? stream.queue.map(held).find((set) => set?.on_deck);
+}
+
+/**
  * An item on a table: a live set's ID, or "replay:<set>" for every game of a
  * decided set, "replay:<set>:<g>" for its game g (1 to 9, in archive order).
  */

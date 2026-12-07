@@ -346,3 +346,35 @@ test("Go now: a stream hold is the streamer's to let go, a hold the desk puts on
   assert.equal((await hold("org", b.id, false))[0], 200);
   assert.equal((await hold("org", a.id, false))[0], 200, "the organizers let go their own");
 });
+
+test("Go on a table: with break 0 the set that moved onto the table goes first, then the one on deck, for its own streamer and the organizers only", async () => {
+  const { id, t } = await tables("Go table");
+  const [a, b, c] = open(t);
+  const put = (n: number, body: object) => call("org", "PUT", `/tournaments/${id}/streams/${n}`, body);
+  assert.equal((await put(1, { streamer: { discord: discordId(6), by_id: true } }))[0], 200);
+  assert.equal((await put(2, { streamer: { discord: discordId(7), by_id: true } }))[0], 200);
+  assert.equal((await put(1, { break_secs: 0 }))[0], 200);
+  for (const set of [a, b, c]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/1/items`, { item: set.id }))[0], 200);
+  for (const [set, match] of [[a, "emt_goA"], [b, "emt_goB"]] as const) await call("connector", "POST", `/tournaments/${id}/ember/sets/${set.id}/underway`, { ember_match: match }, contract);
+  const go = (who: string, n = 1) => call(who, "POST", `/tournaments/${id}/streams/${n}/go`);
+  const held = async (setId: string) => (await call("org", "GET", `/tournaments/${id}`))[1].sets.find((each: any) => each.id === setId).start_held === true;
+  // The first set is decided; the table moves on to b, which keeps its hold, and c is on deck.
+  assert.equal((await call("org", "POST", `/tournaments/${id}/sets/${a.id}/result`, { winner: a.entries[0], scores: { [a.entries[0]]: 2, [a.entries[1]]: 0 } }))[0], 200);
+  const [, hub] = await call("org", "GET", `/tournaments/${id}/hub`);
+  assert.deepEqual(hub.streams.find((each: any) => each.n === 1).set, b.id, "b is on the table");
+  assert.deepEqual([await held(b.id), await held(c.id)], [true, true]);
+  assert.equal((await go("p7"))[0], 403, "another table's streamer");
+  assert.equal((await go("p3"))[0], 403, "a player");
+  assert.equal((await go("p6", 2))[0], 403, "their own streamer is not table 3's");
+  assert.equal((await go("p7", 2))[0], 409, "table 3 holds nothing");
+  assert.equal((await go("org", 3))[0], 404, "no table 4");
+  assert.deepEqual([await held(b.id), await held(c.id)], [true, true], "refusals changed nothing");
+  const [status, body] = await go("p6");
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual([await held(b.id), await held(c.id)], [false, true], "the set on the table goes, not the one on deck");
+  assert.equal(bridge.asked.filter((each) => each.startsWith("hold emt_goB")).at(-1), "hold emt_goB false", "the bridge was told");
+  assert.equal((await go("p6"))[0], 200, "then the one on deck");
+  assert.equal(await held(c.id), false);
+  assert.equal((await go("p6"))[0], 409, "nothing held");
+  assert.equal((await go("org"))[0], 409, "for the organizers too");
+});

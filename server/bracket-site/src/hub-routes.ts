@@ -28,6 +28,12 @@ export interface HubContext {
   change: (id: string, request: IncomingMessage | null, change: (tournament: Tournament) => void) => Tournament;
   /** Lets the asker's Ember ID watch `match` on the bridge; their Ember ID. */
   letWatch: (request: IncomingMessage, match: string) => Promise<string>;
+  /** The bridge, for the start hold of a set's match (Go). */
+  bridge: { holdStart: (match: string, held: boolean) => Promise<unknown> };
+  /** Turns a bridge failure into the site's answer. */
+  bridgeFailure: (error: unknown) => never;
+  /** The tournament as the asker may see it, for a route's answer. */
+  seen: (request: IncomingMessage, tournament: Tournament) => Json;
 }
 
 export type Role = "organizer" | "streamer" | "player" | "viewer";

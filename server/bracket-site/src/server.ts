@@ -261,7 +261,7 @@ export function bracketSite(options: Options): Server {
     ...leagueRoutes(leagues),
     ...dashRoutes(leagues),
     ...qaRoutes({ store, signedIn, now }),
-    ...hubRoutes({ store, found, view, signedIn, manager, manages, now, change, letWatch }),
+    ...hubRoutes({ store, found, view, signedIn, manager, manages, now, change, letWatch, bridge: options.bridge, bridgeFailure, seen }),
     ...teamManageRoutes(leagues),
     ...teamRoutes({ ...leagues, change }),
     ...eventTeamRoutes({ ...leagues, change }),
