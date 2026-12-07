@@ -100,6 +100,11 @@ pub struct Config {
     /// only. Nothing else is accepted.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ember_scheme: Option<String>,
+    /// The origin of the pages those links open (`/m`): a plain https
+    /// origin, `https://embernetplay.link` when absent. A test service that
+    /// serves its own copy of the pages names it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ember_link_page: Option<String>,
     pub tenants: Vec<Tenant>,
 }
 
@@ -107,6 +112,15 @@ pub struct Config {
 pub const DEFAULT_LINK_SCHEME: &str = "ember";
 /// The scheme of a test build, the only other one the link page knows.
 pub const TEST_LINK_SCHEME: &str = "ember-test";
+/// The origin of the pages that open Ember links, unless a service serves its own.
+pub const DEFAULT_LINK_PAGE: &str = "https://embernetplay.link";
+
+/// Whether `page` is a plain https origin: no `http`, path, query,
+/// credentials or trailing slash.
+pub fn is_link_page(page: &str) -> bool {
+    url::Url::parse(page)
+        .is_ok_and(|url| url.scheme() == "https" && url.origin().ascii_serialization() == page)
+}
 
 /// The website whose pages sign in through this bridge.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -530,6 +544,7 @@ impl Config {
             trusted_proxies: Vec::new(),
             website: None,
             ember_scheme: None,
+            ember_link_page: None,
             tenants: vec![Tenant {
                 id: "local".into(),
                 name: "Local tournaments".into(),
@@ -548,6 +563,11 @@ impl Config {
                 }],
             }],
         }
+    }
+
+    /// The origin of the pages the "Play in Ember" links point at.
+    pub fn link_page(&self) -> &str {
+        self.ember_link_page.as_deref().unwrap_or(DEFAULT_LINK_PAGE)
     }
 
     /// The scheme of the "Play in Ember" links in the bridge's Discord messages.
@@ -647,6 +667,13 @@ impl Config {
         {
             return Err(format!(
                 "ember_scheme is \"{DEFAULT_LINK_SCHEME}\" or \"{TEST_LINK_SCHEME}\""
+            ));
+        }
+        if let Some(page) = &self.ember_link_page
+            && !is_link_page(page)
+        {
+            return Err(format!(
+                "ember_link_page is an https origin such as \"{DEFAULT_LINK_PAGE}\", not {page:?}"
             ));
         }
         if !(MIN_MATCH_EXPIRY_HOURS..=MAX_MATCH_EXPIRY_HOURS).contains(&self.match_expiry_hours) {
@@ -859,6 +886,29 @@ mod tests {
         }))
         .unwrap();
         config.validate()
+    }
+
+    #[test]
+    fn the_link_page_is_embernetplay_link_unless_a_plain_https_origin_is_named() {
+        let mut config = Config::initial(ember_protocol::encoding::prefixed_id("brg", [7; 16]));
+        assert_eq!(config.link_page(), "https://embernetplay.link");
+        for page in ["https://embernetplay.link", "https://ember.fraccie.be"] {
+            config.ember_link_page = Some(page.into());
+            assert_eq!(config.link_page(), page);
+            assert!(config.validate().is_ok(), "{page}");
+        }
+        for bad in [
+            "",
+            "http://ember.fraccie.be",
+            "https://ember.fraccie.be/",
+            "https://ember.fraccie.be/m",
+            "https://ember.fraccie.be?a=1",
+            "https://u:p@ember.fraccie.be",
+            "ember.fraccie.be",
+        ] {
+            config.ember_link_page = Some(bad.into());
+            assert!(config.validate().is_err(), "{bad}");
+        }
     }
 
     #[test]

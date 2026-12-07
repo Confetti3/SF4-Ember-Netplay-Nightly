@@ -21,7 +21,11 @@ use rusqlite::{OptionalExtension, ToSql, Transaction, params};
 use serde_json::{Value, json};
 
 use super::{BATCH, Leased, Outcome, Queue, Record, Table, webhooks::post_signed};
-use crate::{AppState, config::DEFAULT_LINK_SCHEME, error::Result};
+use crate::{
+    AppState,
+    config::{Config, DEFAULT_LINK_PAGE, DEFAULT_LINK_SCHEME},
+    error::Result,
+};
 
 /// Discord's own hosts for channel webhooks.
 const DISCORD_HOSTS: [&str; 4] = [
@@ -75,11 +79,32 @@ pub struct Called<'a> {
     pub set: &'a Value,
 }
 
+/// What the play links are built from: the scheme the page opens and the page's origin.
+#[derive(Clone, Copy)]
+pub struct Links<'a> {
+    pub scheme: &'a str,
+    pub page: &'a str,
+}
+
+impl<'a> Links<'a> {
+    pub fn of(config: &'a Config) -> Self {
+        Self {
+            scheme: config.link_scheme(),
+            page: config.link_page(),
+        }
+    }
+}
+
 /// A match's play link as `ember_protocol::play::play_url` writes it, for the
 /// link `scheme`: unchanged for `ember`, and `?scheme=` before the fragment
 /// for a test build, which the link page (`/m`) opens as that scheme.
-fn play_link(scheme: &str, bridge_id: &str, match_id: &str) -> String {
+fn play_link(links: Links, bridge_id: &str, match_id: &str) -> String {
+    let Links { scheme, page } = links;
     let url = play_url(bridge_id, match_id);
+    let url = match url.strip_prefix(DEFAULT_LINK_PAGE) {
+        Some(path) => format!("{page}{path}"),
+        None => url,
+    };
     if scheme == DEFAULT_LINK_SCHEME {
         return url;
     }
@@ -96,7 +121,7 @@ pub fn call(
     tx: &Transaction<'_>,
     now: u64,
     bridge_id: &str,
-    scheme: &str,
+    links: Links,
     called: &Called,
     dms: bool,
 ) -> Result<bool> {
@@ -121,7 +146,7 @@ pub fn call(
     let round = heading(set, None);
     let heading = heading(set, games_to_win);
     let link = match match_id {
-        Some(id) => format!("Play in Ember: {}", play_link(scheme, bridge_id, id)),
+        Some(id) => format!("Play in Ember: {}", play_link(links, bridge_id, id)),
         None => "The match is being set up in Ember.".to_owned(),
     };
     if webhook {
@@ -149,7 +174,7 @@ pub fn call(
             )
             .optional()?
             .unwrap_or_default();
-        let play = play_link(scheme, bridge_id, match_id);
+        let play = play_link(links, bridge_id, match_id);
         for (slot, user) in discord.iter().enumerate() {
             // The set message players get from the bracket site's bot too
             // (`server/ember/discord-look`), without its Ready and Problem.
@@ -433,20 +458,45 @@ mod tests {
         assert!(!shown.to_string().contains("abc"));
     }
 
+    fn links<'a>(scheme: &'a str, page: &'a str) -> Links<'a> {
+        Links { scheme, page }
+    }
+
     #[test]
     fn play_links_are_unchanged_for_ember_and_name_the_scheme_for_a_test_build() {
-        // What the bridge has always written; production sets no scheme.
+        // What the bridge has always written; production sets neither setting.
+        let plain = links("ember", DEFAULT_LINK_PAGE);
         assert_eq!(
-            play_link("ember", "brg_1", "emt_1"),
+            play_link(plain, "brg_1", "emt_1"),
             "https://embernetplay.link/m#brg_1/emt_1"
         );
         assert_eq!(
-            play_link("ember", "brg_1", "emt_1"),
+            play_link(plain, "brg_1", "emt_1"),
             play_url("brg_1", "emt_1")
         );
         assert_eq!(
-            play_link("ember-test", "brg_1", "emt_1"),
+            play_link(links("ember-test", DEFAULT_LINK_PAGE), "brg_1", "emt_1"),
             "https://embernetplay.link/m?scheme=ember-test#brg_1/emt_1"
+        );
+    }
+
+    #[test]
+    fn play_links_follow_the_page_setting() {
+        assert_eq!(
+            play_link(
+                links("ember", "https://ember.example.test"),
+                "brg_1",
+                "emt_1"
+            ),
+            "https://ember.example.test/m#brg_1/emt_1"
+        );
+        assert_eq!(
+            play_link(
+                links("ember-test", "https://ember.example.test"),
+                "brg_1",
+                "emt_1"
+            ),
+            "https://ember.example.test/m?scheme=ember-test#brg_1/emt_1"
         );
     }
 
