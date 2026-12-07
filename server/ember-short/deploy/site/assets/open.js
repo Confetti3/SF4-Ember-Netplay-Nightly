@@ -39,6 +39,9 @@
   // (ember-test:) so it never takes ember: from a player's normal Ember; the
   // site and bot of a test service ask for it with ?scheme=ember-test on the
   // link. Any other value is ignored, so a link cannot name another scheme.
+  // The links this page hands out are on the page's own origin, so a service that serves its own copy
+  // (staging) never gives out production links; on embernetplay.link they are what they always were.
+  var PAGE = location.origin;
   var SCHEME = /^\?(?:.*&)?scheme=ember-test(?:&|$)/.test(location.search) ? 'ember-test' : 'ember';
   var STAGING_BRIDGE = 'brg_1195478b-ac7e-4bc9-90af-c74eac5c747b';
   var PRODUCTION_BRIDGE = 'brg_0dbc0598-2312-4ce3-9df8-e160330565e6';
@@ -104,7 +107,7 @@
       game: 'sfv',
       code: code,
       ember: 'ember-sfv://join/' + code,
-      link: 'https://embernetplay.link/v#' + code,
+      link: PAGE + '/v#' + code,
       after: 'SFV Ember joins the room. Your browser may ask first whether to open SFV Ember.',
       steps: ['Start SFV Ember.', 'Choose <strong>Online play</strong>, then <strong>Join room</strong>.',
         'Choose <strong>Paste invitation</strong>, then <strong>Join room</strong>.'],
@@ -115,7 +118,7 @@
       lead: 'Someone invited you to an SF4 Ember Netplay room.',
       code: code,
       ember: SCHEME + '://join/' + code,
-      link: 'https://embernetplay.link/j#' + code,
+      link: PAGE + '/j#' + code,
       after: 'Ember joins the room. Your browser may ask first whether to open Ember.',
       steps: ['Start SF4 Ember Netplay.', 'Choose <strong>Online play</strong>, then <strong>Join room</strong>.',
         'Choose <strong>Paste invitation</strong>, then <strong>Join room</strong>.'],
@@ -144,7 +147,7 @@
       lead: 'Your tournament match is ready to play in SF4 Ember Netplay.',
       code: null,
       ember: SCHEME + '://tournament/open?bridge=' + parts[0] + '&match=' + parts[1],
-      link: 'https://embernetplay.link/m#' + parts[0] + '/' + parts[1],
+      link: PAGE + '/m#' + parts[0] + '/' + parts[1],
       after: 'Ember opens the match on its Tournament matches screen; press Play there. Your browser may ask first whether to open Ember.',
       steps: ['Start SF4 Ember Netplay.',
         'Choose <strong>Online play</strong>, then <strong>Ember ID</strong>, then <strong>Tournament matches</strong>.',
@@ -185,7 +188,7 @@
       lead: 'Someone invited you to a public room in SF4 Ember Netplay.',
       code: null,
       ember: SCHEME + '://room/open?bridge=' + parts[0] + '&room=' + parts[1],
-      link: 'https://embernetplay.link/r#' + parts[0] + '/' + parts[1],
+      link: PAGE + '/r#' + parts[0] + '/' + parts[1],
       after: 'Ember opens Public rooms and asks to join this room. Your browser may ask first whether to open Ember.',
       steps: ['Start SF4 Ember Netplay.', 'Choose <strong>Online play</strong>, then <strong>Public rooms</strong>.',
         'Choose <strong>Paste room link</strong>.'],
@@ -238,7 +241,7 @@
       lead: finder + ' finds you by your Discord account. Connect it to Ember in a few steps.',
       code: null,
       ember: SCHEME + '://discord/connect?bridge=' + bridge,
-      link: 'https://embernetplay.link/start#' + bridge,
+      link: PAGE + '/start#' + bridge,
       after: 'Ember sets itself up and opens Discord in your browser. Approve there with the Discord account you use on ' +
         (site || 'the tournament site') + ', then go back to ' + (site || 'it') + '. Your browser may ask first whether to open Ember.',
       fallback: 'That happens when Ember has not been started on this PC yet, on Linux or Steam Deck, or when your browser blocks it. Copy the link and paste it into Ember instead, so it connects Discord for ' +

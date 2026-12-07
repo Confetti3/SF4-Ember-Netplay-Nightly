@@ -12,13 +12,15 @@ const MATCH = "emt_1195478b-ac7e-4bc9-90af-c74eac5c747b";
 function run(url: string, stored: Record<string, string> = {}) {
   const where = new URL(url);
   const elements = new Map<string, Record<string, unknown>>();
+  const clicks = new Map<string, () => void>();
   const element = (id: string) => {
-    if (!elements.has(id)) elements.set(id, { textContent: "", hidden: false, href: "", style: {}, addEventListener() {}, setAttribute() {}, classList: { add() {}, remove() {} } });
+    if (!elements.has(id)) elements.set(id, { textContent: "", hidden: false, href: "", style: {}, addEventListener(type: string, handler: () => void) { if (type === "click") clicks.set(id, handler); }, setAttribute() {}, classList: { add() {}, remove() {} } });
     return elements.get(id)!;
   };
   const replaced: string[] = [];
-  const window: Record<string, unknown> = { EmberSite: { STABLE_VERSION: "1.6.5" }, addEventListener() {} };
-  const location = { search: where.search, hash: where.hash, pathname: where.pathname, href: where.href };
+  const copied: string[] = [];
+  const window: Record<string, unknown> = { EmberSite: { STABLE_VERSION: "1.6.5", copy: (_: unknown, text: string) => copied.push(text) }, addEventListener() {} };
+  const location = { origin: where.origin, search: where.search, hash: where.hash, pathname: where.pathname, href: where.href };
   const context = {
     window,
     location,
@@ -30,7 +32,8 @@ function run(url: string, stored: Record<string, string> = {}) {
     clearTimeout() {},
   };
   vm.runInNewContext(SOURCE, Object.assign(context, { self: window }));
-  return { button: String(element("open").href), sent: location.href === where.href ? null : location.href, replaced };
+  clicks.get("copy-link")?.();
+  return { button: String(element("open").href), copied, sent: location.href === where.href ? null : location.href, replaced };
 }
 /** The Open in Ember button's href after open.js ran on `url`. */
 const opens = (url: string) => run(url).button;
@@ -59,4 +62,11 @@ test("a browser that opened a normal Ember does not open the test build by itsel
 test("the connect page keeps the scheme in its address when it drops the name from the fragment", () => {
   assert.deepEqual(run(`https://embernetplay.link/start?scheme=ember-test#${BRIDGE}/BluMint`).replaced, [`/start?scheme=ember-test#${BRIDGE}`]);
   assert.deepEqual(run(`https://embernetplay.link/start#${BRIDGE}/BluMint`).replaced, [`/start#${BRIDGE}`], "no query: the address is as before");
+});
+
+test("the link a page hands out to copy is on the page's own origin", () => {
+  const link = `#${BRIDGE}/${MATCH}`;
+  assert.deepEqual(run(`https://embernetplay.link/m${link}`).copied, [`https://embernetplay.link/m${link}`], "production is as before");
+  assert.deepEqual(run(`https://ember.example.test/m${link}`).copied, [`https://ember.example.test/m${link}`]);
+  assert.deepEqual(run(`https://ember.example.test/start#${BRIDGE}`).copied, [`https://ember.example.test/start#${BRIDGE}`]);
 });
