@@ -544,8 +544,8 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
     if (a.id.compare(0, 7, "dk-set:") == 0) {
         if (const auto* shown = DeskShown(v)) deskEvent_ = shown->id;
         deskSet_ = a.id.substr(7); deskReadAt_ = 0;
-        // A set waiting for its players is called from the run page; any other opens.
-        if (const auto* s = DeskSelected(v); s && Callable(*s) && nav.Screen() == "desk-event") return DeskActivate({MenuAction::Activate, "dk-call"}, v, nav);
+        // A set waiting for its players is called from the run page, in the hub too; any other opens.
+        if (const auto* s = DeskSelected(v); s && Callable(*s) && (nav.Screen() == "desk-event" || nav.Screen() == HubScreenId)) return DeskActivate({MenuAction::Activate, "dk-call"}, v, nav);
         OpenCard(deskSet_, a.id, nav);
         return true;
     }
