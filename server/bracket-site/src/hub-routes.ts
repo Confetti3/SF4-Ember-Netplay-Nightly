@@ -125,7 +125,8 @@ export function hubRoutes(context: HubContext): Route[] {
               .filter((t) => OPEN.includes(t.state))
               .map((t) => {
                 const role = roleOf(who, t);
-                return role !== "viewer" && { id: t.id, title: t.title, state: t.state, role };
+                // A streamer's row also says which table is theirs (0 to 3), for the card's text.
+                return role !== "viewer" && { id: t.id, title: t.title, state: t.state, role, ...(role === "streamer" ? { stream: streamerOf(who.discord, t) } : {}) };
               })
               .filter((each) => !!each)
           : [];

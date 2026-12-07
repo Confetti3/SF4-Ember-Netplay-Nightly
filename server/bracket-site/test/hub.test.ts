@@ -257,6 +257,10 @@ test("room access: the game's list offers what the hub read opens, an admin ever
   assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
   assert.deepEqual(await mine("adm"), { id, title: "Listed access", state: "live", role: "organizer" }, "an admin who is not its organizer gets the row");
   assert.equal(await mine("p9"), undefined);
+  // A table's streamer by ID gets their table in the row (0 to 3); no one else has the field.
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/2`, { streamer: { discord: discordId(8), by_id: true } }))[0], 200);
+  assert.deepEqual(await mine("p8"), { id, title: "Listed access", state: "live", role: "streamer", stream: 2 });
+  assert.equal((await mine("p2")).stream, undefined);
   // An account the event lists as an organizer is always in, without the site's organizer flag too: the row and the read agree.
   assert.deepEqual(await mine("p6"), { id, title: "Listed access", state: "live", role: "organizer" }, "a listed organizer has the row");
   const [read, room] = await call("p6", "GET", `/tournaments/${id}/hub`);
