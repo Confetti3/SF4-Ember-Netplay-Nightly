@@ -798,7 +798,7 @@ export function bracketSite(options: Options): Server {
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
-      const guide = request.method === "GET" ? qaPage(url.pathname, nav(request, url.pathname)) : undefined;
+      const guide = request.method === "GET" ? qaPage(url.pathname, nav(request, url.pathname), options.origin) : undefined;
       if (guide) {
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(guide);
         return;
