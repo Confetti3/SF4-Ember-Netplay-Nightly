@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import { Admin } from "./admin.ts";
+import { setEmberScheme } from "./ember-link.ts";
 import { EmberSignIn } from "./ember.ts";
 import { seriesClock } from "./league-routes.ts";
 import { remind } from "./live.ts";
@@ -30,6 +31,8 @@ function secret(name: string): string {
   return value;
 }
 
+// The scheme of the "open in Ember" links; a test build uses ember-test (README).
+if (process.env.EMBER_LINK_SCHEME) setEmberScheme(process.env.EMBER_LINK_SCHEME);
 const [host, port] = (process.env.BRACKET_SITE_LISTEN ?? "127.0.0.1:8790").split(/:(?=\d+$)/);
 const store = new Store(process.env.BRACKET_SITE_DATABASE ?? "bracket-site.sqlite3");
 const origin = process.env.BRACKET_SITE_ORIGIN;

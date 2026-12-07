@@ -25,6 +25,7 @@ mod feed;
 mod format;
 mod inbox;
 mod interactions;
+mod links;
 mod panels;
 mod replays;
 mod roles;

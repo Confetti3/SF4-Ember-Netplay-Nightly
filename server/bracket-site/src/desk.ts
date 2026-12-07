@@ -93,7 +93,7 @@ function ask(title, text, required, ok, extra) {
 /** A change to the tournament shown: an admin on someone else's says why first. */
 async function act(method, path, body) {
   if (!foreign()) return api(method, path, body);
-  const why = await ask("Why this change?", "You are changing " + current.title + " as an admin. Its organizers see your reason, and it goes in the admin log.", true, "Change it");
+  const why = await ask("Why this change?", "You are changing " + current.title + " as an admin. Your reason goes in the admin log, which only admins read; the organizers do not see it.", true, "Change it");
   if (why === null) throw new Error("cancelled");
   return api(method, path, body, why);
 }
@@ -240,7 +240,7 @@ async function attention(t, name) {
     ? line("", "Left", esc(g.name) + " left the tournament", "on the site, " + ago(g.since) + " ago; every set left to them went to their opponent", "")
     : line("", "Forfeited", esc(g.name) + " forfeited " + esc(g.round_label), "on the site, " + ago(g.since) + " ago; " + esc(g.players.filter((p) => p !== g.name).join("")) + " goes on", ""));
   if (a.unlinked.length) rows.push(a.test_players ? line("planned", "No Ember link", esc(a.unlinked.join(", ")), "joins as a test player: you report their sets by hand here", "")
-    : line("bad", "No Ember link", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Settings, Online, Discord) before you start", ""));
+    : line("bad", "No Ember link", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Online play, Tournaments, Setup, Discord) before you start", ""));
   if (a.not_checked_in.length) rows.push(line("planned", "Not checked in", esc(a.not_checked_in.join(", ")), "left out when you start; check them in under Entrants", ""));
   if (a.no_team && a.no_team.length) rows.push(line("planned", "No team", esc(a.no_team.length + (a.no_team.length === 1 ? " player" : " players") + " without a team: " + a.no_team.join(", ")), "left out when you start unless they join a team; put them in one under Teams", ""));
   box.innerHTML = rows.length ? '<section class="panel needs"><h2>Needs you <span class="tag ember">' + rows.length + '</span></h2><ul>' + rows.join("") + '</ul></section>' : t.state === "live" ? '<section class="panel"><h2>Needs you</h2><p class="note">Nothing right now. Games to decide and sets not started after ' + a.waiting_minutes + ' minutes show up here.</p></section>' : "";

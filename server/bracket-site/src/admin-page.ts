@@ -154,7 +154,7 @@ async function tournaments(params) {
   $("org").onchange = (e) => go("organizer", e.target.value);
   $("find").onchange = (e) => go("q", e.target.value.trim());
   for (const b of document.querySelectorAll("[data-official]")) b.onclick = async () => {
-    const why = await ask("Make " + b.dataset.title + " official?", "Its results then count for the circuit and in-game titles.", false, "Make official");
+    const why = await ask("Make " + b.dataset.title + " official?", "This only adds an Official tag to its page and listings. It changes no results, awards or titles.", false, "Make official");
     if (why === null) return;
     await api("PUT", "/admin/tournaments/" + encodeURIComponent(b.dataset.official) + "/official", { official: true, note: why }); route();
   };
@@ -171,7 +171,7 @@ async function log(params) {
   const q = new URLSearchParams(params);
   const o = await api("GET", "/admin/log?" + q);
   const admins = (await api("GET", "/admin/overview")).admins;
-  $("section").innerHTML = '<div class="row"><label class="stack">Who <select id="by"><option value="">Both admins</option>' + admins.map((a) => '<option value="' + esc(a.discord) + '"' + (q.get("by") === a.discord ? " selected" : "") + '>' + who(a) + '</option>').join("") + '</select></label>'
+  $("section").innerHTML = '<div class="row"><label class="stack">Who <select id="by"><option value="">All admins</option>' + admins.map((a) => '<option value="' + esc(a.discord) + '"' + (q.get("by") === a.discord ? " selected" : "") + '>' + who(a) + '</option>').join("") + '</select></label>'
     + '<label class="stack">What <select id="kind">' + KINDS.map(([k, l]) => '<option value="' + k + '"' + ((q.get("kind") || "") === k ? " selected" : "") + '>' + l + '</option>').join("") + '</select></label></div>'
     + (o.log.length ? '<div class="table"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Why</th></tr></thead><tbody>'
       + o.log.map((r) => '<tr><td class="note" style="white-space: nowrap">' + esc(when(r.at)) + '</td><td>' + esc(r.by_name) + '</td><td>' + logLine(r) + '</td><td class="note">' + esc(r.note) + '</td></tr>').join("") + '</tbody></table></div>' : '<p class="note">Nothing logged here yet.</p>')

@@ -20,9 +20,6 @@ const MAX_ANSWER: usize = 256 * 1024;
 /// `docs/design/PUBLIC_ROOMS.md` allows a client 45 s for the request.
 const CREATE_TIMEOUT: Duration = Duration::from_secs(45);
 
-/// The page that connects a Discord account to an Ember ID on a bridge.
-const START_PAGE: &str = "https://embernetplay.link/start#";
-
 /// Why a bridge call did not give the answer asked for.
 #[derive(Debug)]
 pub(crate) enum BridgeError {
@@ -95,7 +92,7 @@ impl BridgeClient {
 
     /// The page where a player connects Discord to their Ember ID on this
     /// bridge. The bridge's ID comes from its discovery document, once.
-    pub(crate) async fn start_url(&self) -> Result<String, BridgeError> {
+    pub(crate) async fn start_url(&self, scheme: &str) -> Result<String, BridgeError> {
         let id = self
             .bridge_id
             .get_or_try_init(|| async {
@@ -104,7 +101,7 @@ impl BridgeClient {
                 Ok(profile.bridge_id)
             })
             .await?;
-        Ok(format!("{START_PAGE}{id}"))
+        Ok(crate::links::start_url(scheme, id))
     }
 
     async fn answer<T: DeserializeOwned>(

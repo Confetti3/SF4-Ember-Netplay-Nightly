@@ -338,6 +338,7 @@ mod tests {
                 twitch: None,
                 bot: None,
                 brackets: None,
+                ember_scheme: None,
                 names: Default::default(),
             },
             Clock::default(),
