@@ -62,7 +62,8 @@
   var RECORD_WAIT_MS = 15000;
   // Set once Ember took focus right after Open in Ember on this page: the
   // version a match page asked for, or 1 from any other page.
-  var OPENED_KEY = 'ember.opened';
+  // One key per scheme: a browser that opened a normal Ember has not opened the test build.
+  var OPENED_KEY = SCHEME + '.opened';
   var PHONE_FALLBACK_TITLE = 'Open it on your PC';
   var PHONE_FALLBACK_LEAD = 'Copy the link and send it to yourself, then open it on the PC you play on, or paste it into Ember there:';
   var AUTO_AFTER = 'Ember opened from this browser before, so this page opens it for you. If nothing happens, choose Open in Ember. ' +
@@ -229,7 +230,7 @@
     var site = parts.length === 2 ? siteName(parts[1]) : null;
     // An older Ember's Paste link takes a connect link only without the
     // name, so the address bar keeps the link a player may copy from it.
-    if (parts.length === 2 && history.replaceState) history.replaceState(null, '', '/start#' + bridge);
+    if (parts.length === 2 && history.replaceState) history.replaceState(null, '', '/start' + location.search + '#' + bridge);
     var finder = site || 'The tournament you signed up for';
     return {
       bridge: bridge,
