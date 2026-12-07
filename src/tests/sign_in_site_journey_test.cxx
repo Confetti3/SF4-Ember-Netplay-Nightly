@@ -369,8 +369,25 @@ void DeskInGame(){
  Check(sent()->op==IdentityOp::DeskStop&&sent()->target=="t10","Deleting the draft was not asked for");
  Check(h.shell.Navigation().Screen()=="tournament-desk","Deleting the draft did not go back to the tournaments");
 }
+// A table's streamer reads their real table on the event's card: the site's
+// word, else the hub's once it was read for that event. Never a guessed table 2.
+void StreamerCardNamesTheRealTable(){
+ using namespace sf4e;
+ Journey h;Ready(h);auto& id=h.view.identity;
+ id.hubEvents={{"t3","Weekly","live","streamer"}};
+ h.Screen("tournament-matches");h.Frame(0,3);
+ const auto word=[&]{h.Frame(0,2);const auto* card=h.row("hb-event:t3");return card?card->detail:std::string("no card");};
+ Check(word()==loc::T("hub.role_streamer_any"),"A streamer's card guessed a table nobody named");
+ id.hubEvents[0].stream=2;
+ Check(word()==loc::Tf("hub.role_streamer",3),"A streamer's card did not name the table the site gave");
+ id.hubEvents[0].stream=-1;id.hub.event="t3";id.hub.role="streamer";id.hub.myStream=3;
+ Check(word()==loc::Tf("hub.role_streamer",4),"A streamer's card did not name the table its hub gave");
+ id.hub.event="other";
+ Check(word()==loc::T("hub.role_streamer_any"),"Another event's hub named this event's table");
+}
 }
 
 void RunSignInSiteJourneys(){
  DiscordKeepsItsWait();DiscordGoEndsItsWait();LinkForTheWaitedService();DiscordChangeNeedsSignIn();ConnectedAgain();DeskInGame();OrganizeKeepsTheDesk();TournamentsArea();
+ StreamerCardNamesTheRealTable();
 }

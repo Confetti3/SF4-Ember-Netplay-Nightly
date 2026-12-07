@@ -52,9 +52,10 @@ int HubColumn(const std::string& id) {
     return 1;
 }
 // Who someone is in the event, in words; a streamer with their table's number.
+// `table`: a streamer's own, 1 to 4; 0 when it is not known, and then no number is said.
 std::string RoleWord(const std::string& role, int table) {
     if (role == "organizer") return loc::T("hub.role_organizer");
-    if (role == "streamer") return loc::Tf("hub.role_streamer", table);
+    if (role == "streamer") return table > 0 ? loc::Tf("hub.role_streamer", table) : std::string(loc::T("hub.role_streamer_any"));
     return loc::T("hub.role_player");
 }
 // The table `discord` streams (-1 none), and the lowest table a new streamer gets (-1 when all four are taken).
@@ -110,8 +111,9 @@ void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
 
 void IdentityPanel::HubEventRows(const ShellView& v, std::vector<MenuEntry>& rows) const {
     for (const auto& e : v.identity.hubEvents) {
-        const int table = e.id == v.identity.hub.event && v.identity.hub.myStream >= 0 ? v.identity.hub.myStream + 1 : 2;
-        auto row = Row("hb-event:" + e.id, loc::Tf("tournaments.hub_card", e.title), RoleWord(e.role, table));
+        // A streamer's table: the site's word, else the hub's once this event's was read. Never a guess.
+        const int stream = e.stream >= 0 ? e.stream : e.id == v.identity.hub.event ? v.identity.hub.myStream : -1;
+        auto row = Row("hb-event:" + e.id, loc::Tf("tournaments.hub_card", e.title), RoleWord(e.role, stream + 1));
         row.value = EventState({e.id, e.title, e.status});
         row.userText = true; row.valueHighlighted = e.status == "live";
         rows.push_back(std::move(row));

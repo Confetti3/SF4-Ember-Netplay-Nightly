@@ -113,7 +113,7 @@ std::vector<netplay::HubEventRow> DecodeHubEvents(const json& data) {
     std::vector<netplay::HubEventRow> events;
     for (const auto& e : ListAt(data, "events"))
         if (e.is_object() && events.size() < 32)
-            events.push_back({Text(e, "id", 64), Text(e, "title", 64), Text(e, "status", 16), Text(e, "role", 16)});
+            events.push_back({Text(e, "id", 64), Text(e, "title", 64), Text(e, "status", 16), Text(e, "role", 16), StreamNumber(e, "stream")});
     return events;
 }
 

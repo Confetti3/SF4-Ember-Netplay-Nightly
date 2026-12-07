@@ -11509,6 +11509,9 @@ msgstr "Organizer"
 msgid "hub.role_streamer"
 msgstr "Streamer {0}"
 
+msgid "hub.role_streamer_any"
+msgstr "Streamer"
+
 msgid "hub.role_player"
 msgstr "Player"
 

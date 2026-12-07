@@ -59,7 +59,11 @@ nlohmann::json Answer(nlohmann::json data) {
 void Answers() {
     sf4e::netplay::IdentityView view;
     sf4e::session::ApplyTournamentEvent(Answer({{"events", {{{"id", "larps"}, {"title", "LarpsCup"}, {"status", "live"}, {"role", "player"}}}}}), view);
-    Check(view.hubEvents.size() == 1 && view.hubEvents[0].role == "player", "events");
+    Check(view.hubEvents.size() == 1 && view.hubEvents[0].role == "player" && view.hubEvents[0].stream == -1, "events");
+    // A streamer's table, when the site names it; anything else is not known.
+    sf4e::session::ApplyTournamentEvent(Answer(nlohmann::json::parse(R"({"events":[{"id":"larps","title":"LarpsCup","status":"live","role":"streamer","stream":2},
+        {"id":"odd","title":"Odd","status":"live","role":"streamer","stream":4}]})")), view);
+    Check(view.hubEvents.size() == 2 && view.hubEvents[0].stream == 2 && view.hubEvents[1].stream == -1, "a streamer's table in the events");
     const auto hub = nlohmann::json::parse(R"({
         "event":"larps","role":"streamer","my_stream":1,"me":{"set":null,"match_id":null},
         "title":"LarpsCup","status":"live","format":"double","games_to_win":2,

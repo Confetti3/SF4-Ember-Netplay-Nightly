@@ -249,8 +249,10 @@ fn events(found: &Value) -> Value {
         .iter()
         .take(MAX_EVENTS)
         .map(|e| {
+            // `stream`: the table a streamer runs there, null when the site does not say.
             json!({ "id": text(&e["id"]), "title": text(&e["title"]),
-                "status": text(&e["state"]), "role": role_of(&e["role"]) })
+                "status": text(&e["state"]), "role": role_of(&e["role"]),
+                "stream": stream_index(&e["stream"]) })
         })
         .collect();
     json!({ "events": events })
@@ -421,7 +423,7 @@ mod tests {
         );
         assert_eq!(
             listed["events"][0],
-            json!({ "id": "w", "title": "W", "status": "live", "role": "viewer" })
+            json!({ "id": "w", "title": "W", "status": "live", "role": "viewer", "stream": null })
         );
     }
 
@@ -570,6 +572,20 @@ mod tests {
         ] {
             assert!(!is_match_id(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn hub_events_carry_a_streamers_table() {
+        let found = json!({ "events": [
+            { "id": "w", "title": "Weekly", "state": "live", "role": "streamer", "stream": 2 },
+            { "id": "m", "title": "Monthly", "state": "live", "role": "streamer", "stream": 4 },
+            { "id": "o", "title": "Open", "state": "check_in", "role": "player" },
+        ] });
+        let reply = events(&found);
+        assert_eq!(reply["events"][0]["stream"], 2);
+        assert_eq!(reply["events"][0]["role"], "streamer");
+        assert_eq!(reply["events"][1]["stream"], Value::Null);
+        assert_eq!(reply["events"][2]["stream"], Value::Null);
     }
 
     #[test]
