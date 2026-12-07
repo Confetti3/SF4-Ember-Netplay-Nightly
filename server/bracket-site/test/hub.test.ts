@@ -363,7 +363,7 @@ test("Go on a table: with break 0 the set that moved onto the table goes first, 
   assert.equal((await put(1, { break_secs: 0 }))[0], 200);
   for (const set of [a, b, c]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/1/items`, { item: set.id }))[0], 200);
   for (const [set, match] of [[a, "emt_goA"], [b, "emt_goB"]] as const) await call("connector", "POST", `/tournaments/${id}/ember/sets/${set.id}/underway`, { ember_match: match }, contract);
-  const go = (who: string, n = 1) => call(who, "POST", `/tournaments/${id}/streams/${n}/go`);
+  const go = (who: string, n = 1) => call(who, "POST", `/tournaments/${id}/streams/${n}/go`, {});
   const held = async (setId: string) => (await call("org", "GET", `/tournaments/${id}`))[1].sets.find((each: any) => each.id === setId).start_held === true;
   // The first set is decided; the table moves on to b, which keeps its hold, and c is on deck.
   assert.equal((await call("org", "POST", `/tournaments/${id}/sets/${a.id}/result`, { winner: a.entries[0], scores: { [a.entries[0]]: 2, [a.entries[1]]: 0 } }))[0], 200);
