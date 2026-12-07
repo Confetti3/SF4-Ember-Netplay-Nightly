@@ -1,6 +1,7 @@
 // The tester landing page (`/desk/qa`): data only, rendered by shared.ts.
-// The zip link, its size and its sha256 stay empty until the build is hosted;
-// the page then says the download is not published yet.
+// The zip link, its size and its sha256 are settings (QA_ZIP_URL, QA_ZIP_SHA256,
+// QA_ZIP_SIZE, read in main.ts); without them the page says the download is
+// not published yet.
 import type { Landing } from "./shared.ts";
 
 export const landing: Landing = {
@@ -21,7 +22,7 @@ export const landing: Landing = {
   install: [
     "Download the zip below and compare its SHA-256 with the value on this page. In PowerShell, `Get-FileHash` followed by the file's name prints it.",
     "Unpack it into a new folder of its own. Do not unpack it over your normal Ember.",
-    "Close your normal Ember before you start the test build, and run one Ember at a time. A running Ember takes any link you press, whichever build it is.",
+    "Close your normal Ember before you start the test build. The game runs once, so only one Ember can play at a time.",
     "The test build keeps its own Ember ID, settings and replays. It does not read or change those of your normal Ember.",
     "The test build does not update itself. A new round comes with a new zip.",
   ],
@@ -59,3 +60,10 @@ export const landing: Landing = {
     "The admins read the results, with your Discord name. Do not put match links, invite codes or webhook URLs in a note.",
   ],
 };
+
+/** Names the test build's download; throws on anything but an https link with the zip's sha256 (lowercase hex). */
+export function setZip(url: string, sha256: string, size: string): void {
+  if (!/^https:\/\/[^\s"<>]+$/.test(url)) throw new Error("QA_ZIP_URL is an https link");
+  if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error("QA_ZIP_SHA256 is the zip's sha256 in lowercase hex; QA_ZIP_URL needs it");
+  landing.zip = { url, sha256, size };
+}

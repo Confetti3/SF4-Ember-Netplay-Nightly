@@ -266,6 +266,11 @@ trailing slash), for a service with its own copy of the pages. The notifier
 (`ember_link_page` in notifier.json) and the bridge (`ember_link_page` in
 bridge.json) have the same setting.
 
+`QA_ZIP_URL`, `QA_ZIP_SHA256` and `QA_ZIP_SIZE` name the test build's download
+on the tester landing page (`/desk/qa`): an https link, the zip's sha256 in
+lowercase hex, and a size to show. Without them the page says the download
+is not published yet. The link is never written in the source.
+
 ## Join buttons
 
 With `EMBER_BRIDGE_ID` set, a set being played through Ember (its match made

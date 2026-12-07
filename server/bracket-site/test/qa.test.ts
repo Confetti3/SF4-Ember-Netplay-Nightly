@@ -185,3 +185,19 @@ test("the admin page has the Test results section and its script parses", () => 
   assert.match(html, /async function qa\(params\)/);
   for (const script of scripts(html)) new Function(script);
 });
+
+test("the landing page's download is a setting with its hash", async () => {
+  const { landing, setZip } = await import("../src/qa/landing.ts");
+  const before = landing.zip;
+  assert.equal(before.url, "");
+  assert.throws(() => setZip("http://dl.example/a.zip", "a".repeat(64), ""), /https/);
+  assert.throws(() => setZip("https://dl.example/a.zip", "", ""), /sha256/);
+  assert.throws(() => setZip("https://dl.example/a.zip", "A".repeat(64), ""), /sha256/);
+  assert.equal(landing.zip, before);
+  try {
+    setZip("https://dl.example/a.zip", "a".repeat(64), "126 MB");
+    assert.deepEqual(landing.zip, { url: "https://dl.example/a.zip", sha256: "a".repeat(64), size: "126 MB" });
+  } finally {
+    landing.zip = before;
+  }
+});
