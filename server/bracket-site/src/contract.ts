@@ -19,7 +19,7 @@ export const CONTRACT = "1";
  * The connector's routes. `authorize` refuses a caller that may not play
  * the tournament (which may be gone).
  */
-export function contractRoutes(store: Store, authorize: (request: IncomingMessage, tournament: Tournament | undefined) => void): Route[] {
+export function contractRoutes(store: Store, authorize: (request: IncomingMessage, tournament: Tournament | undefined) => void, now: () => string): Route[] {
   /** The tournament as the connector sees it: a cancelled or deleted one is gone, with every set. */
   const played = (request: IncomingMessage, id: string) => {
     const tournament = store.get(id);
@@ -83,8 +83,8 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
         // Each attempt's match, for the organizer to void or draw its games.
         if (ember_match) set.ember_match = ember_match;
         // The feed item carries the match, for its players' private messages.
-        if (first) setLive(tournament, set, new Date().toISOString());
-        else if (rematched) setRematched(tournament, set, new Date().toISOString());
+        if (first) setLive(tournament, set, now());
+        else if (rematched) setRematched(tournament, set, now());
         store.save(tournament);
         return [204];
       },
@@ -101,7 +101,7 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
         if (typeof body.winner !== "string" || scores.length !== 2) fail(400, "not a report");
         if (playedSets(tournament).some((each) => each.id === setId && byHand(each))) fail(404, `no set ${setId}`);
         const byEntry = Object.fromEntries(scores.map((score) => [String(score.entry), score.games as number]));
-        record(store, tournament, setId!, { winner: body.winner, scores: byEntry, key }, gamesOf(body));
+        record(store, tournament, setId!, { winner: body.winner, scores: byEntry, key }, now(), gamesOf(body));
         return [200, {}];
       },
     ],
@@ -109,17 +109,16 @@ export function contractRoutes(store: Store, authorize: (request: IncomingMessag
 }
 
 /** Records a set's result, from the connector or an organizer, and finishes the tournament on its final. */
-export function record(store: Store, tournament: Tournament, setId: string, result: Result, games: Played = {}): void {
+export function record(store: Store, tournament: Tournament, setId: string, result: Result, at: string, games: Played = {}): void {
   if (tournament.state !== "live" && tournament.state !== "finished") fail(409, `the tournament is ${tournament.state}`);
   try {
-    const recorded = tournament.team ? reportLeg(tournament, setId, result, new Date().toISOString()) : report(tournament.sets, setId, result, tournament.rounds, isDouble(tournament));
+    const recorded = tournament.team ? reportLeg(tournament, setId, result, at) : report(tournament.sets, setId, result, tournament.rounds, isDouble(tournament));
     if (recorded === "repeat") return;
   } catch (error) {
     if (error instanceof Conflict) fail(409, error.message);
     if (error instanceof Invalid) fail(422, error.message);
     throw error;
   }
-  const at = new Date().toISOString();
   const set = playedSets(tournament).find((each) => each.id === setId)!;
   Object.assign(set, games);
   setDone(tournament, set, at);

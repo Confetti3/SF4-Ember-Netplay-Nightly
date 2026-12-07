@@ -250,7 +250,7 @@ export function bracketSite(options: Options): Server {
     if (same(token, options.connectorToken)) return;
     // A desk event's connector comes with the organizer's own token.
     if (!tournament || !manages(actor(request), tournament)) fail(401, "wrong or missing token");
-  });
+  }, now);
 
   const operator = (request: IncomingMessage) => {
     if (!signedIn(request).operator) fail(403, "only the operator may");
@@ -270,7 +270,7 @@ export function bracketSite(options: Options): Server {
     ...setDiscordRoutes(play),
     ...setFixRoutes({
       ...play,
-      record: (tournament, setId, result) => record(store, tournament, setId, result),
+      record: (tournament, setId, result) => record(store, tournament, setId, result, now()),
       // A reset set's live match ends; the connector plays the set again as a restart.
       endMatch: async (match, reason) => {
         const found = await options.bridge.getMatch(match).catch(bridgeFailure);
@@ -613,7 +613,7 @@ export function bracketSite(options: Options): Server {
         const body = await readJson(request);
         const scores = body.scores as Record<string, number>;
         if (typeof body.winner !== "string" || typeof scores !== "object" || scores === null) fail(400, "a result is { winner, scores: { <ember id>: <games> } }");
-        record(store, tournament, setId!, { winner: body.winner, scores, key: null });
+        record(store, tournament, setId!, { winner: body.winner, scores, key: null }, now());
         return [200, seen(request, found(id!))];
       },
     ],
