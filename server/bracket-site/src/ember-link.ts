@@ -16,9 +16,27 @@ export function setEmberScheme(value: string): void {
 
 export const emberScheme = () => scheme;
 
+/** The origin of the page that opens Ember links (/m, /start, ...): embernetplay.link, or a test service's own. */
+export const DEFAULT_LINK_PAGE = "https://embernetplay.link";
+let linkPage = DEFAULT_LINK_PAGE;
+
+/** Sets the link page's origin; throws on anything but a plain https origin (no path, query, credentials or trailing slash). */
+export function setLinkPage(value: string): void {
+  let url: URL | undefined;
+  try {
+    url = new URL(value);
+  } catch {
+    /* refused below */
+  }
+  if (!url || url.protocol !== "https:" || url.origin !== value) throw new Error(`EMBER_LINK_PAGE is an https origin such as ${DEFAULT_LINK_PAGE}, not ${JSON.stringify(value)}`);
+  linkPage = value;
+}
+
+export const emberLinkPage = () => linkPage;
+
 /** `ember_protocol::play::PLAY_PAGE`, and the /m page's `?scheme=` for a test build (that page opens the scheme it is given). */
 export function matchPage(): string {
-  return scheme === DEFAULT_SCHEME ? "https://embernetplay.link/m#" : `https://embernetplay.link/m?scheme=${scheme}#`;
+  return scheme === DEFAULT_SCHEME ? `${linkPage}/m#` : `${linkPage}/m?scheme=${scheme}#`;
 }
 
 /** A link the game opens itself, such as `ember://replay?...`. */
