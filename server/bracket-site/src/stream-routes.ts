@@ -55,10 +55,17 @@ export function removeTable(tournament: Tournament, n: number): void {
  */
 export function applyStreamBody(tournament: Tournament, n: number, body: Json, asStreamer: boolean, nameOf: (discord: string) => string | undefined = () => undefined): Stream {
   // The game sends {discord, kind}, the web desk a bare ID (streams only); both name the streamer.
-  const named = body.streamer as { discord?: unknown; kind?: unknown } | null | undefined;
+  // `by_id` (the web desk's Add a streamer by Discord ID): any account, whether or not it is an entrant or in the hub,
+  // named by `name` when the entrant list does not know it; the ID itself otherwise.
+  const named = body.streamer as { discord?: unknown; kind?: unknown; by_id?: unknown; name?: unknown } | null | undefined;
   let kind: unknown = "stream_only";
+  let byId: string | null = null;
   if (named && typeof named === "object" && !Array.isArray(named)) {
     kind = named.kind ?? "stream_only";
+    if (named.by_id === true) {
+      if (named.name !== undefined && (typeof named.name !== "string" || !CASTER.test(named.name.trim()))) fail(400, "streamer.name is 1 to 40 characters");
+      byId = typeof named.name === "string" ? named.name.trim() : "";
+    }
     body = { ...body, streamer: named.discord };
   }
   const sets = streamable(tournament);
@@ -95,7 +102,7 @@ export function applyStreamBody(tournament: Tournament, n: number, body: Json, a
     if (body.streamer === null) stream.streamer = null;
     else {
       const discord = typeof body.streamer === "string" && DISCORD_ID.test(body.streamer) ? body.streamer : fail(400, "streamer is a Discord user ID, or null");
-      const name = nameOf(discord) ?? fail(400, `${discord} is not an entrant, an organizer or in the hub`);
+      const name = nameOf(discord) ?? (byId !== null ? byId || discord : fail(400, `${discord} is not an entrant, an organizer or in the hub`));
       if (!(STREAMER_KINDS as unknown[]).includes(kind)) fail(400, 'streamer.kind is "plays" or "stream_only"');
       if (kind === "plays" && !tournament.entrants.some((each) => each.discord === discord && each.ember_id)) fail(400, "only an entrant plays");
       // The same streamer on the same table only changes kind.
