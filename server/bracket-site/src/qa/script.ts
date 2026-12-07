@@ -51,9 +51,21 @@ if (QA.signedIn) {
     for (const button of $$(".qa-mark", card)) button.onclick = () => (button.getAttribute("aria-pressed") === "true" ? clear(card) : save(card, button.dataset.result));
     $$("textarea", card)[0].onchange = () => { const mark = mine[card.dataset.test]; if (mark) save(card, mark.result); else say(card, "Pick pass, fail or blocked first."); };
   }
-  call("GET", "/qa/mine").then((answer) => {
-    for (const row of answer.results) if (row.build === QA.build) mine[row.test] = { result: row.result, note: row.note };
-    for (const card of $$(".qa-test")) show(card);
-    count();
-  }, () => count());
+  // Marks made on the phone show when the tab is shown again.
+  let loadedAt = 0;
+  const load = () => {
+    if (Date.now() - loadedAt < 1500) return;
+    loadedAt = Date.now();
+    call("GET", "/qa/mine").then((answer) => {
+      const now = {};
+      for (const row of answer.results) if (row.build === QA.build) now[row.test] = { result: row.result, note: row.note };
+      for (const id of Object.keys(mine)) delete mine[id];
+      Object.assign(mine, now);
+      for (const card of $$(".qa-test")) show(card);
+      count();
+    }, () => count());
+  };
+  addEventListener("focus", load);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+  load();
 } else count();`;

@@ -171,3 +171,11 @@ test("the check-off script keeps a result that did not reach the server and says
   assert.match(script, /beforeunload/);
   new Function(script);
 });
+
+test("the guide page reloads the tester's marks when its tab is shown again", () => {
+  const html = renderGuide(REGISTRY.guides.admin, REGISTRY, named("/desk/qa/admin"));
+  const script = scripts(html).find((each) => each.includes("/qa/mine"))!;
+  assert.match(script, /addEventListener\("focus", load\)/);
+  assert.match(script, /visibilitychange/);
+  new Function(script);
+});
