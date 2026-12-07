@@ -27,7 +27,7 @@ export const guide: Guide = {
     },
     {
       title: "Join in Ember opens the test build",
-      text: "The test build uses its own `ember-test:` links. **Join in Ember** in Discord and **Join your match** on the site open the test build, not your normal Ember. Your browser may ask once whether to open it; allow it. If a link opens nothing or the wrong Ember, use **Play** in **My matches** or **Paste match link**, and record it.",
+      text: "The test build uses its own `ember-test:` links. **Join in Ember** in Discord and **Join your match** on the site open the test build, not your normal Ember. Your browser may ask once whether to open it; allow it. A running Ember takes any link you press, whichever build it is, and asks you before it acts, so close your normal Ember first. If a link opens nothing or the wrong Ember, use **Play** in **My matches** or **Paste match link**, and record which message or page the link came from.",
     },
     {
       title: "One install per Discord account",
@@ -225,7 +225,7 @@ export const guide: Guide = {
         "Paste a junk text into **Paste match link**.",
         "Press **Play** on the set in **My matches**.",
       ],
-      pass: "the Discord button and the site button open the test build (not your normal Ember) and bring you to the set, **Paste match link** opens the room, a junk text reads **That is not a match link. Copy it again from the tournament site.**, and **Play** works. Record what each way did, including any prompt from the browser.",
+      pass: "the Discord button and the site button open the test build (not your normal Ember) and bring you to the set, the copied link contains `scheme=ember-test` and **Paste match link** opens the room with it, a junk text reads **That is not a match link. Copy it again from the tournament site.**, and **Play** works. Record what each way did, including any prompt from the browser.",
       tags: ["Discord", "Web", "Game", "Record"],
     },
     {
