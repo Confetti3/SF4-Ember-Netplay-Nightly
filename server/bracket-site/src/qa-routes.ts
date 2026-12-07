@@ -1,6 +1,8 @@
 // The testers' own reports on the guide pages (`qa/`): a signed-in tester marks
 // each test pass, fail or blocked with a note, sees their own marks, and an
 // admin reads everyone's, per test, on the admin desk's "Test results".
+// A report is always for the site's own build (BUILD): the client's label is
+// ignored, so one account cannot write rows without limit by naming new builds.
 import type { IncomingMessage } from "node:http";
 
 import { fail, readJson, type Json, type Route } from "./http.ts";
@@ -17,8 +19,6 @@ export interface QaContext {
 
 const RESULTS = ["pass", "fail", "blocked"] as const;
 const MAX_NOTE = 1000;
-/** A build label: "Build 11", "11-rc2". */
-const BUILD_LABEL = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}$/;
 
 export function qaRoutes({ store, signedIn, now }: QaContext): Route[] {
   const tests = allTests();
@@ -26,7 +26,6 @@ export function qaRoutes({ store, signedIn, now }: QaContext): Route[] {
     const who = signedIn(request);
     return who.discord ? { discord: who.discord, name: who.name ?? who.discord } : fail(400, "sign in with Discord to report");
   };
-  const buildOf = (value: unknown) => (value === undefined || value === null || value === "" ? BUILD : typeof value === "string" && BUILD_LABEL.test(value) ? value : fail(400, "build is a short label"));
   const known = (id: string) => (TEST_ID.test(id) ? tests.get(id) : undefined) ?? fail(404, `no test ${id}`);
 
   return [
@@ -43,7 +42,7 @@ export function qaRoutes({ store, signedIn, now }: QaContext): Route[] {
         if (body.note !== undefined && typeof body.note !== "string") fail(400, "note is text");
         const note = ((body.note as string | undefined) ?? "").trim();
         if (note.length > MAX_NOTE) fail(400, `the note is at most ${MAX_NOTE} characters`);
-        const row: QaResult = { ...who, test: test.id, role: test.role, build: buildOf(body.build), result, note, at: now() };
+        const row: QaResult = { ...who, test: test.id, role: test.role, build: BUILD, result, note, at: now() };
         store.qaSet(row);
         return [200, { test: row.test, result, note, build: row.build, at: row.at }];
       },
@@ -51,10 +50,10 @@ export function qaRoutes({ store, signedIn, now }: QaContext): Route[] {
     [
       "DELETE",
       /^\/qa\/results\/([A-Z][0-9]{1,3})$/,
-      (request, [id], url) => {
+      (request, [id]) => {
         const who = tester(request);
         const test = known(id!);
-        store.qaClear(who.discord, test.id, buildOf(url.searchParams.get("build")));
+        store.qaClear(who.discord, test.id, BUILD);
         return [200, {}];
       },
     ],
