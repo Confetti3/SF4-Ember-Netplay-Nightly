@@ -2,10 +2,11 @@
 // result saved at once with PUT /qa/results/<id>, and a visible state per card.
 // A result that did not reach the server stays on the card as "Not saved" with
 // a Retry button, is retried when the connection returns, and warns before the
-// page is closed. `CK` (build, signedIn, role, here) is written in front of it.
+// page is closed. `CK` (build, signedIn, role, here, account) and check-queue.ts are written in front of it.
 export const CHECK_SCRIPT = `const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const cards = new Map();
-for (const el of $$(".ck")) cards.set(el.dataset.test, { id: el.dataset.test, el, later: el.dataset.later === "1", saved: null, want: null, busy: false, error: null });
+const queue = queueOpen((() => { try { return localStorage; } catch (error) { return null; } })(), ["ember-qa", CK.build, CK.role, CK.account].join("|"));
+for (const el of $$(".ck")) cards.set(el.dataset.test, { id: el.dataset.test, el, later: el.dataset.later === "1", saved: null, want: null, at: 0, busy: false, error: null });
 const same = (a, b) => (!a && !b) || (!!a && !!b && a.result === b.result && a.note === b.note);
 async function call(method, path, body) {
   let response;
@@ -57,19 +58,27 @@ function refresh(c) { paint(c); progress(); }
 async function flush(c) {
   if (c.busy || same(c.want, c.saved)) { refresh(c); return; }
   const sent = c.want;
+  const sentAt = c.at;
   c.busy = true; c.error = null; refresh(c);
   try {
     if (sent) await call("PUT", "/qa/results/" + c.id, { result: sent.result, note: sent.note });
     else await call("DELETE", "/qa/results/" + c.id);
     c.saved = sent;
+    queue.drop(c.id, sentAt);
   } catch (error) { c.error = error; }
   c.busy = false;
   if (!c.error && !same(c.want, c.saved)) { flush(c); return; }
   refresh(c);
 }
+// Every change of what the tester wants is queued locally first, then sent.
+function record(c) {
+  c.at = Date.now();
+  queue.put(c.id, { result: c.want ? c.want.result : null, note: c.want ? c.want.note : "", at: c.at, send: true });
+}
 function choose(c, result) {
   const area = $$("textarea", c.el)[0];
   c.want = { result, note: area.value.trim() };
+  record(c);
   c.error = null; paint(c);
   if (result !== "pass") area.focus({ preventScroll: true });
   flush(c);
@@ -79,12 +88,29 @@ if (CK.signedIn) {
     for (const button of $$(".ck-mark", c.el)) button.onclick = () => { if (!c.want || c.want.result !== button.dataset.result) choose(c, button.dataset.result); };
     const area = $$("textarea", c.el)[0];
     let timer = 0;
-    const note = () => { clearTimeout(timer); if (c.want && c.want.note !== area.value.trim()) { c.want = { result: c.want.result, note: area.value.trim() }; c.error = null; flush(c); } };
-    area.oninput = () => { clearTimeout(timer); timer = setTimeout(note, 900); };
+    const note = () => { clearTimeout(timer); if (c.want) { c.want = { result: c.want.result, note: area.value.trim() }; c.error = null; flush(c); } };
+    area.oninput = () => {
+      const text = area.value.trim();
+      if (c.want) { c.want = { result: c.want.result, note: text }; record(c); paint(c); }
+      else if (text) queue.put(c.id, { result: null, note: text, at: Date.now(), send: false });
+      else queue.drop(c.id);
+      clearTimeout(timer); timer = setTimeout(note, 900);
+    };
     area.onblur = note;
     $$(".ck-addnote", c.el)[0].onclick = () => { $$(".ck-note", c.el)[0].hidden = false; $$(".ck-addnote", c.el)[0].hidden = true; area.focus(); };
-    $$(".ck-clear", c.el)[0].onclick = () => { c.want = null; c.error = null; paint(c); flush(c); };
-    $$(".ck-retry", c.el)[0].onclick = () => { c.error = null; flush(c); };
+    $$(".ck-clear", c.el)[0].onclick = () => { c.want = null; record(c); c.error = null; paint(c); flush(c); };
+    $$(".ck-retry", c.el)[0].onclick = () => { c.error = null; loadedAt = 0; load(); };
+  }
+}
+// Results kept from an earlier visit show at once, as not sent yet; they are
+// sent after the server's own marks are read, so a newer mark is never overwritten.
+if (CK.signedIn) {
+  for (const [id, entry] of Object.entries(queue.all())) {
+    const c = cards.get(id);
+    if (!c) { queue.drop(id); continue; }
+    if (entry.send) { c.want = entry.result ? { result: entry.result, note: entry.note } : null; c.at = entry.at; c.error = { offline: true, message: "Waiting to be sent." }; }
+    else $$("textarea", c.el)[0].value = entry.note;
+    paint(c);
   }
 }
 let first = true;
@@ -100,18 +126,29 @@ async function load() {
   let answer;
   try { answer = await call("GET", "/qa/mine"); } catch (error) { $$(".ck-load")[0].hidden = false; return; }
   $$(".ck-load")[0].hidden = true;
-  const rows = new Map(answer.results.filter((row) => row.build === CK.build).map((row) => [row.test, { result: row.result, note: row.note }]));
+  const rows = new Map(answer.results.filter((row) => row.build === CK.build).map((row) => [row.test, { result: row.result, note: row.note, at: row.at }]));
   for (const c of cards.values()) {
-    if (dirty(c)) continue;
-    c.saved = rows.get(c.id) || null;
-    c.want = c.saved;
+    if (c.busy) continue;
+    const row = rows.get(c.id) || null;
+    const entry = queue.get(c.id);
+    const verdict = decide(entry, row);
+    if (verdict === "drop") queue.drop(c.id);
+    c.saved = row;
+    if (verdict === "send") {
+      c.want = entry.result ? { result: entry.result, note: entry.note } : null;
+      c.at = entry.at; c.error = null; paint(c); flush(c);
+      continue;
+    }
+    if (verdict === "draft") { const area = $$("textarea", c.el)[0]; if (!area.value) area.value = entry.note; c.want = null; }
+    else c.want = row;
+    c.error = null;
     paint(c);
   }
   if (first) { first = false; reorder(); }
   progress();
 }
 $$(".ck-load button")[0].onclick = () => { loadedAt = 0; load(); };
-addEventListener("online", () => { for (const c of cards.values()) if (c.error && c.error.offline) { c.error = null; flush(c); } load(); });
+addEventListener("online", () => { loadedAt = 0; load(); });
 addEventListener("focus", load);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 addEventListener("beforeunload", (event) => { if ([...cards.values()].some(dirty)) { event.preventDefault(); event.returnValue = ""; } });

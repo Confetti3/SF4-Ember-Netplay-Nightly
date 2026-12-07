@@ -4,6 +4,7 @@
 // results need the Discord sign-in, which returns to this page.
 import { escape } from "../page.ts";
 import type { Nav } from "../style.ts";
+import { QUEUE_SCRIPT } from "./check-queue.ts";
 import { CHECK_SCRIPT } from "./check-script.ts";
 import { page, rich, ROLE_INFO, steps, type Guide, type GuideTest, type Registry } from "./shared.ts";
 
@@ -41,8 +42,9 @@ ${signedIn ? `<p class="note">Signed in as <b>${escape(nav.name!)}</b>.</p>` : `
 <p class="ck-load note" role="alert" hidden>Your saved results did not load. <button type="button" class="ghost">Try again</button></p>
 <div class="ck-list" role="group" aria-label="Tests">${main.map((each) => card(each, signedIn)).join("")}</div>
 ${later.length ? `<details class="ck-later"><summary>Later: ${later.length} ${later.length === 1 ? "test" : "tests"} outside round 1 <span class="note ck-later-count"></span></summary><div class="ck-list">${later.map((each) => card(each, signedIn)).join("")}</div></details>` : ""}`;
-  const boot = `<script>const CK = ${JSON.stringify({ build: landing.build, signedIn, role: guide.role, here }).replace(/</g, "\\u003c")};
+  const boot = `<script>const CK = ${JSON.stringify({ build: landing.build, signedIn, role: guide.role, here, account: nav.name }).replace(/</g, "\\u003c")};
 for (const link of document.querySelectorAll(".ck-signin")) link.href = ${JSON.stringify(signIn)};
+${QUEUE_SCRIPT}
 ${CHECK_SCRIPT}</script>`;
   return page(`${ROLE_INFO[guide.role].name} check-off - Ember`, body, nav, boot, CHECK_STYLE);
 }
