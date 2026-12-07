@@ -58,17 +58,61 @@ inline std::string AsEmberLink(const std::string& link, const char* scheme) {
 	return "ember" + link.substr(own.size());
 }
 
+// The web host of Ember's link pages, and the tournament test's own: its
+// site, bot and bridge write their page links there, not on embernetplay.link.
+inline const char* PageOrigin() { return "https://embernetplay.link/"; }
+inline const char* TestPageOrigin() { return "https://ember.fraccie.be/"; }
+
+// Where the path starts in `link` on `host` ("ember.fraccie.be/"): after
+// https:// or http:// and www., in any case; npos on any other host.
+inline std::size_t AfterHost(const std::string& link, const std::string& host) {
+	const auto at = [&link](std::size_t from, const std::string& text) {
+		if (link.size() < from + text.size()) return false;
+		for (std::size_t i = 0; i < text.size(); ++i) {
+			char symbol = link[from + i];
+			if (symbol >= 'A' && symbol <= 'Z') symbol = static_cast<char>(symbol - 'A' + 'a');
+			if (symbol != text[i]) return false;
+		}
+		return true;
+	};
+	std::size_t from = at(0, "https://") ? 8 : at(0, "http://") ? 7 : 0;
+	if (at(from, "www.")) from += 4;
+	return at(from, host) ? from + host.size() : std::string::npos;
+}
+
 // A page's own link as a test service writes it for `scheme`
-// (https://embernetplay.link/m?scheme=ember-test#...), without that query:
-// the page link the readers know. Any other text as it is. A normal service
-// writes no query, so a normal build changes nothing.
+// (https://ember.fraccie.be/m?scheme=ember-test#...), on embernetplay.link
+// and without that query: the page link the readers know. A '#' a chat app
+// escaped as %23 on the test host is restored, as pasted_link::Tidied does on
+// embernetplay.link. Any other text as it is. A normal build changes nothing
+// and reads no test host.
 inline std::string AsEmberPage(const std::string& link, const char* scheme) {
 	const std::string own(scheme);
 	if (own == Of(false)) return link;
+	std::string page = link;
+	const std::string origin(TestPageOrigin());
+	const std::size_t path = AfterHost(link, origin.substr(8));
+	if (path != std::string::npos) {
+		page = PageOrigin() + link.substr(path);
+		const std::size_t escaped = page.find("%23");
+		if (page.find('#') == std::string::npos && escaped != std::string::npos) page.replace(escaped, 3, "#");
+	}
 	const std::string query = "?scheme=" + own;
+	const std::size_t hash = page.find('#');
+	if (hash == std::string::npos || hash < query.size() || page.compare(hash - query.size(), query.size(), query) != 0) return page;
+	return page.substr(0, hash - query.size()) + page.substr(hash);
+}
+
+// A page link Ember hands out (https://embernetplay.link/r#...) as `scheme`'s
+// build shares it: a test build's on its own host, naming its scheme for the
+// page to open (https://ember.fraccie.be/r?scheme=ember-test#...). Any other
+// text, and every link of a normal build, as it is.
+inline std::string AsSchemePage(const std::string& link, const char* scheme) {
+	const std::string own(scheme), origin(PageOrigin());
+	if (own == Of(false) || link.compare(0, origin.size(), origin) != 0) return link;
 	const std::size_t hash = link.find('#');
-	if (hash == std::string::npos || hash < query.size() || link.compare(hash - query.size(), query.size(), query) != 0) return link;
-	return link.substr(0, hash - query.size()) + link.substr(hash);
+	if (hash == std::string::npos) return link;
+	return TestPageOrigin() + link.substr(origin.size(), hash - origin.size()) + "?scheme=" + own + link.substr(hash);
 }
 
 } }

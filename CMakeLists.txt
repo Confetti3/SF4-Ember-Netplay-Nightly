@@ -413,7 +413,7 @@ if(SF4E_TOURNAMENT_TEST)
         src/netplay/SettingsStore.cxx src/platform/ReplayFiles.cxx src/sf4e/sf4e__Platform.cxx src/training/TrainingCapture.cxx
         src/sf4e/sf4e__NetplayRuntime.cxx src/sf4e/sf4e__BackgroundPlay.cxx
         src/sidecar/sidecar.cxx src/launcher/update/github_release_client.cxx
-        src/ui/ApplicationShell.cxx src/ui/ApplicationShell__Links.cxx src/ui/IdentityConnect.cxx src/ui/IdentityMatches.cxx
+        src/ui/ApplicationShell.cxx src/ui/ApplicationShell__Links.cxx src/ui/IdentityConnect.cxx src/ui/IdentityMatches.cxx src/ui/PublicRoomsPanel.cxx
         APPEND PROPERTY COMPILE_DEFINITIONS SF4E_TOURNAMENT_TEST)
 endif()
 target_link_libraries(sf4e_app_services PUBLIC sf4e_settings sf4e_localization sf4e_replay_files sf4e_problem_report PRIVATE sf4e_common sf4e_selection sf4e_package_installer sf4e_durable_file spdlog::spdlog nlohmann_json::nlohmann_json WIL::WIL pathcch shell32 shlwapi bcrypt ole32)

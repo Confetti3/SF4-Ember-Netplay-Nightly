@@ -486,6 +486,46 @@ static void TestATournamentTestBuildHasItsOwnScheme() {
 	for (const auto& other : otherPages) CHECK(AsEmberPage(other, test) == other && !ParsePasted(other, test).Valid());
 }
 
+// The tournament test's site, bot and bridge write their page links on its own
+// host. The test build's paste reads them, with or without the scheme query, as
+// the embernetplay.link ones; a normal build reads none of them. A room link the
+// test build hands out is on that host, naming its scheme.
+static void TestTheTestBuildReadsItsOwnHost() {
+	using namespace sf4e::link_scheme;
+	using namespace sf4e::tournament_link;
+	const char* normal = Of(false);
+	const char* test = Of(true);
+	const std::string bridge = Bridge, match = Match, room = Room;
+	const std::string host = "https://ember.fraccie.be";
+	const std::string matchPages[] = { host + "/m?scheme=ember-test#" + bridge + "/" + match, host + "/m#" + bridge + "/" + match,
+		"HTTPS://WWW.Ember.Fraccie.BE/m#" + bridge + "/" + match, "ember.fraccie.be/m?scheme=ember-test#" + bridge + "/" + match,
+		host + "/m?scheme=ember-test%23" + bridge + "/" + match };
+	for (const auto& page : matchPages) {
+		CHECK(ParsePasted(" <" + page + "> ", test).matchId == match);
+		CHECK(!ParsePasted(page, normal).Valid() && !ParsePasted(page).Valid());
+	}
+	CHECK(AsEmberPage(host + "/m?scheme=ember-test#" + bridge + "/" + match, test) == std::string(PagePrefix()) + bridge + "/" + match);
+	CHECK(AsEmberPage(host + "/m#" + bridge + "/" + match, normal) == host + "/m#" + bridge + "/" + match);
+	for (const auto& start : { host + "/start?scheme=ember-test#" + bridge, host + "/start#" + bridge + "/Weekly" }) {
+		CHECK(ParseConnectPasted(start, test) == bridge);
+		CHECK(ParseConnectPasted(start, normal).empty());
+	}
+	for (const auto& page : { host + "/r?scheme=ember-test#" + bridge + "/" + room, host + "/r#" + bridge + "/" + room }) {
+		CHECK(ParseRoomPasted(page, test).roomId == room);
+		CHECK(!ParseRoomPasted(page, normal).Valid());
+	}
+	// Only that host: another one of the same domain, or one that ends like it, is not read.
+	const std::string others[] = { "https://brackets.ember.fraccie.be/m#" + bridge + "/" + match,
+		"https://xember.fraccie.be/m#" + bridge + "/" + match, "https://ember.fraccie.be.example/m#" + bridge + "/" + match };
+	for (const auto& other : others) CHECK(!ParsePasted(other, test).Valid());
+	// The room link the test build hands out opens the test build and reads back; a normal build's is unchanged.
+	const std::string shared = RoomPageUrl(bridge, room);
+	CHECK(AsSchemePage(shared, normal) == shared);
+	CHECK(AsSchemePage(shared, test) == host + "/r?scheme=ember-test#" + bridge + "/" + room);
+	CHECK(ParseRoomPasted(AsSchemePage(shared, test), test).roomId == room);
+	CHECK(AsSchemePage("https://example.com/r#x", test) == "https://example.com/r#x" && AsSchemePage("", test).empty());
+}
+
 // A link is handed only to a game of the build it was meant for: a tournament test
 // build names its launcher lock, link mailboxes and game window record after its
 // scheme; a normal build keeps the names older versions open, byte for byte.
@@ -541,6 +581,7 @@ int main() {
 	TestPastedTextIsTidied();
 	TestOnlyTheConnectLinkIsAccepted();
 	TestATournamentTestBuildHasItsOwnScheme();
+TestTheTestBuildReadsItsOwnHost();
 TestEachBuildHandsLinksOnlyToItself();
 #ifdef _WIN32
 	TestARunningGameReceivesTheLink();
