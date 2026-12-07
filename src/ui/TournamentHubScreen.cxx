@@ -293,6 +293,7 @@ bool DrawsHub(const std::vector<MenuEntry>& rows) {
 }
 
 void DrawHub(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed, const DeskCardState& card) {
+    const HubSizeScope step;
     const float s = Scale();
     auto* d = ImGui::GetWindowDrawList();
     const auto& h = v.identity.hub;

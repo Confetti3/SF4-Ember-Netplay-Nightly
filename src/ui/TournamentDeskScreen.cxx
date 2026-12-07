@@ -109,6 +109,22 @@ std::string BoxText(const Box& b) {
 }
 }
 
+namespace { bool hubStepped = false; }
+// FontGlobalScale is what Scale() reads; pushing the font again makes ImGui take it into the font size now.
+HubSizeScope::HubSizeScope() {
+    if (hubStepped) return;
+    hubStepped = stepped_ = true;
+    was_ = ImGui::GetIO().FontGlobalScale;
+    ImGui::GetIO().FontGlobalScale = was_ * HubSizeStep;
+    ImGui::PushFont(ImGui::GetFont());
+}
+HubSizeScope::~HubSizeScope() {
+    if (!stepped_) return;
+    ImGui::GetIO().FontGlobalScale = was_;
+    ImGui::PopFont();
+    hubStepped = false;
+}
+
 bool DrawsDesk(const std::vector<MenuEntry>& rows) {
     // An open set card's rows end with its Close or Cancel.
     return std::any_of(rows.begin(), rows.end(), [](const MenuEntry& e) {
@@ -118,6 +134,7 @@ bool DrawsDesk(const std::vector<MenuEntry>& rows) {
 
 void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed, const DeskCardState& card,
     const DeskHubPanes* hub) {
+    const HubSizeScope step;
     const float s = Scale();
     const auto& c = v2::Colors();
     auto* d = ImGui::GetWindowDrawList();

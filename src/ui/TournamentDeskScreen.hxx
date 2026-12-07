@@ -15,6 +15,22 @@
 
 namespace sf4e { namespace ui {
 
+// The hub and the desk draw one step larger than the menus' own Scale(): their
+// cards set text at 13 to 16 pixels where a menu row has 18, which read small at
+// 1080p. While one lives, Scale() and the font size are the step larger, so the
+// cards, their text and the v2 parts in them (chips, buttons, headings) all grow
+// by it. Nested scopes (the hub drawing its desk) step once.
+constexpr float HubSizeStep = 1.2f;
+class HubSizeScope {
+public:
+    HubSizeScope();
+    ~HubSizeScope();
+    HubSizeScope(const HubSizeScope&) = delete;
+    HubSizeScope& operator=(const HubSizeScope&) = delete;
+private:
+    float was_ = 0;
+    bool stepped_ = false;
+};
 // Whether `rows` are a run page with sets, which this draws.
 bool DrawsDesk(const std::vector<MenuEntry>& rows);
 // The set card open in place (IdentityPanel::DeskCard): its set, empty when
