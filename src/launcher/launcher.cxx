@@ -4,6 +4,7 @@
 
 #include <windows.h>
 #include "../common/DataFolder.hxx"
+#include "../common/LinkScheme.hxx"
 #include <pathcch.h>
 #include <shellapi.h>
 #include <shlobj.h>
@@ -549,26 +550,28 @@ bool ShowRecovery(std::string message, std::wstring& gameDirectory, bool updates
 // ember://join/<code>. Per user (HKCU), no elevation; written only when the
 // command does not already name this Launcher.exe. A wrong or missing entry
 // costs nothing: the page always offers the link to copy and paste instead.
-static void RegisterJoinScheme() {
+// `scheme`: this build's own (common/LinkScheme.hxx), so a tournament test
+// build never writes the ember: entry of the Ember installed beside it.
+static void RegisterJoinScheme(const char* scheme) {
     wchar_t executable[MAX_PATH] = {};
     const DWORD length = GetModuleFileNameW(nullptr, executable, MAX_PATH);
     if (!length || length >= MAX_PATH) return;
     const std::wstring command = L"\"" + std::wstring(executable) + L"\" --join-link \"%1\"";
-    const wchar_t* commandKey = L"Software\\Classes\\ember\\shell\\open\\command";
+    const std::wstring classKey = sf4e::link_scheme::ClassKey(scheme), commandKey = classKey + L"\\shell\\open\\command";
     wchar_t current[2 * MAX_PATH] = {};
     DWORD size = sizeof(current);
-    if (RegGetValueW(HKEY_CURRENT_USER, commandKey, nullptr, RRF_RT_REG_SZ, nullptr, current, &size) == ERROR_SUCCESS &&
+    if (RegGetValueW(HKEY_CURRENT_USER, commandKey.c_str(), nullptr, RRF_RT_REG_SZ, nullptr, current, &size) == ERROR_SUCCESS &&
         command == current) return;
-    const auto set = [](const wchar_t* key, const wchar_t* name, const std::wstring& value) {
-        return RegSetKeyValueW(HKEY_CURRENT_USER, key, name, REG_SZ, value.c_str(),
+    const auto set = [](const std::wstring& key, const wchar_t* name, const std::wstring& value) {
+        return RegSetKeyValueW(HKEY_CURRENT_USER, key.c_str(), name, REG_SZ, value.c_str(),
             static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
     };
-    const bool registered = set(L"Software\\Classes\\ember", nullptr, L"URL:SF4 Ember Netplay room link") &&
-        set(L"Software\\Classes\\ember", L"URL Protocol", L"") &&
-        set(L"Software\\Classes\\ember\\DefaultIcon", nullptr, L"\"" + std::wstring(executable) + L"\",0") &&
+    const bool registered = set(classKey, nullptr, L"URL:SF4 Ember Netplay room link") &&
+        set(classKey, L"URL Protocol", L"") &&
+        set(classKey + L"\\DefaultIcon", nullptr, L"\"" + std::wstring(executable) + L"\",0") &&
         set(commandKey, nullptr, command);
-    if (registered) spdlog::info("Registered the ember: room link handler");
-    else spdlog::warn("Could not register the ember: room link handler");
+    if (registered) spdlog::info("Registered the {}: room link handler", scheme);
+    else spdlog::warn("Could not register the {}: room link handler", scheme);
 }
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
@@ -636,6 +639,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         else ShellExecuteW(nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
         return folder.empty() ? 1 : 0;
     }
+    // A link in this build's own scheme reads as the ember: link it stands for.
+    if (!joinUri.empty()) {
+        std::string read = sf4e::link_scheme::AsEmberLink(joinUri, SF4E_LINK_SCHEME);
+        sf4e::WipeText(joinUri);
+        joinUri = std::move(read);
+    }
     // The link is a room's short code, never logged, a tournament match, a
     // public room of a service (its IDs are not logged either), or a
     // tournament service asking the player to connect Discord.
@@ -696,10 +705,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         if (!discordLaunch) ShowLauncherMessage("launcher.already_running", MB_OK | MB_ICONINFORMATION);
         return 0;
     }
-#ifndef SF4E_TOURNAMENT_TEST
-    // A tournament test build leaves ember: links to the Ember installed beside it.
-    RegisterJoinScheme();
-#endif
+    // A tournament test build registers ember-test:, and leaves ember: links to the Ember installed beside it.
+    RegisterJoinScheme(SF4E_LINK_SCHEME);
     // An update interrupted mid-install must be restored before the game runs
     // on a half-replaced install. The Updater restarts the Launcher after.
     switch (sf4e::launcher::StartPendingUpdateRecovery(GetCurrentProcessId())) {

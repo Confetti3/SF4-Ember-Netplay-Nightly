@@ -15,6 +15,7 @@
 //
 // Pure component: no Windows, game or helper dependencies, unit tested.
 
+#include "LinkScheme.hxx"
 #include "PastedLink.hxx"
 
 #include <string>
@@ -152,8 +153,9 @@ inline MatchLink ParsePageLink(const std::string& text) {
 }
 
 // What a player pasted: either link, as a chat app hands it back (pasted_link::Tidied).
-inline MatchLink ParsePasted(const std::string& text) {
-	const std::string trimmed = pasted_link::Tidied(text);
+// `scheme`: the build's own (SF4E_LINK_SCHEME), whose link reads as the ember: one.
+inline MatchLink ParsePasted(const std::string& text, const char* scheme = "ember") {
+	const std::string trimmed = link_scheme::AsEmberLink(pasted_link::Tidied(text), scheme);
 	const MatchLink link = ParseLink(trimmed);
 	return link.Valid() ? link : ParsePageLink(trimmed);
 }
@@ -177,9 +179,9 @@ inline bool IsSiteSegment(const std::string& text) {
 // The service a pasted connect link names: the page's own link, as its Copy
 // button gives it or with the site's name after the bridge ID (as a site
 // sends it, /start#BRIDGE/NAME), or the ember: link, as a chat app hands it
-// back (pasted_link::Tidied); or "".
-inline std::string ParseConnectPasted(const std::string& text) {
-	const std::string trimmed = pasted_link::Tidied(text);
+// back (pasted_link::Tidied); or "". `scheme` as for ParsePasted.
+inline std::string ParseConnectPasted(const std::string& text, const char* scheme = "ember") {
+	const std::string trimmed = link_scheme::AsEmberLink(pasted_link::Tidied(text), scheme);
 	const std::string bridge = ParseConnectLink(trimmed);
 	if (!bridge.empty()) return bridge;
 	if (trimmed.size() > MaximumUriLength || !StartsWithFolded(trimmed, ConnectPagePrefix())) return std::string();
@@ -239,8 +241,9 @@ inline RoomLink ParseRoomPageLink(const std::string& text) {
 }
 
 // What a player pasted: either room link, as a chat app hands it back (pasted_link::Tidied).
-inline RoomLink ParseRoomPasted(const std::string& text) {
-	const std::string trimmed = pasted_link::Tidied(text);
+// `scheme` as for ParsePasted.
+inline RoomLink ParseRoomPasted(const std::string& text, const char* scheme = "ember") {
+	const std::string trimmed = link_scheme::AsEmberLink(pasted_link::Tidied(text), scheme);
 	const RoomLink link = ParseRoomLink(trimmed);
 	return link.Valid() ? link : ParseRoomPageLink(trimmed);
 }

@@ -68,7 +68,7 @@ void ApplicationShell::UpdateJoinLink(const ShellView& v,double now,const Submit
 void ApplicationShell::PasteRoomLink(const ShellView& v,const Submit& submit) {
  const char* clip=ImGui::GetClipboardText();
  const std::string text=clip?clip:"";
- const auto room=tournament_link::ParseRoomPasted(text);
+ const auto room=tournament_link::ParseRoomPasted(text,SF4E_LINK_SCHEME);
  const std::string tidied=pasted_link::Tidied(text);
  const double now=clock_.Now();
  if(room.Valid()){if(!publicRooms_.Busy())publicRooms_.OpenLink(room.bridgeId,room.roomId,true);}

@@ -404,12 +404,14 @@ set_property(SOURCE src/platform/ApplicationServices.cxx src/platform/ReportWork
     src/launcher/update/github_release_client.cxx src/launcher/launcher.cxx
     APPEND PROPERTY COMPILE_DEFINITIONS "SF4E_APP_VERSION=\"${PROJECT_VERSION}\"")
 # A tournament test build (option in cmake/sf4e_helper.cmake): its own data
-# folders (common/DataFolder.hxx), no update check, no ember: link handler.
+# folders (common/DataFolder.hxx), no update check, and its own link scheme,
+# ember-test: (common/LinkScheme.hxx), in the launcher and where a link is pasted.
 # A define on the files that read it, as the version above.
 if(SF4E_TOURNAMENT_TEST)
     set_property(SOURCE src/launcher/launcher.cxx src/launcher/netplay/netplay_persist.cxx src/launcher/StreamHostFiles.cxx
         src/netplay/SettingsStore.cxx src/platform/ReplayFiles.cxx src/sf4e/sf4e__Platform.cxx src/training/TrainingCapture.cxx
         src/sidecar/sidecar.cxx src/launcher/update/github_release_client.cxx
+        src/ui/ApplicationShell.cxx src/ui/ApplicationShell__Links.cxx src/ui/IdentityConnect.cxx src/ui/IdentityMatches.cxx
         APPEND PROPERTY COMPILE_DEFINITIONS SF4E_TOURNAMENT_TEST)
 endif()
 target_link_libraries(sf4e_app_services PUBLIC sf4e_settings sf4e_localization sf4e_replay_files sf4e_problem_report PRIVATE sf4e_common sf4e_selection sf4e_package_installer sf4e_durable_file spdlog::spdlog nlohmann_json::nlohmann_json WIL::WIL pathcch shell32 shlwapi bcrypt ole32)

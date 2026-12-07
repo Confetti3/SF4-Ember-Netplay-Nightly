@@ -458,7 +458,7 @@ void ApplicationShell::HandleActivate(const MenuAction& a,const ShellView& v,con
  else if(a.id=="join-now"){
   // A public room's link pasted here opens the room on Public rooms, as Paste
   // room link there does; while that screen is busy joining, it shows that.
-  const auto room=tournament_link::ParseRoomPasted(invitation_);
+  const auto room=tournament_link::ParseRoomPasted(invitation_,SF4E_LINK_SCHEME);
   if(!room.Valid())SendJoin(v,submit);
   else {
    if(!publicRooms_.Busy()){publicRooms_.OpenLink(room.bridgeId,room.roomId,true);std::fill(std::begin(invitation_),std::end(invitation_),'\0');}
