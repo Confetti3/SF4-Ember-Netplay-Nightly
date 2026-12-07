@@ -19,6 +19,7 @@ const TOKENS: Record<string, Actor> = {
   admin: { discord: ADMIN, operator: false, organizer: false, name: "Admin" },
   p1: { discord: discordId(1), operator: false, organizer: false, name: "Player 1" },
   p2: { discord: discordId(2), operator: false, organizer: false, name: "Player 2" },
+  p3: { discord: discordId(3), operator: false, organizer: false, name: "Player 3" },
 };
 const bridge = { async lookupPlayers() { return []; }, async getMatch() { return {}; }, async recordGame() { return {}; }, async voidGame() { return {}; } };
 
@@ -138,16 +139,22 @@ test("a tester saves, changes and takes back a result, and sees only their own",
   assert.equal((await call("p2", "GET", "/qa/mine"))[1].results.length, 1, "someone else's result stays");
 });
 
-test("a result is refused for an unknown test, a wrong result, a long note or a bad build", async () => {
+test("a result is refused for an unknown test, a wrong result or a long note, and the client's build label is ignored", async () => {
   assert.equal((await call("p1", "PUT", "/qa/results/A99", { result: "pass" }))[0], 404);
   assert.equal((await call("p1", "PUT", `/qa/results/${A}`, { result: "maybe" }))[0], 400);
   assert.equal((await call("p1", "PUT", `/qa/results/${A}`, { result: "pass", note: "x".repeat(1001) }))[0], 400);
   assert.equal((await call("p1", "PUT", `/qa/results/${A}`, { result: "pass", note: 5 }))[0], 400);
-  assert.equal((await call("p1", "PUT", `/qa/results/${A}`, { result: "pass", build: "<script>" }))[0], 400);
+  // However many labels one account sends, it keeps one row per test, under the site's own build.
+  for (const build of ["<script>", "Build 1", "Build 2", "x".repeat(40)]) assert.equal((await call("p3", "PUT", `/qa/results/${A}`, { result: "pass", build }))[1].build, BUILD);
+  const [, mine] = await call("p3", "GET", "/qa/mine");
+  assert.deepEqual(mine.results.map((r: { build: string }) => r.build), [BUILD]);
+  assert.equal((await call("p3", "DELETE", `/qa/results/${A}?build=Build%201`))[0], 200);
+  assert.equal((await call("p3", "GET", "/qa/mine"))[1].results.length, 0, "a delete is for the site's build too");
 });
 
 test("admins read the results per test with counts and notes, filter by role and build, newest first", async () => {
-  await call("p1", "PUT", `/qa/results/${O}`, { result: "pass", note: "easy", build: "Build 10" });
+  // A report from an earlier build, kept as it was written.
+  store.qaSet({ discord: discordId(1), name: "Player 1", test: O, role: "organizer", build: "Build 10", result: "pass", note: "easy", at: new Date().toISOString() });
   await new Promise((resolve) => setTimeout(resolve, 5));
   await call("p2", "PUT", `/qa/results/${O}`, { result: "fail", note: "no webhook field" });
   await new Promise((resolve) => setTimeout(resolve, 5));

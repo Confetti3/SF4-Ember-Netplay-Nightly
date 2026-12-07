@@ -1,7 +1,7 @@
 // The stream tables' routes in the hub: change a table (PUT streams/{n}),
 // hand it an item (POST streams/{n}/items), move it on (POST
 // streams/{n}/advance), move a queued item to another table (POST
-// streams/{n}/move, organizers only) and follow it from the game (POST watch-next).
+// streams/{n}/move, organizers only), let go its held set (POST streams/{n}/go) and follow it from the game (POST watch-next).
 // Organizers may act on every table; a table's streamer on their own only.
 import type { IncomingMessage } from "node:http";
 
@@ -10,7 +10,7 @@ import { isDouble } from "./group.ts";
 import { fail, readJson, type Route } from "./http.ts";
 import type { HubContext } from "./hub-routes.ts";
 import { setOnStream } from "./live.ts";
-import { holdOnDeck, isReplay, MAX_QUEUE, MAX_STREAMS, queueOwnSets, streamable, streamAt, streamerOf } from "./stream.ts";
+import { heldOn, holdOnDeck, isReplay, letsGo, MAX_QUEUE, MAX_STREAMS, queueOwnSets, streamable, streamAt, streamerOf, tableExists } from "./stream.ts";
 import { addItem, advanceTable, moveItem, PLACES, type Place } from "./stream-items.ts";
 import { applyStreamBody } from "./stream-routes.ts";
 import type { Tournament } from "./tournament.ts";
@@ -132,6 +132,31 @@ export function tableRoutes(context: HubContext, { watcher, nameOf }: TableHelpe
         const body = await readJson(request);
         const t = context.change(id!, organizer ? request : null, (t) => after(t, advanceTable(t, n, body.after)));
         return [200, { n, ...streamAt(t, n)! }];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/streams\/(\d+)\/go$/,
+      async (request, [id, which]) => {
+        // Go now on a table: lets go the held set on it (the one on the table first, else the one on deck).
+        // Organizers and admins may let go any hold; a table's own streamer only the stream's own (letsGo).
+        const n = tableNumber(which!);
+        const who = signedIn(request);
+        const before = found(id!);
+        const organizer = manages(who, before);
+        if (!organizer && streamerOf(who.discord, before) !== n) fail(403, "only its organizers, or this table's streamer, may");
+        if (!tableExists(before, n)) fail(404, `no table ${n + 1}`);
+        const held = heldOn(before, n) ?? fail(409, `nothing is held on table ${n + 1}`);
+        if (!organizer && !letsGo(who.discord, before, held.id)) fail(403, "a hold the desk put on a set is the organizers' to let go");
+        if (held.ember_match) await context.bridge.holdStart(held.ember_match, false).catch(context.bridgeFailure);
+        const t = context.change(id!, organizer ? request : null, (t) => {
+          const set = streamable(t).find((each) => each.id === held.id)!;
+          delete set.release_at;
+          delete set.stream_hold;
+          delete set.start_held;
+          if (set.ember_match) set.hold_sent = "free";
+        });
+        return [200, context.seen(request, t)];
       },
     ],
     [

@@ -28,16 +28,19 @@ function keeps(tournament: Tournament, token: string | null): token is string {
  * the table now with what was on it first in the queue. A table with nothing
  * on it takes the item at once. Returns the live set each table moved on to,
  * for the call-out and the on-deck hold. A set that has started on another
- * table stays there when `keepStarted` (409), as moveItem already refuses it.
+ * table, or is on it now, stays there when `keepStarted` (409), as moveItem
+ * already refuses it.
  */
 export function addItem(tournament: Tournament, n: number, token: unknown, at: Place, keepStarted = false): Map<number, BracketSet> {
   const table = tableAt(tournament, n);
   const item = knownItem(tournament, token, "item", 404);
   const moved = new Map<number, BracketSet>();
-  // `keepStarted` (a streamer showing a set on their own table): a set that has started stays on the table it is on.
-  const started = keepStarted && !isReplay(item) ? streamable(tournament).find((set) => set.id === item && (setStarted(set) || set.underway)) : undefined;
-  const there = started && allStreams(tournament).find((each) => each.n !== n && (each.stream.set === item || each.stream.queue.includes(item)));
-  if (there) fail(409, `it has started on table ${there.n + 1}`);
+  // `keepStarted` (a streamer showing a set on their own table): a set that has started stays on the table it is
+  // on, and so does the one on another table now (moveItem), started or not. A waiting set queued there may be taken.
+  const shown = keepStarted && !isReplay(item) ? streamable(tournament).find((set) => set.id === item) : undefined;
+  const started = !!shown && (setStarted(shown) || shown.underway);
+  const there = shown && allStreams(tournament).find((each) => each.n !== n && (each.stream.set === item || (started && each.stream.queue.includes(item))));
+  if (there) fail(409, `it is on table ${there.n + 1}${started ? " and has started" : " now"}`);
   if (isReplay(item)) table.queue = table.queue.filter((each) => each !== item);
   else {
     for (const { n: other, stream } of allStreams(tournament)) {

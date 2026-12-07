@@ -28,6 +28,12 @@ export interface HubContext {
   change: (id: string, request: IncomingMessage | null, change: (tournament: Tournament) => void) => Tournament;
   /** Lets the asker's Ember ID watch `match` on the bridge; their Ember ID. */
   letWatch: (request: IncomingMessage, match: string) => Promise<string>;
+  /** The bridge, for the start hold of a set's match (Go). */
+  bridge: { holdStart: (match: string, held: boolean) => Promise<unknown> };
+  /** Turns a bridge failure into the site's answer. */
+  bridgeFailure: (error: unknown) => never;
+  /** The tournament as the asker may see it, for a route's answer. */
+  seen: (request: IncomingMessage, tournament: Tournament) => Json;
 }
 
 export type Role = "organizer" | "streamer" | "player" | "viewer";
@@ -50,14 +56,17 @@ export function hubRoutes(context: HubContext): Route[] {
 
   const entrantOf = (who: Actor, t: Tournament) => (who.discord ? t.entrants.find((each) => each.discord === who.discord) : undefined);
   function roleOf(who: Actor, t: Tournament): Role {
-    if (manages(who, t)) return "organizer";
+    // An account the event lists as an organizer is always in, with or without the site's organizer flag;
+    // what they may change there is still decided by `manages`.
+    if (manages(who, t) || (!!who.discord && t.organizers.includes(who.discord))) return "organizer";
     if (streamerOf(who.discord, t) !== null) return "streamer";
     return entrantOf(who, t) ? "player" : "viewer";
   }
   /** Lets in an organizer, or one of the event's streamers; which stream they run. */
   function watcher(request: IncomingMessage, t: Tournament): { organizer: boolean; stream: number | null } {
     const who = signedIn(request);
-    if (manages(who, t)) return { organizer: !!manager(request, t), stream: streamerOf(who.discord, t) };
+    // Watching changes nothing in the event, so an admin is asked for no reason here.
+    if (manages(who, t)) return { organizer: true, stream: streamerOf(who.discord, t) };
     const n = streamerOf(who.discord, t);
     if (n === null) fail(403, "only its organizers and streamers may");
     return { organizer: false, stream: n };
@@ -116,7 +125,8 @@ export function hubRoutes(context: HubContext): Route[] {
               .filter((t) => OPEN.includes(t.state))
               .map((t) => {
                 const role = roleOf(who, t);
-                return role !== "viewer" && { id: t.id, title: t.title, state: t.state, role };
+                // A streamer's row also says which table is theirs (0 to 3), for the card's text.
+                return role !== "viewer" && { id: t.id, title: t.title, state: t.state, role, ...(role === "streamer" ? { stream: streamerOf(who.discord, t) } : {}) };
               })
               .filter((each) => !!each)
           : [];

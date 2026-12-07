@@ -194,11 +194,12 @@ test("stream tables: handing out a live set moves it, a replay waits for its set
   await call("org", "POST", `/tournaments/${id}/streams/2/items`, { item: a.id });
   await call("org", "POST", `/tournaments/${id}/streams/2/items`, { item: b.id });
   assert.equal((await call("p6", "POST", `/tournaments/${id}/streams/2/items`, { item: b.id }))[0], 403, "not their table");
-  let [status, body] = await call("p6", "POST", `/tournaments/${id}/streams/1/items`, { item: a.id, at: "end" });
+  assert.equal((await call("p6", "POST", `/tournaments/${id}/streams/1/items`, { item: a.id, at: "end" }))[0], 409, "a is on table 3 now: a streamer does not take it off");
+  let [status, body] = await call("p6", "POST", `/tournaments/${id}/streams/1/items`, { item: b.id, at: "end" });
   assert.equal(status, 200, JSON.stringify(body));
-  assert.deepEqual([body.set, body.queue], [a.id, []], "an empty table takes it at once");
+  assert.deepEqual([body.set, body.queue], [b.id, []], "an empty table takes a set queued elsewhere at once");
   let [, hub] = await call("org", "GET", `/tournaments/${id}/hub`);
-  assert.deepEqual(hub.streams.find((s: any) => s.n === 2).set, b.id, "table 3 moved on");
+  assert.deepEqual(hub.streams.find((s: any) => s.n === 2).set, a.id, "table 3 stays on a");
   assert.equal((await call("org", "POST", `/tournaments/${id}/streams/0/items`, { item: `replay:${a.id}` }))[0], 409, "no replay of an undecided set");
   assert.equal((await call("org", "POST", `/tournaments/${id}/streams/0/items`, { item: "replay:x:0" }))[0], 400);
   await call("connector", "POST", `/tournaments/${id}/ember/sets/${a.id}/underway`, { ember_match: "emt_a" }, contract);
@@ -256,9 +257,15 @@ test("room access: the game's list offers what the hub read opens, an admin ever
   assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
   assert.deepEqual(await mine("adm"), { id, title: "Listed access", state: "live", role: "organizer" }, "an admin who is not its organizer gets the row");
   assert.equal(await mine("p9"), undefined);
-  // An account listed as an organizer without the site's organizer flag is no organizer on the read, so no row either.
-  assert.equal(await mine("p6"), undefined, "no row for a listed organizer the read would refuse");
-  assert.equal((await call("p6", "GET", `/tournaments/${id}/hub`))[0], 403);
+  // A table's streamer by ID gets their table in the row (0 to 3); no one else has the field.
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/2`, { streamer: { discord: discordId(8), by_id: true } }))[0], 200);
+  assert.deepEqual(await mine("p8"), { id, title: "Listed access", state: "live", role: "streamer", stream: 2 });
+  assert.equal((await mine("p2")).stream, undefined);
+  // An account the event lists as an organizer is always in, without the site's organizer flag too: the row and the read agree.
+  assert.deepEqual(await mine("p6"), { id, title: "Listed access", state: "live", role: "organizer" }, "a listed organizer has the row");
+  const [read, room] = await call("p6", "GET", `/tournaments/${id}/hub`);
+  assert.deepEqual([read, room.role], [200, "organizer"]);
+  assert.equal((await call("p6", "POST", `/tournaments/${id}/chat`, { text: "hello" }))[0], 201, "and the chat");
   assert.equal((await call("adm", "GET", `/tournaments/${id}/hub`))[0], 200);
 });
 
@@ -328,4 +335,88 @@ test("Show on my stream: a streamer cannot pull a set that has started off anoth
   await call("connector", "POST", `/tournaments/${id}/ember/sets/${c.id}/underway`, { ember_match: "emt_show_c" }, contract);
   assert.equal((await show("p7", 2, c.id))[0], 409, "a set under way on table 2 stays there");
   assert.equal((await show("org", 2, c.id))[0], 200, "the organizers may still move it");
+});
+
+test("Go now: a stream hold is the streamer's to let go, a hold the desk puts on a set under way is not", async () => {
+  const { id, t } = await tables("Desk hold");
+  const [a, b] = open(t);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer: { discord: discordId(6), by_id: true } }))[0], 200);
+  for (const set of [a, b]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/1/items`, { item: set.id }))[0], 200);
+  const hold = (who: string, setId: string, held: boolean) => call(who, "POST", `/tournaments/${id}/sets/${setId}/hold`, { held });
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${a.id}/underway`, { ember_match: "emt_deskA" }, contract);
+  assert.equal((await hold("org", a.id, true))[0], 200, "the desk holds the next game of the set on the table");
+  assert.equal((await hold("p6", a.id, false))[0], 403, "the streamer does not let go the desk's hold");
+  const held = async (setId: string) => (await call("org", "GET", `/tournaments/${id}`))[1].sets.find((each: any) => each.id === setId).start_held;
+  assert.equal(await held(a.id), true, "still held");
+  assert.equal((await hold("org", b.id, true))[0], 200, "the desk takes over the hold of the set on deck");
+  assert.equal((await hold("p6", b.id, false))[0], 403, "and that one stays with the desk too");
+  assert.equal((await hold("org", b.id, false))[0], 200);
+  assert.equal((await hold("org", a.id, false))[0], 200, "the organizers let go their own");
+});
+
+test("Go on a table: with break 0 the set that moved onto the table goes first, then the one on deck, for its own streamer and the organizers only", async () => {
+  const { id, t } = await tables("Go table");
+  const [a, b, c] = open(t);
+  const put = (n: number, body: object) => call("org", "PUT", `/tournaments/${id}/streams/${n}`, body);
+  assert.equal((await put(1, { streamer: { discord: discordId(6), by_id: true } }))[0], 200);
+  assert.equal((await put(2, { streamer: { discord: discordId(7), by_id: true } }))[0], 200);
+  assert.equal((await put(1, { break_secs: 0 }))[0], 200);
+  for (const set of [a, b, c]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/1/items`, { item: set.id }))[0], 200);
+  for (const [set, match] of [[a, "emt_goA"], [b, "emt_goB"]] as const) await call("connector", "POST", `/tournaments/${id}/ember/sets/${set.id}/underway`, { ember_match: match }, contract);
+  const go = (who: string, n = 1) => call(who, "POST", `/tournaments/${id}/streams/${n}/go`, {});
+  const held = async (setId: string) => (await call("org", "GET", `/tournaments/${id}`))[1].sets.find((each: any) => each.id === setId).start_held === true;
+  // The first set is decided; the table moves on to b, which keeps its hold, and c is on deck.
+  assert.equal((await call("org", "POST", `/tournaments/${id}/sets/${a.id}/result`, { winner: a.entries[0], scores: { [a.entries[0]]: 2, [a.entries[1]]: 0 } }))[0], 200);
+  const [, hub] = await call("org", "GET", `/tournaments/${id}/hub`);
+  assert.deepEqual(hub.streams.find((each: any) => each.n === 1).set, b.id, "b is on the table");
+  assert.deepEqual([await held(b.id), await held(c.id)], [true, true]);
+  assert.equal((await go("p7"))[0], 403, "another table's streamer");
+  assert.equal((await go("p3"))[0], 403, "a player");
+  assert.equal((await go("p6", 2))[0], 403, "their own streamer is not table 3's");
+  assert.equal((await go("p7", 2))[0], 409, "table 3 holds nothing");
+  assert.equal((await go("org", 3))[0], 404, "no table 4");
+  assert.deepEqual([await held(b.id), await held(c.id)], [true, true], "refusals changed nothing");
+  const [status, body] = await go("p6");
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual([await held(b.id), await held(c.id)], [false, true], "the set on the table goes, not the one on deck");
+  assert.equal(bridge.asked.filter((each) => each.startsWith("hold emt_goB")).at(-1), "hold emt_goB false", "the bridge was told");
+  assert.equal((await go("p6"))[0], 200, "then the one on deck");
+  assert.equal(await held(c.id), false);
+  assert.equal((await go("p6"))[0], 409, "nothing held");
+  assert.equal((await go("org"))[0], 409, "for the organizers too");
+});
+
+test("Show on my stream: a streamer cannot take the set that is on another table now, started or not", async () => {
+  const { id, t } = await tables("Show current");
+  const [a, b] = open(t);
+  const byId = (n: number, who: number) => call("org", "PUT", `/tournaments/${id}/streams/${n}`, { streamer: { discord: discordId(who), by_id: true } });
+  await byId(1, 6);
+  await byId(2, 7);
+  for (const set of [a, b]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/2/items`, { item: set.id }))[0], 200);
+  const show = (who: string, n: number, setId: string, at = "now") => call(who, "POST", `/tournaments/${id}/streams/${n}/items`, { item: setId, at });
+  const [status, body] = await show("p6", 1, a.id);
+  assert.equal(status, 409, "a is on table 3 now, with no game and no match");
+  assert.match(body.error, /table 3/);
+  assert.equal((await show("p6", 1, a.id, "end"))[0], 409);
+  assert.equal((await call("org", "GET", `/tournaments/${id}/hub`))[1].streams.find((each: any) => each.n === 2).set, a.id, "it stayed");
+  assert.equal((await show("p6", 1, b.id))[0], 200, "a waiting set from another table's queue may still be taken");
+  assert.equal((await show("org", 1, a.id))[0], 200, "the organizers may move it");
+});
+
+test("add a streamer by Discord ID: their name as an entrant, else the one typed, else the hub's, else the ID", async () => {
+  const id = await event("Names", [2, 3, 4, 5], {}, []);
+  const quiet = discordId(6);
+  assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { organizers: [discordId(1), discordId(9), quiet] }))[0], 200);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
+  const put = (n: number, discord: string, name?: string) => call("org", "PUT", `/tournaments/${id}/streams/${n}`, { streamer: { discord, by_id: true, ...(name ? { name } : {}) } });
+  // A listed organizer in the room: the typed name wins over the name the hub has for them.
+  assert.equal((await call("p9", "GET", `/tournaments/${id}/hub`))[1].present.find((each: any) => each.discord === discordId(9)).name, "Player 9");
+  assert.equal((await put(1, discordId(9), "Station"))[1].streamer.name, "Station");
+  // A listed organizer who was never in the room: the typed name, not their ID.
+  assert.equal((await put(2, quiet, "Booth"))[1].streamer.name, "Booth");
+  // An entrant keeps their own name; without a typed name the ID is the last resort.
+  assert.equal((await put(3, discordId(4), "Typed"))[1].streamer.name, "Player 4");
+  assert.equal((await put(1, discordId(9)))[1].streamer.name, "Player 9", "no name typed: the hub's");
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/2`, { streamer: null }))[0], 200);
+  assert.equal((await put(2, quiet))[1].streamer.name, quiet, "nothing else known: the ID");
 });

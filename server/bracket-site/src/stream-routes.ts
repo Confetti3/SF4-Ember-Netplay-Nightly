@@ -102,7 +102,12 @@ export function applyStreamBody(tournament: Tournament, n: number, body: Json, a
     if (body.streamer === null) stream.streamer = null;
     else {
       const discord = typeof body.streamer === "string" && DISCORD_ID.test(body.streamer) ? body.streamer : fail(400, "streamer is a Discord user ID, or null");
-      const name = nameOf(discord) ?? (byId !== null ? byId || discord : fail(400, `${discord} is not an entrant, an organizer or in the hub`));
+      // Their name as an entrant, else the one the organizer typed, else the one the hub knows (someone in the room, or an organizer's ID), else the ID.
+      const name =
+        tournament.entrants.find((each) => each.discord === discord)?.name ??
+        (byId || undefined) ??
+        nameOf(discord) ??
+        (byId !== null ? discord : fail(400, `${discord} is not an entrant, an organizer or in the hub`));
       if (!(STREAMER_KINDS as unknown[]).includes(kind)) fail(400, 'streamer.kind is "plays" or "stream_only"');
       if (kind === "plays" && !tournament.entrants.some((each) => each.discord === discord && each.ember_id)) fail(400, "only an entrant plays");
       // The same streamer on the same table only changes kind.
@@ -138,7 +143,7 @@ export function applyStreamBody(tournament: Tournament, n: number, body: Json, a
   // A live set taken off the table onto no table plays off stream: its stream hold lets go.
   const left = before !== null && before !== stream.set && !isReplay(before) ? sets.find((each) => each.id === before && !each.winner) : undefined;
   if (left && !allStreams(tournament).some(({ stream: each }) => each.set === left.id || each.queue.includes(left.id))) {
-    for (const flag of ["start_held", "release_at", "on_deck", "queue_hold"] as const) delete left[flag];
+    for (const flag of ["start_held", "stream_hold", "release_at", "on_deck", "queue_hold"] as const) delete left[flag];
   }
   const now = stream.set !== before && !isReplay(stream.set) ? sets.find((each) => each.id === stream.set) : undefined;
   if (now) setOnStream(tournament, now, new Date().toISOString(), stream);

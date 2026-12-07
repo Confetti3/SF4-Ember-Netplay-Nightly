@@ -257,8 +257,8 @@ from a player's normal Ember. Set `EMBER_LINK_SCHEME=ember-test` (environment
 or the JSON config) and the site's match links become
 `https://embernetplay.link/m?scheme=ember-test#<bridge>/<match>` (the /m page
 then opens `ember-test://`) and replay links become `ember-test://replay?...`.
-Only `ember` or `ember-<name>` is accepted. The notifier has the same setting
-(`ember_scheme` in notifier.json).
+Only `ember` or `ember-test` is accepted (the link page and the launcher know no other). The notifier has the same setting
+(`ember_scheme` in notifier.json). So does the bridge, for the "Play in Ember" links in its own Discord messages (`ember_scheme` in bridge.json, `ember` when absent); a test service sets all three.
 
 ## Join buttons
 

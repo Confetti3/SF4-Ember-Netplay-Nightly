@@ -21,7 +21,7 @@ use rusqlite::{OptionalExtension, ToSql, Transaction, params};
 use serde_json::{Value, json};
 
 use super::{BATCH, Leased, Outcome, Queue, Record, Table, webhooks::post_signed};
-use crate::{AppState, error::Result};
+use crate::{AppState, config::DEFAULT_LINK_SCHEME, error::Result};
 
 /// Discord's own hosts for channel webhooks.
 const DISCORD_HOSTS: [&str; 4] = [
@@ -75,6 +75,20 @@ pub struct Called<'a> {
     pub set: &'a Value,
 }
 
+/// A match's play link as `ember_protocol::play::play_url` writes it, for the
+/// link `scheme`: unchanged for `ember`, and `?scheme=` before the fragment
+/// for a test build, which the link page (`/m`) opens as that scheme.
+fn play_link(scheme: &str, bridge_id: &str, match_id: &str) -> String {
+    let url = play_url(bridge_id, match_id);
+    if scheme == DEFAULT_LINK_SCHEME {
+        return url;
+    }
+    match url.split_once('#') {
+        Some((path, fragment)) => format!("{path}?scheme={scheme}#{fragment}"),
+        None => format!("{url}?scheme={scheme}"),
+    }
+}
+
 /// Queues a call for `set` when its event has a webhook, and with `dms` a
 /// private message with the match link to each player (`delivery::dms`).
 /// True when anything was queued.
@@ -82,6 +96,7 @@ pub fn call(
     tx: &Transaction<'_>,
     now: u64,
     bridge_id: &str,
+    scheme: &str,
     called: &Called,
     dms: bool,
 ) -> Result<bool> {
@@ -106,7 +121,7 @@ pub fn call(
     let round = heading(set, None);
     let heading = heading(set, games_to_win);
     let link = match match_id {
-        Some(id) => format!("Play in Ember: {}", play_url(bridge_id, id)),
+        Some(id) => format!("Play in Ember: {}", play_link(scheme, bridge_id, id)),
         None => "The match is being set up in Ember.".to_owned(),
     };
     if webhook {
@@ -134,7 +149,7 @@ pub fn call(
             )
             .optional()?
             .unwrap_or_default();
-        let play = play_url(bridge_id, match_id);
+        let play = play_link(scheme, bridge_id, match_id);
         for (slot, user) in discord.iter().enumerate() {
             // The set message players get from the bracket site's bot too
             // (`server/ember/discord-look`), without its Ready and Problem.
@@ -416,6 +431,23 @@ mod tests {
         let shown = masked(good);
         assert_eq!(shown, json!({ "host": "discord.com", "id": "…5678" }));
         assert!(!shown.to_string().contains("abc"));
+    }
+
+    #[test]
+    fn play_links_are_unchanged_for_ember_and_name_the_scheme_for_a_test_build() {
+        // What the bridge has always written; production sets no scheme.
+        assert_eq!(
+            play_link("ember", "brg_1", "emt_1"),
+            "https://embernetplay.link/m#brg_1/emt_1"
+        );
+        assert_eq!(
+            play_link("ember", "brg_1", "emt_1"),
+            play_url("brg_1", "emt_1")
+        );
+        assert_eq!(
+            play_link("ember-test", "brg_1", "emt_1"),
+            "https://embernetplay.link/m?scheme=ember-test#brg_1/emt_1"
+        );
     }
 
     #[test]

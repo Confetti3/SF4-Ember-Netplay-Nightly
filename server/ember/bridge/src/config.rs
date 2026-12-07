@@ -94,8 +94,19 @@ pub struct Config {
     /// games are what it shows; needs `discord`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub website: Option<Website>,
+    /// The link scheme of the "Play in Ember" links in the bridge's own
+    /// Discord messages (`delivery::calls`): `ember` when absent, `ember-test`
+    /// for a test build's own service, whose launcher answers to that scheme
+    /// only. Nothing else is accepted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ember_scheme: Option<String>,
     pub tenants: Vec<Tenant>,
 }
+
+/// The scheme a normal Ember answers to.
+pub const DEFAULT_LINK_SCHEME: &str = "ember";
+/// The scheme of a test build, the only other one the link page knows.
+pub const TEST_LINK_SCHEME: &str = "ember-test";
 
 /// The website whose pages sign in through this bridge.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -518,6 +529,7 @@ impl Config {
             archive: None,
             trusted_proxies: Vec::new(),
             website: None,
+            ember_scheme: None,
             tenants: vec![Tenant {
                 id: "local".into(),
                 name: "Local tournaments".into(),
@@ -536,6 +548,11 @@ impl Config {
                 }],
             }],
         }
+    }
+
+    /// The scheme of the "Play in Ember" links in the bridge's Discord messages.
+    pub fn link_scheme(&self) -> &str {
+        self.ember_scheme.as_deref().unwrap_or(DEFAULT_LINK_SCHEME)
     }
 
     /// How long a match nobody plays stays open, in seconds.
@@ -622,6 +639,15 @@ impl Config {
                         .into(),
                 );
             }
+        }
+        if self
+            .ember_scheme
+            .as_deref()
+            .is_some_and(|scheme| scheme != DEFAULT_LINK_SCHEME && scheme != TEST_LINK_SCHEME)
+        {
+            return Err(format!(
+                "ember_scheme is \"{DEFAULT_LINK_SCHEME}\" or \"{TEST_LINK_SCHEME}\""
+            ));
         }
         if !(MIN_MATCH_EXPIRY_HOURS..=MAX_MATCH_EXPIRY_HOURS).contains(&self.match_expiry_hours) {
             return Err(format!(
@@ -833,6 +859,21 @@ mod tests {
         }))
         .unwrap();
         config.validate()
+    }
+
+    #[test]
+    fn the_link_scheme_is_ember_unless_a_test_build_names_its_own() {
+        let mut config = Config::initial(ember_protocol::encoding::prefixed_id("brg", [7; 16]));
+        assert_eq!(config.link_scheme(), "ember");
+        for scheme in ["ember", "ember-test"] {
+            config.ember_scheme = Some(scheme.into());
+            assert_eq!(config.link_scheme(), scheme);
+            assert!(config.validate().is_ok(), "{scheme}");
+        }
+        for bad in ["", "javascript", "ember-", "Ember", "ember-qa", "ember:"] {
+            config.ember_scheme = Some(bad.into());
+            assert!(config.validate().is_err(), "{bad}");
+        }
     }
 
     fn with_api_base(kind: &str, api_base: &str, loopback: bool) -> Result<(), String> {

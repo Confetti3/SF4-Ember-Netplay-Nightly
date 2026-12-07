@@ -6,21 +6,17 @@
 
 pub(crate) const DEFAULT_SCHEME: &str = "ember";
 
-/// `ember` or `ember-<name>` in lowercase letters and digits.
+/// The scheme of a test build, the only one besides `ember` the link page
+/// and the launcher know.
+pub(crate) const TEST_SCHEME: &str = "ember-test";
+
+/// `ember` or `ember-test`.
 pub(crate) fn check_scheme(scheme: &str) -> Result<(), String> {
-    let name = scheme.strip_prefix("ember-");
-    let valid = scheme == DEFAULT_SCHEME
-        || name.is_some_and(|name| {
-            !name.is_empty()
-                && name
-                    .bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit())
-        });
-    if valid {
+    if scheme == DEFAULT_SCHEME || scheme == TEST_SCHEME {
         Ok(())
     } else {
         Err(format!(
-            "ember_scheme is \"ember\" or \"ember-<name>\", not {scheme:?}"
+            "ember_scheme is \"ember\" or \"ember-test\", not {scheme:?}"
         ))
     }
 }
@@ -74,10 +70,18 @@ mod tests {
     }
 
     #[test]
-    fn only_ember_or_ember_name_is_a_scheme() {
+    fn only_ember_or_ember_test_is_a_scheme() {
         assert!(check_scheme("ember").is_ok());
         assert!(check_scheme("ember-test").is_ok());
-        for bad in ["", "javascript", "ember-", "Ember", "ember:", "ember-x y"] {
+        for bad in [
+            "",
+            "javascript",
+            "ember-",
+            "Ember",
+            "ember:",
+            "ember-x y",
+            "ember-qa",
+        ] {
             assert!(check_scheme(bad).is_err(), "{bad}");
         }
     }

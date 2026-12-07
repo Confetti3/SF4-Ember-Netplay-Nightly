@@ -107,6 +107,7 @@ pub fn loopback_config(dir: &Path, origin: &str) -> Config {
         archive: None,
         trusted_proxies: Vec::new(),
         website: None,
+        ember_scheme: None,
         tenants: vec![config::Tenant {
             id: "local".into(),
             name: "Local".into(),
