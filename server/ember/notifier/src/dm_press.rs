@@ -132,7 +132,7 @@ impl Notifier {
             slot,
             tournament,
             bridge_id,
-            self.0.config.scheme(),
+            self.0.config.links(),
             &page,
             &Stage::Ready,
         ))

@@ -217,6 +217,7 @@ pub fn base_config(name: &str) -> Config {
         names: Default::default(),
         brackets: None,
         ember_scheme: None,
+        ember_link_page: None,
     }
 }
 

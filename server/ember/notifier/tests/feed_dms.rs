@@ -249,6 +249,31 @@ async fn a_test_builds_scheme_rides_on_the_match_link() {
     );
 }
 
+#[tokio::test]
+async fn a_services_own_page_carries_the_match_link() {
+    let items = Arc::new(Mutex::new(vec![item(
+        1,
+        "set_live",
+        "emt_one",
+        &[(ANN, "Ann", false), (BOB, "Bob", false)],
+    )]));
+    let site = site(items).await;
+    let discord = discord(delivered).await;
+    let mut config = config("dms-page", &site, &discord);
+    config.ember_link_page = Some("https://ember.example.test".into());
+    let notifier = Notifier::new(config, Clock::frozen(NOW)).unwrap();
+    notifier.dm_round().await;
+    let first = discord
+        .requests()
+        .into_iter()
+        .find(|request| request.path == format!("/channels/{ANN}/messages"))
+        .unwrap();
+    assert_eq!(
+        first.body["components"][0]["components"][0]["url"],
+        "https://ember.example.test/m#brg_test/emt_one"
+    );
+}
+
 /// A report with its players in Discord ID order, as text.
 fn sorted_report(report: &Value) -> Value {
     let mut sorted = report.clone();

@@ -339,6 +339,7 @@ mod tests {
                 bot: None,
                 brackets: None,
                 ember_scheme: None,
+                ember_link_page: None,
                 names: Default::default(),
             },
             Clock::default(),
