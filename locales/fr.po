@@ -6100,13 +6100,13 @@ msgid "desk.stream.starts_after"
 msgstr "Commence {0} après la fin du set {1}"
 
 msgid "desk.stream.starts_after_go"
-msgstr "Attend Lancer maintenant après la fin du set {0}"
+msgstr "Attend « Lancer » après la fin du set {0}"
 
 msgid "desk.stream.starts_in"
 msgstr "Commence dans {0}"
 
 msgid "desk.stream.go_now"
-msgstr "Lancer maintenant"
+msgstr "Lancer"
 
 msgid "desk.stream.go_now_detail"
 msgstr "Lance tout de suite le set sur le pont, sans attendre la pause."
@@ -6115,7 +6115,7 @@ msgid "desk.stream.break"
 msgstr "Pause entre les sets en stream"
 
 msgid "desk.stream.break_detail"
-msgstr "Combien de temps le set sur le pont attend après la fin du set en stream. Désactivé attend Lancer maintenant."
+msgstr "Combien de temps le set sur le pont attend après la fin du set en stream. Désactivé attend « Lancer »."
 
 msgid "desk.stream.break_off"
 msgstr "Désactivé"
