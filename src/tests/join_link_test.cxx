@@ -468,6 +468,20 @@ static void TestATournamentTestBuildHasItsOwnScheme() {
 	CHECK(!ParsePasted("ember-test" + matchLink).Valid() && !ParseRoomPasted("ember-test" + roomLink).Valid());
 	CHECK(ParseConnectPasted("ember-test://discord/connect?bridge=" + bridge).empty());
 	CHECK(ParsePasted("ember" + matchLink).matchId == match);
+	// A test service's page links name the scheme for the page to open
+	// (m?scheme=ember-test#...). The test build's paste reads them as the
+	// page's plain link; a normal build's does not, and no other scheme is read.
+	const std::string testPage = "https://embernetplay.link/m?scheme=ember-test#" + bridge + "/" + match;
+	const std::string testStart = "https://embernetplay.link/start?scheme=ember-test#" + bridge;
+	CHECK(AsEmberPage(testPage, test) == std::string(PagePrefix()) + bridge + "/" + match);
+	CHECK(ParsePasted(" <" + testPage + "> ", test).matchId == match);
+	CHECK(ParseConnectPasted(testStart, test) == bridge);
+	CHECK(ParseRoomPasted("https://embernetplay.link/r?scheme=ember-test#" + bridge + "/" + room, test).roomId == room);
+	CHECK(!ParsePasted(testPage).Valid() && ParseConnectPasted(testStart).empty());
+	CHECK(AsEmberPage(testPage, normal) == testPage);
+	const std::string otherPages[] = { "https://embernetplay.link/m?scheme=ember#" + bridge + "/" + match,
+		"https://embernetplay.link/m?scheme=ember-testing#" + bridge + "/" + match, "https://embernetplay.link/m?scheme=ember-test" };
+	for (const auto& other : otherPages) CHECK(AsEmberPage(other, test) == other && !ParsePasted(other, test).Valid());
 }
 
 int main() {

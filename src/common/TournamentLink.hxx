@@ -152,10 +152,16 @@ inline MatchLink ParsePageLink(const std::string& text) {
 	return Checked(bridge, match);
 }
 
-// What a player pasted: either link, as a chat app hands it back (pasted_link::Tidied).
-// `scheme`: the build's own (SF4E_LINK_SCHEME), whose link reads as the ember: one.
+// A pasted text as a chat app hands it back (pasted_link::Tidied), with the
+// build's own `scheme` (SF4E_LINK_SCHEME) read as ember: and a test service's
+// page link read as the page's plain one.
+inline std::string PastedText(const std::string& text, const char* scheme) {
+	return link_scheme::AsEmberPage(link_scheme::AsEmberLink(pasted_link::Tidied(text), scheme), scheme);
+}
+
+// What a player pasted: either link (PastedText).
 inline MatchLink ParsePasted(const std::string& text, const char* scheme = "ember") {
-	const std::string trimmed = link_scheme::AsEmberLink(pasted_link::Tidied(text), scheme);
+	const std::string trimmed = PastedText(text, scheme);
 	const MatchLink link = ParseLink(trimmed);
 	return link.Valid() ? link : ParsePageLink(trimmed);
 }
@@ -179,9 +185,9 @@ inline bool IsSiteSegment(const std::string& text) {
 // The service a pasted connect link names: the page's own link, as its Copy
 // button gives it or with the site's name after the bridge ID (as a site
 // sends it, /start#BRIDGE/NAME), or the ember: link, as a chat app hands it
-// back (pasted_link::Tidied); or "". `scheme` as for ParsePasted.
+// back (PastedText); or "".
 inline std::string ParseConnectPasted(const std::string& text, const char* scheme = "ember") {
-	const std::string trimmed = link_scheme::AsEmberLink(pasted_link::Tidied(text), scheme);
+	const std::string trimmed = PastedText(text, scheme);
 	const std::string bridge = ParseConnectLink(trimmed);
 	if (!bridge.empty()) return bridge;
 	if (trimmed.size() > MaximumUriLength || !StartsWithFolded(trimmed, ConnectPagePrefix())) return std::string();
@@ -240,10 +246,9 @@ inline RoomLink ParseRoomPageLink(const std::string& text) {
 	return CheckedRoom(bridge, room);
 }
 
-// What a player pasted: either room link, as a chat app hands it back (pasted_link::Tidied).
-// `scheme` as for ParsePasted.
+// What a player pasted: either room link (PastedText).
 inline RoomLink ParseRoomPasted(const std::string& text, const char* scheme = "ember") {
-	const std::string trimmed = link_scheme::AsEmberLink(pasted_link::Tidied(text), scheme);
+	const std::string trimmed = PastedText(text, scheme);
 	const RoomLink link = ParseRoomLink(trimmed);
 	return link.Valid() ? link : ParseRoomPageLink(trimmed);
 }

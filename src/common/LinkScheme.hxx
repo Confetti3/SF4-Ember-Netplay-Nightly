@@ -45,4 +45,17 @@ inline std::string AsEmberLink(const std::string& link, const char* scheme) {
 	return "ember" + link.substr(own.size());
 }
 
+// A page's own link as a test service writes it for `scheme`
+// (https://embernetplay.link/m?scheme=ember-test#...), without that query:
+// the page link the readers know. Any other text as it is. A normal service
+// writes no query, so a normal build changes nothing.
+inline std::string AsEmberPage(const std::string& link, const char* scheme) {
+	const std::string own(scheme);
+	if (own == Of(false)) return link;
+	const std::string query = "?scheme=" + own;
+	const std::size_t hash = link.find('#');
+	if (hash == std::string::npos || hash < query.size() || link.compare(hash - query.size(), query.size(), query) != 0) return link;
+	return link.substr(0, hash - query.size()) + link.substr(hash);
+}
+
 } }
