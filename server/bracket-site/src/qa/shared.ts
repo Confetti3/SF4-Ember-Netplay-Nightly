@@ -110,7 +110,7 @@ export function rich(text: string): string {
 }
 
 const paragraphs = (texts: Text[]) => texts.map((text) => `<p>${rich(text)}</p>`).join("");
-const steps = (texts: Text[]) => `<ol class="qa-steps">${texts.map((text) => `<li>${rich(text)}</li>`).join("")}</ol>`;
+export const steps = (texts: Text[]) => `<ol class="qa-steps">${texts.map((text) => `<li>${rich(text)}</li>`).join("")}</ol>`;
 const warnings = (list: Warning[]) =>
   list.map((each) => `<aside class="qa-warn" role="note"><b>${escape(each.title)}</b><span>${rich(each.text)}</span></aside>`).join("");
 const placeholderTag = '<span class="tag planned">Placeholder</span>';
@@ -195,8 +195,9 @@ ${guide.tests.map((each) => test(each, signedIn)).join("")}</section>`;
   return page(`${guide.title} - Ember`, body, nav, boot(landing, signedIn, guide.role, tests));
 }
 
-function page(title: string, body: string, nav: Nav, script: string): string {
-  return `${head(title, `<style>${QA_STYLE}</style>`, nav)}
+/** A page of the tester pages: the shared style and, for a page with its own parts, `style` after it. */
+export function page(title: string, body: string, nav: Nav, script: string, style = ""): string {
+  return `${head(title, `<style>${QA_STYLE}${style}</style>`, nav)}
 <div id="qa" class="qa">${body}</div>
 ${script}
 ${foot}`;
