@@ -45,7 +45,7 @@ export const guide: Guide = {
     },
     {
       title: "Smaller known limits",
-      text: "The organizer cannot remove you from a set room you watch. The event card may read **Streamer 2** for table 3 or 4 until you open the room. Controller names here are the Xbox ones (A, X, Y, Left, Right); on another pad use the matching buttons, on a keyboard the arrow keys and Enter.",
+      text: "The organizer cannot remove you from a set room you watch. The event card reads **Streamer** with no table number until you have opened the room once; after that it names your table. Controller names here are the Xbox ones (A, X, Y, Left, Right); on another pad use the matching buttons, on a keyboard the arrow keys and Enter.",
     },
   ],
   sections: [
@@ -56,7 +56,7 @@ export const guide: Guide = {
         "For plays too you must be signed up to the event and have an Ember ID linked. Stream only needs no entry: give the organizer your Discord user ID and they add you on the website.",
         "Ask the organizer to promote you. They press your row in **People** twice, or use **Add a streamer by Discord ID** on the website.",
         "In the game open **Online play**, then **Tournaments**, then the **My matches** tab.",
-        "Find the card **Tournament room: <event title>**. Its value reads **Streamer** and your table number. Press it to open the room.",
+        "Find the card **Tournament room: <event title>**. Its value reads **Streamer**, and names your table once you have opened the room. Press it to open the room.",
       ],
     },
     {
@@ -156,7 +156,7 @@ export const guide: Guide = {
         "Read the card **Tournament room: <event title>** and open it.",
         "In **Stream tables** find your own card and **Organizer's table**.",
       ],
-      pass: "the card reads **Streamer** and your table number, your own table card is marked **Your table**, table 1 reads **Organizer's table**, and **Open sets** shows **Show on my stream** on sets that have an Ember match. If the card shows a different number than your table, write it down.",
+      pass: "the card reads **Streamer**, with your own table number after the room was opened once and never another table's, your own table card is marked **Your table**, table 1 reads **Organizer's table**, and **Open sets** shows **Show on my stream** on sets that have an Ember match. If the card shows a different number than your table, write it down.",
       tags: ["Game", "Pair"],
     },
     {

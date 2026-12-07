@@ -25,7 +25,7 @@ export const guide: Guide = {
     },
     {
       title: "Reasons are not shown to organizers",
-      text: "The dialogs for a change on someone else's event, and for **Close it**, say that its organizers see your reason. Only a score correction shows the reason on the event's feed. Any other reason is saved in the admin log, which only admins read. Tell the organizer yourself on Discord. Test A9 asks you to check this.",
+      text: "The dialogs for a change on someone else's event, and for **Close it**, say that your reason goes in the admin log, which only admins read. Only a score correction shows its reason on the event's feed. Tell the organizer yourself on Discord what you changed and why. Test A9 asks you to check this.",
     },
     {
       title: "Nobody is told automatically",
@@ -124,7 +124,7 @@ export const guide: Guide = {
       title: "Read the admin log",
       steps: [
         "Open **Admin log**. Columns are When, Who, What and Why.",
-        "Use the **Who** menu (its first option reads **Both admins**) and the **What** menu (Everything, Scores, Tournament changes, Organizers, Invites, Requests, Official).",
+        "Use the **Who** menu (its first option reads **All admins**) and the **What** menu (Everything, Scores, Tournament changes, Organizers, Invites, Requests, Official).",
         "Press **Older** for the next 50 rows. Rows are never changed or removed.",
         "Not in the log: changes on your own events, refused attempts, and reading an event.",
       ],
@@ -133,7 +133,7 @@ export const guide: Guide = {
       title: "You in the game",
       steps: [
         "Open the game. Link your Ember ID and Discord in **Online play**, **Tournaments**, **Setup**. Use **Fix all** if it offers it.",
-        "Open the **Organize** tab. In build 11 an admin counts as an organizer in the game, so you should see **New tournament** and not the row that asks you to ask on Discord for an invite.",
+        "Open the **Organize** tab. In build 11 an admin counts as an organizer in the game, so you should see **New tournament** and not the row **Ask an Ember admin**.",
         "On **Organize** only your own events are listed. For anyone else's, use **Open in browser** or the site.",
         "On **My matches** you have a row **Tournament room: <event title>** for every event in check-in or live, your own or not, and the room opens for you. An account that is neither a player nor staff of the event gets no row and is refused; test V11 in the [Spectator guide](/desk/qa/spectator) covers that.",
       ],
@@ -248,12 +248,12 @@ export const guide: Guide = {
         "Press **Open** on another organizer's event.",
         "Check the banner **Not one of your tournaments.**",
         "On the **Run** tab press **Open sign-ups**. When **Why this change?** appears press cancel and check nothing changed.",
-        "Press the move again, type a reason and press **Change it**.",
+        "Press the move again and read the dialog. Type a reason and press **Change it**.",
         "Ask the organizer whether they can see your reason anywhere.",
         "Make your own event and move it.",
         "Open **Admin log**.",
       ],
-      pass: "the banner shows, the move waits for a reason, cancelling changes nothing, the log has a row such as `PUT /state` with your reason, your own event asks for no reason and adds no row, and you wrote down whether the organizer saw the reason.",
+      pass: "the banner shows, the move waits for a reason, the dialog says the reason goes in the admin log and the organizers do not see it, cancelling changes nothing, the log has a row such as `PUT /state` with your reason, your own event asks for no reason and adds no row, and you wrote down whether the organizer saw the reason anywhere.",
       tags: ["Web", "Pair", "Record"],
     },
     {

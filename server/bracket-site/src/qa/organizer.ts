@@ -68,7 +68,7 @@ export const guide: Guide = {
       title: "Before you start",
       steps: [
         "Open [the test page](/desk/qa), unpack the zip into a new folder and check the hash, as the page says. Run only one Ember at a time.",
-        "In the game open **Online play**, then **Tournaments**, then **Setup**. Press X (**Fix all**) until every row shows Done. The rows are **Ember ID**, **Tournament service**, Discord, **Network status** and **Linked accounts**.",
+        "In the game open **Online play**, then **Tournaments**, then **Setup**. Press X (**Fix all**) until every row shows Done. The rows are **Ember ID**, **Tournament service**, **Discord**, **Network** and **Linked accounts**.",
         "Sign in at `/desk` with the same Discord account.",
         "Find two real players with the test build and a Discord account each. Helpers without a build can sign up as test players.",
       ],
@@ -78,7 +78,7 @@ export const guide: Guide = {
       steps: [
         "On `/desk` you see **Become an organizer**. Press **Send request** under **1 Ask the admins**, or type an invite code under **2 Or use an invite** and press **Become an organizer**.",
         "If you asked, wait for an admin to press **Make organizer**, then reload. The desk home now says **Everything you run**.",
-        "In the game, open **Online play**, **Tournaments**, **Organize**. Until you are an organizer the tab shows a row that asks you to ask on Discord and a row **Invite code**. Type your code there. The tab then shows **New tournament**.",
+        "In the game, open **Online play**, **Tournaments**, **Organize**. Until you are an organizer the tab shows the rows **Ask an Ember admin** and **Invite code**. Type your code there. The tab then shows **New tournament**.",
       ],
     },
     {

@@ -43,11 +43,11 @@ export const guide: Guide = {
     },
     {
       title: "Leaving a game",
-      text: "Build 11 changes some wording of the leave rule. The rule as built: if one fighter leaves during a game and the other stays, the one who left loses that game and the set goes on. If both leave, the game counts for nobody and is played again. Leaving between games costs nothing. If a screen says something different from this, record the exact text.",
+      text: "If one fighter leaves during a game and the other stays, the one who left loses that game and the set goes on. If both leave, the game counts for nobody and is played again. Leaving between games costs nothing. Build 11 says so on the screen: **Leave room** warns that leaving during a game gives that game to your opponent, or that between games it costs you nothing, and the player who stayed reads that a game the opponent left goes to them. If a screen says something different from this, record the exact text.",
     },
     {
-      title: "You are next on stream",
-      text: "If you are queued on a stream table, the set screen may say **You're next on stream** even when you are third in the queue. Check the room for your place.",
+      title: "Your turn on a stream table",
+      text: "A set queued on a stream table cannot start before its turn. The set screen says where it stands: **You're next on stream** only when your set is the next one, **Your set is up on stream** when it is on the table, **Your set waits its turn at stream table N** with how many sets are ahead when it is further back, and **Your set's start is held** when the organizer holds it on no table. The line follows the queue within about 5 seconds.",
     },
   ],
   sections: [
@@ -113,6 +113,7 @@ export const guide: Guide = {
         "You do not have to press anything. When you reach the front the game takes you into the set room.",
         "If the table has no streamer you read **Waiting for table N**. The organizer decides.",
         "When your set is on deck the set screen reads **You're next on stream**. Stay in the room and ready up. The set starts after the current stream set ends.",
+        "Further back it reads **Your set waits its turn at stream table N** and says how many sets are ahead. Once it is on the table it reads **Your set is up on stream**.",
       ],
     },
     {
@@ -130,7 +131,7 @@ export const guide: Guide = {
       title: "If something goes wrong",
       steps: [
         "If the game crashes or you lose the connection, open the game, go to **My matches** and press **Play** again. You come back to the same set.",
-        "If your opponent leaves, the screen says they left. Stay in the room. If they never come back, the organizer decides after about 90 seconds in a game or 3 minutes between games.",
+        "If your opponent leaves, the screen says they left the room and that a game they left goes to you. Stay in the room: they can rejoin and the set goes on. If they never come back, the organizer decides after about 90 seconds in a game or 3 minutes between games.",
         "If the screen says **Result in review by the organizer**, stay in the room.",
         "Press **Problem** in the Discord message and write what is wrong. The bot answers **Sent to the organizers.**",
         "If it says your Ember version differs from your opponent's, both of you must run the same build.",
@@ -284,7 +285,7 @@ export const guide: Guide = {
         "In another game both players close the game together.",
         "In a third case B leaves and stays away for 3 minutes.",
       ],
-      pass: "A reads that B left, the game goes to A after the decision, B comes back to the new score without the organizer, both leaving makes the game count for nobody and it is played again, and for a player who never returns the organizer sees the set under Needs you after about 90 seconds in a game or 3 minutes between games. Record the exact wording on both screens, including the **Leave room** warning.",
+      pass: "A reads that B left, the game goes to A after the decision, B comes back to the new score without the organizer, both leaving makes the game count for nobody and it is played again, and for a player who never returns the organizer sees the set under Needs you after about 90 seconds in a game or 3 minutes between games. The **Leave room** warning during a game says the game goes to your opponent and that you can rejoin; between games it says leaving costs nothing. Record any wording that differs.",
       tags: ["Game", "Pair", "Record"],
     },
     {
@@ -308,7 +309,7 @@ export const guide: Guide = {
         "Read the room and your place. Watch the table move up.",
         "Have the organizer queue it third and read the set screen if you are in the set room.",
       ],
-      pass: "the room opens and reads **You're 2nd in the queue at table N** and **You go in by yourself when it's your turn.**, and when the table moves up the game takes both players into the set room without a press. Record whether a third-in-queue set reads **You're next on stream**.",
+      pass: "the room opens and reads **You're 2nd in the queue at table N** and **You go in by yourself when it's your turn.**, and when the table moves up the game takes both players into the set room without a press. A set queued third reads **Your set waits its turn at stream table N** with one set ahead, not **You're next on stream**, and the line changes within about 5 seconds when the queue moves. Record any other wording.",
       tags: ["Game", "Pair", "Record"],
     },
     {

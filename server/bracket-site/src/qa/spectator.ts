@@ -107,7 +107,7 @@ export const guide: Guide = {
         "Open **Online play**, then **Tournaments**. The screen is titled **Tournament matches**. The tabs are **My matches**, **Bracket**, **Organize** and **Setup**.",
         "On **My matches** you see **No matches** and the text that your matches show up when the site assigns them. This is right: you are not a player.",
         "The **Bracket** tab says **No bracket to show**. It lists only events you organize.",
-        "**Organize** asks you to ask on Discord for an invite. Leave it.",
+        "**Organize** shows the rows **Ask an Ember admin** and **Invite code**. Leave them.",
         "There is no **Tournament room** row for the event. That row is for the event's players and staff.",
         "**Paste match link** is for a player's own match. You have no link to paste.",
       ],
@@ -236,7 +236,7 @@ export const guide: Guide = {
         "Open the **Organize** tab.",
         "Open the **Setup** tab.",
       ],
-      pass: "**My matches** says **No matches** with a line that your matches show up when the site assigns them, **Bracket** says **No bracket to show**, **Organize** asks you to ask on Discord, and **Setup** shows **Ready for tournaments**.",
+      pass: "**My matches** says **No matches** with a line that your matches show up when the site assigns them, **Bracket** says **No bracket to show**, **Organize** shows **Ask an Ember admin**, and **Setup** shows **Ready for tournaments**.",
       tags: ["Game"],
     },
     {
