@@ -7,6 +7,18 @@ import type { Series } from "./series.ts";
 import type { Team } from "./team.ts";
 import type { Tournament } from "./tournament.ts";
 
+/** A tester's result for one test of one build (`qa-routes.ts`). */
+export interface QaResult {
+  discord: string;
+  name: string;
+  test: string;
+  role: string;
+  build: string;
+  result: "pass" | "fail" | "blocked";
+  note: string;
+  at: string;
+}
+
 /** One message of an event's chat. */
 export interface ChatRow {
   n: number;
@@ -33,7 +45,10 @@ export class Store {
         PRIMARY KEY (discord, kind, given_for));
       CREATE TABLE IF NOT EXISTS overlay_keys (discord TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, pinned TEXT);
       CREATE TABLE IF NOT EXISTS event_chat (tournament TEXT NOT NULL, n INTEGER NOT NULL, at TEXT NOT NULL, discord TEXT NOT NULL, name TEXT NOT NULL,
-        text TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (tournament, n))`);
+        text TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (tournament, n));
+      CREATE TABLE IF NOT EXISTS qa_results (discord TEXT NOT NULL, test TEXT NOT NULL, build TEXT NOT NULL, role TEXT NOT NULL, result TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '', name TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (discord, test, build));
+      CREATE INDEX IF NOT EXISTS qa_results_at ON qa_results (at)`);
   }
 
   /** An organizer's overlay key (`overlay-follow.ts`) and pinned event, made with `fresh` the first time. */
@@ -127,6 +142,38 @@ export class Store {
   /** The last message's number, 0 for none. */
   chatLast(tournament: string): number {
     return ((this.db.prepare("SELECT MAX(n) AS n FROM event_chat WHERE tournament = ?").get(tournament) as { n: number | null }).n ?? 0);
+  }
+
+  /** Saves a tester's result for a test; a new mark for the same test and build replaces the old one. */
+  qaSet(row: QaResult): void {
+    this.db
+      .prepare(
+        `INSERT INTO qa_results (discord, test, build, role, result, note, name, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (discord, test, build) DO UPDATE SET role = excluded.role, result = excluded.result, note = excluded.note, name = excluded.name, at = excluded.at`,
+      )
+      .run(row.discord, row.test, row.build, row.role, row.result, row.note, row.name, row.at);
+  }
+
+  /** Takes a tester's result back; false when there was none. */
+  qaClear(discord: string, test: string, build: string): boolean {
+    return this.db.prepare("DELETE FROM qa_results WHERE discord = ? AND test = ? AND build = ?").run(discord, test, build).changes === 1;
+  }
+
+  /** One tester's results, newest first. */
+  qaOf(discord: string): QaResult[] {
+    return (this.db.prepare("SELECT * FROM qa_results WHERE discord = ? ORDER BY at DESC, test").all(discord) as unknown as QaResult[]).map((row) => ({ ...row }));
+  }
+
+  /** Everyone's results, newest first, of one role and/or build. */
+  qaAll(role?: string, build?: string): QaResult[] {
+    const sql = "SELECT * FROM qa_results WHERE (? IS NULL OR role = ?) AND (? IS NULL OR build = ?) ORDER BY at DESC, test, discord";
+    const rows = this.db.prepare(sql).all(role ?? null, role ?? null, build ?? null, build ?? null) as unknown as QaResult[];
+    return rows.map((row) => ({ ...row }));
+  }
+
+  /** The builds anyone has reported on, newest report first. */
+  qaBuilds(): string[] {
+    return (this.db.prepare("SELECT build FROM qa_results GROUP BY build ORDER BY MAX(at) DESC").all() as { build: string }[]).map((row) => row.build);
   }
 
   league(id: string): League | undefined {
