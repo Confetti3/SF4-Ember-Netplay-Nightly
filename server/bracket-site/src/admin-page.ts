@@ -2,6 +2,7 @@
 // tournament, and the admin log, on the routes in admin.ts. One page; its
 // script draws the section the address names (#organizers ...).
 import { API } from "./desk.ts";
+import { QA_RESULTS_VIEW } from "./qa/admin-view.ts";
 import { foot, head } from "./style.ts";
 
 /** `who`: the signed-in Discord name and whether they are an admin, or null when no one is. */
@@ -33,6 +34,7 @@ const SECTIONS: [string, string][] = [
   ["organizers", "Organizers"],
   ["tournaments", "All tournaments"],
   ["log", "Admin log"],
+  ["qa", "Test results"],
 ];
 
 const SCRIPT = `${API}
@@ -182,7 +184,8 @@ async function log(params) {
   if ($("older")) $("older").onclick = () => { q.set("before", String(o.log.at(-1).n)); location.hash = "log?" + q; };
 }
 
-const VIEWS = { overview, organizers, tournaments, log };
+${QA_RESULTS_VIEW}
+const VIEWS = { overview, organizers, tournaments, log, qa };
 function route() {
   const [name, params] = (location.hash.slice(1) || "overview").split("?");
   const view = VIEWS[name] ? name : "overview";
