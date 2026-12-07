@@ -16,8 +16,13 @@ const KAI: &str = "274220342558756145";
 const RIN: &str = "80351110224678912";
 const TOKEN: &str = "interaction-token_1";
 const MESSAGE: &str = "1300000000000000001";
-const AT: &str = "2026-12-05T17:59:00.000Z";
 const ALERT: &str = "problem-r1-1-1796493540000";
+
+/// When the feed item was written: a minute ago, so the notifier, whose clock
+/// is the real one here, does not skip it as stale.
+fn at() -> String {
+    ember_protocol::event::rfc3339(support::unix_now() - 60)
+}
 
 fn signing_key() -> SigningKey {
     SigningKey::from_bytes(&[9u8; 32])
@@ -30,7 +35,7 @@ fn hex(bytes: &[u8]) -> String {
 /// A site whose feed has one problem alert; `call` answers an organizer's call.
 async fn site(call: (u16, String)) -> Mock {
     let item = json!({
-        "n": 1, "at": AT, "kind": "alert", "set": "r1-1", "text": "Ann reports a problem in Semifinals.",
+        "n": 1, "at": at(), "kind": "alert", "set": "r1-1", "text": "Ann reports a problem in Semifinals.",
         "alert": {
             "id": ALERT, "kind": "problem", "set": "r1-1", "round_label": "Semifinals", "players": ["Ann", "Bob"],
             "from": "Ann", "text": "Cannot connect", "organizers": [KAI, RIN],

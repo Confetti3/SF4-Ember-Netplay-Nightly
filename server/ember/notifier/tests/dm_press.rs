@@ -16,7 +16,12 @@ const ANN: &str = "274220342558756145";
 const BOB: &str = "80351110224678912";
 const TOKEN: &str = "interaction-token_1";
 const MESSAGE: &str = "1300000000000000001";
-const AT: &str = "2026-12-05T17:59:00.000Z";
+
+/// When the feed item was written: a minute ago, so the notifier, whose clock
+/// is the real one here, does not skip it as stale.
+fn at() -> String {
+    ember_protocol::event::rfc3339(support::unix_now() - 60)
+}
 
 fn signing_key() -> SigningKey {
     SigningKey::from_bytes(&[9u8; 32])
@@ -30,7 +35,7 @@ fn hex(bytes: &[u8]) -> String {
 /// the Ready press.
 async fn site(ready: (u16, String)) -> Mock {
     let item = json!({
-        "n": 1, "at": AT, "kind": "set_live", "set": "r1-1", "text": "x",
+        "n": 1, "at": at(), "kind": "set_live", "set": "r1-1", "text": "x",
         "dm": {
             "set": "r1-1", "ember_match": "emt_one", "title": "Friday Cup", "round_label": "Semifinals",
             "games_to_win": 2, "ready": true,
