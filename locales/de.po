@@ -6399,11 +6399,32 @@ msgstr "Set beendet"
 msgid "tournament.set.eye.on_deck"
 msgstr "Als Nächstes im Stream"
 
+msgid "tournament.set.eye.held"
+msgstr "Start angehalten"
+
 msgid "tournament.set.stream.title"
 msgstr "Du bist als Nächstes im Stream"
 
 msgid "tournament.set.stream.detail"
 msgstr "Bleib im Raum. Dein Set startet, wenn das aktuelle Stream-Set endet. Bis dahin kannst du Bereit zurücknehmen."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Dein Set ist jetzt im Stream dran"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Bleib im Raum. Dein Set startet nach der Pause des Streams oder wenn der Veranstalter es startet. Bis dahin kannst du Bereit zurücknehmen."
+
+msgid "tournament.set.queue.title"
+msgstr "Dein Set wartet an Stream-Tisch {0}, bis es dran ist"
+
+msgid "tournament.set.queue.detail"
+msgstr "Es ist noch nicht als Nächstes im Stream. Vor ihm in der Warteschlange: {0}. Es kann nicht vorher starten; bis dahin kannst du Bereit zurücknehmen."
+
+msgid "tournament.set.held.title"
+msgstr "Der Start deines Sets ist angehalten"
+
+msgid "tournament.set.held.detail"
+msgstr "Bleib im Raum. Dein Set startet, sobald der Veranstalter oder der Stream es freigibt. Bis dahin kannst du Bereit zurücknehmen."
 
 msgid "tournament.set.seating.title"
 msgstr "Sie werden für Ihr Set platziert..."

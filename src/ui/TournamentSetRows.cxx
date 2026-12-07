@@ -47,6 +47,7 @@ tournament_set::SetView ApplicationShell::TournamentSetOf(const ShellView& v) co
     in.phase = v.tournament.phase;
     in.waitingForPermit = v.tournament.waitingForPermit;
     in.heldForStream = v.tournament.heldForStream;
+    in.streamSeat = identity_.HeldSeat(v);
     in.history = &setHistory_;
     // The bridge's own word on the match, as fresh as the last list.
     const auto& items = v.tournament.list.items;

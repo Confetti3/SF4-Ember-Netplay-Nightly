@@ -5991,11 +5991,32 @@ msgstr "Set over"
 msgid "tournament.set.eye.on_deck"
 msgstr "Next on stream"
 
+msgid "tournament.set.eye.held"
+msgstr "Start held"
+
 msgid "tournament.set.stream.title"
 msgstr "You're next on stream"
 
 msgid "tournament.set.stream.detail"
 msgstr "Stay in the room. Your set starts when the current stream set ends. You can take Ready back meanwhile."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Your set is up on stream"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Stay in the room. Your set starts after the stream's break, or when the organizer starts it. You can take Ready back meanwhile."
+
+msgid "tournament.set.queue.title"
+msgstr "Your set waits its turn at stream table {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "It is not next on stream yet. Ahead of it in the queue: {0}. It cannot start before its turn; you can take Ready back meanwhile."
+
+msgid "tournament.set.held.title"
+msgstr "Your set's start is held"
+
+msgid "tournament.set.held.detail"
+msgstr "Stay in the room. Your set starts when the organizer or the stream lets it go. You can take Ready back meanwhile."
 
 msgid "tournament.set.seating.title"
 msgstr "Seating you for your set..."

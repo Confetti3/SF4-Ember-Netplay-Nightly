@@ -6399,11 +6399,32 @@ msgstr "Set voorbij"
 msgid "tournament.set.eye.on_deck"
 msgstr "Volgende op stream"
 
+msgid "tournament.set.eye.held"
+msgstr "Start vastgehouden"
+
 msgid "tournament.set.stream.title"
 msgstr "Jij bent de volgende op stream"
 
 msgid "tournament.set.stream.detail"
 msgstr "Blijf in de kamer. Je set start als de huidige streamset eindigt. Tot dan kun je Klaar terugnemen."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Je set is nu aan de beurt op stream"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Blijf in de kamer. Je set start na de pauze van de stream of wanneer de organisator hem start. Tot dan kun je Klaar terugnemen."
+
+msgid "tournament.set.queue.title"
+msgstr "Je set wacht op zijn beurt aan streamtafel {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "Hij is nog niet de volgende op stream. Voor hem in de wachtrij: {0}. Hij kan niet eerder starten; tot dan kun je Klaar terugnemen."
+
+msgid "tournament.set.held.title"
+msgstr "De start van je set wordt vastgehouden"
+
+msgid "tournament.set.held.detail"
+msgstr "Blijf in de kamer. Je set start zodra de organisator of de stream hem vrijgeeft. Tot dan kun je Klaar terugnemen."
 
 msgid "tournament.set.seating.title"
 msgstr "Je wordt geplaatst voor je set..."

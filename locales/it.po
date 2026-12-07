@@ -6399,11 +6399,32 @@ msgstr "Set concluso"
 msgid "tournament.set.eye.on_deck"
 msgstr "Prossimo in stream"
 
+msgid "tournament.set.eye.held"
+msgstr "Inizio trattenuto"
+
 msgid "tournament.set.stream.title"
 msgstr "Sei il prossimo in stream"
 
 msgid "tournament.set.stream.detail"
 msgstr "Resta nella stanza. Il tuo set inizia quando finisce quello in stream. Nel frattempo puoi togliere Pronto."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Ora tocca al tuo set in stream"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Resta nella stanza. Il tuo set inizia dopo la pausa dello stream o quando lo avvia l'organizzatore. Nel frattempo puoi togliere Pronto."
+
+msgid "tournament.set.queue.title"
+msgstr "Il tuo set aspetta il suo turno al tavolo stream {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "Non è ancora il prossimo in stream. Davanti a lui in coda: {0}. Non può iniziare prima del suo turno; nel frattempo puoi togliere Pronto."
+
+msgid "tournament.set.held.title"
+msgstr "L'inizio del tuo set è trattenuto"
+
+msgid "tournament.set.held.detail"
+msgstr "Resta nella stanza. Il tuo set inizia quando l'organizzatore o lo stream lo sbloccano. Nel frattempo puoi togliere Pronto."
 
 msgid "tournament.set.seating.title"
 msgstr "Ti stiamo sistemando per il set..."

@@ -6399,11 +6399,32 @@ msgstr "セット終了"
 msgid "tournament.set.eye.on_deck"
 msgstr "次に配信"
 
+msgid "tournament.set.eye.held"
+msgstr "開始保留中"
+
 msgid "tournament.set.stream.title"
 msgstr "次はあなたが配信されます"
 
 msgid "tournament.set.stream.detail"
 msgstr "ルームにいてください。配信中のセットが終わるとあなたのセットが始まります。それまで準備完了は取り消せます。"
+
+msgid "tournament.set.stream.up_title"
+msgstr "あなたのセットが配信の番です"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "ルームにいてください。配信の休憩が終わるか、主催者が開始するとセットが始まります。それまで準備完了は取り消せます。"
+
+msgid "tournament.set.queue.title"
+msgstr "あなたのセットは配信台{0}で順番待ちです"
+
+msgid "tournament.set.queue.detail"
+msgstr "まだ次の配信ではありません。前に並んでいる数: {0}。順番が来るまで始まりません。それまで準備完了は取り消せます。"
+
+msgid "tournament.set.held.title"
+msgstr "セットの開始が保留されています"
+
+msgid "tournament.set.held.detail"
+msgstr "ルームにいてください。主催者または配信側が保留を解くとセットが始まります。それまで準備完了は取り消せます。"
 
 msgid "tournament.set.seating.title"
 msgstr "セットの席を用意しています..."

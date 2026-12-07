@@ -6399,11 +6399,32 @@ msgstr "场次结束"
 msgid "tournament.set.eye.on_deck"
 msgstr "下一场直播"
 
+msgid "tournament.set.eye.held"
+msgstr "开始已暂停"
+
 msgid "tournament.set.stream.title"
 msgstr "下一场直播轮到你"
 
 msgid "tournament.set.stream.detail"
 msgstr "请留在房间内。当前直播场结束后你的场次就会开始。在此之前可以取消准备。"
+
+msgid "tournament.set.stream.up_title"
+msgstr "现在轮到你的场次直播"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "请留在房间内。直播休息结束后，或组织者开始时，你的场次就会开始。在此之前可以取消准备。"
+
+msgid "tournament.set.queue.title"
+msgstr "你的场次正在直播台 {0} 排队等候"
+
+msgid "tournament.set.queue.detail"
+msgstr "还没轮到下一场直播。队列中排在前面的数量：{0}。轮到之前不会开始；在此之前可以取消准备。"
+
+msgid "tournament.set.held.title"
+msgstr "你的场次已被暂停开始"
+
+msgid "tournament.set.held.detail"
+msgstr "请留在房间内。组织者或直播方放行后，你的场次就会开始。在此之前可以取消准备。"
 
 msgid "tournament.set.seating.title"
 msgstr "正在为你的场次入座..."

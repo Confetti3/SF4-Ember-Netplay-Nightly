@@ -6399,11 +6399,32 @@ msgstr "Set skončil"
 msgid "tournament.set.eye.on_deck"
 msgstr "Další ve streamu"
 
+msgid "tournament.set.eye.held"
+msgstr "Start pozdržen"
+
 msgid "tournament.set.stream.title"
 msgstr "Jsi další na řadě ve streamu"
 
 msgid "tournament.set.stream.detail"
 msgstr "Zůstaň v místnosti. Tvůj set začne, až skončí set ve streamu. Do té doby můžeš připravenost zrušit."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Tvůj set je teď na řadě ve streamu"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Zůstaň v místnosti. Tvůj set začne po přestávce streamu, nebo až ho spustí organizátor. Do té doby můžeš připravenost zrušit."
+
+msgid "tournament.set.queue.title"
+msgstr "Tvůj set čeká, až přijde na řadu u streamovacího stolu {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "Ještě není další na řadě ve streamu. Před ním ve frontě: {0}. Dřív začít nemůže; do té doby můžeš připravenost zrušit."
+
+msgid "tournament.set.held.title"
+msgstr "Start tvého setu je pozdržen"
+
+msgid "tournament.set.held.detail"
+msgstr "Zůstaň v místnosti. Tvůj set začne, až ho organizátor nebo stream uvolní. Do té doby můžeš připravenost zrušit."
 
 msgid "tournament.set.seating.title"
 msgstr "Usazujeme vás k setu..."

@@ -26,6 +26,8 @@ namespace {
 constexpr double HubReadSeconds = 3, HubEventsSeconds = 30;
 // A streamer away from the hub (in a set, watching one, Ember hidden) still reads it this often.
 constexpr double HubPresenceSeconds = 30;
+// A set whose start is held asks where it stands at the stream tables this often.
+constexpr double HeldSeatSeconds = 5;
 // The chat messages the hub lists, newest last, and the most characters one may have.
 constexpr std::size_t ChatShown = 12, ChatMost = 300;
 constexpr const char* TournamentsPath = "/tournaments/";
@@ -89,10 +91,22 @@ bool IdentityPanel::KeepsTable(const ShellView& v) const {
 }
 
 void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
+    // A hold that ended, or another match's: its seat is neither asked nor shown any more.
+    const auto& played = v.tournament;
+    const bool held = played.heldForStream && !played.matchId.empty();
+    if (!held || (!heldSeat_.empty() && heldSeat_ != played.matchId)) { heldSeat_.clear(); heldSeatAt_ = 0; }
     if (sent_ || !queue_.empty()) return;
     const auto* ember = EmberBridge(v);
     if (!ember || v.identity.state != "ready") return;
     IdentityRequest read; read.op = IdentityOp::HubRead; read.bridge = ember->id;
+    // Every set queued on a stream table is held, so the site is asked which
+    // one this is: its screen says "next on stream" only when it is (HeldSeat).
+    if (held && played.bridgeId == ember->id && now_ >= heldSeatAt_) {
+        heldSeatAt_ = now_ + HeldSeatSeconds;
+        read.command = played.matchId;
+        Queue(std::move(read));
+        return;
+    }
     // Station mode keeps reading its table off the hub's screen too, Ember hidden included.
     // So does a wait in a table's queue, wherever the player is.
     // A table's streamer keeps reading it slowly anywhere else, so the organizer knows they are there.

@@ -1,8 +1,8 @@
 // The tournament set screen's rules (src/ui/TournamentSetView.hxx): when it
 // shows instead of the room board, the state it names, each fighter's band,
 // the game cards and the history the shell keeps, and how its panes lie at
-// 1920x1080 and on a Steam Deck. Also what Leave room says it costs in a set
-// (RoomControls.hxx).
+// 1920x1080 and on a Steam Deck. Also what a held set says of its turn on
+// stream, and what Leave room says it costs in a set (RoomControls.hxx).
 #include "../ui/TournamentSetView.hxx"
 #include "../ui/RoomControls.hxx"
 #include "../common/Localization.hxx"
@@ -90,6 +90,43 @@ void TestReadyStates() {
     s = BoundRoom(); s.localMember = 2;
     v = Describe(s);
     EXPECT(v.localSlot == 1 && v.OpponentSlot() == 0);
+}
+
+// Every set queued on a stream table is held, so the hold alone never says
+// "next on stream": only the site's seat for this very match does.
+void TestHeldSetKnowsItsTurn() {
+    auto s = BoundRoom();
+    const auto held = [&](const netplay::HubSeat* seat) {
+        SetInputs in;
+        in.room = &s; in.phase = netplay::tournament::Phase::InRoom; in.heldForStream = true; in.streamSeat = seat;
+        return DescribeSet(in);
+    };
+    auto v = held(nullptr);
+    EXPECT(v.heldForStream && v.streamTurn == StreamTurn::Unknown);
+    netplay::HubSeat seat;
+    seat.state = netplay::HubSeat::State::Play; seat.event = "weekly"; seat.set = "r1-1"; seat.matchId = "emt_14"; seat.table = 2; seat.n = 1; seat.held = true;
+    seat.place = 1;
+    EXPECT(held(&seat).streamTurn == StreamTurn::Next);
+    seat.place = 0;
+    EXPECT(held(&seat).streamTurn == StreamTurn::OnTable);
+    // Third in table 2's queue: two sets go before it, and it is not next.
+    seat.state = netplay::HubSeat::State::Wait; seat.place = 3;
+    v = held(&seat);
+    EXPECT(v.streamTurn == StreamTurn::Queued && v.streamTable == 2 && v.streamAhead == 2);
+    // Held by the organizer on no table, a place the site did not give, or another match's seat: not known.
+    seat.table = 0; seat.place = -1; seat.state = netplay::HubSeat::State::Play;
+    EXPECT(held(&seat).streamTurn == StreamTurn::Unknown);
+    seat.table = 2;
+    EXPECT(held(&seat).streamTurn == StreamTurn::Unknown);
+    seat.place = 1; seat.matchId = "emt_15";
+    EXPECT(held(&seat).streamTurn == StreamTurn::Unknown);
+    // No hold, or a game under way: nothing is said of the stream.
+    seat.matchId = "emt_14";
+    SetInputs free;
+    free.room = &s; free.phase = netplay::tournament::Phase::InRoom; free.streamSeat = &seat;
+    EXPECT(!DescribeSet(free).heldForStream && DescribeSet(free).streamTurn == StreamTurn::Unknown);
+    s.tables[room::TournamentTable].phase = room::TablePhase::Playing;
+    EXPECT(!held(&seat).heldForStream && held(&seat).streamTurn == StreamTurn::Unknown);
 }
 
 // Leave room states the set's rule: a game left under way goes to the
@@ -255,6 +292,7 @@ void TestLayout() {
 int main() {
     TestShownOnlyToFighters();
     TestReadyStates();
+    TestHeldSetKnowsItsTurn();
     TestLeaveStatesTheSetRule();
     TestSeatingAndLeft();
     TestFinishedAndReview();

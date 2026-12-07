@@ -369,6 +369,34 @@ void DeskInGame(){
  Check(sent()->op==IdentityOp::DeskStop&&sent()->target=="t10","Deleting the draft was not asked for");
  Check(h.shell.Navigation().Screen()=="tournament-desk","Deleting the draft did not go back to the tournaments");
 }
+// Every set queued on a stream table is held, not only the one on deck, so a
+// set whose start is held asks the site where it stands for as long as the hold
+// lasts: its screen says "next on stream" from that answer alone.
+void HeldSetAsksItsSeat(){
+ using namespace sf4e;using netplay::IdentityOp;
+ Journey h;Ready(h);
+ const auto asks=[&]{std::size_t n=0;for(const auto* r:h.sent())n+=r->op==IdentityOp::HubRead&&r->target.empty()&&r->command=="emt_held";return n;};
+ const auto run=[&](int seconds){for(int i=0;i<seconds;++i){h.Frame(0,1,1.f);if(!h.sent().empty())h.answer();}};
+ // What Home reads by itself is answered first.
+ run(8);
+ auto& t=h.view.tournament;t.phase=netplay::tournament::Phase::InRoom;t.bridgeId=h.view.identity.bridges[0].id;t.matchId="emt_held";
+ run(8);
+ Check(!asks(),"A set that is not held asked the site for its seat");
+ t.heldForStream=true;h.view.identity.linkSeatMatch="emt_held";
+ run(3);
+ Check(asks()==1,"A held set did not ask the site where it stands");
+ run(12);
+ Check(asks()>=2&&asks()<=4,"A held set did not ask again every few seconds");
+ // Another service's match has no hub to ask.
+ t.heldForStream=false;run(2);
+ const auto before=asks();
+ t.heldForStream=true;t.bridgeId="brg_other";run(8);
+ Check(asks()==before,"A set of another service asked Ember's site for its seat");
+ // The hold let go: nothing more is asked.
+ t.bridgeId=h.view.identity.bridges[0].id;t.heldForStream=false;run(12);
+ Check(asks()==before,"A set no longer held still asked for its seat");
+}
+
 // A table's streamer reads their real table on the event's card: the site's
 // word, else the hub's once it was read for that event. Never a guessed table 2.
 void StreamerCardNamesTheRealTable(){
@@ -389,5 +417,5 @@ void StreamerCardNamesTheRealTable(){
 
 void RunSignInSiteJourneys(){
  DiscordKeepsItsWait();DiscordGoEndsItsWait();LinkForTheWaitedService();DiscordChangeNeedsSignIn();ConnectedAgain();DeskInGame();OrganizeKeepsTheDesk();TournamentsArea();
- StreamerCardNamesTheRealTable();
+ HeldSetAsksItsSeat();StreamerCardNamesTheRealTable();
 }

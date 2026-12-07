@@ -52,6 +52,11 @@ bool HubSeatText(const HubSeat& seat, bool tableAway, std::string& line, bool& w
     return true;
 }
 
+const HubSeat* IdentityPanel::HeldSeat(const ShellView& v) const {
+    const bool known = v.tournament.heldForStream && !heldSeat_.empty() && heldSeat_ == v.tournament.matchId && v.identity.linkSeatMatch == heldSeat_;
+    return known ? &v.identity.linkSeat : nullptr;
+}
+
 void IdentityPanel::OpenLink(const std::string& bridge, const std::string& match, bool playNow, std::uint64_t linkSequence) {
     if (bridge.empty() || match.empty()) { OpenMatch(bridge, match, playNow, linkSequence); return; }
     seatAsk_ = SeatWait{bridge, match, {}, playNow, linkSequence, now_ + SeatAskSeconds, false};

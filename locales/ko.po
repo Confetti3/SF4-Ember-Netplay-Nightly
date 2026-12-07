@@ -6399,11 +6399,32 @@ msgstr "세트 종료"
 msgid "tournament.set.eye.on_deck"
 msgstr "다음 방송"
 
+msgid "tournament.set.eye.held"
+msgstr "시작 보류"
+
 msgid "tournament.set.stream.title"
 msgstr "다음 방송은 당신입니다"
 
 msgid "tournament.set.stream.detail"
 msgstr "방에 머물러 주세요. 지금 방송 중인 세트가 끝나면 당신의 세트가 시작됩니다. 그동안 준비를 취소할 수 있습니다."
+
+msgid "tournament.set.stream.up_title"
+msgstr "이제 당신의 세트가 방송될 차례입니다"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "방에 머물러 주세요. 방송 휴식이 끝나거나 주최자가 시작하면 세트가 시작됩니다. 그동안 준비를 취소할 수 있습니다."
+
+msgid "tournament.set.queue.title"
+msgstr "당신의 세트는 방송 테이블 {0}에서 차례를 기다립니다"
+
+msgid "tournament.set.queue.detail"
+msgstr "아직 다음 방송 차례가 아닙니다. 대기열에서 앞선 수: {0}. 차례가 오기 전에는 시작되지 않습니다. 그동안 준비를 취소할 수 있습니다."
+
+msgid "tournament.set.held.title"
+msgstr "세트 시작이 보류되었습니다"
+
+msgid "tournament.set.held.detail"
+msgstr "방에 머물러 주세요. 주최자나 방송 측이 보류를 풀면 세트가 시작됩니다. 그동안 준비를 취소할 수 있습니다."
 
 msgid "tournament.set.seating.title"
 msgstr "세트 자리를 준비하는 중..."

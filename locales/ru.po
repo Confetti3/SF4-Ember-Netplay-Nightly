@@ -6399,11 +6399,32 @@ msgstr "Сет окончен"
 msgid "tournament.set.eye.on_deck"
 msgstr "Следующий в эфире"
 
+msgid "tournament.set.eye.held"
+msgstr "Старт удержан"
+
 msgid "tournament.set.stream.title"
 msgstr "Ты следующий в эфире"
 
 msgid "tournament.set.stream.detail"
 msgstr "Оставайся в комнате. Твой сет начнётся, когда закончится сет в эфире. До тех пор можно отменить «Готов»."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Сейчас очередь твоего сета в эфире"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Оставайся в комнате. Твой сет начнётся после перерыва в эфире или когда его запустит организатор. До тех пор можно отменить «Готов»."
+
+msgid "tournament.set.queue.title"
+msgstr "Твой сет ждёт своей очереди за столом эфира {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "Он ещё не следующий в эфире. Перед ним в очереди: {0}. Раньше он начаться не может; до тех пор можно отменить «Готов»."
+
+msgid "tournament.set.held.title"
+msgstr "Старт твоего сета удержан"
+
+msgid "tournament.set.held.detail"
+msgstr "Оставайся в комнате. Твой сет начнётся, когда его отпустит организатор или эфир. До тех пор можно отменить «Готов»."
 
 msgid "tournament.set.seating.title"
 msgstr "Рассаживаем вас на сет..."
