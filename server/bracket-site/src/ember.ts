@@ -39,6 +39,8 @@ export interface EmberOptions {
   now?: () => number;
   /** `LIMITS` unless a test sets its own. */
   limits?: ChallengeLimits;
+  /** The site's admins: they count as organizers in the session answer, as they do on every route. */
+  isAdmin?: (discord: string) => boolean;
 }
 
 export class EmberSignIn {
@@ -153,7 +155,7 @@ export class EmberSignIn {
           const token = randomBytes(32).toString("base64url");
           db.prepare("DELETE FROM ember_tokens WHERE expires_at <= ?").run(this.#now());
           db.prepare("INSERT INTO ember_tokens (hash, discord, expires_at) VALUES (?, ?, ?)").run(hash(token), discord, this.#now() + SECONDS.access);
-          return [201, { access_token: token, expires_in: SECONDS.access, discord, organizer: this.isOrganizer(discord) }];
+          return [201, { access_token: token, expires_in: SECONDS.access, discord, organizer: this.isOrganizer(discord) || !!this.#options.isAdmin?.(discord) }];
         },
       ],
       [

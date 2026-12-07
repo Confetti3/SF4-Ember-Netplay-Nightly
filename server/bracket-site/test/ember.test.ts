@@ -149,3 +149,28 @@ test("challenges are limited by Ember ID and by how many wait at once", async ()
     rmSync(limitedDir, { recursive: true, force: true });
   }
 });
+
+test("an admin signing in from the game is told they organize, as they do on every route", async () => {
+  const adminDir = mkdtempSync(join(tmpdir(), "bracket-site-admin-"));
+  const adminStore = new Store(join(adminDir, "site.sqlite3"));
+  const admins = new Set<string>();
+  const ember = new EmberSignIn({ db: adminStore.db, origin: ORIGIN, bridgeId: BRIDGE, bridge, isAdmin: (discord) => admins.has(discord) });
+  const server = bracketSite({ store: adminStore, operatorToken: OPERATOR, connectorToken: "connector", ember, bridge: { lookupPlayers: async () => [], getMatch: async () => ({}) as never, recordGame: async () => ({}) as never, voidGame: async () => ({}) as never } });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const signInAs = async (seed: Uint8Array) => {
+    const post = (path: string, body: object) => fetch(url + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const challenge = (await (await post("/v1/auth/challenges", { public_key: publicKeyFromSeed(seed), action: "tournament.act", method: "POST", path: "/v1/sessions", request_digest: commandDigest({}) })).json()) as Challenge;
+    const proof = signChallenge(seed, challenge, { bridgeId: BRIDGE, audience: ORIGIN, emberId: idOf(seed), action: "tournament.act", method: "POST", path: "/v1/sessions", command: {} }, Math.floor(Date.now() / 1000));
+    return (await (await post("/v1/sessions", { command: {}, proof })).json()) as { organizer: boolean; discord: string };
+  };
+  try {
+    assert.equal((await signInAs(seeds.kate)).organizer, false, "not an admin, not an organizer");
+    admins.add(DISCORD);
+    assert.deepEqual(await signInAs(seeds.kate).then((session) => [session.discord, session.organizer]), [DISCORD, true]);
+  } finally {
+    server.close();
+    adminStore.close();
+    rmSync(adminDir, { recursive: true, force: true });
+  }
+});
