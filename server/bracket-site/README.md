@@ -248,6 +248,18 @@ the bracket stays the organizer's. In a team event `sets` is the bracket of
 teams and the connector plays the ties' legs (`{set}-g{n}`), each an ordinary
 1v1 set; a decided tie moves its team on.
 
+## Link scheme of a test build
+
+Every "open in Ember" link is built in `src/ember-link.ts`. By default it is
+`ember:` and the match link is `https://embernetplay.link/m#<bridge>/<match>`.
+A test build registers its own scheme, `ember-test:`, so it never takes `ember:`
+from a player's normal Ember. Set `EMBER_LINK_SCHEME=ember-test` (environment
+or the JSON config) and the site's match links become
+`https://embernetplay.link/m?scheme=ember-test#<bridge>/<match>` (the /m page
+then opens `ember-test://`) and replay links become `ember-test://replay?...`.
+Only `ember` or `ember-<name>` is accepted. The notifier has the same setting
+(`ember_scheme` in notifier.json).
+
 ## Join buttons
 
 With `EMBER_BRIDGE_ID` set, a set being played through Ember (its match made

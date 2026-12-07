@@ -1,6 +1,7 @@
 // Replays from the report (docs/design/BRACKET_SITE.md, "Replays from the
 // report"): a set's pack and games from the bridge, which keeps them, and
 // clips, which are only where to look: the game cuts them.
+import { gameUrl } from "./ember-link.ts";
 import type { BracketSet } from "./bracket.ts";
 import type { Tournament } from "./tournament.ts";
 
@@ -21,7 +22,7 @@ interface Header {
 /** A link the game opens to play `crc` of the match from one frame to another. */
 export function gameLink(bridge: string, match: string, crc: string, from?: string, to?: string): string {
   const query = new URLSearchParams({ bridge, match, crc, ...(from && to ? { from, to } : {}) });
-  return `ember://replay?${query}`;
+  return gameUrl(`replay?${query}`);
 }
 
 /**

@@ -7,18 +7,17 @@
 // may at most watch, when the organizer's connection lets link holders watch,
 // and a watcher has no table actions.
 import { setLabel, status, type BracketSet } from "./bracket.ts";
+import { matchPage } from "./ember-link.ts";
 import { isDouble } from "./group.ts";
 import { playedSets } from "./league.ts";
 import { byHand, type Tournament } from "./tournament.ts";
 
-/** `ember_protocol::play::PLAY_PAGE`: the page that opens a match in Ember. */
-export const PLAY_PAGE = "https://embernetplay.link/m#";
 const BRIDGE_ID = /^brg_[A-Za-z0-9_-]{1,64}$/;
 const MATCH_ID = /^emt_[A-Za-z0-9-]{1,64}$/;
 
 /** The match link of `ember_match` on the bridge `bridgeId`, as the Discord message has it; null when either is not one. */
 export function playUrl(bridgeId: string | undefined, ember_match: string | undefined): string | null {
-  return bridgeId && ember_match && BRIDGE_ID.test(bridgeId) && MATCH_ID.test(ember_match) ? `${PLAY_PAGE}${bridgeId}/${ember_match}` : null;
+  return bridgeId && ember_match && BRIDGE_ID.test(bridgeId) && MATCH_ID.test(ember_match) ? `${matchPage()}${bridgeId}/${ember_match}` : null;
 }
 
 /** A 1v1 set (or a team event's leg) being played through Ember: both players known, not decided, its Ember match made, no test player. */
