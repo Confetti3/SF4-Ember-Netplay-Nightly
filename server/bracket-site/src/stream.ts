@@ -80,6 +80,19 @@ export function streamerOf(discord: string | null | undefined, tournament: Tourn
 }
 
 /**
+ * Whether `discord` streams the table a held set is the current or the on-deck
+ * one of: the hold the game's Go now lets go. A set deeper in a queue, or one
+ * held for another reason (the desk's own hold), is not theirs to let go.
+ */
+export function letsGo(discord: string | null | undefined, tournament: Tournament, setId: string): boolean {
+  const n = streamerOf(discord, tournament);
+  const stream = n === null ? undefined : streamAt(tournament, n);
+  const set = streamable(tournament).find((each) => each.id === setId);
+  if (!stream || !set || !set.start_held || set.winner) return false;
+  return stream.set === setId || (!!set.on_deck && stream.queue.includes(setId));
+}
+
+/**
  * An item on a table: a live set's ID, or "replay:<set>" for every game of a
  * decided set, "replay:<set>:<g>" for its game g (1 to 9, in archive order).
  */

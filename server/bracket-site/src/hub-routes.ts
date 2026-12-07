@@ -108,13 +108,15 @@ export function hubRoutes(context: HubContext): Route[] {
         const asked = match ? findByMatch(store, match) : null;
         const ember = asked && entrantOf(who, asked.tournament)?.ember_id;
         const seat = asked && ((ember && asked.set.entries.includes(ember)) || manages(who, asked.tournament)) ? seatOf(asked.tournament, asked.set) : null;
+        // The same rule as reading one event's hub (roleOf), so no row is offered that the read then refuses:
+        // entrants, the event's organizers and streamers, and every event to an admin.
         const events = who.discord
           ? store
               .all()
               .filter((t) => OPEN.includes(t.state))
               .map((t) => {
-                const role = t.organizers.includes(who.discord!) ? "organizer" : streamerOf(who.discord, t) !== null ? "streamer" : entrantOf(who, t) ? "player" : null;
-                return role && { id: t.id, title: t.title, state: t.state, role };
+                const role = roleOf(who, t);
+                return role !== "viewer" && { id: t.id, title: t.title, state: t.state, role };
               })
               .filter((each) => !!each)
           : [];
@@ -130,6 +132,9 @@ export function hubRoutes(context: HubContext): Route[] {
         const since = Number(url.searchParams.get("since") ?? 0);
         if (!Number.isInteger(since) || since < 0) fail(400, "since is a whole number");
         const role = roleOf(who, t);
+        // The room is for players and staff: entrants (in or out, team substitutes too), the event's organizers
+        // and streamers, and admins. Anyone else is refused and never shows in who is here.
+        if (role === "viewer") fail(403, "the room is for the event's players and staff");
         const at = clock();
         const here = presence.get(t.id) ?? new Map();
         presence.set(t.id, here);

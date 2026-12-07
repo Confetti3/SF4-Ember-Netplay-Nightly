@@ -99,7 +99,7 @@ export function tableRoutes(context: HubContext, { watcher, nameOf }: TableHelpe
         const body = await readJson(request);
         const at = (body.at ?? "end") as Place;
         if (!PLACES.includes(at)) fail(400, 'at is "end", "next" or "now"');
-        const t = context.change(id!, organizer ? request : null, (t) => after(t, addItem(t, n, body.item, at)));
+        const t = context.change(id!, organizer ? request : null, (t) => after(t, addItem(t, n, body.item, at, !organizer)));
         return [200, { n, ...streamAt(t, n)! }];
       },
     ],

@@ -17,7 +17,7 @@ function logic(act: Act = async () => ({})) {
   const RANK: Record<string, number> = { open: 0, pending: 1, decided: 2 };
   const bySet = (a: any, b: any) => RANK[a.status]! - RANK[b.status]! || a.round - b.round || a.position - b.position;
   return new Function("act", "T", "bySet", `${STREAM_LOGIC}
-return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamWatch, streamSave, streamOnAir };`)(act, T, bySet);
+return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamWatch, streamSave, streamOnAir, streamerTables, streamerFreeTable, streamerBody, streamerSave };`)(act, T, bySet);
 }
 
 const ORIGIN = "https://brackets.example";
@@ -141,4 +141,50 @@ test("the desk's links are read back by the overlay pages as picked, in every ov
       assert.deepEqual([options.scenes, options.live_scene, options.break_scene, options.clip], scoreboard ? [true, "Game", "Intermission", true] : [false, null, null, false]);
     }
   }
+});
+
+test("add a streamer by Discord ID: the body is checked here, the table is the first free one, and a table's streamer is removed with null", async () => {
+  const calls: [string, string, any][] = [];
+  const { streamerTables, streamerFreeTable, streamerBody, streamerSave } = logic(async (method, path, body) => {
+    calls.push([method, path, body]);
+    return {};
+  });
+  const id = "300000000000000008";
+  assert.deepEqual(streamerBody(` ${id} `, "  ", "stream_only"), { streamer: { discord: id, kind: "stream_only", by_id: true } }, "no name: the site shows the ID");
+  assert.deepEqual(streamerBody(id, " Station ", "plays"), { streamer: { discord: id, kind: "plays", by_id: true, name: "Station" } });
+  assert.throws(() => streamerBody("Helper#1234", "", "stream_only"), /17 to 20 digits/);
+  assert.throws(() => streamerBody("12345", "", "stream_only"), /17 to 20 digits/);
+  assert.throws(() => streamerBody(id, "x".repeat(41), "stream_only"), /at most 40/);
+  assert.throws(() => streamerBody(id, "", "caster"), /streams only, or plays/);
+  const t: any = { id: "cup", stream: { set: null, queue: [], casters: [] }, streams: [{ streamer: { discord: id, name: "Helper", kind: "stream_only" } }] };
+  assert.deepEqual(streamerTables(t).map((each: any) => [each.table, each.streamer?.name ?? null]), [[1, null], [2, "Helper"], [3, null], [4, null]]);
+  assert.equal(streamerFreeTable(t), 2, "table 3 first: table 1 is the organizers' own");
+  t.streams.push({ streamer: { discord: "300000000000000009", name: "Two", kind: "plays" } }, { streamer: { discord: "300000000000000010", name: "Three", kind: "plays" } });
+  assert.equal(streamerFreeTable(t), 0, "table 1 when the others are taken");
+  t.stream.streamer = { discord: "300000000000000011", name: "One", kind: "plays" };
+  assert.equal(streamerFreeTable(t), null);
+  await streamerSave(t, 2, streamerBody(id, "", "stream_only"));
+  await streamerSave(t, 1, { streamer: null });
+  assert.deepEqual(calls, [
+    ["PUT", "/tournaments/cup/streams/2", { streamer: { discord: id, kind: "stream_only", by_id: true } }],
+    ["PUT", "/tournaments/cup/streams/1", { streamer: null }],
+  ]);
+});
+
+test("the Stream tab lists the streamers and offers the add form for the free tables only", () => {
+  const T = (id: string) => "/tournaments/" + encodeURIComponent(id);
+  const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
+  const panel = new Function("esc", "T", "bySet", "act", "location", "localStorage", `${script}\nreturn streamersPanel;`)(esc, T, () => 0, async () => ({}), { origin: ORIGIN }, { getItem: () => null, setItem() {} });
+  const t = { id: "cup", stream: { set: null, queue: [], casters: [] }, streams: [{ streamer: { discord: "300000000000000008", name: "Hel<p>er", kind: "stream_only" } }] };
+  const html: string = panel(t);
+  assert.match(html, /Table 2: <b>Hel&#60;p&#62;er<\/b>/);
+  assert.match(html, /data-streamer-remove="1"/);
+  assert.match(html, /<form id="streamer-add"/);
+  assert.match(html, /<option value="stream_only">Streams only<\/option><option value="plays">Plays and streams<\/option>/);
+  assert.match(html, /<option value="0">Table 1<\/option><option value="2" selected>Table 3<\/option><option value="3">Table 4<\/option>/);
+  assert.ok(!html.includes('<option value="1"'), "table 2 has its streamer");
+  const full = panel({ id: "cup", stream: { streamer: { discord: "300000000000000001", name: "A", kind: "plays" } }, streams: [1, 2, 3].map((n) => ({ streamer: { discord: `30000000000000000${n + 1}`, name: "B", kind: "plays" } })) });
+  assert.ok(!full.includes("streamer-add"));
+  assert.match(full, /All four tables have a streamer/);
 });
