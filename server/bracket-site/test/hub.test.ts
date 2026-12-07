@@ -194,11 +194,12 @@ test("stream tables: handing out a live set moves it, a replay waits for its set
   await call("org", "POST", `/tournaments/${id}/streams/2/items`, { item: a.id });
   await call("org", "POST", `/tournaments/${id}/streams/2/items`, { item: b.id });
   assert.equal((await call("p6", "POST", `/tournaments/${id}/streams/2/items`, { item: b.id }))[0], 403, "not their table");
-  let [status, body] = await call("p6", "POST", `/tournaments/${id}/streams/1/items`, { item: a.id, at: "end" });
+  assert.equal((await call("p6", "POST", `/tournaments/${id}/streams/1/items`, { item: a.id, at: "end" }))[0], 409, "a is on table 3 now: a streamer does not take it off");
+  let [status, body] = await call("p6", "POST", `/tournaments/${id}/streams/1/items`, { item: b.id, at: "end" });
   assert.equal(status, 200, JSON.stringify(body));
-  assert.deepEqual([body.set, body.queue], [a.id, []], "an empty table takes it at once");
+  assert.deepEqual([body.set, body.queue], [b.id, []], "an empty table takes a set queued elsewhere at once");
   let [, hub] = await call("org", "GET", `/tournaments/${id}/hub`);
-  assert.deepEqual(hub.streams.find((s: any) => s.n === 2).set, b.id, "table 3 moved on");
+  assert.deepEqual(hub.streams.find((s: any) => s.n === 2).set, a.id, "table 3 stays on a");
   assert.equal((await call("org", "POST", `/tournaments/${id}/streams/0/items`, { item: `replay:${a.id}` }))[0], 409, "no replay of an undecided set");
   assert.equal((await call("org", "POST", `/tournaments/${id}/streams/0/items`, { item: "replay:x:0" }))[0], 400);
   await call("connector", "POST", `/tournaments/${id}/ember/sets/${a.id}/underway`, { ember_match: "emt_a" }, contract);
@@ -377,4 +378,21 @@ test("Go on a table: with break 0 the set that moved onto the table goes first, 
   assert.equal(await held(c.id), false);
   assert.equal((await go("p6"))[0], 409, "nothing held");
   assert.equal((await go("org"))[0], 409, "for the organizers too");
+});
+
+test("Show on my stream: a streamer cannot take the set that is on another table now, started or not", async () => {
+  const { id, t } = await tables("Show current");
+  const [a, b] = open(t);
+  const byId = (n: number, who: number) => call("org", "PUT", `/tournaments/${id}/streams/${n}`, { streamer: { discord: discordId(who), by_id: true } });
+  await byId(1, 6);
+  await byId(2, 7);
+  for (const set of [a, b]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/2/items`, { item: set.id }))[0], 200);
+  const show = (who: string, n: number, setId: string, at = "now") => call(who, "POST", `/tournaments/${id}/streams/${n}/items`, { item: setId, at });
+  const [status, body] = await show("p6", 1, a.id);
+  assert.equal(status, 409, "a is on table 3 now, with no game and no match");
+  assert.match(body.error, /table 3/);
+  assert.equal((await show("p6", 1, a.id, "end"))[0], 409);
+  assert.equal((await call("org", "GET", `/tournaments/${id}/hub`))[1].streams.find((each: any) => each.n === 2).set, a.id, "it stayed");
+  assert.equal((await show("p6", 1, b.id))[0], 200, "a waiting set from another table's queue may still be taken");
+  assert.equal((await show("org", 1, a.id))[0], 200, "the organizers may move it");
 });
