@@ -6,6 +6,7 @@
 // ApplicationShell::DrawTournamentSet (TournamentSetScreen.cxx) from the rows
 // TournamentSetRows builds (TournamentSetRows.cxx). Nothing here touches ImGui,
 // so the rules are tested on their own (tournament_set_view_test.cxx).
+#include "../netplay/TournamentHub.hxx"
 #include "../netplay/TournamentPlay.hxx"
 #include "../session/RoomModel.hxx"
 #include <array>
@@ -59,6 +60,10 @@ private:
 enum class State : std::uint8_t { Seating, ReadyUp, Waiting, Starting, Playing, InReview, OpponentLeft, Won, Lost };
 enum class Band : std::uint8_t { Seating, NotReady, Ready, Playing, Waiting, Winner, LostSet, Left };
 enum class GameKind : std::uint8_t { Won, Counted, Playing, Next, Later, IfNeeded };
+// Where a set whose start is held stands at the stream tables, by the site's
+// word: on a table now (it starts after the table's break), next on one,
+// later in a table's queue, or not known (no answer, or held on no table).
+enum class StreamTurn : std::uint8_t { Unknown, OnTable, Next, Queued };
 
 struct GameCard {
     unsigned number = 0;
@@ -75,8 +80,11 @@ struct SetInputs {
     const room::Snapshot* room = nullptr;
     netplay::tournament::Phase phase = netplay::tournament::Phase::Idle;
     bool waitingForPermit = false;
-    // The organizer holds the set's next game: it is next on stream.
+    // The set's next game is held: for the stream, or by the organizer.
     bool heldForStream = false;
+    // Where the site says the held set stands, asked during this hold
+    // (IdentityPanel::HeldSeat); null without an answer.
+    const netplay::HubSeat* streamSeat = nullptr;
     std::string assignmentState;
     const SetHistory* history = nullptr;
 };
@@ -97,8 +105,12 @@ struct SetView {
     std::vector<GameCard> games;
     // Ready (or Cancel ready) is offered, and the fighter can be changed.
     bool readyOffered = false, fighterOpen = false;
-    // Its next game waits for the stream: said instead of the ready check.
+    // Its next game is held: said instead of the ready check, by where the
+    // set stands at the stream tables. `streamTable` 1..4 and `streamAhead`,
+    // the sets before it in that table's queue, only when Queued.
     bool heldForStream = false;
+    StreamTurn streamTurn = StreamTurn::Unknown;
+    int streamTable = 0, streamAhead = 0;
     int OpponentSlot() const { return localSlot < 0 ? -1 : 1 - localSlot; }
 };
 

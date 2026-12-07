@@ -3756,6 +3756,12 @@ msgstr " 结果未定的对战不会计入记录。"
 msgid "room.leave.active"
 msgstr " 当前对战将无结果结束，您的席位将释放。"
 
+msgid "room.leave.set_game"
+msgstr " 对局中途离开，该局将判给对手。您可以重新加入，场次继续进行。"
+
+msgid "room.leave.set_between"
+msgstr " 两局之间离开没有任何损失：您可以重新加入，场次继续进行。"
+
 msgid "room.leave.seat"
 msgstr " 您的席位将释放。"
 
@@ -5431,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember 正在询问其锦标赛服务能否在这里举办赛事。"
 
 msgid "tm.organize.ask"
-msgstr "在 Discord 上询问 FRaccie"
+msgstr "询问 Ember 管理员"
 
 msgid "tm.organize.ask_detail"
-msgstr "主办功能目前仅限受邀者。请在 Ember 的 Discord 服务器上询问 FRaccie，然后在下方输入收到的邀请码。"
+msgstr "主办功能目前仅限受邀者。请在 Ember 的 Discord 服务器上询问 Ember 管理员，然后在下方输入收到的邀请码。"
 
 msgid "desk.group.event"
 msgstr "赛事"
@@ -6393,11 +6399,32 @@ msgstr "场次结束"
 msgid "tournament.set.eye.on_deck"
 msgstr "下一场直播"
 
+msgid "tournament.set.eye.held"
+msgstr "开始已暂停"
+
 msgid "tournament.set.stream.title"
 msgstr "下一场直播轮到你"
 
 msgid "tournament.set.stream.detail"
 msgstr "请留在房间内。当前直播场结束后你的场次就会开始。在此之前可以取消准备。"
+
+msgid "tournament.set.stream.up_title"
+msgstr "现在轮到你的场次直播"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "请留在房间内。直播休息结束后，或组织者开始时，你的场次就会开始。在此之前可以取消准备。"
+
+msgid "tournament.set.queue.title"
+msgstr "你的场次正在直播台 {0} 排队等候"
+
+msgid "tournament.set.queue.detail"
+msgstr "还没轮到下一场直播。队列中排在前面的数量：{0}。轮到之前不会开始；在此之前可以取消准备。"
+
+msgid "tournament.set.held.title"
+msgstr "你的场次已被暂停开始"
+
+msgid "tournament.set.held.detail"
+msgstr "请留在房间内。组织者或直播方放行后，你的场次就会开始。在此之前可以取消准备。"
 
 msgid "tournament.set.seating.title"
 msgstr "正在为你的场次入座..."
@@ -6457,7 +6484,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} 离开了房间"
 
 msgid "tournament.set.left.detail"
-msgstr "请留在房间里。场次仍然开放,如果对手不回来,由组织者决定。"
+msgstr "请留在房间里。如果对手在对局中途离开，该局判给你。对手可以重新加入，场次继续进行；如果对手不回来，由组织者决定。"
 
 msgid "tournament.set.won.title"
 msgstr "你赢下了场次,{0}-{1}"
@@ -6556,7 +6583,7 @@ msgid "tournament.set.next_fighter"
 msgstr "下一局的角色"
 
 msgid "tournament.set.rule"
-msgstr "每局结果会自动提交到比赛。出现问题时由组织者决定;Ember 不会自行判定胜负。"
+msgstr "每局结果会自动提交到比赛。对局中途离开的一方输掉该局。出现其他问题时由组织者决定。"
 
 msgid "rules.set_length"
 msgstr "每组局数"
@@ -11502,6 +11529,9 @@ msgstr "Organizer"
 
 msgid "hub.role_streamer"
 msgstr "Streamer {0}"
+
+msgid "hub.role_streamer_any"
+msgstr "主播"
 
 msgid "hub.role_player"
 msgstr "Player"

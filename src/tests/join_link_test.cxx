@@ -1,9 +1,11 @@
 // Unit tests for room links, tournament match links, public room links and
 // Discord connect links handed over by a browser (JoinLink.hxx, TournamentLink.hxx) and their
 // hand-over from a second launcher to a running game (JoinLinkMailbox.hxx), whose
-// window it then brings forward (GameWindowSection.hxx).
+// window it then brings forward (GameWindowSection.hxx). A tournament test
+// build's own scheme for all of them (LinkScheme.hxx).
 
 #include "../common/JoinLink.hxx"
+#include "../common/LinkScheme.hxx"
 #include "../common/TournamentLink.hxx"
 #include "../common/ReplayLink.hxx"
 #ifdef _WIN32
@@ -426,6 +428,48 @@ static void TestResolvedReplayTargets() {
  CHECK(ResolveReplayPath(link,[](const std::string&)->ReplayTarget {throw 1;}).empty());
 }
 
+// A tournament test build registers and reads ember-test:, never ember:'s
+// entry; a normal build keeps ember: and reads no ember-test: link.
+static void TestATournamentTestBuildHasItsOwnScheme() {
+	using namespace sf4e::link_scheme;
+	using namespace sf4e::tournament_link;
+	const char* normal = Of(false);
+	const char* test = Of(true);
+	CHECK(std::string(normal) == "ember" && std::string(test) == "ember-test");
+	CHECK(ClassKey(normal) == L"Software\\Classes\\ember");
+	CHECK(ClassKey(test) == L"Software\\Classes\\ember-test");
+	// The test build reads each kind of link in its own scheme as a normal build reads the ember: one.
+	const std::string bridge = Bridge, match = Match, room = Room;
+	const std::string matchLink = "://tournament/open?bridge=" + bridge + "&match=" + match;
+	const std::string roomLink = "://room/open?bridge=" + bridge + "&room=" + room;
+	CHECK(ParseUri(AsEmberLink("ember-test://join/7K3M-0X1R-T9PZ", test)) == "7K3M0X1RT9PZ");
+	CHECK(ParseUri(AsEmberLink("EMBER-TEST://JOIN/7k3m-0x1r-t9pz/", test)) == "7K3M0X1RT9PZ");
+	CHECK(ParseLink(AsEmberLink("ember-test" + matchLink, test)).matchId == match);
+	CHECK(ParseRoomLink(AsEmberLink("ember-test" + roomLink, test)).roomId == room);
+	CHECK(ParseConnectLink(AsEmberLink("ember-test://discord/connect?bridge=" + bridge, test)) == bridge);
+	CHECK(sf4e::replay_link::ParseReplayLink(AsEmberLink("ember-test://replay/open?file=C%3A%5Cclips%5Cmatch.emberreplay", test)) ==
+		"C:\\clips\\match.emberreplay");
+	// The readers themselves know only ember:.
+	CHECK(ParseUri("ember-test://join/7K3M-0X1R-T9PZ").empty() && !ParseLink("ember-test" + matchLink).Valid());
+	// A normal build changes no link, so it reads no ember-test: link.
+	const std::string links[] = { "ember-test://join/7K3M-0X1R-T9PZ", "ember://join/7K3M-0X1R-T9PZ", "ember" + matchLink, "" };
+	for (const auto& link : links) CHECK(AsEmberLink(link, normal) == link);
+	CHECK(ParseUri(AsEmberLink("ember-test://join/7K3M-0X1R-T9PZ", normal)).empty());
+	// Only the scheme itself is read as ember: text that starts like it is left as it is.
+	const std::string others[] = { "ember-test", "ember-testing://join/7K3M-0X1R-T9PZ", "ember-tes://join/7K3M-0X1R-T9PZ",
+		"xember-test://join/7K3M-0X1R-T9PZ", "ember://join/7K3M-0X1R-T9PZ", std::string(PagePrefix()) + bridge + "/" + match };
+	for (const auto& other : others) CHECK(AsEmberLink(other, test) == other);
+	// A paste in the test build takes its own link, a chat app's wrapping
+	// included; a normal build's paste does not.
+	CHECK(ParsePasted(" <ember-test" + matchLink + "> ", test).matchId == match);
+	CHECK(ParsePasted(std::string(PagePrefix()) + bridge + "/" + match, test).matchId == match);
+	CHECK(ParseRoomPasted("ember-test" + roomLink, test).roomId == room);
+	CHECK(ParseConnectPasted("ember-test://discord/connect?bridge=" + bridge, test) == bridge);
+	CHECK(!ParsePasted("ember-test" + matchLink).Valid() && !ParseRoomPasted("ember-test" + roomLink).Valid());
+	CHECK(ParseConnectPasted("ember-test://discord/connect?bridge=" + bridge).empty());
+	CHECK(ParsePasted("ember" + matchLink).matchId == match);
+}
+
 int main() {
 	TestReplayLinks();
  TestResolvedReplayTargets();
@@ -437,6 +481,7 @@ int main() {
 	TestOnlyThePublicRoomLinkIsAccepted();
 	TestPastedTextIsTidied();
 	TestOnlyTheConnectLinkIsAccepted();
+	TestATournamentTestBuildHasItsOwnScheme();
 #ifdef _WIN32
 	TestARunningGameReceivesTheLink();
 	TestTheLauncherFindsTheGameWindow();

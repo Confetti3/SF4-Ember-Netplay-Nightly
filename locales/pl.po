@@ -3756,6 +3756,12 @@ msgstr " Nierozstrzygnięta walka nie zostanie zapisana."
 msgid "room.leave.active"
 msgstr " Bieżąca walka zakończy się bez wyniku, a twoje miejsce zostanie zwolnione."
 
+msgid "room.leave.set_game"
+msgstr " Jeśli wyjdziesz w trakcie gry, tę grę dostanie przeciwnik. Możesz wrócić, a set toczy się dalej."
+
+msgid "room.leave.set_between"
+msgstr " Między grami nic nie tracisz: możesz wrócić, a set toczy się dalej."
+
 msgid "room.leave.seat"
 msgstr " Zwolnisz miejsce."
 
@@ -5431,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember pyta usługę turniejową, czy wydarzenia prowadzi się stąd."
 
 msgid "tm.organize.ask"
-msgstr "Zapytaj FRaccie na Discordzie"
+msgstr "Zapytaj admina Embera"
 
 msgid "tm.organize.ask_detail"
-msgstr "Póki to nowość, organizowanie jest na zaproszenie. Zapytaj FRaccie na serwerze Discord Embera i wpisz poniżej otrzymane zaproszenie."
+msgstr "Póki to nowość, organizowanie jest na zaproszenie. Zapytaj administratora Embera na serwerze Discord Embera i wpisz poniżej otrzymane zaproszenie."
 
 msgid "desk.group.event"
 msgstr "Wydarzenie"
@@ -6393,11 +6399,32 @@ msgstr "Set zakończony"
 msgid "tournament.set.eye.on_deck"
 msgstr "Następny na streamie"
 
+msgid "tournament.set.eye.held"
+msgstr "Start wstrzymany"
+
 msgid "tournament.set.stream.title"
 msgstr "Jesteś następny na streamie"
 
 msgid "tournament.set.stream.detail"
 msgstr "Zostań w pokoju. Twój set zacznie się, gdy skończy się set na streamie. Do tego czasu możesz cofnąć Gotowy."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Teraz kolej twojego setu na streamie"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Zostań w pokoju. Twój set zacznie się po przerwie na streamie albo gdy uruchomi go organizator. Do tego czasu możesz cofnąć Gotowy."
+
+msgid "tournament.set.queue.title"
+msgstr "Twój set czeka na swoją kolej przy stole streamu {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "Nie jest jeszcze następny na streamie. Przed nim w kolejce: {0}. Nie zacznie się wcześniej; do tego czasu możesz cofnąć Gotowy."
+
+msgid "tournament.set.held.title"
+msgstr "Start twojego setu jest wstrzymany"
+
+msgid "tournament.set.held.detail"
+msgstr "Zostań w pokoju. Twój set zacznie się, gdy organizator lub stream go zwolni. Do tego czasu możesz cofnąć Gotowy."
 
 msgid "tournament.set.seating.title"
 msgstr "Rozsadzamy cię do setu..."
@@ -6457,7 +6484,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} opuścił pokój"
 
 msgid "tournament.set.left.detail"
-msgstr "Zostań w pokoju. Set pozostaje otwarty, a jeśli przeciwnik nie wróci, zdecyduje organizator."
+msgstr "Zostań w pokoju. Jeśli przeciwnik wyszedł w trakcie gry, ta gra jest twoja. Może wrócić, a set toczy się dalej; jeśli nie wróci, zdecyduje organizator."
 
 msgid "tournament.set.won.title"
 msgstr "Wygrałeś set {0}-{1}"
@@ -6556,7 +6583,7 @@ msgid "tournament.set.next_fighter"
 msgstr "Twój wojownik na następną grę"
 
 msgid "tournament.set.rule"
-msgstr "Wynik każdej gry trafia do turnieju sam. Gdy coś pójdzie nie tak, decyduje organizator; Ember nigdy sam nie przyznaje gry."
+msgstr "Wynik każdej gry trafia do turnieju sam. Kto wyjdzie w trakcie gry, przegrywa tę grę. Gdy coś innego pójdzie nie tak, decyduje organizator."
 
 msgid "rules.set_length"
 msgstr "Długość seta"
@@ -11502,6 +11529,9 @@ msgstr "Organizer"
 
 msgid "hub.role_streamer"
 msgstr "Streamer {0}"
+
+msgid "hub.role_streamer_any"
+msgstr "Streamer"
 
 msgid "hub.role_player"
 msgstr "Player"

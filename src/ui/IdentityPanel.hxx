@@ -121,6 +121,11 @@ public:
     // Every frame (from ReturnToHub): the link's answer, and a wait in a
     // table's queue that ends when the set is up.
     void SeatTick(const ShellView& view, MenuNavigation& navigation);
+    // Where the site says the set whose start is held stands at the stream
+    // tables: asked every few seconds while the hold lasts (HubPoll), null
+    // until an answer came during it. The set screen says "next on stream"
+    // only from it, since every set queued on a table is held.
+    const netplay::HubSeat* HeldSeat(const ShellView& view) const;
     // Whether a match link arriving now may play its match by itself: no room,
     // no game, and no tournament match played or watched (OpenMatch's playNow).
     static bool LinkMayPlay(const ShellView& v);
@@ -492,6 +497,10 @@ private:
         bool answered = false;
     };
     std::optional<SeatWait> seatAsk_, seatWait_;
+    // The held match whose seat the site answered during its hold, and when
+    // the seat is asked again.
+    std::string heldSeat_;
+    double heldSeatAt_ = 0;
     std::map<std::string, int> replayGame_;
     double hubReadAt_ = 0, hubEventsAt_ = 0;
     bool hubFailed_ = false, hubReturn_ = false;

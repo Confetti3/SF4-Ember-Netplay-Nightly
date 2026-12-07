@@ -276,7 +276,8 @@ std::string RedactLine(std::string_view line, const Account& account) {
     };
     // Prefixes identify invitation payloads; the explicit URI alphabet leaves
     // wrapper punctuation outside the span, including a sentence's final dot.
-    static const std::regex invite(R"(\b((https?://)?embernetplay\.link/(j|s|v1)[/#]|sf4e[0-9]+:|emd[0-9]+:|ember://))",std::regex::icase);
+    // ember-test: is a tournament test build's own scheme (common/LinkScheme.hxx).
+    static const std::regex invite(R"(\b((https?://)?embernetplay\.link/(j|s|v1)[/#]|sf4e[0-9]+:|emd[0-9]+:|ember(-test)?://))",std::regex::icase);
     for(auto it=std::sregex_iterator(text.begin(),text.end(),invite);it!=std::sregex_iterator();++it) {
         const auto begin=static_cast<std::size_t>(it->position());
         const auto payload=begin+static_cast<std::size_t>(it->length());

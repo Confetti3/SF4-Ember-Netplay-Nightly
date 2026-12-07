@@ -20,7 +20,7 @@ Report Fixture() {
     report.minidump="MDMP"+std::string(64,'\0'); return report;
 }
 void Redaction() {
-    for(const std::string secret:{"sf4e1:ABCD", "sf4e2:ABCD", "sf4e3:ABCD", "emd2:ABCD", "ember://join/ABCD",
+    for(const std::string secret:{"sf4e1:ABCD", "sf4e2:ABCD", "sf4e3:ABCD", "emd2:ABCD", "ember://join/ABCD", "ember-test://join/ABCD",
         "https://embernetplay.link/j#7K3M-0X1R-T9PZ", "embernetplay.link/j/7K3M0X1RT9PZ",
         "https://embernetplay.link/s/v1/AbCdEfGhIjKlMnOpQrStUv", "7K3M-0X1R-T9PZ", "7K3M0X1RT9PZ", "7K3M-OX1R-T9PZ", "7K3M0XIRT9PZ", "7k3m-lxlr-t9pz", "ems1_aSecret", "emk1_aSecret",
         "Bearer secret-token", "locator=locator-secret", "write_token=write-secret", "sessionToken=session-secret",
@@ -57,6 +57,7 @@ void Redaction() {
         {"sf4e3:ABCD,emd2:EFGH;locator=hidden; status=ready","[invite],[invite];locator=[secret]; status=ready"},
         {"(https://embernetplay.link/j#7K3M-OX1R-T9PZ), next!","([invite]), next!"},
         {"[ember://join/7K3M0XIRT9PZ]. next","[[invite]]. next"},
+        {"(EMBER-TEST://join/7K3M0XIRT9PZ) next","([invite]) next"},
         {"before (Bearer hidden), locator=private; after","before (Bearer [token]), locator=[secret]; after"},
         {R"(C:\Users\mfa.ABCD@example.com\logs next=ready)",R"(C:\Users\<user>\logs next=ready)"},
         {"12345678901234567890@example.com; next","[email]; next"},

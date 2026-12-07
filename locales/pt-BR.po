@@ -3756,6 +3756,12 @@ msgstr " O jogo não resolvido não será registrado."
 msgid "room.leave.active"
 msgstr " O jogo atual termina sem resultado e seu lugar é liberado."
 
+msgid "room.leave.set_game"
+msgstr " Se você sair durante um jogo, esse jogo fica com seu oponente. Você pode voltar e o set continua."
+
+msgid "room.leave.set_between"
+msgstr " Entre os jogos isso não custa nada: você pode voltar e o set continua."
+
 msgid "room.leave.seat"
 msgstr " Seu lugar é liberado."
 
@@ -5431,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "O Ember está perguntando ao serviço de torneios se os eventos são organizados daqui."
 
 msgid "tm.organize.ask"
-msgstr "Pergunte ao FRaccie no Discord"
+msgstr "Pergunte a um admin do Ember"
 
 msgid "tm.organize.ask_detail"
-msgstr "Enquanto é novidade, organizar é só com convite. Pergunte ao FRaccie no servidor do Discord do Ember e digite abaixo o convite que receber."
+msgstr "Enquanto é novidade, organizar é só com convite. Pergunte a um administrador do Ember no servidor do Discord do Ember e digite abaixo o convite que receber."
 
 msgid "desk.group.event"
 msgstr "Evento"
@@ -6393,11 +6399,32 @@ msgstr "Set encerrado"
 msgid "tournament.set.eye.on_deck"
 msgstr "Próximo no stream"
 
+msgid "tournament.set.eye.held"
+msgstr "Início retido"
+
 msgid "tournament.set.stream.title"
 msgstr "Você é o próximo no stream"
 
 msgid "tournament.set.stream.detail"
 msgstr "Fique na sala. Seu set começa quando o set do stream terminar. Até lá você pode desfazer Pronto."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Agora é a vez do seu set no stream"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Fique na sala. Seu set começa depois da pausa do stream ou quando o organizador iniciar. Até lá você pode desfazer Pronto."
+
+msgid "tournament.set.queue.title"
+msgstr "Seu set espera a vez na mesa de stream {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "Ele ainda não é o próximo no stream. À frente dele na fila: {0}. Ele não pode começar antes da vez; até lá você pode desfazer Pronto."
+
+msgid "tournament.set.held.title"
+msgstr "O início do seu set está retido"
+
+msgid "tournament.set.held.detail"
+msgstr "Fique na sala. Seu set começa quando o organizador ou o stream liberar. Até lá você pode desfazer Pronto."
 
 msgid "tournament.set.seating.title"
 msgstr "Posicionando você para o set..."
@@ -6457,7 +6484,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} saiu da sala"
 
 msgid "tournament.set.left.detail"
-msgstr "Fique na sala. O set continua aberto, e o organizador decide se o oponente não voltar."
+msgstr "Fique na sala. Se o oponente saiu durante um jogo, esse jogo fica com você. Ele pode voltar e o set continua; se não voltar, o organizador decide."
 
 msgid "tournament.set.won.title"
 msgstr "Você venceu o set, {0}-{1}"
@@ -6556,7 +6583,7 @@ msgid "tournament.set.next_fighter"
 msgstr "Seu lutador para o próximo jogo"
 
 msgid "tournament.set.rule"
-msgstr "O resultado de cada jogo vai sozinho para o torneio. Se algo der errado, o organizador decide; o Ember nunca dá um jogo por conta própria."
+msgstr "O resultado de cada jogo vai sozinho para o torneio. Quem sai durante um jogo perde esse jogo. Se outra coisa der errado, o organizador decide."
 
 msgid "rules.set_length"
 msgstr "Duração do set"
@@ -11502,6 +11529,9 @@ msgstr "Organizer"
 
 msgid "hub.role_streamer"
 msgstr "Streamer {0}"
+
+msgid "hub.role_streamer_any"
+msgstr "Streamer"
 
 msgid "hub.role_player"
 msgstr "Player"

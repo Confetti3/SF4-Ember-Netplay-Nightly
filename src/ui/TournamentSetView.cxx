@@ -124,6 +124,12 @@ SetView DescribeSet(const SetInputs& in) {
         (view.state == State::OpponentLeft && seatedHere);
     view.fighterOpen = view.state != State::Playing && view.state != State::Won && view.state != State::Lost;
     view.heldForStream = in.heldForStream && (view.state == State::ReadyUp || view.state == State::Waiting || view.state == State::Starting);
+    // Only the site knows the set's turn: a hold alone does not make it next.
+    if (const auto* seat = in.streamSeat; view.heldForStream && seat && seat->matchId == room.tournament.matchId && seat->table > 0) {
+        if (seat->place == 0) view.streamTurn = StreamTurn::OnTable;
+        else if (seat->place == 1) view.streamTurn = StreamTurn::Next;
+        else if (seat->place > 1) { view.streamTurn = StreamTurn::Queued; view.streamTable = seat->table; view.streamAhead = seat->place - 1; }
+    }
 
     // The games: counted before this PC saw them, then each one it saw, the
     // one under way or next, and what may follow until the set's longest.

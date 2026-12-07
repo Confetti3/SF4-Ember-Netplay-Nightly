@@ -70,8 +70,15 @@ ImU32 PingTone(const PingNow& ping) {
 struct StateWords { std::string eye, title, detail; };
 StateWords WordsOf(const SetView& set, const std::string& opponent) {
     const auto games = set.nextGame;
-    // Held for the stream: the players stay in the room until the set on stream ends.
-    if (set.heldForStream) return {loc::T("tournament.set.eye.on_deck"), loc::T("tournament.set.stream.title"), loc::T("tournament.set.stream.detail")};
+    // Its start is held: the players stay in the room, told how far their turn on stream is.
+    if (set.heldForStream) {
+        switch (set.streamTurn) {
+        case StreamTurn::Next: return {loc::T("tournament.set.eye.on_deck"), loc::T("tournament.set.stream.title"), loc::T("tournament.set.stream.detail")};
+        case StreamTurn::OnTable: return {loc::T("tournament.set.eye.on_deck"), loc::T("tournament.set.stream.up_title"), loc::T("tournament.set.stream.up_detail")};
+        case StreamTurn::Queued: return {loc::T("tournament.set.eye.held"), loc::Tf("tournament.set.queue.title", set.streamTable), loc::Tf("tournament.set.queue.detail", set.streamAhead)};
+        case StreamTurn::Unknown: return {loc::T("tournament.set.eye.held"), loc::T("tournament.set.held.title"), loc::T("tournament.set.held.detail")};
+        }
+    }
     switch (set.state) {
     case State::Seating: return {loc::T("tournament.set.band.seating"), loc::T("tournament.set.seating.title"), loc::T("tournament.set.seating.detail")};
     case State::ReadyUp:

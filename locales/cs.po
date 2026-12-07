@@ -3756,6 +3756,12 @@ msgstr " Nevyřešený zápas se nezaznamená."
 msgid "room.leave.active"
 msgstr " Aktuální zápas skončí bez výsledku a uvolní se vaše místo."
 
+msgid "room.leave.set_game"
+msgstr " Když odejdete během hry, připadne tato hra soupeři. Můžete se vrátit a set pokračuje."
+
+msgid "room.leave.set_between"
+msgstr " Mezi hrami o nic nepřijdete: můžete se vrátit a set pokračuje."
+
 msgid "room.leave.seat"
 msgstr " Vaše místo se uvolní."
 
@@ -5431,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember se ptá své turnajové služby, zda se odsud pořádají akce."
 
 msgid "tm.organize.ask"
-msgstr "Zeptej se FRaccieho na Discordu"
+msgstr "Zeptej se admina Emberu"
 
 msgid "tm.organize.ask_detail"
-msgstr "Pořádání je zatím jen na pozvánku. Zeptej se FRaccieho na Discord serveru Emberu a pozvánku zadej níže."
+msgstr "Pořádání je zatím jen na pozvánku. Zeptej se admina Emberu na Discord serveru Emberu a pozvánku zadej níže."
 
 msgid "desk.group.event"
 msgstr "Akce"
@@ -6393,11 +6399,32 @@ msgstr "Set skončil"
 msgid "tournament.set.eye.on_deck"
 msgstr "Další ve streamu"
 
+msgid "tournament.set.eye.held"
+msgstr "Start pozdržen"
+
 msgid "tournament.set.stream.title"
 msgstr "Jsi další na řadě ve streamu"
 
 msgid "tournament.set.stream.detail"
 msgstr "Zůstaň v místnosti. Tvůj set začne, až skončí set ve streamu. Do té doby můžeš připravenost zrušit."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Tvůj set je teď na řadě ve streamu"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Zůstaň v místnosti. Tvůj set začne po přestávce streamu, nebo až ho spustí organizátor. Do té doby můžeš připravenost zrušit."
+
+msgid "tournament.set.queue.title"
+msgstr "Tvůj set čeká, až přijde na řadu u streamovacího stolu {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "Ještě není další na řadě ve streamu. Před ním ve frontě: {0}. Dřív začít nemůže; do té doby můžeš připravenost zrušit."
+
+msgid "tournament.set.held.title"
+msgstr "Start tvého setu je pozdržen"
+
+msgid "tournament.set.held.detail"
+msgstr "Zůstaň v místnosti. Tvůj set začne, až ho organizátor nebo stream uvolní. Do té doby můžeš připravenost zrušit."
 
 msgid "tournament.set.seating.title"
 msgstr "Usazujeme vás k setu..."
@@ -6457,7 +6484,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} opustil místnost"
 
 msgid "tournament.set.left.detail"
-msgstr "Zůstaňte v místnosti. Set zůstává otevřený, a pokud se soupeř nevrátí, rozhodne organizátor."
+msgstr "Zůstaňte v místnosti. Pokud soupeř odešel během hry, připadne tato hra vám. Může se vrátit a set pokračuje; pokud se nevrátí, rozhodne organizátor."
 
 msgid "tournament.set.won.title"
 msgstr "Vyhráli jste set {0}-{1}"
@@ -6556,7 +6583,7 @@ msgid "tournament.set.next_fighter"
 msgstr "Váš bojovník pro další hru"
 
 msgid "tournament.set.rule"
-msgstr "Výsledek každé hry jde do turnaje sám. Když se něco pokazí, rozhodne organizátor; Ember nikdy sám hru nepřidělí."
+msgstr "Výsledek každé hry jde do turnaje sám. Kdo odejde během hry, tu hru prohrává. Když se pokazí něco jiného, rozhodne organizátor."
 
 msgid "rules.set_length"
 msgstr "Délka setu"
@@ -11502,6 +11529,9 @@ msgstr "Organizer"
 
 msgid "hub.role_streamer"
 msgstr "Streamer {0}"
+
+msgid "hub.role_streamer_any"
+msgstr "Streamer"
 
 msgid "hub.role_player"
 msgstr "Player"

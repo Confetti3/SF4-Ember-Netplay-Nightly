@@ -26,6 +26,8 @@ namespace {
 constexpr double HubReadSeconds = 3, HubEventsSeconds = 30;
 // A streamer away from the hub (in a set, watching one, Ember hidden) still reads it this often.
 constexpr double HubPresenceSeconds = 30;
+// A set whose start is held asks where it stands at the stream tables this often.
+constexpr double HeldSeatSeconds = 5;
 // The chat messages the hub lists, newest last, and the most characters one may have.
 constexpr std::size_t ChatShown = 12, ChatMost = 300;
 constexpr const char* TournamentsPath = "/tournaments/";
@@ -52,9 +54,10 @@ int HubColumn(const std::string& id) {
     return 1;
 }
 // Who someone is in the event, in words; a streamer with their table's number.
+// `table`: a streamer's own, 1 to 4; 0 when it is not known, and then no number is said.
 std::string RoleWord(const std::string& role, int table) {
     if (role == "organizer") return loc::T("hub.role_organizer");
-    if (role == "streamer") return loc::Tf("hub.role_streamer", table);
+    if (role == "streamer") return table > 0 ? loc::Tf("hub.role_streamer", table) : std::string(loc::T("hub.role_streamer_any"));
     return loc::T("hub.role_player");
 }
 // The table `discord` streams (-1 none), and the lowest table a new streamer gets (-1 when all four are taken).
@@ -88,10 +91,22 @@ bool IdentityPanel::KeepsTable(const ShellView& v) const {
 }
 
 void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
+    // A hold that ended, or another match's: its seat is neither asked nor shown any more.
+    const auto& played = v.tournament;
+    const bool held = played.heldForStream && !played.matchId.empty();
+    if (!held || (!heldSeat_.empty() && heldSeat_ != played.matchId)) { heldSeat_.clear(); heldSeatAt_ = 0; }
     if (sent_ || !queue_.empty()) return;
     const auto* ember = EmberBridge(v);
     if (!ember || v.identity.state != "ready") return;
     IdentityRequest read; read.op = IdentityOp::HubRead; read.bridge = ember->id;
+    // Every set queued on a stream table is held, so the site is asked which
+    // one this is: its screen says "next on stream" only when it is (HeldSeat).
+    if (held && played.bridgeId == ember->id && now_ >= heldSeatAt_) {
+        heldSeatAt_ = now_ + HeldSeatSeconds;
+        read.command = played.matchId;
+        Queue(std::move(read));
+        return;
+    }
     // Station mode keeps reading its table off the hub's screen too, Ember hidden included.
     // So does a wait in a table's queue, wherever the player is.
     // A table's streamer keeps reading it slowly anywhere else, so the organizer knows they are there.
@@ -110,8 +125,9 @@ void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
 
 void IdentityPanel::HubEventRows(const ShellView& v, std::vector<MenuEntry>& rows) const {
     for (const auto& e : v.identity.hubEvents) {
-        const int table = e.id == v.identity.hub.event && v.identity.hub.myStream >= 0 ? v.identity.hub.myStream + 1 : 2;
-        auto row = Row("hb-event:" + e.id, loc::Tf("tournaments.hub_card", e.title), RoleWord(e.role, table));
+        // A streamer's table: the site's word, else the hub's once this event's was read. Never a guess.
+        const int stream = e.stream >= 0 ? e.stream : e.id == v.identity.hub.event ? v.identity.hub.myStream : -1;
+        auto row = Row("hb-event:" + e.id, loc::Tf("tournaments.hub_card", e.title), RoleWord(e.role, stream + 1));
         row.value = EventState({e.id, e.title, e.status});
         row.userText = true; row.valueHighlighted = e.status == "live";
         rows.push_back(std::move(row));

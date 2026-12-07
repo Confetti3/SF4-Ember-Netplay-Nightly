@@ -147,9 +147,16 @@ std::string LeaveRoomDetail(const ShellView& v) {
     const auto place = room::PlaceOf(v.room, v.room.localMember);
     if (place.kind == room::Place::Kind::Seat) {
         const auto& table = v.room.tables[place.table];
-        if (table.phase == room::TablePhase::Paused) detail += loc::T("room.leave.unresolved");
-        else if (table.phase == room::TablePhase::Playing || (table.phase == room::TablePhase::Ready && !table.spectatorHold))
-            detail += loc::T("room.leave.active");
+        const bool starting = table.phase == room::TablePhase::Ready && !table.spectatorHold;
+        // A tournament set has its own rule: a game left under way goes to the
+        // opponent, and the set stays open either way. A start held for the
+        // stream is no game yet.
+        if (v.room.tournament.Active()) {
+            const bool game = table.phase == room::TablePhase::Paused || table.phase == room::TablePhase::Playing || (starting && !table.streamHold);
+            detail += game ? loc::T("room.leave.set_game") : loc::T("room.leave.set_between");
+        }
+        else if (table.phase == room::TablePhase::Paused) detail += loc::T("room.leave.unresolved");
+        else if (table.phase == room::TablePhase::Playing || starting) detail += loc::T("room.leave.active");
         else detail += loc::T("room.leave.seat");
     } else if (place.kind == room::Place::Kind::Queue) detail += loc::T("room.leave.queue");
     if (v.watchedGame.Active()) detail += loc::T("room.leave.watching");

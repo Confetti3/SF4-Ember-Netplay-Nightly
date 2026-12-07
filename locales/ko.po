@@ -3756,6 +3756,12 @@ msgstr " 미확정 대전은 기록되지 않습니다."
 msgid "room.leave.active"
 msgstr " 현재 대전은 결과 없이 종료되고 자리가 비워집니다."
 
+msgid "room.leave.set_game"
+msgstr " 게임 도중에 나가면 그 게임은 상대의 승리가 됩니다. 다시 들어올 수 있고 세트는 계속됩니다."
+
+msgid "room.leave.set_between"
+msgstr " 게임 사이에는 불이익이 없습니다. 다시 들어올 수 있고 세트는 계속됩니다."
+
 msgid "room.leave.seat"
 msgstr " 자리가 비워집니다."
 
@@ -5431,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember가 토너먼트 서비스에 여기서 이벤트를 운영할 수 있는지 묻고 있습니다."
 
 msgid "tm.organize.ask"
-msgstr "Discord에서 FRaccie에게 문의"
+msgstr "Ember 관리자에게 문의"
 
 msgid "tm.organize.ask_detail"
-msgstr "새 기능인 동안 주최는 초대제입니다. Ember Discord 서버에서 FRaccie에게 문의한 뒤 받은 초대 코드를 아래에 입력하세요."
+msgstr "새 기능인 동안 주최는 초대제입니다. Ember Discord 서버에서 Ember 관리자에게 문의한 뒤 받은 초대 코드를 아래에 입력하세요."
 
 msgid "desk.group.event"
 msgstr "이벤트"
@@ -6393,11 +6399,32 @@ msgstr "세트 종료"
 msgid "tournament.set.eye.on_deck"
 msgstr "다음 방송"
 
+msgid "tournament.set.eye.held"
+msgstr "시작 보류"
+
 msgid "tournament.set.stream.title"
 msgstr "다음 방송은 당신입니다"
 
 msgid "tournament.set.stream.detail"
 msgstr "방에 머물러 주세요. 지금 방송 중인 세트가 끝나면 당신의 세트가 시작됩니다. 그동안 준비를 취소할 수 있습니다."
+
+msgid "tournament.set.stream.up_title"
+msgstr "이제 당신의 세트가 방송될 차례입니다"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "방에 머물러 주세요. 방송 휴식이 끝나거나 주최자가 시작하면 세트가 시작됩니다. 그동안 준비를 취소할 수 있습니다."
+
+msgid "tournament.set.queue.title"
+msgstr "당신의 세트는 방송 테이블 {0}에서 차례를 기다립니다"
+
+msgid "tournament.set.queue.detail"
+msgstr "아직 다음 방송 차례가 아닙니다. 대기열에서 앞선 수: {0}. 차례가 오기 전에는 시작되지 않습니다. 그동안 준비를 취소할 수 있습니다."
+
+msgid "tournament.set.held.title"
+msgstr "세트 시작이 보류되었습니다"
+
+msgid "tournament.set.held.detail"
+msgstr "방에 머물러 주세요. 주최자나 방송 측이 보류를 풀면 세트가 시작됩니다. 그동안 준비를 취소할 수 있습니다."
 
 msgid "tournament.set.seating.title"
 msgstr "세트 자리를 준비하는 중..."
@@ -6457,7 +6484,7 @@ msgid "tournament.set.left.title"
 msgstr "{0}님이 룸을 나갔습니다"
 
 msgid "tournament.set.left.detail"
-msgstr "룸에 남아 있어 주세요. 세트는 열려 있으며, 상대가 돌아오지 않으면 주최자가 결정합니다."
+msgstr "룸에 남아 있어 주세요. 상대가 게임 도중에 나갔다면 그 게임은 당신의 승리가 됩니다. 상대는 다시 들어올 수 있고 세트는 계속됩니다. 돌아오지 않으면 주최자가 결정합니다."
 
 msgid "tournament.set.won.title"
 msgstr "세트 승리, {0}-{1}"
@@ -6556,7 +6583,7 @@ msgid "tournament.set.next_fighter"
 msgstr "다음 게임 캐릭터"
 
 msgid "tournament.set.rule"
-msgstr "각 게임 결과는 자동으로 대회에 전달됩니다. 문제가 생기면 주최자가 결정하며, Ember가 스스로 승리를 주지 않습니다."
+msgstr "각 게임 결과는 자동으로 대회에 전달됩니다. 게임 도중에 나간 쪽은 그 게임을 잃습니다. 그 밖의 문제는 주최자가 결정합니다."
 
 msgid "rules.set_length"
 msgstr "세트 길이"
@@ -11502,6 +11529,9 @@ msgstr "Organizer"
 
 msgid "hub.role_streamer"
 msgstr "Streamer {0}"
+
+msgid "hub.role_streamer_any"
+msgstr "스트리머"
 
 msgid "hub.role_player"
 msgstr "Player"

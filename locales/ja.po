@@ -3756,6 +3756,12 @@ msgstr " 未確定の対戦結果は記録されません。"
 msgid "room.leave.active"
 msgstr " 現在の対戦は結果なしで終了し、席が空きます。"
 
+msgid "room.leave.set_game"
+msgstr " 試合中に退出すると、その試合は相手の勝ちになります。再入室でき、セットは続きます。"
+
+msgid "room.leave.set_between"
+msgstr " 試合の合間ならペナルティはありません。再入室でき、セットは続きます。"
+
 msgid "room.leave.seat"
 msgstr " 席が空きます。"
 
@@ -5431,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Emberが大会サービスに、ここから大会を運営できるか確認しています。"
 
 msgid "tm.organize.ask"
-msgstr "DiscordでFRaccieに聞く"
+msgstr "Emberの管理者に聞く"
 
 msgid "tm.organize.ask_detail"
-msgstr "新しいうちは主催は招待制です。EmberのDiscordサーバーでFRaccieに聞き、もらった招待コードを下に入力してください。"
+msgstr "新しいうちは主催は招待制です。EmberのDiscordサーバーでEmberの管理者に聞き、もらった招待コードを下に入力してください。"
 
 msgid "desk.group.event"
 msgstr "大会"
@@ -6393,11 +6399,32 @@ msgstr "セット終了"
 msgid "tournament.set.eye.on_deck"
 msgstr "次に配信"
 
+msgid "tournament.set.eye.held"
+msgstr "開始保留中"
+
 msgid "tournament.set.stream.title"
 msgstr "次はあなたが配信されます"
 
 msgid "tournament.set.stream.detail"
 msgstr "ルームにいてください。配信中のセットが終わるとあなたのセットが始まります。それまで準備完了は取り消せます。"
+
+msgid "tournament.set.stream.up_title"
+msgstr "あなたのセットが配信の番です"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "ルームにいてください。配信の休憩が終わるか、主催者が開始するとセットが始まります。それまで準備完了は取り消せます。"
+
+msgid "tournament.set.queue.title"
+msgstr "あなたのセットは配信台{0}で順番待ちです"
+
+msgid "tournament.set.queue.detail"
+msgstr "まだ次の配信ではありません。前に並んでいる数: {0}。順番が来るまで始まりません。それまで準備完了は取り消せます。"
+
+msgid "tournament.set.held.title"
+msgstr "セットの開始が保留されています"
+
+msgid "tournament.set.held.detail"
+msgstr "ルームにいてください。主催者または配信側が保留を解くとセットが始まります。それまで準備完了は取り消せます。"
 
 msgid "tournament.set.seating.title"
 msgstr "セットの席を用意しています..."
@@ -6457,7 +6484,7 @@ msgid "tournament.set.left.title"
 msgstr "{0}がルームから退出しました"
 
 msgid "tournament.set.left.detail"
-msgstr "ルームに残ってください。セットは続いており、相手が戻らなければ主催者が判断します。"
+msgstr "ルームに残ってください。相手が試合中に退出した場合、その試合はあなたの勝ちになります。相手は再入室でき、セットは続きます。戻らなければ主催者が判断します。"
 
 msgid "tournament.set.won.title"
 msgstr "セットに勝利しました、{0}-{1}"
@@ -6556,7 +6583,7 @@ msgid "tournament.set.next_fighter"
 msgstr "次の試合のキャラクター"
 
 msgid "tournament.set.rule"
-msgstr "各試合の結果は自動で大会に送られます。問題が起きたら主催者が判断し、Emberが勝敗を決めることはありません。"
+msgstr "各試合の結果は自動で大会に送られます。試合中に退出した側はその試合を落とします。それ以外の問題は主催者が判断します。"
 
 msgid "rules.set_length"
 msgstr "セットの長さ"
@@ -11502,6 +11529,9 @@ msgstr "Organizer"
 
 msgid "hub.role_streamer"
 msgstr "Streamer {0}"
+
+msgid "hub.role_streamer_any"
+msgstr "配信者"
 
 msgid "hub.role_player"
 msgstr "Player"

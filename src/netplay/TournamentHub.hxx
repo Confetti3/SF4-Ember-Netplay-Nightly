@@ -12,7 +12,8 @@
 namespace sf4e { namespace netplay {
 // One event the player is in (the hub_read answer without an event): its
 // site ID, title, state and the player's role there (organizer, streamer or player).
-struct HubEventRow { std::string id, title, status, role; };
+// `stream`: the stream table a streamer runs there (0..3), -1 when the site does not say.
+struct HubEventRow { std::string id, title, status, role; int stream = -1; };
 // An item on a stream table: a live set (its set ID) or a replay of a decided
 // set of the event ("replay:<set>" for all its games, "replay:<set>:<g>" for
 // game g, 1-based). `token` is the string the site and the helper use.

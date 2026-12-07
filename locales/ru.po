@@ -3756,6 +3756,12 @@ msgstr " Неустановленный результат не будет за�
 msgid "room.leave.active"
 msgstr " Текущий бой завершится без результата, а ваше место освободится."
 
+msgid "room.leave.set_game"
+msgstr " Если вы выйдете во время игры, эта игра достанется сопернику. Вы сможете вернуться, и сет продолжится."
+
+msgid "room.leave.set_between"
+msgstr " Между играми вы ничего не теряете: можно вернуться, и сет продолжится."
+
 msgid "room.leave.seat"
 msgstr " Ваше место освободится."
 
@@ -5431,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember спрашивает турнирный сервис, можно ли вести турниры отсюда."
 
 msgid "tm.organize.ask"
-msgstr "Спроси FRaccie в Discord"
+msgstr "Спроси админа Ember"
 
 msgid "tm.organize.ask_detail"
-msgstr "Пока это новая функция, организовать турниры можно только по приглашению. Спроси FRaccie на Discord-сервере Ember и введи полученное приглашение ниже."
+msgstr "Пока это новая функция, организовать турниры можно только по приглашению. Спроси администратора Ember на Discord-сервере Ember и введи полученное приглашение ниже."
 
 msgid "desk.group.event"
 msgstr "Турнир"
@@ -6393,11 +6399,32 @@ msgstr "Сет окончен"
 msgid "tournament.set.eye.on_deck"
 msgstr "Следующий в эфире"
 
+msgid "tournament.set.eye.held"
+msgstr "Старт удержан"
+
 msgid "tournament.set.stream.title"
 msgstr "Ты следующий в эфире"
 
 msgid "tournament.set.stream.detail"
 msgstr "Оставайся в комнате. Твой сет начнётся, когда закончится сет в эфире. До тех пор можно отменить «Готов»."
+
+msgid "tournament.set.stream.up_title"
+msgstr "Сейчас очередь твоего сета в эфире"
+
+msgid "tournament.set.stream.up_detail"
+msgstr "Оставайся в комнате. Твой сет начнётся после перерыва в эфире или когда его запустит организатор. До тех пор можно отменить «Готов»."
+
+msgid "tournament.set.queue.title"
+msgstr "Твой сет ждёт своей очереди за столом эфира {0}"
+
+msgid "tournament.set.queue.detail"
+msgstr "Он ещё не следующий в эфире. Перед ним в очереди: {0}. Раньше он начаться не может; до тех пор можно отменить «Готов»."
+
+msgid "tournament.set.held.title"
+msgstr "Старт твоего сета удержан"
+
+msgid "tournament.set.held.detail"
+msgstr "Оставайся в комнате. Твой сет начнётся, когда его отпустит организатор или эфир. До тех пор можно отменить «Готов»."
 
 msgid "tournament.set.seating.title"
 msgstr "Рассаживаем вас на сет..."
@@ -6457,7 +6484,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} покинул комнату"
 
 msgid "tournament.set.left.detail"
-msgstr "Оставайтесь в комнате. Сет продолжается, а если соперник не вернётся, решит организатор."
+msgstr "Оставайтесь в комнате. Если соперник вышел во время игры, эта игра достанется вам. Он может вернуться, и сет продолжится; если не вернётся, решит организатор."
 
 msgid "tournament.set.won.title"
 msgstr "Вы выиграли сет, {0}-{1}"
@@ -6556,7 +6583,7 @@ msgid "tournament.set.next_fighter"
 msgstr "Ваш боец на следующую игру"
 
 msgid "tournament.set.rule"
-msgstr "Результат каждой игры уходит в турнир сам. Если что-то пошло не так, решает организатор; Ember никогда не присуждает игру сам."
+msgstr "Результат каждой игры уходит в турнир сам. Кто выходит во время игры, проигрывает её. Если что-то другое пошло не так, решает организатор."
 
 msgid "rules.set_length"
 msgstr "Длина поединка"
@@ -11502,6 +11529,9 @@ msgstr "Organizer"
 
 msgid "hub.role_streamer"
 msgstr "Streamer {0}"
+
+msgid "hub.role_streamer_any"
+msgstr "Стример"
 
 msgid "hub.role_player"
 msgstr "Player"

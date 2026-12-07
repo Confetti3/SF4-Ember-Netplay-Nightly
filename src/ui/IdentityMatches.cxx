@@ -360,7 +360,7 @@ bool IdentityPanel::MatchesActivate(const MenuAction& a, const ShellView& v) {
     if (a.id == "tm-paste") {
         // The match link the tournament site gave: its page or the ember: link.
         const char* text = ImGui::GetClipboardText();
-        const auto link = tournament_link::ParsePasted(text ? text : "");
+        const auto link = tournament_link::ParsePasted(text ? text : "", SF4E_LINK_SCHEME);
         if (!link.Valid()) { Say(loc::T("tournament.failure.link"), Tone::Error); return true; }
         message_.clear();
         OpenMatch(link.bridgeId, link.matchId, LinkMayPlay(v));
