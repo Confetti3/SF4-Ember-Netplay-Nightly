@@ -5,12 +5,12 @@
 
 /** The scheme of a normal Ember. */
 export const DEFAULT_SCHEME = "ember";
-const ALLOWED = /^ember(-[a-z0-9]+)?$/;
+const ALLOWED = /^ember(-test)?$/;
 let scheme = DEFAULT_SCHEME;
 
-/** Sets the scheme links carry; throws on anything but `ember` or `ember-<word>`. */
+/** Sets the scheme links carry; throws on anything but `ember` or `ember-test`, the only two the link page and the launcher know. */
 export function setEmberScheme(value: string): void {
-  if (!ALLOWED.test(value)) throw new Error(`EMBER_LINK_SCHEME is ember or ember-<name>, not ${JSON.stringify(value)}`);
+  if (!ALLOWED.test(value)) throw new Error(`EMBER_LINK_SCHEME is ember or ember-test, not ${JSON.stringify(value)}`);
   scheme = value;
 }
 

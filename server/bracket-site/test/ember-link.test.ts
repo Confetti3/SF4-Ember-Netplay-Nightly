@@ -21,6 +21,6 @@ test("links use ember: by default and the test build's scheme once set", () => {
   assert.equal(playUrl("brg_1", "emt_abc-1"), "https://embernetplay.link/m#brg_1/emt_abc-1");
 });
 
-test("only ember or ember-<name> is a scheme", () => {
-  for (const bad of ["javascript", "ember-", "Ember", "ember:", "ember-x y", "https"]) assert.throws(() => setEmberScheme(bad), /EMBER_LINK_SCHEME/, bad);
+test("only ember or ember-test is a scheme", () => {
+  for (const bad of ["javascript", "ember-", "Ember", "ember:", "ember-x y", "https", "ember-qa"]) assert.throws(() => setEmberScheme(bad), /EMBER_LINK_SCHEME/, bad);
 });
