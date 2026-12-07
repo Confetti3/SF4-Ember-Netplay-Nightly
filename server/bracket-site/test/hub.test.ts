@@ -402,3 +402,21 @@ test("Show on my stream: a streamer cannot take the set that is on another table
   assert.equal((await show("p6", 1, b.id))[0], 200, "a waiting set from another table's queue may still be taken");
   assert.equal((await show("org", 1, a.id))[0], 200, "the organizers may move it");
 });
+
+test("add a streamer by Discord ID: their name as an entrant, else the one typed, else the hub's, else the ID", async () => {
+  const id = await event("Names", [2, 3, 4, 5], {}, []);
+  const quiet = discordId(6);
+  assert.equal((await call("org", "PATCH", `/tournaments/${id}`, { organizers: [discordId(1), discordId(9), quiet] }))[0], 200);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
+  const put = (n: number, discord: string, name?: string) => call("org", "PUT", `/tournaments/${id}/streams/${n}`, { streamer: { discord, by_id: true, ...(name ? { name } : {}) } });
+  // A listed organizer in the room: the typed name wins over the name the hub has for them.
+  assert.equal((await call("p9", "GET", `/tournaments/${id}/hub`))[1].present.find((each: any) => each.discord === discordId(9)).name, "Player 9");
+  assert.equal((await put(1, discordId(9), "Station"))[1].streamer.name, "Station");
+  // A listed organizer who was never in the room: the typed name, not their ID.
+  assert.equal((await put(2, quiet, "Booth"))[1].streamer.name, "Booth");
+  // An entrant keeps their own name; without a typed name the ID is the last resort.
+  assert.equal((await put(3, discordId(4), "Typed"))[1].streamer.name, "Player 4");
+  assert.equal((await put(1, discordId(9)))[1].streamer.name, "Player 9", "no name typed: the hub's");
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/2`, { streamer: null }))[0], 200);
+  assert.equal((await put(2, quiet))[1].streamer.name, quiet, "nothing else known: the ID");
+});

@@ -102,7 +102,12 @@ export function applyStreamBody(tournament: Tournament, n: number, body: Json, a
     if (body.streamer === null) stream.streamer = null;
     else {
       const discord = typeof body.streamer === "string" && DISCORD_ID.test(body.streamer) ? body.streamer : fail(400, "streamer is a Discord user ID, or null");
-      const name = nameOf(discord) ?? (byId !== null ? byId || discord : fail(400, `${discord} is not an entrant, an organizer or in the hub`));
+      // Their name as an entrant, else the one the organizer typed, else the one the hub knows (someone in the room, or an organizer's ID), else the ID.
+      const name =
+        tournament.entrants.find((each) => each.discord === discord)?.name ??
+        (byId || undefined) ??
+        nameOf(discord) ??
+        (byId !== null ? discord : fail(400, `${discord} is not an entrant, an organizer or in the hub`));
       if (!(STREAMER_KINDS as unknown[]).includes(kind)) fail(400, 'streamer.kind is "plays" or "stream_only"');
       if (kind === "plays" && !tournament.entrants.some((each) => each.discord === discord && each.ember_id)) fail(400, "only an entrant plays");
       // The same streamer on the same table only changes kind.
