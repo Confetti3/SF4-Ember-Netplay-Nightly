@@ -21,7 +21,7 @@ export const guide: Guide = {
   warnings: [
     {
       title: "The game has no admin screen",
-      text: "Admin work is on the website. In the game, **Online play**, **Tournaments**, **Organize** lists only events that name you as an organizer. As staff you do get a **Tournament room** row on **My matches** for every event in check-in or live, and the room opens for you. Change another organizer's event on the site, through **Open** on the **All tournaments** tab: only the site asks for your reason.",
+      text: "Admin work is on the website. In the game, **Online play**, **Tournaments**, **Organize** lists only events that name you as an organizer. As staff you do get a **Tournament room** row on **My matches** for every event in check-in or live, and the room opens for you. Change another organizer's event on the site, through **Open** on the **All tournaments** tab: only the site asks for your reason. A change you make from the game is logged with the reason \"from the game\".",
     },
     {
       title: "Reasons are not shown to organizers",
@@ -317,9 +317,9 @@ export const guide: Guide = {
         "Look for another organizer's event in the list.",
         "Press **Open in browser** on one row.",
         "While another organizer's event is in check-in or live, open **My matches** and open its **Tournament room** row.",
-        "In that room try one change, such as **Hold** on a set, and write down what the game says.",
+        "In that room try one change, such as **Hold** on a set, then open **Admin log** on `/admin`.",
       ],
-      pass: "**Organize** offers **New tournament** and does not ask for an invite, only your own events are listed there, **Open in browser** opens the site, the room of another organizer's open event opens for you, and you wrote down what a change in that room did.",
+      pass: "**Organize** offers **New tournament** and does not ask for an invite, only your own events are listed there, **Open in browser** opens the site, the room of another organizer's open event opens for you, the change works, and the log has a row for it with the reason \"from the game\".",
       tags: ["Game", "Record"],
     },
     {
