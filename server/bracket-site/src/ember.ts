@@ -79,7 +79,7 @@ export class EmberSignIn {
     const row = this.#options.db.prepare("SELECT discord FROM ember_tokens WHERE hash = ? AND expires_at > ?").get(hash(token), this.#now()) as
       | { discord: string }
       | undefined;
-    return row && { discord: row.discord, operator: false, organizer: this.isOrganizer(row.discord) };
+    return row && { discord: row.discord, operator: false, organizer: this.isOrganizer(row.discord), game: true };
   }
 
   isOrganizer(discord: string): boolean {

@@ -43,6 +43,8 @@ import { teamManageRoutes } from "./team-manage-routes.ts";
 import { ACTIONS, actions, beforeLive, enter, makeTestPlayers, move, settle, tidy, type Action, type Entrant, type Tournament } from "./tournament.ts";
 
 export { DISCORD_ID, WEBHOOK };
+/** The reason logged for an admin's change made from the game, which has no field to give one. */
+const FROM_THE_GAME = "from the game";
 /** The most Discord IDs one bridge lookup takes. */
 const LOOKUP_BATCH = 32;
 
@@ -58,6 +60,8 @@ export interface Actor {
   name?: string;
   /** Named in the site's config as an admin: manages every tournament and the organizers (`admin.ts`). */
   admin?: boolean;
+  /** Signed in from the game (an Ember token), which cannot send X-Admin-Reason: an admin's change then carries "from the game". */
+  game?: boolean;
 }
 
 export interface Options {
@@ -153,7 +157,7 @@ export function bracketSite(options: Options): Server {
       const header = request.headers["x-admin-reason"];
       let why = "";
       try {
-        why = typeof header === "string" ? decodeURIComponent(header) : "";
+        why = typeof header === "string" ? decodeURIComponent(header) : who.game ? FROM_THE_GAME : "";
       } catch {
         fail(400, "X-Admin-Reason is URI-encoded");
       }

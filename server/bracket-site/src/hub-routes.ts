@@ -63,7 +63,8 @@ export function hubRoutes(context: HubContext): Route[] {
   /** Lets in an organizer, or one of the event's streamers; which stream they run. */
   function watcher(request: IncomingMessage, t: Tournament): { organizer: boolean; stream: number | null } {
     const who = signedIn(request);
-    if (manages(who, t)) return { organizer: !!manager(request, t), stream: streamerOf(who.discord, t) };
+    // Watching changes nothing in the event, so an admin is asked for no reason here.
+    if (manages(who, t)) return { organizer: true, stream: streamerOf(who.discord, t) };
     const n = streamerOf(who.discord, t);
     if (n === null) fail(403, "only its organizers and streamers may");
     return { organizer: false, stream: n };

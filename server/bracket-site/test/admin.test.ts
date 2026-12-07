@@ -20,6 +20,8 @@ const ADMIN = discordId(9);
 /** Tokens: the admin, an organizer the site made (01), and players 02 to 05. */
 const TOKENS: Record<string, Actor> = {
   admin: { discord: ADMIN, operator: false, organizer: false, name: "Admin" },
+  /** The same admin signed in from the game (an Ember token), which cannot send a reason. */
+  game: { discord: ADMIN, operator: false, organizer: false, name: "Admin", game: true },
   ...Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`p${n}`, { discord: discordId(n), operator: false, organizer: false, name: `Player ${n}` }])),
 };
 const bridge = {
@@ -192,4 +194,20 @@ test("correcting a double elimination grand final adds or takes away its reset",
   assert.ok(sets.some((s) => s.round === rounds + 2), "the losers side's win makes a reset");
   correct(sets, grand.id, { winner: grand.entries[0]!, scores: { [grand.entries[0]!]: 2, [grand.entries[1]!]: 1 }, key: null }, rounds, true);
   assert.ok(!sets.some((s) => s.round === rounds + 2), "the winners side's win takes it away");
+});
+
+test("an admin in the game: watching asks for no reason, any other change is logged as from the game, a browser still gives one", async () => {
+  const live = await liveEvent("Game admin");
+  const set = live.sets[0];
+  const url = `/tournaments/${live.id}`;
+  // Watching changes nothing in the event: no reason for an admin in a browser either (409: this admin has no Ember ID).
+  assert.equal((await call("admin", "POST", `${url}/sets/${set.id}/watch`))[0], 409, "asked for a reason before");
+  assert.equal((await call("game", "POST", `${url}/sets/${set.id}/watch`))[0], 409);
+  assert.equal((await call("admin", "POST", `${url}/watch-next`, { after: "x" }))[0], 200, "watch-next");
+  // Every other write needs a reason in a browser; the game has no field for one.
+  assert.equal((await call("admin", "PUT", `${url}/stream`, { casters: ["Game"] }))[0], 400, "a browser without a reason");
+  assert.equal((await call("game", "PUT", `${url}/stream`, { casters: ["Game"] }))[0], 200);
+  assert.equal((await call("game", "PUT", `${url}/stream`, { casters: ["Typed"] }, reason("typed reason")))[0], 200, "a reason that is given wins");
+  const [, log] = await call("admin", "GET", `/admin/log?tournament=${live.id}`);
+  assert.deepEqual(log.log.map((r: { note: string }) => r.note), ["typed reason", "from the game"]);
 });
