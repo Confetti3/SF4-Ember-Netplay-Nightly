@@ -223,7 +223,7 @@ impl Notifier {
                 slot,
                 tournament,
                 bridge_id,
-                self.0.config.scheme(),
+                self.0.config.links(),
                 page,
                 &stage,
             );
@@ -299,7 +299,7 @@ impl Notifier {
                 slot,
                 tournament,
                 bridge_id,
-                self.0.config.scheme(),
+                self.0.config.links(),
                 page,
                 &Stage::Done(outcome),
             );
@@ -734,11 +734,11 @@ pub(crate) fn render(
     slot: usize,
     tournament: &str,
     bridge_id: &str,
-    scheme: &str,
+    links: crate::links::Links,
     page: &str,
     stage: &Stage,
 ) -> Value {
-    let play_url = crate::links::play_url(scheme, bridge_id, &dm.ember_match);
+    let play_url = crate::links::play_url(links, bridge_id, &dm.ember_match);
     let ready = press_id("ready", tournament, &dm.set);
     let problem = press_id("problem", tournament, &dm.set);
     let event = if dm.title.is_empty() {
@@ -813,7 +813,7 @@ mod tests {
             0,
             "cup",
             "brg_1",
-            "ember",
+            crate::links::Links::default(),
             "https://brackets.example/t/cup",
             &Stage::Called,
         );
@@ -830,7 +830,15 @@ mod tests {
             "no Ready unless the event asks"
         );
         assert_eq!(row[2]["url"], "https://brackets.example/t/cup");
-        let other = render(&dm(), 1, "cup", "brg_1", "ember", "p", &Stage::Called);
+        let other = render(
+            &dm(),
+            1,
+            "cup",
+            "brg_1",
+            crate::links::Links::default(),
+            "p",
+            &Stage::Called,
+        );
         assert_eq!(other["embeds"][0]["fields"][0]["value"], "**Ryu\\_Main**");
     }
 

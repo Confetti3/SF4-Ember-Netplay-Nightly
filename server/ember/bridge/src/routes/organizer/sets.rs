@@ -41,6 +41,7 @@ pub async fn put_sets(
     let now = state.now();
     let bridge_id = state.config.bridge_id.clone();
     let scheme = state.config.link_scheme().to_owned();
+    let page = state.config.link_page().to_owned();
     let dms = crate::delivery::dms::on(&state);
     let kept = state
         .db
@@ -51,7 +52,11 @@ pub async fn put_sets(
                 params![stored, now, id],
             )?;
             if kept == 1 {
-                post_news(tx, now, &bridge_id, &scheme, &id, &stored, dms)?;
+                let links = calls::Links {
+                    scheme: &scheme,
+                    page: &page,
+                };
+                post_news(tx, now, &bridge_id, links, &id, &stored, dms)?;
             }
             Ok(kept)
         })
@@ -69,7 +74,7 @@ fn post_news(
     tx: &Transaction<'_>,
     now: u64,
     bridge_id: &str,
-    scheme: &str,
+    links: calls::Links,
     id: &str,
     stored: &str,
     dms: bool,
@@ -99,7 +104,7 @@ fn post_news(
         let state = set["desk_state"].as_str().unwrap_or_default();
         if called.as_deref() != Some(match_id)
             && matches!(state, "called" | "playing")
-            && calls::call(tx, now, bridge_id, scheme, &called_set, dms)?
+            && calls::call(tx, now, bridge_id, links, &called_set, dms)?
         {
             tx.execute(
                 "INSERT INTO desk_marks (event_id, set_id, called_match, called_at)
@@ -329,7 +334,7 @@ pub async fn mark(
                     tx,
                     ctx.now,
                     &ctx.config.bridge_id,
-                    ctx.config.link_scheme(),
+                    calls::Links::of(&ctx.config),
                     &called,
                     dms,
                 )?;

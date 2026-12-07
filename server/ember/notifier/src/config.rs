@@ -39,6 +39,11 @@ pub struct Config {
     /// Ember. See `links.rs`.
     #[serde(default)]
     pub ember_scheme: Option<String>,
+    /// The origin of the pages those links open (`/m`, `/start`): a plain
+    /// https origin, `https://embernetplay.link` when absent. A test service
+    /// that serves its own copy of the pages names it.
+    #[serde(default)]
+    pub ember_link_page: Option<String>,
 }
 
 /// The bracket site (docs/design/BRACKET_SITE.md) and its bot token, which
@@ -218,11 +223,18 @@ pub(crate) fn resolve(value: &str) -> Result<Zeroizing<String>, String> {
 }
 
 impl Config {
-    /// The scheme of the notifier's "open in Ember" links.
-    pub(crate) fn scheme(&self) -> &str {
-        self.ember_scheme
-            .as_deref()
-            .unwrap_or(crate::links::DEFAULT_SCHEME)
+    /// The scheme and page of the notifier's "open in Ember" links.
+    pub(crate) fn links(&self) -> crate::links::Links<'_> {
+        crate::links::Links {
+            scheme: self
+                .ember_scheme
+                .as_deref()
+                .unwrap_or(crate::links::DEFAULT_SCHEME),
+            page: self
+                .ember_link_page
+                .as_deref()
+                .unwrap_or(crate::links::DEFAULT_PAGE),
+        }
     }
 
     pub fn load(path: &Path) -> Result<Self, String> {
@@ -232,6 +244,9 @@ impl Config {
             .map_err(|error| format!("invalid configuration: {error}"))?;
         if let Some(scheme) = &config.ember_scheme {
             crate::links::check_scheme(scheme)?;
+        }
+        if let Some(page) = &config.ember_link_page {
+            crate::links::check_page(page)?;
         }
         if config.database.is_relative() {
             config.database = path

@@ -260,6 +260,12 @@ then opens `ember-test://`) and replay links become `ember-test://replay?...`.
 Only `ember` or `ember-test` is accepted (the link page and the launcher know no other). The notifier has the same setting
 (`ember_scheme` in notifier.json). So does the bridge, for the "Play in Ember" links in its own Discord messages (`ember_scheme` in bridge.json, `ember` when absent); a test service sets all three.
 
+The page that opens those links is `https://embernetplay.link` unless
+`EMBER_LINK_PAGE` names another plain https origin (no path, query or
+trailing slash), for a service with its own copy of the pages. The notifier
+(`ember_link_page` in notifier.json) and the bridge (`ember_link_page` in
+bridge.json) have the same setting.
+
 ## Join buttons
 
 With `EMBER_BRIDGE_ID` set, a set being played through Ember (its match made

@@ -349,7 +349,7 @@ impl Notifier {
 
     async fn not_linked_text(&self) -> String {
         let start = match self.0.bridge.as_ref() {
-            Some(client) => client.start_url(self.0.config.scheme()).await.ok(),
+            Some(client) => client.start_url(self.0.config.links()).await.ok(),
             None => None,
         };
         match start {

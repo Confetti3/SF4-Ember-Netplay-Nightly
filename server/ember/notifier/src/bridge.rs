@@ -92,7 +92,10 @@ impl BridgeClient {
 
     /// The page where a player connects Discord to their Ember ID on this
     /// bridge. The bridge's ID comes from its discovery document, once.
-    pub(crate) async fn start_url(&self, scheme: &str) -> Result<String, BridgeError> {
+    pub(crate) async fn start_url(
+        &self,
+        links: crate::links::Links<'_>,
+    ) -> Result<String, BridgeError> {
         let id = self
             .bridge_id
             .get_or_try_init(|| async {
@@ -101,7 +104,7 @@ impl BridgeClient {
                 Ok(profile.bridge_id)
             })
             .await?;
-        Ok(crate::links::start_url(scheme, id))
+        Ok(crate::links::start_url(links, id))
     }
 
     async fn answer<T: DeserializeOwned>(

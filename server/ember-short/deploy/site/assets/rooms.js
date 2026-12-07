@@ -178,7 +178,7 @@
     foot.appendChild(standing);
     var actions = el('div', 'room-actions');
     var app = state.game.app;
-    var link = 'https://embernetplay.link/r#' + state.bridge + '/' + room.room_id;
+    var link = location.origin + '/r#' + state.bridge + '/' + room.room_id;
     var share = el('button', 'room-action', 'Copy link');
     share.type = 'button';
     share.addEventListener('click', function () { copy(link, 'Room link copied. Paste it in ' + app + ' under Public rooms.'); });
