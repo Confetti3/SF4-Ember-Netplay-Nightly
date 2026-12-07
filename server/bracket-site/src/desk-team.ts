@@ -31,7 +31,7 @@ async function teamPage(id) {
   const todo = [
     "Everyone who plays needs Ember linked to Discord",
     ...team.members.filter((m) => m.invited).map((m) => esc(m.name) + " still has to join"),
-    ...team.members.filter((m) => !m.invited && !d.linked[m.discord]).map((m) => esc(m.name) + " needs to link Ember (Settings, Online, Discord)"),
+    ...team.members.filter((m) => !m.invited && !d.linked[m.discord]).map((m) => esc(m.name) + " needs to link Ember (Online play, Tournaments, Setup, Discord)"),
     ...(size && joinedPlayers < size ? ["The team needs " + plural(size - joinedPlayers, "more player") + " who joined"] : []),
   ];
   html += '<section class="panel"><h2>Before an event</h2><ul class="plain">' + todo.map((x) => '<li>' + x + '</li>').join("") + '</ul></section>';

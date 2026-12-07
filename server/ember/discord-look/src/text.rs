@@ -105,7 +105,7 @@ pub(crate) const EN: &[(&str, &str)] = &[
     ),
     (
         "discord.panel.link_first",
-        "Link your Ember ID first: sign-up needs it, so your matches open in Ember. In Ember: Online play, Ember ID, Discord. Then press Sign up again.",
+        "Link your Ember ID first: sign-up needs it, so your matches open in Ember. In Ember: Online play, Tournaments, Setup, Discord. Then press Sign up again.",
     ),
     ("discord.field.opponent", "Opponent"),
     ("discord.field.format", "Format"),
@@ -252,5 +252,12 @@ mod tests {
             assert!(key.starts_with("discord."), "{key}");
             assert!(EN[n + 1..].iter().all(|(other, _)| other != key), "{key}");
         }
+    }
+
+    #[test]
+    fn the_link_first_reply_gives_the_games_real_menu_path() {
+        let text = t("en", "discord.panel.link_first");
+        assert!(text.contains("Online play, Tournaments, Setup, Discord"), "{text}");
+        assert!(!text.contains("Ember ID, Discord"), "{text}");
     }
 }

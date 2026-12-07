@@ -292,7 +292,7 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean, l
   const entrant = viewer ? tournament.entrants.find((each) => each.discord === viewer) : undefined;
   const button = (label: string, method: string, to: string, kind = "primary big", ask = "") =>
     `<button class="${kind}" data-method="${method}" data-path="${to}"${ask ? ` data-confirm="${escape(ask)}"` : ""}>${label}</button>`;
-  const fine = '<p class="fine">You play your sets in Ember. Connect the same Discord account in the game (Settings, Online, Discord) so the bracket can place you.</p>';
+  const fine = '<p class="fine">You play your sets in Ember. Connect the same Discord account in the game (Online play, Tournaments, Setup, Discord) so the bracket can place you.</p>';
   const said = '<p id="said" role="status" class="error"></p>';
   const leave = viewer ? button("Leave", "DELETE", `${path}/entrants/${viewer}`, "ghost") : "";
   // A team event's cap counts teams; its players sign up on their own and form them (the team box).
@@ -316,7 +316,7 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean, l
             : `<h2>Join this tournament</h2><p>${format(tournament)}.</p>${button("Sign up", "POST", `${path}/entrants`)}${fine}`;
       else if (checking && !entrant.checked_in) body = `<h2>Check in to play</h2><p>Only players who check in are put in the bracket.</p>${button("Check in", "POST", `${path}/check-in`)}${leave}`;
       else
-        body = `<p class="state ok">✓ ${checking ? "You are checked in" : "You are signed up"}</p><p>${entrant.ember_id ? "The bracket is made when the organizers start it. Keep Ember open around the start time." : "Connect this Discord account in Ember (Settings, Online, Discord) so you can be placed in the bracket."}</p>${leave}`;
+        body = `<p class="state ok">✓ ${checking ? "You are checked in" : "You are signed up"}</p><p>${entrant.ember_id ? "The bracket is made when the organizers start it. Keep Ember open around the start time." : "Connect this Discord account in Ember (Online play, Tournaments, Setup, Discord) so you can be placed in the bracket."}</p>${leave}`;
       body += said;
       break;
     }
