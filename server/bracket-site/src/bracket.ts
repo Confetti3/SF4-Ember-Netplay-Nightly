@@ -28,6 +28,8 @@ export interface BracketSet {
   release_at?: string;
   /** Held as the stream's next set (`stream.ts`), not by the desk's hold. */
   on_deck?: boolean;
+  /** Its `start_held` is the stream's own (on deck, queued, or the table moved on to it), not the desk's: only these a table's streamer may let go. */
+  stream_hold?: true;
   /** Held because it is queued 2nd or later on a stream table (`stream.ts`), the counterpart of `on_deck`. */
   queue_hold?: true;
   /** The stream a playing streamer's own set was queued to once (`queueOwnSets`); it is never queued by itself again. */

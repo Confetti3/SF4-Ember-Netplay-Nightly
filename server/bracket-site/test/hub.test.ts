@@ -329,3 +329,20 @@ test("Show on my stream: a streamer cannot pull a set that has started off anoth
   assert.equal((await show("p7", 2, c.id))[0], 409, "a set under way on table 2 stays there");
   assert.equal((await show("org", 2, c.id))[0], 200, "the organizers may still move it");
 });
+
+test("Go now: a stream hold is the streamer's to let go, a hold the desk puts on a set under way is not", async () => {
+  const { id, t } = await tables("Desk hold");
+  const [a, b] = open(t);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer: { discord: discordId(6), by_id: true } }))[0], 200);
+  for (const set of [a, b]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/1/items`, { item: set.id }))[0], 200);
+  const hold = (who: string, setId: string, held: boolean) => call(who, "POST", `/tournaments/${id}/sets/${setId}/hold`, { held });
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${a.id}/underway`, { ember_match: "emt_deskA" }, contract);
+  assert.equal((await hold("org", a.id, true))[0], 200, "the desk holds the next game of the set on the table");
+  assert.equal((await hold("p6", a.id, false))[0], 403, "the streamer does not let go the desk's hold");
+  const held = async (setId: string) => (await call("org", "GET", `/tournaments/${id}`))[1].sets.find((each: any) => each.id === setId).start_held;
+  assert.equal(await held(a.id), true, "still held");
+  assert.equal((await hold("org", b.id, true))[0], 200, "the desk takes over the hold of the set on deck");
+  assert.equal((await hold("p6", b.id, false))[0], 403, "and that one stays with the desk too");
+  assert.equal((await hold("org", b.id, false))[0], 200);
+  assert.equal((await hold("org", a.id, false))[0], 200, "the organizers let go their own");
+});

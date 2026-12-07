@@ -82,13 +82,13 @@ export function streamerOf(discord: string | null | undefined, tournament: Tourn
 /**
  * Whether `discord` streams the table a held set is the current or the on-deck
  * one of: the hold the game's Go now lets go. A set deeper in a queue, or one
- * held for another reason (the desk's own hold), is not theirs to let go.
+ * the desk holds (no `stream_hold`, also under way), is not theirs to let go.
  */
 export function letsGo(discord: string | null | undefined, tournament: Tournament, setId: string): boolean {
   const n = streamerOf(discord, tournament);
   const stream = n === null ? undefined : streamAt(tournament, n);
   const set = streamable(tournament).find((each) => each.id === setId);
-  if (!stream || !set || !set.start_held || set.winner) return false;
+  if (!stream || !set || !set.start_held || !set.stream_hold || set.winner) return false;
   return stream.set === setId || (!!set.on_deck && stream.queue.includes(setId));
 }
 
@@ -198,6 +198,7 @@ export function holdOnDeck(tournament: Tournament, moved: Map<number, BracketSet
   for (const set of sets) {
     if (set.release_at && set.release_at <= at) {
       delete set.start_held;
+      delete set.stream_hold;
       delete set.release_at;
     }
   }
@@ -221,6 +222,7 @@ export function holdOnDeck(tournament: Tournament, moved: Map<number, BracketSet
     delete set.on_deck;
     delete set.queue_hold;
     delete set.start_held;
+    delete set.stream_hold;
     delete set.release_at;
   }
   for (const [id, flag] of place) {
@@ -233,6 +235,8 @@ export function holdOnDeck(tournament: Tournament, moved: Map<number, BracketSet
       set[flag] = true;
     } else if (!set[flag]) {
       set[flag] = true;
+      // A hold the desk already put on the set stays the desk's.
+      if (!set.start_held) set.stream_hold = true;
       set.start_held = true;
     }
   }

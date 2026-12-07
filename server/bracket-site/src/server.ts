@@ -639,6 +639,7 @@ export function bracketSite(options: Options): Server {
           const tournament = change(id!, own ? null : request, (tournament) => {
             const set = tournament.sets.find((each) => each.id === setId)!;
             delete set.release_at;
+            delete set.stream_hold;
             if (body.held) set.start_held = true;
             else delete set.start_held;
             if (set.ember_match) set.hold_sent = body.held ? "held:" : "free";
