@@ -33,6 +33,12 @@ pub struct Config {
     /// The bracket site the `/tournament` command signs players up on.
     #[serde(default)]
     pub brackets: Option<Brackets>,
+    /// The link scheme of the "open in Ember" links the notifier writes:
+    /// `ember` (the default), or `ember-test` for a test build, which
+    /// registers its own scheme so it never takes `ember:` from a normal
+    /// Ember. See `links.rs`.
+    #[serde(default)]
+    pub ember_scheme: Option<String>,
 }
 
 /// The bracket site (docs/design/BRACKET_SITE.md) and its bot token, which
@@ -212,11 +218,21 @@ pub(crate) fn resolve(value: &str) -> Result<Zeroizing<String>, String> {
 }
 
 impl Config {
+    /// The scheme of the notifier's "open in Ember" links.
+    pub(crate) fn scheme(&self) -> &str {
+        self.ember_scheme
+            .as_deref()
+            .unwrap_or(crate::links::DEFAULT_SCHEME)
+    }
+
     pub fn load(path: &Path) -> Result<Self, String> {
         let bytes = std::fs::read(path)
             .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
         let mut config: Self = json::parse_as(&bytes, MAX_BODY)
             .map_err(|error| format!("invalid configuration: {error}"))?;
+        if let Some(scheme) = &config.ember_scheme {
+            crate::links::check_scheme(scheme)?;
+        }
         if config.database.is_relative() {
             config.database = path
                 .parent()

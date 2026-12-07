@@ -257,7 +257,10 @@ mod tests {
     #[test]
     fn the_link_first_reply_gives_the_games_real_menu_path() {
         let text = t("en", "discord.panel.link_first");
-        assert!(text.contains("Online play, Tournaments, Setup, Discord"), "{text}");
+        assert!(
+            text.contains("Online play, Tournaments, Setup, Discord"),
+            "{text}"
+        );
         assert!(!text.contains("Ember ID, Discord"), "{text}");
     }
 }

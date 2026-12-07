@@ -216,6 +216,7 @@ pub fn base_config(name: &str) -> Config {
         bot: None,
         names: Default::default(),
         brackets: None,
+        ember_scheme: None,
     }
 }
 
