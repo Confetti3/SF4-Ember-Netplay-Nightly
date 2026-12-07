@@ -353,14 +353,24 @@ void DeskInGame(){
  Check(nlohmann::json::parse(sent()->command)==nlohmann::json({{"action","dq"},{"player","emb_velvet"},{"reason","Fixed at the tournament desk"}}),
   "A disqualification was not sent by the player's Ember ID");
  settle();
- // On deck: Go now lets its hold go; the break steps from 1 min to 2 min.
+ // On deck: Go now asks the site to let go of the stream's held set; the break steps from 1 min to 2 min.
  id.deskBoard.onDeck.set="r1-1";id.deskBoard.onDeck.breakSeconds=60;settle();
  h.Choose("dk-go-now");
- Check(sent()->target=="/tournaments/t9/sets/r1-1/hold"&&sent()->command==R"({"held":false})","Go now did not let the set on deck start");
+ Check(sent()->target=="/tournaments/t9/streams/0/go"&&sent()->command=="{}","Go now did not let the set on deck start");
  settle();
  h.FocusOn("dk-break");h.Press(MenuInput::Right);
  Check(sent()->target=="/tournaments/t9/stream"&&sent()->command==R"({"break_secs":120})","The break was not stepped on the site");
  settle();
+ // The break Off: the set on stream ended and the table moved on to the next, which waits
+ // there held with nothing on deck. Go now starts it; a set on stream not held offers none.
+ id.deskBoard.onDeck={};id.deskBoard.streamSet="r1-1";id.deskSets[0].state="waiting";id.deskSets[0].startHeld=false;settle();
+ Check(!h.row("dk-go-now"),"Go now was offered with no set held for the stream");
+ id.deskSets[0].startHeld=true;settle();
+ Check(h.row("dk-go-now")&&h.row("dk-go-now")->enabled,"Go now was not offered for the held set on stream");
+ h.Choose("dk-go-now");
+ Check(sent()->target=="/tournaments/t9/streams/0/go"&&sent()->command=="{}","Go now did not let the held set on stream start");
+ settle();
+ id.deskBoard.streamSet.clear();id.deskSets[0].state="needs_review";settle();
  // A draft is deleted from its setup.
  netplay::DeskEvent other;other.id="t10";other.title="Friday";other.status="draft";id.deskEvents={other};
  h.Screen("tournament-desk");settle();
@@ -413,9 +423,50 @@ void StreamerCardNamesTheRealTable(){
  id.hub.event="other";
  Check(word()==loc::T("hub.role_streamer_any"),"Another event's hub named this event's table");
 }
+// Go now on a table's card starts the set that waits on the table, not only the one on deck:
+// with the break Off the table moves on to the next set at once and it waits there held.
+// The game asks the site's table route, which picks the held set (on the table first).
+void TableGoNowStartsTheHeldSet(){
+ using namespace sf4e;using netplay::IdentityOp;
+ Journey h;Ready(h);auto& id=h.view.identity;
+ const auto settle=[&]{for(int i=0;i<6;++i)h.answer();};
+ // Go now pressed: the path and body of the desk action it sent, once a read in flight was answered.
+ const auto go=[&]{
+  const auto before=h.count(IdentityOp::DeskAct);h.Choose("hb-tgo:1");
+  for(int i=0;i<6&&h.count(IdentityOp::DeskAct)==before;++i)h.answer();
+  const auto all=h.sent();
+  if(h.count(IdentityOp::DeskAct)==before)return std::string("none");
+  for(auto it=all.rbegin();it!=all.rend();++it)if((*it)->op==IdentityOp::DeskAct)return (*it)->target+" "+(*it)->command;
+  return std::string("none");
+ };
+ id.hubEvents={{"t3","Weekly","live","streamer",1}};
+ h.Screen("tournament-matches");h.Frame(0,3);
+ h.Choose("hb-event:t3");settle();
+ auto& hub=id.hub;hub.event="t3";hub.role="streamer";hub.myStream=1;hub.title="Weekly";
+ netplay::DeskSet on;on.id="s2";on.state="waiting";on.players[0]="Kuro";on.players[1]="Velvet";
+ netplay::DeskSet next=on;next.id="s3";next.startHeld=true;next.onDeck=true;
+ hub.sets={on,next};
+ netplay::HubStream first;first.n=0;first.table=1;
+ netplay::HubStream mine;mine.n=1;mine.table=2;mine.current=netplay::ParseHubItem("s2");
+ hub.streams={first,mine};
+ h.Frame(0,3);
+ if(!h.row("hb-tgo:1"))h.Choose("hb-table:1");
+ Check(h.row("hb-tgo:1")&&!h.row("hb-tgo:1")->enabled,"Go now was offered with no set held at the table");
+ hub.sets[0].startHeld=true;h.Frame(0,3);
+ Check(h.row("hb-tgo:1")&&h.row("hb-tgo:1")->enabled,"Go now was not offered for the held set on the table");
+ Check(go()=="/tournaments/t3/streams/1/go {}","Go now did not ask the site to start the table's held set");
+ settle();
+ // A third set on deck: still the table's route, never the hold of the set on deck.
+ hub.streams[1].onDeck=netplay::ParseHubItem("s3");h.Frame(0,3);
+ Check(go()=="/tournaments/t3/streams/1/go {}","Go now let go of the set on deck instead of asking the table");
+ settle();
+ // Nothing held on the table, a set on deck: Go now still offered, for that one.
+ hub.sets[0].startHeld=false;h.Frame(0,3);
+ Check(h.row("hb-tgo:1")&&h.row("hb-tgo:1")->enabled,"Go now was not offered for the set on deck");
+}
 }
 
 void RunSignInSiteJourneys(){
  DiscordKeepsItsWait();DiscordGoEndsItsWait();LinkForTheWaitedService();DiscordChangeNeedsSignIn();ConnectedAgain();DeskInGame();OrganizeKeepsTheDesk();TournamentsArea();
- HeldSetAsksItsSeat();StreamerCardNamesTheRealTable();
+ HeldSetAsksItsSeat();StreamerCardNamesTheRealTable();TableGoNowStartsTheHeldSet();
 }

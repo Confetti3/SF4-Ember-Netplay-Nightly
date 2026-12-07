@@ -678,7 +678,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     if (!offerWords.empty()) spdlog::info(installOffer ? "Started with an update offer from the game" : "Ignored an update offer that is not valid");
     if (updates && !ShowRecovery(updateError ? sf4e::launcher::WithUpdateLogLocation(sf4e::loc::T("launcher.update_failed")) : "", chosenDirectory, true, sf4e::ui::Tone::Error, true, std::nullopt, installOffer)) return 0;
     if (recovery && !ShowRecovery(sf4e::loc::T("launcher.recovery_opened"), chosenDirectory, false, sf4e::ui::Tone::Neutral)) return 0;
-    if (!instance.Acquire()) {
+    // A tournament test build has its own lock, mailboxes and game window record, so it
+    // never hands a link to an Ember installed beside it, nor takes one meant for it.
+    const auto named = [](const wchar_t* name) { return sf4e::link_scheme::ObjectName(name, SF4E_LINK_SCHEME); };
+    if (!instance.Acquire(named(L""))) {
         // Each link goes to the running game, which asks the player before
         // acting on it, and never interrupts a game or room in progress.
         // A room link is shown on its Join screen for the player to confirm.
@@ -687,15 +690,21 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         // player is free. A connect link opens the Connect Discord screen,
         // where the player decides. A replay link is played from the main menu.
         const char* handedOver = nullptr;
-        if (!joinCode.empty() && sf4e::platform::DeliverJoinLink(joinCode)) handedOver = "room link";
-        else if (matchLink.Valid() && sf4e::platform::DeliverMatchLink(matchLink)) handedOver = "tournament match link";
-        else if (publicRoomLink.Valid() && sf4e::platform::DeliverPublicRoomLink(publicRoomLink)) handedOver = "public room link";
-        else if (!connectBridge.empty() && sf4e::platform::DeliverConnectLink(connectBridge)) handedOver = "Discord connect link";
-        else if (!replayLink.empty() && sf4e::platform::DeliverReplayLink(replayLink)) handedOver = "replay link";
+        using namespace sf4e::platform;
+        if (!joinCode.empty() && DeliverJoinLink(joinCode, named(JoinLinkSectionName()).c_str(), named(JoinLinkEventName()).c_str()))
+            handedOver = "room link";
+        else if (matchLink.Valid() && DeliverMatchLink(matchLink, named(MatchLinkSectionName()).c_str(), named(MatchLinkEventName()).c_str()))
+            handedOver = "tournament match link";
+        else if (publicRoomLink.Valid() && DeliverPublicRoomLink(publicRoomLink, named(PublicRoomLinkSectionName()).c_str(), named(PublicRoomLinkEventName()).c_str()))
+            handedOver = "public room link";
+        else if (!connectBridge.empty() && DeliverConnectLink(connectBridge, named(ConnectLinkSectionName()).c_str(), named(ConnectLinkEventName()).c_str()))
+            handedOver = "Discord connect link";
+        else if (!replayLink.empty() && DeliverReplayLink(replayLink, named(ReplayLinkSectionName()).c_str(), named(ReplayLinkEventName()).c_str()))
+            handedOver = "replay link";
         if (handedOver) {
             spdlog::info("Handed the {} to the running game", handedOver);
             // The player started this from a browser, which is still in front of the game.
-            sf4e::launcher::FocusRunningGame();
+            sf4e::launcher::FocusRunningGame(named(GameWindowSectionName()).c_str());
             return 0;
         }
         // A Discord invite reaches the running copy, so a second start for it

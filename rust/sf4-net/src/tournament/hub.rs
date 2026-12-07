@@ -427,6 +427,20 @@ mod tests {
         );
     }
 
+    /// Go now in the game is offered for the set on a table when it waits on
+    /// its hold (the break Off): the game reads that from the set's row.
+    #[test]
+    fn hub_sets_keep_a_tables_hold() {
+        let mut found = sample("streamer");
+        found["tournament"]["sets"][1]["start_held"] = json!(true);
+        found["tournament"]["sets"][1]["underway"] = json!(false);
+        let reply = hub("w", &found, "");
+        assert_eq!(reply["streams"][0]["set"], "r1-1");
+        assert_eq!(reply["sets"][0]["id"], "r1-1");
+        assert_eq!(reply["sets"][0]["start_held"], true);
+        assert_eq!(reply["sets"][1]["start_held"], false);
+    }
+
     #[test]
     fn hub_entrants_only_for_organizers() {
         for role in ["player", "streamer", "viewer"] {

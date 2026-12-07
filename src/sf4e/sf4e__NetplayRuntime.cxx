@@ -12,6 +12,7 @@
 #include "../platform/ReplayFiles.hxx"
 #include "../platform/ReplayPath.hxx"
 #include "../common/HexText.hxx"
+#include "../common/LinkScheme.hxx"
 #include "../common/SpeechCrashFile.hxx"
 #include "../platform/Speech.hxx"
 #include "../common/NativeMenuLock.hxx"
@@ -327,7 +328,7 @@ void StartHelper() {
             runtime->pendingJoinArrived = std::chrono::steady_clock::now();
             spdlog::info("Room: started with a room link");
         }
-        if (!runtime->joinLinks.Open()) spdlog::warn("Room: room links from the browser cannot reach this game");
+        if (!runtime->joinLinks.Open(SF4E_LINK_SCHEME)) spdlog::warn("Room: room links from the browser cannot reach this game");
     }
     {
         // A match link, read once and cleared like the room link.
@@ -337,7 +338,7 @@ void StartHelper() {
         const std::string value = length && length < sizeof(text) ? std::string(text, length) : std::string();
         const auto split = value.find(' ');
         if (split != std::string::npos) OpenMatchLink(tournament_link::Checked(value.substr(0, split), value.substr(split + 1)), true);
-        if (!runtime->matchLinks.Open()) spdlog::warn("Tournament: match links from the browser cannot reach this game");
+        if (!runtime->matchLinks.Open(SF4E_LINK_SCHEME)) spdlog::warn("Tournament: match links from the browser cannot reach this game");
     }
     {
         // A public room link likewise, as "<bridge id> <room id>".
@@ -347,7 +348,7 @@ void StartHelper() {
         const std::string value = length && length < sizeof(text) ? std::string(text, length) : std::string();
         const auto split = value.find(' ');
         if (split != std::string::npos) OpenPublicRoomLink(tournament_link::CheckedRoom(value.substr(0, split), value.substr(split + 1)), true);
-        if (!runtime->publicRoomLinks.Open()) spdlog::warn("Public rooms: room links from the browser cannot reach this game");
+        if (!runtime->publicRoomLinks.Open(SF4E_LINK_SCHEME)) spdlog::warn("Public rooms: room links from the browser cannot reach this game");
     }
     {
         // A Discord connect link likewise: the service's ID.
@@ -355,7 +356,7 @@ void StartHelper() {
         const DWORD length = GetEnvironmentVariableA("SF4E_CONNECT_LINK", text, sizeof(text));
         SetEnvironmentVariableA("SF4E_CONNECT_LINK", nullptr);
         if (length && length < sizeof(text)) OpenConnectLink(std::string(text, length), true);
-        if (!runtime->connectLinks.Open()) spdlog::warn("Tournament: Discord connect links from the browser cannot reach this game");
+        if (!runtime->connectLinks.Open(SF4E_LINK_SCHEME)) spdlog::warn("Tournament: Discord connect links from the browser cannot reach this game");
     }
     {
         // A replay link likewise: the file's path. The launcher sets it as
@@ -364,7 +365,7 @@ void StartHelper() {
         const DWORD length = GetEnvironmentVariableW(L"SF4E_REPLAY_LINK", text, static_cast<DWORD>(std::size(text)));
         SetEnvironmentVariableW(L"SF4E_REPLAY_LINK", nullptr);
         if (length && length < std::size(text)) runtime->replayLinkAsked = platform::ResolveReplayFile(platform::WideToUtf8(std::wstring(text, length)));
-        if (!runtime->replayLinks.Open()) spdlog::warn("Replays: replay links cannot reach this game");
+        if (!runtime->replayLinks.Open(SF4E_LINK_SCHEME)) spdlog::warn("Replays: replay links cannot reach this game");
     }
 	preferences.lobby.editionSelect = GetConfig().editionSelect != 0;
 	preferences.lobby.roundCount = GetConfig().roundCount;

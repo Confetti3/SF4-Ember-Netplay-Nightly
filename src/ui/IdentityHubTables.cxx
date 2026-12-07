@@ -50,6 +50,11 @@ void Tokens(const std::vector<HubItem>& queue, std::size_t skip, nlohmann::json&
     out = nlohmann::json::array();
     for (std::size_t i = 0; i < queue.size(); ++i) if (i != skip) out.push_back(queue[i].token);
 }
+// Whether Go now has a set to let go at table `t`: the set on it waits on its hold (the
+// table moved on to it with the break Off), or a live set is on deck, which the site always holds.
+bool HoldsSet(const netplay::Hub& h, const netplay::HubStream& t) {
+    return (t.current.kind == HubItem::Kind::Set && desk_board::StartHeld(h.sets, t.current.set)) || t.onDeck.kind == HubItem::Kind::Set;
+}
 }
 
 // The live sets waiting at a table without its streamer (one of tables 2 to 4 whose streamer is
@@ -137,7 +142,7 @@ void IdentityPanel::TableRows(const ShellView& v, std::vector<MenuEntry>& rows) 
         const auto add = [&](MenuEntry e) { e.group = group; rows.push_back(std::move(e)); };
         if (runs) {
             const bool live = t.current.kind == HubItem::Kind::Set;
-            add(Row("hb-tgo:" + n, loc::T("hub.go_now"), loc::T("desk.stream.go_now_detail"), live ? t.onDeck.kind == HubItem::Kind::Set : !t.queue.empty() || !t.current.Empty()));
+            add(Row("hb-tgo:" + n, loc::T("hub.go_now"), loc::T("desk.stream.go_now_detail"), live ? HoldsSet(h, t) : !t.queue.empty() || !t.current.Empty()));
             add(Row("hb-tskip:" + n, loc::T("hub.skip"), loc::T("hub.skip_detail"), !t.current.Empty()));
             add(Value("hb-tbreak:" + n, loc::T("desk.stream.break"), BreakText(t.breakSeconds), loc::T("desk.stream.break_detail")));
         }
@@ -339,9 +344,10 @@ bool IdentityPanel::TableActivate(const MenuAction& a, const ShellView& v, MenuN
     if (!t) return true;
     const std::string table = event + "/streams/" + std::to_string(n);
     if (Starts(a.id, "hb-tgo:") && MayRunTable(h, n)) {
-        // Go now: a live set on deck lets go of its hold; with no current item, or a replay, the table moves on.
+        // Go now: the site lets go of the table's held set, the one on it first, else the one on
+        // deck; with no current item, or a replay, the table moves on.
         if (t->current.kind == HubItem::Kind::Set) {
-            if (t->onDeck.kind == HubItem::Kind::Set) DeskSend(v, event + "/sets/" + t->onDeck.set + "/hold", {{"held", false}});
+            if (HoldsSet(h, *t)) DeskSend(v, table + "/go", nlohmann::json::object());
         } else {
             DeskSend(v, table + "/advance", {{"after", t->current.Empty() ? nlohmann::json() : nlohmann::json(t->current.token)}});
         }

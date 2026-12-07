@@ -283,7 +283,7 @@ fn verb_of(path: &str) -> Option<Verb> {
             event,
             "streams",
             "0" | "1" | "2" | "3",
-            "items" | "advance" | "move",
+            "items" | "advance" | "move" | "go",
         ] if is_slug(event) => Some(Verb::Post),
         [event, "chat"] if is_slug(event) => Some(Verb::Post),
         [event, "chat", n]
@@ -708,6 +708,8 @@ mod tests {
             Some(Verb::Post)
         );
         assert_eq!(verb_of("/tournaments/w/streams/1/move"), Some(Verb::Post));
+        // Go now: the site lets go of the table's held set, the one on it first.
+        assert_eq!(verb_of("/tournaments/w/streams/2/go"), Some(Verb::Post));
         assert_eq!(verb_of("/tournaments/w/chat"), Some(Verb::Post));
         assert_eq!(verb_of("/tournaments/w/chat/42"), Some(Verb::Delete));
         for end in ["hold", "call", "adjudications", "watch", "fix"] {
@@ -727,6 +729,7 @@ mod tests {
             "/tournaments/w/streams/4",
             "/tournaments/w/streams/4/items",
             "/tournaments/w/streams/4/move",
+            "/tournaments/w/streams/4/go",
             "/tournaments/w/streams/1/queue",
             "/tournaments/w/chat/x1",
             "/tournaments/w/chat/12345678901",

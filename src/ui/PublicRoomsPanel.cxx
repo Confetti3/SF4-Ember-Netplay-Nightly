@@ -7,6 +7,7 @@
 #include "PublicRoomsCards.hxx"
 #include "Theme.hxx"
 #include "../common/Localization.hxx"
+#include "../common/LinkScheme.hxx"
 #include "../common/TournamentLink.hxx"
 #include <imgui.h>
 #include <algorithm>
@@ -419,7 +420,8 @@ void PublicRoomsPanel::Conceal() {
 }
 
 std::string PublicRoomsPanel::RoomLink() const {
-    return current_ ? tournament_link::RoomPageUrl(current_->bridge, current_->roomId) : std::string();
+    // A test build's on its own host, so the page opens the test build (common/LinkScheme.hxx).
+    return current_ ? link_scheme::AsSchemePage(tournament_link::RoomPageUrl(current_->bridge, current_->roomId), SF4E_LINK_SCHEME) : std::string();
 }
 
 std::optional<netplay::reports::Room> PublicRoomsPanel::ReportRoom() const {

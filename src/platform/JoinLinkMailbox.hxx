@@ -12,6 +12,8 @@
 // write with its signal and a read with its clear, so reading one link never
 // erases a newer one. Whatever the game reads is checked again: any process of
 // the player's could have written it.
+// A tournament test build opens and writes its own (link_scheme::ObjectName),
+// so a link is only handed to a game of the build it was meant for.
 
 #include <windows.h>
 
@@ -19,6 +21,7 @@
 #include <string>
 
 #include "../common/JoinLink.hxx"
+#include "../common/LinkScheme.hxx"
 #include "../common/TournamentLink.hxx"
 
 namespace sf4e {
@@ -69,13 +72,15 @@ public:
 	SlotMailbox& operator=(const SlotMailbox&) = delete;
 	~SlotMailbox() { Close(); }
 
-	bool Open() {
+	// Opens the slot of `scheme`'s build under the names given (link_scheme::ObjectName).
+	bool Open(const char* scheme = link_scheme::Of(false)) {
 		if (slot_) return true;
-		section_ = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Slot), sectionName_.c_str());
+		const std::wstring section = link_scheme::ObjectName(sectionName_.c_str(), scheme);
+		section_ = CreateFileMappingW(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Slot), section.c_str());
 		if (!section_) return false;
 		slot_ = static_cast<Slot*>(MapViewOfFile(section_, FILE_MAP_ALL_ACCESS, 0, 0, sizeof(Slot)));
-		ready_ = CreateEventW(nullptr, FALSE, FALSE, readyName_.c_str());
-		lock_ = CreateMutexW(nullptr, FALSE, JoinLinkLockName(sectionName_.c_str()).c_str());
+		ready_ = CreateEventW(nullptr, FALSE, FALSE, link_scheme::ObjectName(readyName_.c_str(), scheme).c_str());
+		lock_ = CreateMutexW(nullptr, FALSE, JoinLinkLockName(section.c_str()).c_str());
 		if (!slot_ || !ready_ || !lock_) { Close(); return false; }
 		return true;
 	}
@@ -139,7 +144,7 @@ public:
 	// Tests pass names of their own so they never meet a running game.
 	JoinLinkMailbox(const wchar_t* section = JoinLinkSectionName(), const wchar_t* ready = JoinLinkEventName())
 		: slots_(section, ready) {}
-	bool Open() { return slots_.Open(); }
+	bool Open(const char* scheme = link_scheme::Of(false)) { return slots_.Open(scheme); }
 	// The newest code handed over since the last call, or "".
 	std::string Take() {
 		JoinLinkSlot slot;
@@ -166,7 +171,7 @@ class MatchLinkMailbox {
 public:
 	MatchLinkMailbox(const wchar_t* section = MatchLinkSectionName(), const wchar_t* ready = MatchLinkEventName())
 		: slots_(section, ready) {}
-	bool Open() { return slots_.Open(); }
+	bool Open(const char* scheme = link_scheme::Of(false)) { return slots_.Open(scheme); }
 	// The newest link since the last call, or an invalid one.
 	tournament_link::MatchLink Take() {
 		MatchLinkSlot slot;
@@ -194,7 +199,7 @@ class PublicRoomLinkMailbox {
 public:
 	PublicRoomLinkMailbox(const wchar_t* section = PublicRoomLinkSectionName(), const wchar_t* ready = PublicRoomLinkEventName())
 		: slots_(section, ready) {}
-	bool Open() { return slots_.Open(); }
+	bool Open(const char* scheme = link_scheme::Of(false)) { return slots_.Open(scheme); }
 	// The newest link since the last call, or an invalid one.
 	tournament_link::RoomLink Take() {
 		PublicRoomLinkSlot slot;
@@ -222,7 +227,7 @@ class ConnectLinkMailbox {
 public:
 	ConnectLinkMailbox(const wchar_t* section = ConnectLinkSectionName(), const wchar_t* ready = ConnectLinkEventName())
 		: slots_(section, ready) {}
-	bool Open() { return slots_.Open(); }
+	bool Open(const char* scheme = link_scheme::Of(false)) { return slots_.Open(scheme); }
 	// The newest service since the last call, or "".
 	std::string Take() {
 		ConnectLinkSlot slot;
@@ -240,7 +245,7 @@ class ReplayLinkMailbox {
 public:
 	ReplayLinkMailbox(const wchar_t* section = ReplayLinkSectionName(), const wchar_t* ready = ReplayLinkEventName())
 		: slots_(section, ready) {}
-	bool Open() { return slots_.Open(); }
+	bool Open(const char* scheme = link_scheme::Of(false)) { return slots_.Open(scheme); }
 	// The newest file since the last call, or "".
 	std::string Take() {
 		ReplayLinkSlot slot;

@@ -15,9 +15,10 @@ namespace launcher {
 
 // The browser that took the click started this process, which is why Windows
 // lets it change the foreground window. When it does not, the taskbar button flashes.
-inline void FocusRunningGame() {
+// `section`: the build's own game window record (link_scheme::ObjectName).
+inline void FocusRunningGame(const wchar_t* section) {
 	platform::GameWindowRecord game;
-	if (!platform::ReadGameWindow(game)) {
+	if (!platform::ReadGameWindow(game, section)) {
 		spdlog::info("No game window was published; nothing to bring forward");
 		return;
 	}

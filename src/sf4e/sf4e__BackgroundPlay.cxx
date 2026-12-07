@@ -10,6 +10,7 @@
 #include "../Dimps/Dimps__Pad.hxx"
 #include "../Dimps/Dimps__Platform.hxx"
 #include "../common/FocusGate.hxx"
+#include "../common/LinkScheme.hxx"
 #include "../common/WindowNudge.hxx"
 #include "../platform/GameWindowSection.hxx"
 #include "sf4e__CodePages.hxx"
@@ -33,8 +34,8 @@ std::atomic<bool> ready{false};
 // The caller's policy (BackgroundPlay::Policy), published by each pad update.
 std::atomic<bool> backgroundInput{false}, keepSound{false}, keepRunning{false}, keepSoundMinimized{false};
 std::atomic<HWND> gameWindow{nullptr};
-// Tells a second launcher, started for an ember: link, which window to bring forward.
-sf4e::platform::GameWindowPublisher windowSection;
+// Tells a second launcher of this build, started for a link, which window to bring forward.
+sf4e::platform::GameWindowPublisher windowSection(sf4e::link_scheme::ObjectName(sf4e::platform::GameWindowSectionName(), SF4E_LINK_SCHEME).c_str());
 
 bool KeepSound() { return ready.load() && keepSound.load(); }
 bool KeepRunning() { return ready.load() && keepRunning.load(); }
