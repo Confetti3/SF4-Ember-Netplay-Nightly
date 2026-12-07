@@ -28,7 +28,7 @@ import { isPrivate, push, setCalled, stats } from "./live.ts";
 import { OAuth, OAuthError, Redirect } from "./oauth.ts";
 import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
 import { linkFor, type Viewer } from "./page-matches.ts";
-import { streamable, streamerOf } from "./stream.ts";
+import { letsGo, streamable, streamerOf } from "./stream.ts";
 import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
 import { setDiscordRoutes } from "./set-discord.ts";
@@ -622,7 +622,9 @@ export function bracketSite(options: Options): Server {
       /^\/tournaments\/([^/]+)\/sets\/([^/]+)\/(hold|call)$/,
       async (request, [id, setId, what]) => {
         const body = await readJson(request);
-        const before = manager(request, found(id!)).sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
+        // A table's own streamer lets go the hold of the set current or on deck on their table (the game's Go now); nothing else here is theirs.
+        const own = what === "hold" && body.held === false && !manages(signedIn(request), found(id!)) && letsGo(signedIn(request).discord, found(id!), setId!);
+        const before = (own ? found(id!) : manager(request, found(id!))).sets.find((each) => each.id === setId) ?? fail(404, `no set ${setId}`);
         // A set under way has its Ember match: its next game is held on the
         // bridge, and the players' ready check waits. Holding the set itself
         // would read as pending to the connector, which ends a changed match.
@@ -632,7 +634,7 @@ export function bracketSite(options: Options): Server {
           if (before.ember_match) {
             await options.bridge.holdStart(before.ember_match, body.held).catch(bridgeFailure);
           }
-          const tournament = change(id!, request, (tournament) => {
+          const tournament = change(id!, own ? null : request, (tournament) => {
             const set = tournament.sets.find((each) => each.id === setId)!;
             delete set.release_at;
             if (body.held) set.start_held = true;

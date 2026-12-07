@@ -281,3 +281,51 @@ test("add a streamer by Discord ID: no entry, no visit to the hub, either kind, 
   assert.equal((await put("org", 1, null))[0], 200);
   assert.equal((await call("p8", "GET", `/tournaments/${id}/hub`))[0], 403, "taken off, they are outsiders again");
 });
+
+test("Go now: a table's own streamer lets go the hold of the set current or on deck at their table, nothing else", async () => {
+  const { id, t } = await tables("Go now");
+  const [a, b, c] = open(t);
+  const byId = (n: number, who: number) => call("org", "PUT", `/tournaments/${id}/streams/${n}`, { streamer: { discord: discordId(who), by_id: true } });
+  assert.equal((await byId(1, 6))[0], 200);
+  assert.equal((await byId(2, 7))[0], 200);
+  for (const set of [a, b, c]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/1/items`, { item: set.id }))[0], 200);
+  const flags = async (setId: string) => {
+    const set = (await call("org", "GET", `/tournaments/${id}`))[1].sets.find((each: any) => each.id === setId);
+    return [set.on_deck, set.queue_hold, set.start_held];
+  };
+  const hold = (who: string, setId: string, held: boolean) => call(who, "POST", `/tournaments/${id}/sets/${setId}/hold`, { held });
+  assert.deepEqual(await flags(b.id), [true, undefined, true], "b is on deck at table 2");
+  assert.deepEqual(await flags(c.id), [undefined, true, true], "c waits behind it");
+  assert.equal((await hold("p7", b.id, false))[0], 403, "another table's streamer");
+  assert.equal((await hold("p3", b.id, false))[0], 403, "a player");
+  assert.equal((await hold("p6", c.id, false))[0], 403, "not on deck yet");
+  assert.equal((await hold("p6", b.id, true))[0], 403, "holding a set is the organizers'");
+  assert.deepEqual(await flags(b.id), [true, undefined, true], "all refusals changed nothing");
+  const [status, body] = await hold("p6", b.id, false);
+  assert.equal(status, 200, JSON.stringify(body));
+  assert.deepEqual(await flags(b.id), [true, undefined, undefined], "let go");
+  assert.deepEqual(bridge.asked.filter((each) => each.startsWith("hold")), [], "no bridge match yet, so nothing to tell it");
+  assert.equal((await hold("p6", a.id, false))[0], 403, "a is current but not held: the desk's own hold stays the organizers'");
+  await call("org", "POST", `/tournaments/${id}/sets/${a.id}/hold`, { held: true });
+  assert.equal((await hold("p6", a.id, false))[0], 403, "a desk hold is not the table's");
+});
+
+test("Show on my stream: a streamer cannot pull a set that has started off another table", async () => {
+  const { id, t } = await tables("Show");
+  const [a, b, c] = open(t);
+  const byId = (n: number, who: number) => call("org", "PUT", `/tournaments/${id}/streams/${n}`, { streamer: { discord: discordId(who), by_id: true } });
+  await byId(1, 6);
+  await byId(2, 7);
+  for (const set of [a, b]) assert.equal((await call("org", "POST", `/tournaments/${id}/streams/2/items`, { item: set.id }))[0], 200);
+  const show = (who: string, n: number, setId: string, at = "now") => call(who, "POST", `/tournaments/${id}/streams/${n}/items`, { item: setId, at });
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${a.id}/underway`, { ember_match: "emt_show_a" }, contract);
+  assert.equal((await show("p6", 1, a.id))[0], 409, "a is under way on table 3");
+  assert.equal((await show("p6", 1, a.id, "end"))[0], 409, "at the end of their queue as well");
+  const [, held] = await call("org", "GET", `/tournaments/${id}/hub`);
+  assert.deepEqual(held.streams.find((each: any) => each.n === 2).set, a.id, "it stayed on table 3");
+  assert.equal((await show("p6", 1, b.id))[0], 200, "a waiting set on another table may be taken");
+  assert.equal((await show("p6", 1, c.id))[0], 200, "one on no table too");
+  await call("connector", "POST", `/tournaments/${id}/ember/sets/${c.id}/underway`, { ember_match: "emt_show_c" }, contract);
+  assert.equal((await show("p7", 2, c.id))[0], 409, "a set under way on table 2 stays there");
+  assert.equal((await show("org", 2, c.id))[0], 200, "the organizers may still move it");
+});
