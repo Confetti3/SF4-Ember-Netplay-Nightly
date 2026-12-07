@@ -11,9 +11,11 @@
 #ifdef _WIN32
 #include "../platform/GameWindowSection.hxx"
 #include "../platform/JoinLinkMailbox.hxx"
+#include "../platform/LauncherInstance.hxx"
 #endif
 
 #include <cstdio>
+#include <iterator>
 #include <string>
 
 #include "test_support.hxx"
@@ -484,6 +486,49 @@ static void TestATournamentTestBuildHasItsOwnScheme() {
 	for (const auto& other : otherPages) CHECK(AsEmberPage(other, test) == other && !ParsePasted(other, test).Valid());
 }
 
+// A link is handed only to a game of the build it was meant for: a tournament test
+// build names its launcher lock, link mailboxes and game window record after its
+// scheme; a normal build keeps the names older versions open, byte for byte.
+static void TestEachBuildHandsLinksOnlyToItself() {
+	using sf4e::link_scheme::ObjectName;
+	using sf4e::link_scheme::Of;
+	CHECK(ObjectName(L"Local\\SF4EmberJoinLink", Of(false)) == L"Local\\SF4EmberJoinLink");
+	CHECK(ObjectName(L"Local\\SF4EmberJoinLink", Of(true)) == L"Local\\SF4EmberJoinLink.ember-test");
+	CHECK(ObjectName(L"", Of(false)).empty() && ObjectName(L"", Of(true)) == L".ember-test");
+#ifdef _WIN32
+	using namespace sf4e::platform;
+	const wchar_t* names[] = { JoinLinkSectionName(), JoinLinkEventName(), MatchLinkSectionName(), MatchLinkEventName(),
+		PublicRoomLinkSectionName(), PublicRoomLinkEventName(), ConnectLinkSectionName(), ConnectLinkEventName(),
+		ReplayLinkSectionName(), ReplayLinkEventName(), GameWindowSectionName() };
+	const wchar_t* before[] = { L"Local\\SF4EmberJoinLink", L"Local\\SF4EmberJoinLinkReady", L"Local\\SF4EmberMatchLink",
+		L"Local\\SF4EmberMatchLinkReady", L"Local\\SF4EmberPublicRoomLink", L"Local\\SF4EmberPublicRoomLinkReady",
+		L"Local\\SF4EmberConnectLink", L"Local\\SF4EmberConnectLinkReady", L"Local\\SF4EmberReplayLink",
+		L"Local\\SF4EmberReplayLinkReady", L"Local\\SF4EmberGameWindow" };
+	for (std::size_t i = 0; i < std::size(names); ++i) {
+		CHECK(ObjectName(names[i], Of(false)) == before[i]);
+		CHECK(ObjectName(names[i], Of(true)) == std::wstring(before[i]) + L".ember-test");
+	}
+	CHECK(JoinLinkLockName(ObjectName(JoinLinkSectionName(), Of(true)).c_str()) == L"Local\\SF4EmberJoinLink.ember-testLock");
+	CHECK(LauncherInstance::Name(L"S-1-5-21-7", ObjectName(L"", Of(false))) == L"Local\\Ember.Launcher.S-1-5-21-7");
+	CHECK(LauncherInstance::Name(L"S-1-5-21-7", ObjectName(L"", Of(true))) == L"Local\\Ember.Launcher.S-1-5-21-7.ember-test");
+	// Two games side by side, one of each build: each takes only its own build's link.
+	const std::wstring id = std::to_wstring(GetCurrentProcessId());
+	const std::wstring section = L"Local\\SF4EmberJoinLinkBuilds" + id, ready = L"Local\\SF4EmberJoinLinkBuildsReady" + id;
+	JoinLinkMailbox normalGame(section.c_str(), ready.c_str()), testGame(section.c_str(), ready.c_str());
+	CHECK(normalGame.Open(Of(false)) && testGame.Open(Of(true)));
+	CHECK(DeliverJoinLink("7K3M0X1RT9PZ", ObjectName(section.c_str(), Of(true)).c_str(), ObjectName(ready.c_str(), Of(true)).c_str()));
+	CHECK(normalGame.Take().empty() && testGame.Take() == "7K3M0X1RT9PZ");
+	CHECK(DeliverJoinLink("ABCDEFGHJKMN", section.c_str(), ready.c_str()));
+	CHECK(testGame.Take().empty() && normalGame.Take() == "ABCDEFGHJKMN");
+	// With only the normal game running, a test build's link finds no game of its own.
+	MatchLinkMailbox normalOnly((section + L"M").c_str(), (ready + L"M").c_str());
+	CHECK(normalOnly.Open());
+	const sf4e::tournament_link::MatchLink link = sf4e::tournament_link::Checked(Bridge, Match);
+	CHECK(!DeliverMatchLink(link, ObjectName((section + L"M").c_str(), Of(true)).c_str(), ObjectName((ready + L"M").c_str(), Of(true)).c_str()));
+	CHECK(!normalOnly.Take().Valid());
+#endif
+}
+
 int main() {
 	TestReplayLinks();
  TestResolvedReplayTargets();
@@ -496,6 +541,7 @@ int main() {
 	TestPastedTextIsTidied();
 	TestOnlyTheConnectLinkIsAccepted();
 	TestATournamentTestBuildHasItsOwnScheme();
+TestEachBuildHandsLinksOnlyToItself();
 #ifdef _WIN32
 	TestARunningGameReceivesTheLink();
 	TestTheLauncherFindsTheGameWindow();

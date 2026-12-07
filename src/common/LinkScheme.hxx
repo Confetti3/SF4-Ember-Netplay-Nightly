@@ -32,6 +32,19 @@ inline std::wstring ClassKey(const char* scheme) {
 	return key;
 }
 
+// The name of a named Windows object a build shares between its processes
+// (the launcher's lock, a link mailbox, the game window record) for
+// `scheme`'s build: `name` itself for ember:, the names older versions open,
+// else `name` and ".<scheme>", so a test build and an Ember installed beside
+// it never hand each other a link.
+inline std::wstring ObjectName(const wchar_t* name, const char* scheme) {
+	std::wstring out(name);
+	if (std::string(scheme) == Of(false)) return out;
+	out.push_back(L'.');
+	for (const char* symbol = scheme; *symbol; ++symbol) out.push_back(static_cast<wchar_t>(*symbol));
+	return out;
+}
+
 // `link` with `scheme` before its colon, in any case, written as an ember:
 // link; any other text as it is, an ember: link included.
 inline std::string AsEmberLink(const std::string& link, const char* scheme) {

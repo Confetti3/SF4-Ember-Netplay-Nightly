@@ -21,7 +21,7 @@ public:
         CloseHandle(token); if(!ok) return false;
         LPWSTR sid=nullptr;
         if(!ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(bytes.data())->User.Sid,&sid)) return false;
-        const std::wstring name=L"Local\\Ember.Launcher."+std::wstring(sid)+scope;
+        const std::wstring name=Name(sid,scope);
         const std::wstring sddl=L"D:P(A;;GA;;;"+std::wstring(sid)+L")";
         LocalFree(sid);
         PSECURITY_DESCRIPTOR descriptor=nullptr;
@@ -31,6 +31,9 @@ public:
         const auto error=GetLastError(); LocalFree(descriptor);
         return mutex_ && error!=ERROR_ALREADY_EXISTS;
     }
+    // The lock's name for the user `sid`: a tournament test build passes its
+    // scheme as the scope (link_scheme::ObjectName), a normal build none.
+    static std::wstring Name(const std::wstring& sid,const std::wstring& scope) { return L"Local\\Ember.Launcher."+sid+scope; }
 private:
     HANDLE mutex_=nullptr;
 };
