@@ -5437,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember se ptá své turnajové služby, zda se odsud pořádají akce."
 
 msgid "tm.organize.ask"
-msgstr "Zeptej se FRaccieho na Discordu"
+msgstr "Zeptej se admina Emberu"
 
 msgid "tm.organize.ask_detail"
-msgstr "Pořádání je zatím jen na pozvánku. Zeptej se FRaccieho na Discord serveru Emberu a pozvánku zadej níže."
+msgstr "Pořádání je zatím jen na pozvánku. Zeptej se admina Emberu na Discord serveru Emberu a pozvánku zadej níže."
 
 msgid "desk.group.event"
 msgstr "Akce"

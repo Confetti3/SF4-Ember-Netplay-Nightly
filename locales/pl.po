@@ -5437,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember pyta usługę turniejową, czy wydarzenia prowadzi się stąd."
 
 msgid "tm.organize.ask"
-msgstr "Zapytaj FRaccie na Discordzie"
+msgstr "Zapytaj admina Embera"
 
 msgid "tm.organize.ask_detail"
-msgstr "Póki to nowość, organizowanie jest na zaproszenie. Zapytaj FRaccie na serwerze Discord Embera i wpisz poniżej otrzymane zaproszenie."
+msgstr "Póki to nowość, organizowanie jest na zaproszenie. Zapytaj administratora Embera na serwerze Discord Embera i wpisz poniżej otrzymane zaproszenie."
 
 msgid "desk.group.event"
 msgstr "Wydarzenie"

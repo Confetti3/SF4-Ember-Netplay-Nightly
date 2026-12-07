@@ -5437,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember chiede al suo servizio tornei se gli eventi si gestiscono da qui."
 
 msgid "tm.organize.ask"
-msgstr "Chiedi a FRaccie su Discord"
+msgstr "Chiedi a un admin di Ember"
 
 msgid "tm.organize.ask_detail"
-msgstr "Finché è una novità, organizzare è solo su invito. Chiedi a FRaccie nel server Discord di Ember, poi inserisci qui sotto l'invito ricevuto."
+msgstr "Finché è una novità, organizzare è solo su invito. Chiedi a un admin di Ember nel server Discord di Ember, poi inserisci qui sotto l'invito ricevuto."
 
 msgid "desk.group.event"
 msgstr "Evento"

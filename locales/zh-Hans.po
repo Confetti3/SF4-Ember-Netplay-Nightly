@@ -5437,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember 正在询问其锦标赛服务能否在这里举办赛事。"
 
 msgid "tm.organize.ask"
-msgstr "在 Discord 上询问 FRaccie"
+msgstr "询问 Ember 管理员"
 
 msgid "tm.organize.ask_detail"
-msgstr "主办功能目前仅限受邀者。请在 Ember 的 Discord 服务器上询问 FRaccie，然后在下方输入收到的邀请码。"
+msgstr "主办功能目前仅限受邀者。请在 Ember 的 Discord 服务器上询问 Ember 管理员，然后在下方输入收到的邀请码。"
 
 msgid "desk.group.event"
 msgstr "赛事"

@@ -5437,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember demande à son service de tournois si les événements se gèrent d'ici."
 
 msgid "tm.organize.ask"
-msgstr "Demande à FRaccie sur Discord"
+msgstr "Demande à un admin d'Ember"
 
 msgid "tm.organize.ask_detail"
-msgstr "Organiser se fait sur invitation tant que c'est nouveau. Demande à FRaccie sur le serveur Discord d'Ember, puis saisis l'invitation reçue ci-dessous."
+msgstr "Organiser se fait sur invitation tant que c'est nouveau. Demande à un admin d'Ember sur le serveur Discord d'Ember, puis saisis l'invitation reçue ci-dessous."
 
 msgid "desk.group.event"
 msgstr "Événement"

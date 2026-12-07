@@ -5437,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Emberが大会サービスに、ここから大会を運営できるか確認しています。"
 
 msgid "tm.organize.ask"
-msgstr "DiscordでFRaccieに聞く"
+msgstr "Emberの管理者に聞く"
 
 msgid "tm.organize.ask_detail"
-msgstr "新しいうちは主催は招待制です。EmberのDiscordサーバーでFRaccieに聞き、もらった招待コードを下に入力してください。"
+msgstr "新しいうちは主催は招待制です。EmberのDiscordサーバーでEmberの管理者に聞き、もらった招待コードを下に入力してください。"
 
 msgid "desk.group.event"
 msgstr "大会"

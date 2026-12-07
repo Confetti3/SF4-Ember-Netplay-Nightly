@@ -210,6 +210,10 @@ int main(int argc, char** argv) {
         CHECK(catalogs[0].at(key).find("during a game") != std::string::npos);
         for (std::size_t i = 1; i < count; ++i) CHECK(catalogs[i].at(key) != catalogs[0].at(key));
     }
+    // Who gives an organizer's invite is a role, never a person by name.
+    for (std::size_t i = 0; i < count; ++i)
+        for (const auto* key : {"tm.organize.ask", "tm.organize.ask_detail"})
+            CHECK(catalogs[i].at(key).find("FRaccie") == std::string::npos);
     // Both the dump row and final consent state the actual risk, in English.
     for (const auto* key : {"reports.dump_detail", "reports.dump_warning"})
         for (const auto* exposure : {"private memory", "credentials", "invitations", "paths", "identifiers"})

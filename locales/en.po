@@ -5029,10 +5029,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember is asking its tournament service whether events are run from here."
 
 msgid "tm.organize.ask"
-msgstr "Ask FRaccie on Discord"
+msgstr "Ask an Ember admin"
 
 msgid "tm.organize.ask_detail"
-msgstr "Organizing is by invitation while it is new. Ask FRaccie in Ember's Discord server, then enter the invite you get below."
+msgstr "Organizing is by invitation while it is new. Ask an Ember admin in Ember's Discord server, then enter the invite you get below."
 
 msgid "desk.group.event"
 msgstr "Event"

@@ -5437,10 +5437,10 @@ msgid "tm.organize.checking_detail"
 msgstr "Ember가 토너먼트 서비스에 여기서 이벤트를 운영할 수 있는지 묻고 있습니다."
 
 msgid "tm.organize.ask"
-msgstr "Discord에서 FRaccie에게 문의"
+msgstr "Ember 관리자에게 문의"
 
 msgid "tm.organize.ask_detail"
-msgstr "새 기능인 동안 주최는 초대제입니다. Ember Discord 서버에서 FRaccie에게 문의한 뒤 받은 초대 코드를 아래에 입력하세요."
+msgstr "새 기능인 동안 주최는 초대제입니다. Ember Discord 서버에서 Ember 관리자에게 문의한 뒤 받은 초대 코드를 아래에 입력하세요."
 
 msgid "desk.group.event"
 msgstr "이벤트"
