@@ -19,7 +19,7 @@ export const guide: Guide = {
   warnings: [
     {
       title: "The tournament room is for players and staff",
-      text: "In build 11 only players and staff can use the tournament room. A person who never signed up is refused and sees a line that the room could not be read. Watching a set from outside is off in this test. If you are knocked out, you keep the room and its chat until the event ends. Subs on a team count as players.",
+      text: "In build 11 only players and staff can use the tournament room. A person who never signed up gets no **Tournament room** row, and the site refuses to show them the room. Watching a set from outside is off in this test. If you are knocked out, you keep the room and its chat until the event ends. Subs on a team count as players. If you are dropped at the start because you did not check in, you lose the room too.",
     },
     {
       title: "Sign up outside the game",

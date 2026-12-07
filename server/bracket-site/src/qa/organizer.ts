@@ -32,7 +32,7 @@ export const guide: Guide = {
     },
     {
       title: "Web and game do different things",
-      text: "Only on the web: creating with all options, **Settings**, **Add a player**, seeding order, **Check in** and **Check out** for a player, **Enter result**, **No-show…**, **Correct score**, the Discord channel, casters, OBS links, series, leagues, teams. Only in the game: streamers and stream tables, **Go now**, **Watch this set**, **Station mode**, hub chat. Both: **Call again**, hold, deciding a game, fixing a score, starting the bracket, state moves.",
+      text: "Only on the web: creating with all options, **Settings**, **Add a player**, seeding order, **Check in** and **Check out** for a player, **Enter result**, **No-show…**, **Correct score**, the Discord channel, casters, OBS links, **Add a streamer by Discord ID**, series, leagues, teams. Only in the game: the stream tables and their queues, **Go now**, **Watch this set**, **Station mode**, hub chat. Both: **Call again**, hold, deciding a game, fixing a score, starting the bracket, state moves, making an entrant a streamer and removing a streamer.",
     },
     {
       title: "Only single and double elimination in game",
@@ -126,7 +126,7 @@ export const guide: Guide = {
         "Your own links follow the event you pin, or your live event. **New links** gives new keys and stops the old links.",
         "Choose **Auto** or **Manual** under **Overlays through a set**. **Pin** shows one overlay alone until the set on stream ends.",
         "To switch OBS scenes, name them Game, Intermission and Podium, and give the Scoreboard source Advanced access to OBS.",
-        "Stream tables 2 to 4 have no web controls. Their OBS link comes from the game with **Copy OBS link**.",
+        "Under **Streamers** the tab lists who runs each table, with **Remove**, and the form **Add a streamer by Discord ID**. The queues of tables 2 to 4 are run from the game only, and their OBS link comes from the game with **Copy OBS link**.",
       ],
     },
     {
@@ -137,6 +137,7 @@ export const guide: Guide = {
         "Select a waiting set and press A to call it. Players get a Discord message with **Join in Ember** and a toast in the game. Their Ready check then runs.",
         "Press Y on a set for its card. The card has **Call again**, **Hold** and **Let go**, **Watch this set**, and **Fix result**.",
         "For a streamer, select a person and choose **Make streamer: stream only (table N)** or **Make streamer: plays too (table N)**. Press again to confirm. The button says **Press again to confirm: <name>**. **Stop streaming** removes them.",
+        "A helper who is not an entrant cannot open the room, so they are not in your people list. Add them on the web: the event's **Stream** tab, **Add a streamer by Discord ID**.",
         "Send a set to a table with **Send to table N**. The set first on a table's queue is on deck: its players may join and ready, but cannot start until the stream set ends.",
         "Open a table's card to set **Break between stream sets** (Off, 30 s, 1 min, 2 min), press **Go now** to release the next set, or use **Skip**. **Station mode** lets a stream-only streamer's game follow the table.",
         "When a table's streamer is away, **Needs you** says that table has no streamer. Press **Play off stream** or **Move to table N**.",
@@ -397,13 +398,13 @@ export const guide: Guide = {
       title: "Streamers and tables",
       steps: [
         "In the hub select a person who is an entrant and choose **Make streamer: plays too (table 2)**. Press again to confirm.",
-        "Add a stream-only helper by their Discord ID on the Stream tab of the desk, then choose **Make streamer: stream only (table 3)** in the game.",
+        "On the desk open the event's **Stream** tab. Under **Add a streamer by Discord ID** type the **Discord user ID** of a helper who is not an entrant, a **Name to show**, the kind **Streams only** and table 3, then press **Add streamer**. The helper opens the tournament room in the game.",
         "Try to give one table a second streamer, and to fill all 4 tables.",
         "Send a set with **Send to table 2**, then a replay from **Replays of this event**. Use **Move to table N** on a set not yet started.",
-        "Choose **Stop streaming** for one of them.",
+        "Choose **Stop streaming** for one of them in the game, and press **Remove** next to the other under **Streamers** on the desk.",
       ],
-      pass: "tables appear on the cards, the streamer sees their own table, the room says **All 4 tables have a streamer** when full, sets and replays join the queue, and **Stop streaming** removes the table.",
-      tags: ["Game", "Pair"],
+      pass: "tables appear on the cards, each streamer sees their own table, the helper added by Discord ID is listed under **Streamers** and opens the room without signing up, the room says **All 4 tables have a streamer** when full, sets and replays join the queue, and **Stop streaming** and **Remove** each take the table away.",
+      tags: ["Game", "Web", "Pair"],
     },
     {
       id: "O19",

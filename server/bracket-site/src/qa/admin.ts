@@ -21,7 +21,7 @@ export const guide: Guide = {
   warnings: [
     {
       title: "The game has no admin screen",
-      text: "Admin work is on the website. In the game, **Online play**, **Tournaments**, **Organize** lists only events that name you as an organizer. Another organizer's event is reached from the site only, through **Open** on the **All tournaments** tab.",
+      text: "Admin work is on the website. In the game, **Online play**, **Tournaments**, **Organize** lists only events that name you as an organizer. As staff you do get a **Tournament room** row on **My matches** for every event in check-in or live, and the room opens for you. Change another organizer's event on the site, through **Open** on the **All tournaments** tab: only the site asks for your reason.",
     },
     {
       title: "Reasons are not shown to organizers",
@@ -134,8 +134,8 @@ export const guide: Guide = {
       steps: [
         "Open the game. Link your Ember ID and Discord in **Online play**, **Tournaments**, **Setup**. Use **Fix all** if it offers it.",
         "Open the **Organize** tab. In build 11 an admin counts as an organizer in the game, so you should see **New tournament** and not the row that asks you to ask on Discord for an invite.",
-        "Only your own events are listed. For anyone else's, use **Open in browser** or the site.",
-        "As staff you may enter the tournament room of an event you organize. Outsiders are refused; test A14 and the Spectator guide cover that.",
+        "On **Organize** only your own events are listed. For anyone else's, use **Open in browser** or the site.",
+        "On **My matches** you have a row **Tournament room: <event title>** for every event in check-in or live, your own or not, and the room opens for you. An account that is neither a player nor staff of the event gets no row and is refused; test V11 in the [Spectator guide](/desk/qa/spectator) covers that.",
       ],
     },
   ],
@@ -316,9 +316,11 @@ export const guide: Guide = {
         "Press **New tournament** and make a draft, then look at the list.",
         "Look for another organizer's event in the list.",
         "Press **Open in browser** on one row.",
+        "While another organizer's event is in check-in or live, open **My matches** and open its **Tournament room** row.",
+        "In that room try one change, such as **Hold** on a set, and write down what the game says.",
       ],
-      pass: "**Organize** offers **New tournament** and does not ask for an invite, only your own events are listed, and **Open in browser** opens the site.",
-      tags: ["Game"],
+      pass: "**Organize** offers **New tournament** and does not ask for an invite, only your own events are listed there, **Open in browser** opens the site, the room of another organizer's open event opens for you, and you wrote down what a change in that room did.",
+      tags: ["Game", "Record"],
     },
     {
       id: "A15",
