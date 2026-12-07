@@ -56,7 +56,9 @@ export function hubRoutes(context: HubContext): Route[] {
 
   const entrantOf = (who: Actor, t: Tournament) => (who.discord ? t.entrants.find((each) => each.discord === who.discord) : undefined);
   function roleOf(who: Actor, t: Tournament): Role {
-    if (manages(who, t)) return "organizer";
+    // An account the event lists as an organizer is always in, with or without the site's organizer flag;
+    // what they may change there is still decided by `manages`.
+    if (manages(who, t) || (!!who.discord && t.organizers.includes(who.discord))) return "organizer";
     if (streamerOf(who.discord, t) !== null) return "streamer";
     return entrantOf(who, t) ? "player" : "viewer";
   }

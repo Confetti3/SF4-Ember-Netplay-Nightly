@@ -257,9 +257,11 @@ test("room access: the game's list offers what the hub read opens, an admin ever
   assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
   assert.deepEqual(await mine("adm"), { id, title: "Listed access", state: "live", role: "organizer" }, "an admin who is not its organizer gets the row");
   assert.equal(await mine("p9"), undefined);
-  // An account listed as an organizer without the site's organizer flag is no organizer on the read, so no row either.
-  assert.equal(await mine("p6"), undefined, "no row for a listed organizer the read would refuse");
-  assert.equal((await call("p6", "GET", `/tournaments/${id}/hub`))[0], 403);
+  // An account the event lists as an organizer is always in, without the site's organizer flag too: the row and the read agree.
+  assert.deepEqual(await mine("p6"), { id, title: "Listed access", state: "live", role: "organizer" }, "a listed organizer has the row");
+  const [read, room] = await call("p6", "GET", `/tournaments/${id}/hub`);
+  assert.deepEqual([read, room.role], [200, "organizer"]);
+  assert.equal((await call("p6", "POST", `/tournaments/${id}/chat`, { text: "hello" }))[0], 201, "and the chat");
   assert.equal((await call("adm", "GET", `/tournaments/${id}/hub`))[0], 200);
 });
 
