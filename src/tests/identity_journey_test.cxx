@@ -147,7 +147,7 @@ void IdentityJourneys() {
  // for a player who is free, plays it by itself once the list shows it playable.
  t=netplay::tournament::Status{};t.list.bridge="brg_1";t.list.items={playable};
  const auto before=h.played().size();
- t.link.bridge="brg_1";t.link.match="emt_1";t.link.sequence=1;t.link.direct=true;h.Frame(0,3);
+ t.link.bridge="brg_1";t.link.match="emt_1";t.link.sequence=1;t.link.direct=true;h.Frame(0,3);h.seat("emt_1");
  Check(h.shell.Navigation().Screen()=="tournament-matches"&&h.shell.Navigation().Focus()=="tm-play:emt_1",
   "A match link did not open its match's row");
  std::size_t plays=0;for(std::size_t i=before;i<h.played().size();++i)plays+=h.played()[i]->op==Command::Op::Play&&h.played()[i]->matchId=="emt_1";
@@ -157,7 +157,7 @@ void IdentityJourneys() {
  // Play, even once that match stops.
  {
   t.phase=netplay::tournament::Phase::Claiming;const auto mark=h.played().size();
-  t.link.sequence=10;h.Frame(0,3);t.phase=netplay::tournament::Phase::Idle;h.Frame(0,30);
+  t.link.sequence=10;h.Frame(0,3);h.seat("emt_1");t.phase=netplay::tournament::Phase::Idle;h.Frame(0,30);
   bool played=false;for(std::size_t i=mark;i<h.played().size();++i)played|=h.played()[i]->op==Command::Op::Play;
   Check(!played,"A match link that came during another tournament match played by itself later");
  }
@@ -165,7 +165,7 @@ void IdentityJourneys() {
  // seconds and plays it once it is.
  {
   auto later=playable;later.state="running";t.list.items={later};const auto mark=h.played().size();
-  t.link.sequence=11;h.Frame(0,3);
+  t.link.sequence=11;h.Frame(0,3);h.seat("emt_1");
   for(int i=0;i<12;++i)h.Frame(0,1,1.f);
   std::size_t refreshes=0;for(std::size_t i=mark;i<h.played().size();++i)refreshes+=h.played()[i]->op==Command::Op::Refresh;
   Check(refreshes>=2,"A link waiting for its match did not read the list again");
@@ -177,9 +177,9 @@ void IdentityJourneys() {
  // before its match is playable stops waiting.
  {
   const auto mark=h.played().size();
-  t.link.sequence=12;t.link.direct=false;h.Frame(0,3);
+  t.link.sequence=12;t.link.direct=false;h.Frame(0,3);h.seat("emt_1");
   auto later=playable;later.state="running";t.list.items={later};
-  t.link.sequence=13;t.link.direct=true;h.Frame(0,3);t.link.direct=false;h.Frame(0,3);
+  t.link.sequence=13;t.link.direct=true;h.Frame(0,3);h.seat("emt_1");t.link.direct=false;h.Frame(0,3);
   t.list.items={playable};h.Frame(0,3);
   bool played=false;for(std::size_t i=mark;i<h.played().size();++i)played|=h.played()[i]->op==Command::Op::Play;
   Check(!played,"A match link the runtime judged busy, or past its time, played by itself");
@@ -189,7 +189,7 @@ void IdentityJourneys() {
  {
   auto later=playable;later.state="running";auto other=playable;other.matchId="emt_7";
   t.list.items={later,other};const auto mark=h.played().size();
-  t.link.sequence=14;t.link.direct=true;h.Frame(0,3);
+  t.link.sequence=14;t.link.direct=true;h.Frame(0,3);h.seat("emt_1");
   h.Choose("tm-play:emt_7");h.Frame();
   Check(h.played().back()->op==Command::Op::Play&&h.played().back()->matchId=="emt_7","The player's own Play did not go out");
   t.list.items={playable,other};h.Frame(0,3);
@@ -198,7 +198,7 @@ void IdentityJourneys() {
   t.link.direct=false;t.list.items={playable};
  }
  // A match the refreshed list does not hold is not the player's.
- t.link.match="emt_9";t.link.sequence=2;h.Frame(0,2);
+ t.link.match="emt_9";t.link.sequence=2;h.Frame(0,2);h.seat("emt_9");
  Check(h.played().back()->op==Command::Op::Refresh&&h.played().back()->bridgeId=="brg_1","A match link did not refresh its service's list");
  ++t.list.finished;h.Frame(0,2);
  Check(h.status==loc::T("tournament.failure.not_yours"),"A match missing from the player's list was not said");

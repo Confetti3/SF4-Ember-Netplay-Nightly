@@ -60,7 +60,7 @@ void BuiltInServiceMatchLink(){
  Check(h.until(IdentityOp::BridgeList),"Home did not learn the services");
  h.answer();
  auto& t=h.view.tournament;
- t.link.bridge=staged;t.link.match="emt_1";t.link.sequence=1;h.Frame(0,3);
+ t.link.bridge=staged;t.link.match="emt_1";t.link.sequence=1;h.Frame(0,3);h.seat("emt_1");
  Check(h.shell.Navigation().Screen()=="tournament-matches","A match link for a built-in service did not open the matches");
  Check(h.until(IdentityOp::LinkList)&&h.sent().back()->bridge==staged,"A match link did not select its built-in service");
  h.answer(false,"rate_limited");

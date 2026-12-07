@@ -34,6 +34,9 @@ struct Journey:Harness {
  }
  // Answers requests until the newest one is `op`; false if it never comes.
  bool until(IdentityOp op){for(int i=0;i<untilLimit&&sent().back()->op!=op;++i)answer();return sent().back()->op==op;}
+ // A match link first asks the site where its set stands (IdentityPanel::OpenLink): the site
+ // answers that `match` is queued nowhere, so the match opens as it did before stream tables.
+ void seat(const char* match){if(until(IdentityOp::HubRead)){view.identity.linkSeatMatch=match;answer();}}
  // Types into the open editor and presses Enter.
  void type(const char* text){
   ImGui::GetIO().AddInputCharactersUTF8(text);Frame();

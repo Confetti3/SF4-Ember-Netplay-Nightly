@@ -37,6 +37,7 @@ struct Watching : Journey {
   auto& t = view.tournament;
   t.link.bridge = bridge; t.link.match = match; ++t.link.sequence;
   Frame(0, 3);
+  seat(match);
  }
  void RefreshWithout() {
   ++view.tournament.list.finished;
@@ -146,6 +147,8 @@ void WatchNeedsAnId() {
  h.Screen("home");
  h.view.tournament.link.bridge = "brg_1"; h.view.tournament.link.match = "emt_9"; h.view.tournament.link.sequence = 1;
  h.Frame(0, 3);
+ // With no Ember ID nothing answers the link's seat: it opens the match after its wait.
+ for (int i = 0; i < 6; ++i) h.Frame(0, 1, 1.f);
  Check(h.shell.Navigation().Screen() == "tournament-matches", "A match link did not open the matches screen");
  Check(h.row("identity") && h.row("identity")->detail == loc::T("tournament.watch.needs_id"), "The matches screen does not send a player with no ID to make one");
  h.Choose("identity");
