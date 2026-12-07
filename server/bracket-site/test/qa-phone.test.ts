@@ -10,7 +10,9 @@ import { after, before, test } from "node:test";
 
 import { Admin } from "../src/admin.ts";
 import { qaPage, REGISTRY } from "../src/qa/index.ts";
-import { ROLES, type Guide } from "../src/qa/shared.ts";
+import { phoneUrl } from "../src/qa/phone.ts";
+import { qrSvg } from "../src/qa/qr.ts";
+import { renderGuide, ROLES, type Guide } from "../src/qa/shared.ts";
 import { renderCheck } from "../src/qa/check.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
@@ -124,6 +126,41 @@ test("a card has the id, the pass line, three tall buttons and a hidden note; la
   assert.match(html, /\.ck-mark \{ min-height: 56px; width: 100%/, "buttons at least 48 px tall and as wide as their cell");
   assert.match(html, /\.ck-buttons \{ display: grid; grid-template-columns: repeat\(3, 1fr\)/);
   assert.match(html, /\.ck \{[^}]*min-width: 0/, "a card cannot push the page wider");
+});
+
+test("the PC pages show a QR code of the check-off address from the configured origin, even with a forged Host", async () => {
+  for (const role of ROLES) {
+    const url = `${ORIGIN}/desk/qa/${role}/check`;
+    assert.equal(phoneUrl(ORIGIN + "/", role), url, "a trailing slash is dropped");
+    for (const host of [undefined, "evil.example", "evil.example:8080"]) {
+      const [status, html] = await get(`/desk/qa/${role}`, host);
+      assert.equal(status, 200);
+      assert.ok(html.includes("Report on your phone"), role);
+      assert.ok(html.includes(`<a class="qa-phone-url" href="${url}">${url}</a>`), "the address as text");
+      assert.ok(html.includes(qrSvg(url, `QR code for ${url}`)), "the QR code of that address");
+      assert.ok(!html.includes("evil.example"), "the request's Host is never used");
+    }
+  }
+  const [, landing] = await get("/desk/qa", "evil.example");
+  assert.ok(landing.includes(qrSvg(`${ORIGIN}/desk/qa`, `QR code for ${ORIGIN}/desk/qa`)));
+  for (const role of ROLES) assert.ok(landing.includes(`href="/desk/qa/${role}/check"`), `the landing links ${role}'s check-off page`);
+  assert.ok(!landing.includes("evil.example"));
+});
+
+test("without a configured origin the PC pages have no phone box, and the check-off page still works", () => {
+  assert.doesNotMatch(renderGuide(REGISTRY.guides.admin, REGISTRY, anon("/desk/qa/admin")), /qa-phone"/);
+  assert.match(renderGuide(REGISTRY.guides.admin, REGISTRY, anon("/desk/qa/admin"), ORIGIN), /<section class="panel qa-phone"/);
+  assert.ok(qaPage("/desk/qa/admin/check", anon("/desk/qa/admin/check")));
+  assert.equal(qaPage("/desk/qa/admin/check", anon("/desk/qa/admin/check"), ORIGIN)?.includes("Report on your phone"), false, "the phone page has no box of its own");
+});
+
+test("every guide tells the tester, once and from the shared template, to open the check-off page first", () => {
+  for (const role of ROLES) {
+    const html = renderGuide(REGISTRY.guides[role], REGISTRY, anon(`/desk/qa/${role}`));
+    assert.equal(html.match(/Before you start the game,<\/b> open the <a href="\/desk\/qa\/[a-z]+\/check">check-off page<\/a> on your phone/g)?.length, 1, role);
+    assert.ok(html.includes(`href="/desk/qa/${role}/check"`));
+    assert.ok(!JSON.stringify(REGISTRY.guides[role]).includes("check-off"), "not repeated in the data file");
+  }
 });
 
 test("the check-off script keeps a result that did not reach the server and says so", () => {

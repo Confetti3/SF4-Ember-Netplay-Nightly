@@ -5,6 +5,7 @@
 // player.ts, spectator.ts); results are saved by ../qa-routes.ts.
 import { escape } from "../page.ts";
 import { foot, head, type Nav } from "../style.ts";
+import { phoneBox } from "./phone.ts";
 import { QA_SCRIPT } from "./script.ts";
 
 export const ROLES = ["admin", "organizer", "streamer", "player", "spectator"] as const;
@@ -154,7 +155,7 @@ export interface Registry {
   guides: Record<Role, Guide>;
 }
 
-export function renderLanding({ landing, guides }: Registry, nav: Nav): string {
+export function renderLanding({ landing, guides }: Registry, nav: Nav, origin?: string): string {
   const totals = Object.fromEntries(ROLES.map((role) => [role, guides[role].tests.length]));
   const zip = landing.zip;
   const download = zip.url ? `<a class="button primary big" href="${escape(zip.url)}">Download the test build${zip.size ? ` (${escape(zip.size)})` : ""}</a>` : '<span class="tag planned">The download is not published yet</span>';
@@ -165,6 +166,7 @@ export function renderLanding({ landing, guides }: Registry, nav: Nav): string {
   }).join("");
   const body = `<section class="hero qa-hero"><span class="eyebrow">Tester guide · ${escape(landing.build)}</span><h1>${escape(landing.title)}</h1>${paragraphs(landing.intro)}${landing.placeholder ? banner("page") : ""}</section>
 ${roleNav(null)}
+${phoneBox(origin, null, "", `<p class="note">Or open your role's check-off page directly: ${ROLES.map((role) => `<a href="/desk/qa/${role}/check">${ROLE_INFO[role].name}</a>`).join(" · ")}.</p>`)}
 <section class="qa-cards" aria-label="Pick your guide">${cards}</section>
 <section class="panel"><h2>1. Install the build</h2>${steps(landing.install)}
 <p class="qa-zip">${download}</p>
@@ -176,12 +178,14 @@ ${landing.limits.length ? `<section class="qa-limits"><h2>Known limits of this b
   return page(`${landing.title} - Ember`, body, nav, boot(landing, !!nav.name, null, totals));
 }
 
-export function renderGuide(guide: Guide, { landing }: Registry, nav: Nav): string {
+export function renderGuide(guide: Guide, { landing }: Registry, nav: Nav, origin?: string): string {
   const signedIn = !!nav.name;
   const tests: Record<string, number> = { [guide.role]: guide.tests.length };
   const body = `<section class="hero qa-hero"><span class="eyebrow">${ROLE_INFO[guide.role].name} guide · ${escape(landing.build)}</span><h1>${escape(guide.title)}</h1>${paragraphs(guide.intro)}
+<p class="qa-phone-line"><b>Before you start the game,</b> open the <a href="/desk/qa/${guide.role}/check">check-off page</a> on your phone and report there, so you do not have to switch windows.</p>
 <p class="note">${escape(guide.time)} · ${escape(guide.people)}</p>${guide.placeholder ? banner("guide") : ""}</section>
 ${roleNav(guide.role)}
+${phoneBox(origin, guide.role, ROLE_INFO[guide.role].name)}
 <section class="panel"><h2>How you get this role</h2>${paragraphs(guide.access)}</section>
 ${guide.warnings.length ? `<section class="qa-limits"><h2>Before you start</h2>${warnings(guide.warnings)}</section>` : ""}
 <section aria-labelledby="walk"><h2 id="walk">Walk-through</h2>${guide.sections
@@ -227,4 +231,8 @@ const QA_STYLE = `.qa { max-width: 1000px; width: 100%; margin: 0 auto; display:
 .qa-mark[aria-pressed=true].blocked { background: var(--pending); border-color: var(--pending); color: #2a1d05; }
 .qa-test.reported { border-color: #4f6b4c; }
 .qa-saved { flex-basis: 100%; min-height: 1.3em; }
-.qa-hash { word-break: break-all; }`;
+.qa-hash { word-break: break-all; }
+.qa-phone-line { color: var(--ivory); padding: 8px 12px; border-left: 3px solid var(--ember); background: var(--ember-glow); }
+.qa .qa-phone { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 18px; } .qa-phone-text { flex: 1 1 260px; display: flex; flex-direction: column; gap: 8px; } .qa-phone-text h2 { margin: 0; }
+.qa-qr { width: 168px; height: 168px; display: block; border-radius: 6px; } .qa-phone-url { overflow-wrap: anywhere; }
+@media (max-width: 480px) { .qa-phone-code { display: none; } }`;
