@@ -97,7 +97,7 @@ export const guide: Guide = {
         "Move an item with Left or Right. Remove one with Y, then confirm on **Remove from table N**.",
         "Press **Skip** to move the table on to the next item.",
         "Set **Break between stream sets** to 30 s, 1 min or 2 min with Left and Right. Off means every set waits for **Go now**.",
-        "Press **Go now** to start the held set at once: the set waiting on your table first, else the set on deck. Build 11 lets a streamer do this on their own table.",
+        "Press **Go now** to start the held set at once: the set waiting on your table first, else the set on deck. Build 11 lets a streamer do this on their own table. A set the organizer held by hand is the organizer's to start: **Go now** stays lit for it and the site refuses your press.",
         "The other tables are read only for you: you see their items but cannot change them. Only the organizer can use **Move to table N**.",
       ],
     },
