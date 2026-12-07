@@ -106,6 +106,30 @@ async function streamSave(t, change) {
   t.stream = { set: saved.set ?? null, queue: saved.queue ?? [], casters: saved.casters ?? [], ...(saved.url ? { url: saved.url } : {}), ...(saved.overlay ? { overlay: saved.overlay } : {}) };
   return t.stream;
 }
+/** The kinds of streamer, as the game and the site name them. */
+const STREAMER_KINDS = [["stream_only", "Streams only"], ["plays", "Plays and streams"]];
+/** The four tables with their streamers (null for none); table 1 is the organizers' own and may have none. */
+function streamerTables(t) {
+  return [0, 1, 2, 3].map((n) => { const s = n === 0 ? t.stream : (t.streams || [])[n - 1]; return { n, table: n + 1, streamer: s && s.streamer ? s.streamer : null }; });
+}
+/** The table a new streamer goes to first: the first of tables 2 to 4 without one, then table 1; null when all four have one. */
+function streamerFreeTable(t) {
+  const free = streamerTables(t).filter((each) => !each.streamer).map((each) => each.n);
+  return free.find((n) => n > 0) ?? free[0] ?? null;
+}
+/** The body that adds a streamer by Discord ID, whether or not they are an entrant or have been in the hub. */
+function streamerBody(discord, name, kind) {
+  const id = String(discord ?? "").trim();
+  if (!/^\\d{17,20}$/.test(id)) throw new Error("A Discord user ID is 17 to 20 digits. In Discord: Settings, Advanced, Developer Mode on; then right-click the account and Copy User ID.");
+  const shown = String(name ?? "").trim();
+  if (shown.length > 40) throw new Error("The name has at most 40 characters.");
+  if (!STREAMER_KINDS.some(([value]) => value === kind)) throw new Error("A streamer streams only, or plays and streams.");
+  return { streamer: { discord: id, kind, by_id: true, ...(shown ? { name: shown } : {}) } };
+}
+/** Makes the account streamer of table n (0 to 3), or with discord null takes the streamer off it. */
+function streamerSave(t, n, body) {
+  return act("PUT", T(t.id) + "/streams/" + n, body);
+}
 /** Puts a set on stream; it leaves the queue when it was in it. */
 function streamOnAir(t, setId) {
   const s = streamOf(t);
@@ -144,7 +168,26 @@ function streamPanel(t, name) {
   const casterInputs = [0, 1, 2, 3].map((i) => '<input name="caster" maxlength="40" aria-label="Caster ' + (i + 1) + '" value="' + esc(s.casters[i] ?? "") + '">').join("");
   const watch = '<label>Watch link <input name="watch" type="url" maxlength="200" placeholder="https://twitch.tv/yourchannel" value="' + esc(s.url ?? "") + '"></label><p class="note">When a set goes on stream, Discord calls its players and posts this link with the casters.</p>';
   const casters = '<form id="stream-casters"><h3>Casters</h3><p class="note">Up to ' + STREAM_CASTERS_MAX + ' names as they want them on screen, shown on the overlays.</p><div class="row">' + casterInputs + '</div>' + watch + '<p class="actions"><button class="primary">Save casters and link</button></p></form>';
-  return onAir + streamDirectorPanel(t, s) + queue + casters + streamGuide(t);
+  return onAir + streamDirectorPanel(t, s) + queue + casters + streamersPanel(t) + streamGuide(t);
+}
+/** Who runs each table, and a form to add a streamer by Discord ID: no sign-up and no visit to the hub needed. */
+function streamersPanel(t) {
+  const tables = streamerTables(t);
+  const free = streamerFreeTable(t);
+  const kindName = (kind) => (STREAMER_KINDS.find(([value]) => value === kind) || ["", kind])[1];
+  const rows = tables.filter((each) => each.streamer).map((each) => '<li class="row"><span class="grow">Table ' + each.table + ': <b>' + esc(each.streamer.name) + '</b> <span class="note">' + esc(kindName(each.streamer.kind)) + ', ' + esc(each.streamer.discord) + '</span></span>'
+    + '<button class="danger" data-streamer-remove="' + each.n + '">Remove</button></li>').join("");
+  return '<section id="stream-streamers"><h3>Streamers</h3><p class="note">A streamer runs a table from the game: its queue, Go now, the watch link and the overlay. They need not be an entrant and need not have opened the room. Only the people here and your own entrants may open the tournament room in the game.</p>'
+    + (rows ? '<ul>' + rows + '</ul>' : '<p class="note">No streamers yet: table 1 is yours.</p>')
+    + (free === null ? '<p class="note">All four tables have a streamer. Remove one to add another.</p>'
+      : '<form id="streamer-add" class="stack"><h3>Add a streamer by Discord ID</h3>'
+        + '<label>Discord user ID <input name="discord" inputmode="numeric" autocomplete="off" size="22" placeholder="123456789012345678" required></label>'
+        + '<label>Name to show <input name="name" maxlength="40" placeholder="Optional; the ID is shown without one"></label>'
+        + '<div class="row"><label>Kind <select name="kind">' + STREAMER_KINDS.map(([value, label]) => '<option value="' + value + '">' + esc(label) + '</option>').join("") + '</select></label>'
+        + '<label>Table <select name="table">' + tables.filter((each) => !each.streamer).map((each) => '<option value="' + each.n + '"' + (each.n === free ? " selected" : "") + '>Table ' + each.table + '</option>').join("") + '</select></label></div>'
+        + '<p class="note">Plays and streams is for an entrant who plays at the table. A stream-only helper or a second account for a station PC takes Streams only.</p>'
+        + '<p class="actions"><button class="primary">Add streamer</button></p></form>')
+    + '</section>';
 }
 /** The overlays through a set: Auto or Manual, a pin until the set on stream ends, and plates kept off. */
 function streamDirectorPanel(t, s) {
@@ -207,6 +250,17 @@ function streamHandlers(t, again) {
     const kind = c.dataset.directorHide;
     const hidden = streamDirector(s).hidden.filter((each) => each !== kind);
     director({ hidden: c.checked ? [...hidden, kind] : hidden });
+  };
+  const adding = $("streamer-add");
+  if (adding) adding.onsubmit = (e) => {
+    e.preventDefault();
+    let body;
+    try { body = streamerBody(adding.discord.value, adding.name.value, adding.kind.value); } catch (err) { $("error").textContent = err.message; return; }
+    streamerSave(t, Number(adding.table.value), body).then(again, () => {});
+  };
+  for (const b of document.querySelectorAll("[data-streamer-remove]")) b.onclick = () => {
+    const taken = streamerTables(t)[Number(b.dataset.streamerRemove)].streamer;
+    if (confirm("Take " + (taken ? taken.name : "the streamer") + " off table " + (Number(b.dataset.streamerRemove) + 1) + "?" + (b.dataset.streamerRemove === "0" ? "" : " The table goes, and its queue moves to table 1."))) streamerSave(t, Number(b.dataset.streamerRemove), { streamer: null }).then(again, () => {});
   };
   const form = $("stream-casters");
   if (form) form.onsubmit = (e) => {
