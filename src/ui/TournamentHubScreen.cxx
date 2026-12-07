@@ -7,15 +7,19 @@
 // the bracket and the chat in place of the desk's stream pane. The cards are the rows.
 #include "TournamentHubScreen.hxx"
 #include "TournamentHubPane.hxx"
+#include "ChatDraftField.hxx"
 #include "GameMenu.hxx"
 #include "TournamentDeskBoard.hxx"
 #include "Theme.hxx"
 #include "V2.hxx"
 #include "../common/Localization.hxx"
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <algorithm>
 #include <cfloat>
+#include <cstring>
 #include <string>
+#include <vector>
 
 namespace sf4e { namespace ui {
 namespace {
@@ -190,6 +194,48 @@ void Sets(const Pane& p, const netplay::Hub& h, float x, float& y, float w) {
     if (group.empty()) { v2::Text(p.d, ImVec2(x, y), w, loc::T("desk.no_sets"), 14 * s, v2::Colors().muted, nullptr, false, false); y += 26 * s; }
 }
 
+// The chat's box while it is written in (MenuEntry::inPlace): a field over the menu's draft in the
+// box's place, the messages still above it. The keyboard types into it, Enter sends and Escape
+// leaves; a pad's on-screen keyboard (GameMenu) types into the same draft, which the field follows.
+// What the field last held, to tell the on-screen keyboard's typing from its own: the drawing thread's.
+std::string sayFieldText;
+void SayField(const Pane& p, const MenuEntry& say, const v2::Box& b) {
+    const float s = p.s;
+    std::vector<char> buffer(say.textLimit + 1, 0);
+    std::strncpy(buffer.data(), p.nav.Draft().c_str(), say.textLimit);
+    ImGui::SetCursorScreenPos(b.min);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10 * s, (std::max)(2 * s, (b.H() - ImGui::GetFontSize()) * .5f)));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImGui::ColorConvertU32ToFloat4(v2::Colors().frame));
+    // Only the keyboard writes in the field itself; it takes the keys while nothing else holds them.
+    const bool keys = KeyboardPrompts();
+    const auto field = DrawChatDraftField("##hub-chat", buffer.data(), buffer.size(), b.W(), keys && !ImGui::IsAnyItemActive(), sayFieldText != p.nav.Draft());
+    const bool hovered = ImGui::IsItemHovered();
+    ImGui::PopStyleColor(); ImGui::PopStyleVar();
+    if (field.edited) p.nav.Draft(buffer.data());
+    sayFieldText = p.nav.Draft();
+    if (!keys) p.d->AddRect(field.min, field.max, palette::Ember, 4 * s, 0, 2 * s);
+    // The room left in the message, at the right under the box's edge.
+    const auto counter = ChatCounterOf(static_cast<int>(say.textLimit) - static_cast<int>(p.nav.Draft().size()));
+    p.d->AddText(ImVec2(field.max.x - counter.width, field.max.y + 2 * s), counter.color, counter.text.c_str());
+    // A click elsewhere in the hub leaves the box, as Escape does.
+    if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::IsWindowHovered() && !hovered) p.nav.Cancel();
+}
+// Typing on the box while it has the focus starts writing in it, with what was typed.
+void StartTyping(const Pane& p, const MenuEntry& say) {
+    const auto& typed = ImGui::GetIO().InputQueueCharacters;
+    if (!p.Focused(&say) || !say.enabled || typed.empty() || !KeyboardPrompts() || ImGui::IsAnyItemActive()) return;
+    std::string text;
+    for (const ImWchar ch : typed) {
+        if (ch < 0x20) continue;
+        char utf8[5] = {};
+        ImTextCharToUtf8(utf8, ch);
+        text += utf8;
+    }
+    if (text.empty() || text == " ") return;
+    p.nav.Choose(p.rows);
+    if (p.nav.Editing() && p.nav.EditingId() == say.id) p.nav.Draft(text.substr(0, say.textLimit));
+}
+
 // The event chat: the last messages, name then text, and the line to type into under them.
 void Chat(const Pane& p, float x, float& y, float w) {
     const auto& c = v2::Colors();
@@ -219,12 +265,21 @@ void Chat(const Pane& p, float x, float& y, float w) {
     }
     if (const auto* say = RowOf(p.rows, "hb-chat-say")) {
         const v2::Box b{ImVec2(x + 10 * s, y + 4 * s), ImVec2(x + w - 10 * s, y + 40 * s)};
-        const auto hit = p.Press(say, b);
-        p.d->AddRectFilled(b.min, b.max, c.frame, 3 * s);
-        p.d->AddRect(b.min, b.max, p.Focused(say) || hit.hovered ? c.accent : c.border, 3 * s);
-        v2::Text(p.d, ImVec2(b.min.x + 10 * s, b.min.y + 9 * s), b.W() - 20 * s, say->label, 14 * s, say->enabled ? c.muted : c.border, nullptr, false, false);
-        if (p.Focused(say)) v2::Focus(p.d, b.min, b.max);
-        y = b.max.y + 10 * s;
+        if (p.nav.Editing() && p.nav.EditingId() == say->id) SayField(p, *say, b);
+        else {
+            const auto hit = p.Press(say, b);
+            p.d->AddRectFilled(b.min, b.max, c.frame, 3 * s);
+            p.d->AddRect(b.min, b.max, p.Focused(say) || hit.hovered ? c.accent : c.border, 3 * s);
+            v2::Text(p.d, ImVec2(b.min.x + 10 * s, b.min.y + (b.H() - 14 * s) * .5f), b.W() - 20 * s, say->label, 14 * s, say->enabled ? c.muted : c.border, nullptr, false, false);
+            if (p.Focused(say)) v2::Focus(p.d, b.min, b.max);
+            StartTyping(p, *say);
+        }
+        y = b.max.y + 6 * s;
+        // Why the last message did not go (too fast, too long), under the box, in place.
+        if (const auto* note = RowOf(p.rows, "hb-chat-note")) {
+            y += v2::Paragraph(p.d, ImVec2(x + 10 * s, y), w - 20 * s, note->label, 13 * s, ToneOf(Tone::Error)) + 2 * s;
+        }
+        y += 4 * s;
     }
     p.d->AddRect(ImVec2(x, top), ImVec2(x + w, y), c.border, 3 * s);
     y += 10 * s;

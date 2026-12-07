@@ -95,6 +95,10 @@ struct MenuEntry {
     // its draft is wiped when the editor closes.
     bool secret = false;
     bool multiline = false;
+    // A text row the screen's body edits where it draws it (the hub's chat
+    // box): no editor popup over the screen, which stays live under the
+    // field; a pad's on-screen keyboard stands at the window's foot.
+    bool inPlace = false;
     std::string cancelLabel;
     // Row height in unscaled pixels for a list or footer row; 0 keeps the standard
     // height. Grid cells always use the grid's card height.

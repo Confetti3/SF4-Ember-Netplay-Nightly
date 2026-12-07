@@ -404,7 +404,9 @@ void GameMenu::DrawBody(Frame& f, v2::Box content) {
     for (const auto& e : f.entries) if (e.footer) footer.push_back(&e);
     if (!footer.empty()) std::copy_if(f.entries.begin(), f.entries.end(), std::back_inserter(own), [](const MenuEntry& e) { return !e.footer; });
     const v2::Box band = footer.empty() ? v2::Box{} : v2::CutBottom(content, footer.size() * (card + gap) - gap, 12 * s);
-    const bool inert = (f.modalAtStart && !f.choosingAtStart) || navigation.Editing() || navigation.Confirming();
+    // A row edited in place keeps its body live: the body draws the field (MenuEntry::inPlace).
+    const bool inPlace = EditingInPlace(f.entries) != nullptr;
+    const bool inert = (f.modalAtStart && !f.choosingAtStart && !inPlace) || (navigation.Editing() && !inPlace) || navigation.Confirming();
     ImGui::SetCursorScreenPos(content.min);
     ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
     // Content known to fit (bodyContent): its size now, and no scroll bar, which
@@ -791,7 +793,7 @@ void GameMenu::DrawHintBar(Frame& f, v2::Box bar) {
     std::string dialogSelect, dialogBack;
     const bool dialog = DialogLegend(f.entries, dialogSelect, dialogBack);
     if (dialog) {
-        const bool popup = !notice_.empty() || navigation.Editing() || navigation.Confirming() || (navigation.Choosing() && f.ChoicePopup());
+        const bool popup = !notice_.empty() || (navigation.Editing() && !EditingInPlace(f.entries)) || navigation.Confirming() || (navigation.Choosing() && f.ChoicePopup());
         if (!dialogSelect.empty()) hint(MenuSelectGlyph(), dialogSelect, MenuInput::Select, popup);
         hint(MenuBackGlyph(), dialogBack, MenuInput::Back, popup);
     } else if (listEnabled) {

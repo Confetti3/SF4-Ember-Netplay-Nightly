@@ -475,6 +475,10 @@ private:
     // The keyboard in `room` pixels of height: its keys shrink to fit.
     void DrawKeyboard(const MenuEntry& entry,const std::vector<MenuEntry>& entries,MenuAction& action,float room);
     void DrawEditModal(const std::vector<MenuEntry>& entries,bool acceptEditText,MenuAction& action);
+    // The row being edited in place (MenuEntry::inPlace), null while none is.
+    const MenuEntry* EditingInPlace(const std::vector<MenuEntry>& entries) const;
+    // A row edited in place: its accept, and with a pad the on-screen keyboard at the window's foot.
+    void DrawInPlaceEditor(const MenuEntry& entry,const std::vector<MenuEntry>& entries,bool acceptEditText,MenuAction& action);
     // Says what changed on this frame (MenuNarrator), with speech on. button
     // is an open dialog's highlighted button; primary is what Select does.
     void Narrate(const char* title,const std::vector<MenuEntry>& entries,const MenuEntry* focus,const std::string& button,const char* primary,bool adjustable,double now,bool describe);

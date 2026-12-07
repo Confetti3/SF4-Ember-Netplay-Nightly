@@ -470,8 +470,10 @@ private:
     // read failed. The People row open in place and its Make streamer armed
     // to confirm, and the chat message whose Delete is armed. The play and
     // the followed stream seen last, to tell when one ends, and a return
-    // waiting for the post-match prompt to close.
-    std::string hubEvent_, chatDraft_, promoteOpen_, promoteArmed_, chatArmed_, hubFollowed_;
+    // waiting for the post-match prompt to close. Why the last chat message did not go
+    // (too fast, too long), said under the chat's box until chatNoteUntil_.
+    std::string hubEvent_, chatNote_, promoteOpen_, promoteArmed_, chatArmed_, hubFollowed_;
+    double chatNoteUntil_ = 0;
     // The stream tables: the card open in place (-1 none), the queue item
     // whose Remove is armed ("<n>:<i>"), the replay row open with its Send
     // rows and each replay row's game pick (0 all, else the game), and the

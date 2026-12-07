@@ -474,7 +474,52 @@ void GameMenu::DrawKeyboard(const MenuEntry& entry,const std::vector<MenuEntry>&
     else if(hint==static_cast<int>(hinted.size()))navigation.Cancel();
     if(!clicked.empty()&&PressKey(entry,clicked)&&entry.enabled)action=navigation.AcceptText(entries);
 }
+const MenuEntry* GameMenu::EditingInPlace(const std::vector<MenuEntry>& entries) const {
+    const auto* entry=navigation.Editing()?FindEntry(entries,navigation.EditingId()):nullptr;
+    return entry&&entry->inPlace&&!entry->multiline&&!entry->secret?entry:nullptr;
+}
+void GameMenu::DrawInPlaceEditor(const MenuEntry& entry,const std::vector<MenuEntry>& entries,bool acceptEditText,MenuAction& action) {
+    // The body's field follows the draft by itself (it reloads what it did not type).
+    keyTyped_=false;
+    if(OnScreenKeyboard(&entry)){
+        // The keys as the editor's card has them, at the foot of the window the menu draws in, with
+        // the row's name and the draft over them: the screen stays live above, its field included.
+        const float s=Scale();const auto& c=v2::Colors();
+        const ImVec2 area=ImGui::GetWindowPos(),areaSize=ImGui::GetWindowSize(),cursor=ImGui::GetCursorScreenPos();
+        const float recent=recentText_[entry.id].empty()?0:48*s,keys=(std::min)(5*58*s+50*s+recent,areaSize.y*.42f);
+        const float width=(std::min)(1040*s,areaSize.x-40*s),top=34*s+44*s,height=top+keys+2*18*s;
+        ImGui::SetCursorScreenPos(ImVec2(area.x+(areaSize.x-width)*.5f,area.y+areaSize.y-24*s-height));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,ImVec2(24*s,18*s));ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding,4*s);
+        ImGui::PushStyleColor(ImGuiCol_ChildBg,ImGui::ColorConvertU32ToFloat4(c.ink));ImGui::PushStyleColor(ImGuiCol_Border,ImGui::ColorConvertU32ToFloat4(c.border));
+        if(ImGui::BeginChild("In-place keys",ImVec2(width,height),ImGuiChildFlags_Borders|ImGuiChildFlags_AlwaysUseWindowPadding,ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoNavInputs)){
+            const auto bytes=loc::Tf("edit.bytes",static_cast<unsigned>(navigation.Draft().size()),static_cast<unsigned>(entry.textLimit));
+            DialogTop(entry.label,{bytes,c.muted},nullptr,0,0);
+            // The draft's end, as much as the line holds, and the caret after it.
+            auto* d=ImGui::GetWindowDrawList();const auto at=ImGui::GetCursorScreenPos();const float w=ImGui::GetContentRegionAvail().x;
+            d->AddRectFilled(at,ImVec2(at.x+w,at.y+36*s),c.frame,4*s);d->AddRect(at,ImVec2(at.x+w,at.y+36*s),c.accent,4*s,0,2*s);
+            NoteUserText(navigation.Draft(),UserTextRole::Draft);
+            std::string shown=navigation.Draft();
+            const float room=w-28*s;
+            while(!shown.empty()&&ImGui::CalcTextSize(shown.c_str()).x>room){std::size_t cut=1;while(cut<shown.size()&&(static_cast<unsigned char>(shown[cut])&0xC0)==0x80)++cut;shown.erase(0,cut);}
+            const float tw=ImGui::CalcTextSize(shown.c_str()).x,ty=at.y+(36*s-ImGui::GetFontSize())*.5f;
+            d->AddText(ImVec2(at.x+12*s,ty),c.text,shown.c_str());
+            d->AddRectFilled(ImVec2(at.x+12*s+tw+2*s,ty),ImVec2(at.x+12*s+tw+4*s,ty+ImGui::GetFontSize()),c.accent);
+            ImGui::Dummy(ImVec2(w,44*s));
+            DrawKeyboard(entry,entries,action,keys);
+        }
+        ImGui::EndChild();ImGui::PopStyleColor(2);ImGui::PopStyleVar(2);
+        ImGui::SetCursorScreenPos(cursor);
+    }
+    if(entry.enabled&&acceptEditText&&action.kind==MenuAction::None)action=navigation.AcceptText(entries);
+    if(action.kind==MenuAction::TextAccepted&&!action.text.empty()){
+        auto& recent=recentText_[action.id];
+        recent.erase(std::remove(recent.begin(),recent.end(),action.text),recent.end());
+        recent.insert(recent.begin(),action.text);if(recent.size()>3)recent.pop_back();
+    }
+}
 void GameMenu::DrawEditModal(const std::vector<MenuEntry>& entries,bool acceptEditText,MenuAction& action) {
+    // A row edited in place has no popup: the body draws its field.
+    if(const auto* inPlace=notice_.empty()?EditingInPlace(entries):nullptr){DrawInPlaceEditor(*inPlace,entries,acceptEditText,action);return;}
     const std::string editPopup=std::string(loc::T("edit.title"))+"###EditText";
     if(navigation.Editing()&&notice_.empty()) ImGui::OpenPopup(editPopup.c_str());
     const float s=Scale();const auto& c=v2::Colors();

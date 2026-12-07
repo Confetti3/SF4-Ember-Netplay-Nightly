@@ -431,7 +431,7 @@ void IdentityPanel::Finish(const ShellView& v) {
         if (sentOp_ == IdentityOp::DeskAct && sentTarget_.size() > 5 && sentTarget_.compare(sentTarget_.size() - 5, 5, "/chat") == 0) {
             const bool fast = id.failure == "http_429" || id.failure == "rate_limited";
             const bool bad = id.failure == "http_400" || id.failure == "invalid_request";
-            if (fast || bad) { Say(loc::T(fast ? "hub.chat_too_fast" : "hub.chat_too_long"), Tone::Error); DropQueue(); return; }
+            if (fast || bad) { chatNote_ = loc::T(fast ? "hub.chat_too_fast" : "hub.chat_too_long"); chatNoteUntil_ = now_ + 6; DropQueue(); return; }
         }
         // A background read on Home fails quietly; it is tried again.
         if (Owns(lastScreen_) || !Retirable(sentOp_)) Say(FailureText(id.failure), Tone::Error);

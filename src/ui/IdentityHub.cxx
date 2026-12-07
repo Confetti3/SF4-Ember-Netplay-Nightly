@@ -239,9 +239,11 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
         rows.push_back(std::move(row));
     }
     if (h.chat.empty()) { rows.push_back(InfoRow("hb-chat-none", loc::T("hub.chat_empty"), {}, {})); rows.back().group = loc::T("hub.chat"); }
+    // Written in where it stands, the messages above it (TournamentHubScreen's SayField).
     auto say = TextRow("hb-chat-say", loc::T("hub.chat_say"), {}, ChatMost, takesPart);
-    say.group = loc::T("hub.chat");
+    say.group = loc::T("hub.chat"); say.inPlace = true;
     rows.push_back(std::move(say));
+    if (now_ < chatNoteUntil_) { rows.push_back(InfoRow("hb-chat-note", chatNote_, {}, {})); rows.back().group = loc::T("hub.chat"); }
     // Left and Right step between the hub's columns (the desk's own rows keep theirs).
     std::string first[3];
     for (const auto& e : rows) {
@@ -349,7 +351,8 @@ bool IdentityPanel::HubAccept(const MenuAction& a, const ShellView& v) {
     const auto begin = text.find_first_not_of(' '), end = text.find_last_not_of(' ');
     text = begin == std::string::npos ? std::string() : text.substr(begin, end - begin + 1);
     if (text.empty() || h.event.empty()) return true;
-    if (Utf8Head(text, ChatMost) != text) { Say(loc::T("hub.chat_too_long"), Tone::Error); return true; }
+    if (Utf8Head(text, ChatMost) != text) { chatNote_ = loc::T("hub.chat_too_long"); chatNoteUntil_ = now_ + 6; return true; }
+    chatNoteUntil_ = 0;
     DeskSend(v, TournamentsPath + h.event + "/chat", {{"text", text}});
     hubReadAt_ = 0;
     return true;

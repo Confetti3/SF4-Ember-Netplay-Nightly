@@ -7,6 +7,33 @@
 #include <string>
 #include <vector>
 namespace {
+// The chat's box written in where it stands, the messages above it: A on it with the pad (its
+// on-screen keyboard at the window's foot), then typing on it from the keyboard, which Enter sends.
+template<class Draw>
+void ShootHubChat(sf4e::ui::ApplicationShell& shell,const Draw& draw){
+    using namespace sf4e;using namespace sf4e::ui;
+    auto& nav=shell.Navigation();
+    const auto focusSay=[&]{std::vector<MenuEntry> shown;SetMenuEntriesProbe([&](const std::vector<MenuEntry>& e){shown=e;});draw(nullptr,0,1);SetMenuEntriesProbe({});
+        nav.Focus("hb-chat-say",shown);draw(nullptr,0,1);};
+    focusSay();
+    Require(nav.Focus()=="hb-chat-say","The hub's chat box did not take the focus");
+    draw(nullptr,MenuInput::Select,1);draw(nullptr,0,2);
+    Require(nav.Editing()&&nav.EditingId()=="hb-chat-say"&&nav.Screen()=="tournament-hub","A on the hub's chat box did not start writing in it");
+    nav.Draft("on my way, table 2 in five");draw(nullptr,0,3);draw("hub-chat-typing-pad");
+    draw(nullptr,MenuInput::Back,1);draw(nullptr,0,2);
+    Require(!nav.Editing()&&nav.Screen()=="tournament-hub","Back did not leave the hub's chat box in place");
+    // The keyboard: letters typed on the focused box start it with them, and the field takes the rest.
+    focusSay();
+    ImGui::GetIO().AddInputCharacter('g');ImGui::GetIO().AddInputCharacter('g');draw(nullptr,0,1);
+    Require(nav.Editing()&&nav.Draft()=="gg","Typing on the hub's chat box did not start it with the letters");
+    draw(nullptr,0,2);ImGui::GetIO().AddInputCharacter('!');draw(nullptr,0,1);
+    Require(nav.Draft()=="gg!","The hub's chat field did not take the keyboard's typing");
+    draw("hub-chat-typing-keys");
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,true);draw(nullptr,0,1);ImGui::GetIO().AddKeyEvent(ImGuiKey_Enter,false);draw(nullptr,0,2);
+    Require(!nav.Editing()&&nav.Screen()=="tournament-hub","Enter did not send the hub's chat message");
+    // The pad again, as the shots after these expect.
+    draw(nullptr,MenuInput::Up,1);draw(nullptr,0,2);
+}
 template<class Draw,class Page>
 void ShootHub(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,const Draw& draw,const Page& page){
     using namespace sf4e;using namespace sf4e::ui;
@@ -54,6 +81,12 @@ void ShootHub(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,const 
      shell.Navigation().Focus("hb-event:larpscup",shown);draw(nullptr,MenuInput::Select,1);draw(nullptr,0,6);}
     Require(shell.Navigation().Screen()=="tournament-hub","A player's event did not open its hub");
     draw("hub-player");
+    // Their set queued at table 2, whose streamer is away: Waiting for table 2 on their card.
+    {auto& seat=h.meSeat;seat.state=netplay::HubSeat::State::Wait;seat.event="larpscup";seat.set="l1-1";seat.matchId="emt_l1-1";seat.table=2;seat.n=1;seat.place=2;}
+    h.streams[1].streamerHere=false;
+    draw(nullptr,0,4);draw("hub-player-waiting");
+    h.meSeat=netplay::HubSeat{};h.streams[1].streamerHere=true;draw(nullptr,0,4);
+    ShootHubChat(shell,draw);
     // The second streamer.
     h.role="streamer";h.myStream=1;h.meSet.clear();h.meMatch.clear();id.hubEvents[0].role="streamer";
     draw(nullptr,0,6);draw("hub-streamer");
