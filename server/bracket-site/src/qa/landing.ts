@@ -1,24 +1,61 @@
 // The tester landing page (`/desk/qa`): data only, rendered by shared.ts.
-// PLACEHOLDER texts and an empty zip link and hash: the build's number, link
-// and sha256 are filled in when the build is staged (the contract is
-// /mnt/f/ember-wt/reports/b11/qa-contract.md).
+// The zip link, its size and its sha256 stay empty until the build is hosted;
+// the page then says the download is not published yet.
 import type { Landing } from "./shared.ts";
 
 export const landing: Landing = {
   build: "Build 11",
   title: "Ember tournaments: test with us",
-  intro: ["PLACEHOLDER: what this test is, that it runs on the staging site and a test build of Ember, and that test data may be wiped."],
+  intro: [
+    "This is a test of Ember's tournaments: a website where events are made and run, a Discord bot that calls the players, and a test build of Ember that plays the sets. It runs on a test site, apart from the real service. Nothing here counts, and test data may be wiped between rounds.",
+    "Pick the guide for your role. Each one has a walk-through and numbered tests. You do not have to do them all: every test you mark helps.",
+  ],
   zip: { url: "", sha256: "", size: "" },
   cards: {
-    admin: { summary: "PLACEHOLDER: one line about the Admin guide." },
-    organizer: { summary: "PLACEHOLDER: one line about the Organizer guide." },
-    streamer: { summary: "PLACEHOLDER: one line about the Streamer guide." },
-    player: { summary: "PLACEHOLDER: one line about the Player guide." },
-    spectator: { summary: "PLACEHOLDER: one line about the Spectator guide." },
+    admin: { summary: "Hand out organizer access, watch the events and step into another organizer's event. All on the website." },
+    organizer: { summary: "Make an event, take sign-ups, run the bracket and fix what goes wrong. On the web first, then in the game." },
+    streamer: { summary: "Run a stream table from the game: its queue, replays, OBS and Station mode." },
+    player: { summary: "Sign up, check in, get called and play your sets in the test build." },
+    spectator: { summary: "Follow an event on the site, in Discord and on the stream. No game needed." },
   },
-  install: ["PLACEHOLDER: unpack the zip to a new folder and check the hash below."],
-  setup: ["PLACEHOLDER: open **Online play**, then **Tournaments**, then **Setup**."],
-  limits: [{ title: "PLACEHOLDER limit", text: "A limit of this build every tester should know." }],
-  reporting: ["Sign in with Discord on this page, open your guide, and mark each test **Pass**, **Fail** or **Blocked**. Add a note when something surprised you."],
-  placeholder: true,
+  install: [
+    "Download the zip below and compare its SHA-256 with the value on this page. In PowerShell, `Get-FileHash` followed by the file's name prints it.",
+    "Unpack it into a new folder of its own. Do not unpack it over your normal Ember.",
+    "Close your normal Ember before you start the test build, and run one Ember at a time. A running Ember takes any link you press, whichever build it is.",
+    "The test build keeps its own Ember ID, settings and replays. It does not read or change those of your normal Ember.",
+    "The test build does not update itself. A new round comes with a new zip.",
+  ],
+  setup: [
+    "Start the test build and open **Online play**, then **Tournaments**. A fresh install opens on the **Setup** tab, titled **Ready for tournaments**.",
+    "Press **Fix all**. It does **Ember ID**, **Tournament service** and **Discord** in order. Finish the Discord sign-in in the browser, then return to the game.",
+    "Wait until the three rows read **Done**.",
+    "Sign in on this site with the same Discord account.",
+  ],
+  limits: [
+    {
+      title: "The tournament room is for players and staff",
+      text: "Only an event's players, its organizers and streamers, and the admins can open its tournament room in the game. Players who are out keep the room and its chat until the event ends. Anyone else is offered no room.",
+    },
+    {
+      title: "No watching from outside",
+      text: "People outside an event cannot watch its sets in the game in this test. Follow it on the site, in Discord and on the stream.",
+    },
+    {
+      title: "Single and double elimination in the game",
+      text: "Swiss, round robin, team events, series and leagues work on the website only. Their tests are tagged Later.",
+    },
+    {
+      title: "Links open the test build",
+      text: "The test build has its own link type, `ember-test:`, and leaves `ember:` links to your normal Ember. The links on this site and in its Discord messages open the test build. If one opens the wrong Ember or nothing, close the other Ember, start the test build and use **Paste match link**, then say so in your note.",
+    },
+    {
+      title: "Leaving during a game",
+      text: "A player who leaves during a game loses that game. The set goes on and they can rejoin. Leaving between games costs nothing.",
+    },
+  ],
+  reporting: [
+    "Sign in with Discord on this page, open your guide, and mark each test **Pass**, **Fail** or **Blocked**. Add a note when something surprised you.",
+    "**Blocked** means you could not run the test, for example because you had nobody to pair with. You can change a mark later.",
+    "The admins read the results, with your Discord name. Do not put match links, invite codes or webhook URLs in a note.",
+  ],
 };
