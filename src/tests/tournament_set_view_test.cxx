@@ -1,8 +1,11 @@
 // The tournament set screen's rules (src/ui/TournamentSetView.hxx): when it
 // shows instead of the room board, the state it names, each fighter's band,
 // the game cards and the history the shell keeps, and how its panes lie at
-// 1920x1080 and on a Steam Deck.
+// 1920x1080 and on a Steam Deck. Also what Leave room says it costs in a set
+// (RoomControls.hxx).
 #include "../ui/TournamentSetView.hxx"
+#include "../ui/RoomControls.hxx"
+#include "../common/Localization.hxx"
 #include "test_support.hxx"
 
 #include <cstdio>
@@ -87,6 +90,36 @@ void TestReadyStates() {
     s = BoundRoom(); s.localMember = 2;
     v = Describe(s);
     EXPECT(v.localSlot == 1 && v.OpponentSlot() == 0);
+}
+
+// Leave room states the set's rule: a game left under way goes to the
+// opponent, between games nothing is lost, and the set goes on either way.
+void TestLeaveStatesTheSetRule() {
+    using sf4e::ui::room_controls::LeaveRoomDetail;
+    const auto says = [](const std::string& detail, const char* id) { return detail.find(loc::T(id)) != std::string::npos; };
+    ui::ShellView v;
+    v.room = BoundRoom();
+    v.room.members[0].table = 0; v.room.members[0].seat = 0;
+    auto& t = v.room.tables[room::TournamentTable];
+    const auto between = [&] { const auto d = LeaveRoomDetail(v); return says(d, "room.leave.set_between") && !says(d, "room.leave.set_game") && !says(d, "room.leave.seat"); };
+    const auto game = [&] { const auto d = LeaveRoomDetail(v); return says(d, "room.leave.set_game") && !says(d, "room.leave.set_between") && !says(d, "room.leave.active") && !says(d, "room.leave.unresolved"); };
+    EXPECT(between());
+    t.phase = room::TablePhase::Playing;
+    EXPECT(game());
+    t.phase = room::TablePhase::Paused;
+    EXPECT(game());
+    // Both ready: the game is starting, unless its start is held for the stream.
+    t.phase = room::TablePhase::Ready;
+    EXPECT(game());
+    t.streamHold = true;
+    EXPECT(between());
+    // A room that plays no tournament set keeps its own words.
+    v.room.tournament = {}; t.streamHold = false; t.phase = room::TablePhase::Playing;
+    auto d = LeaveRoomDetail(v);
+    EXPECT(says(d, "room.leave.active") && !says(d, "room.leave.set_game"));
+    t.phase = room::TablePhase::Waiting;
+    d = LeaveRoomDetail(v);
+    EXPECT(says(d, "room.leave.seat") && !says(d, "room.leave.set_between"));
 }
 
 void TestSeatingAndLeft() {
@@ -222,6 +255,7 @@ void TestLayout() {
 int main() {
     TestShownOnlyToFighters();
     TestReadyStates();
+    TestLeaveStatesTheSetRule();
     TestSeatingAndLeft();
     TestFinishedAndReview();
     TestGameCards();

@@ -3756,6 +3756,12 @@ msgstr " 结果未定的对战不会计入记录。"
 msgid "room.leave.active"
 msgstr " 当前对战将无结果结束，您的席位将释放。"
 
+msgid "room.leave.set_game"
+msgstr " 对局中途离开，该局将判给对手。您可以重新加入，场次继续进行。"
+
+msgid "room.leave.set_between"
+msgstr " 两局之间离开没有任何损失：您可以重新加入，场次继续进行。"
+
 msgid "room.leave.seat"
 msgstr " 您的席位将释放。"
 
@@ -6457,7 +6463,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} 离开了房间"
 
 msgid "tournament.set.left.detail"
-msgstr "请留在房间里。场次仍然开放,如果对手不回来,由组织者决定。"
+msgstr "请留在房间里。如果对手在对局中途离开，该局判给你。对手可以重新加入，场次继续进行；如果对手不回来，由组织者决定。"
 
 msgid "tournament.set.won.title"
 msgstr "你赢下了场次,{0}-{1}"
@@ -6556,7 +6562,7 @@ msgid "tournament.set.next_fighter"
 msgstr "下一局的角色"
 
 msgid "tournament.set.rule"
-msgstr "每局结果会自动提交到比赛。出现问题时由组织者决定;Ember 不会自行判定胜负。"
+msgstr "每局结果会自动提交到比赛。对局中途离开的一方输掉该局。出现其他问题时由组织者决定。"
 
 msgid "rules.set_length"
 msgstr "每组局数"

@@ -3756,6 +3756,12 @@ msgstr " Le combat non résolu ne sera pas enregistré."
 msgid "room.leave.active"
 msgstr " Le combat actuel se termine sans résultat et votre place est libérée."
 
+msgid "room.leave.set_game"
+msgstr " Si vous partez pendant une manche, elle revient à votre adversaire. Vous pouvez revenir et le set continue."
+
+msgid "room.leave.set_between"
+msgstr " Entre deux manches, cela ne vous coûte rien : vous pouvez revenir et le set continue."
+
 msgid "room.leave.seat"
 msgstr " Votre place est libérée."
 
@@ -6457,7 +6463,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} a quitté le salon"
 
 msgid "tournament.set.left.detail"
-msgstr "Restez dans le salon. Le set reste ouvert, et l'organisateur décide s'il ne revient pas."
+msgstr "Restez dans le salon. Si votre adversaire est parti pendant une manche, elle vous revient. Il peut revenir et le set continue ; s'il ne revient pas, l'organisateur décide."
 
 msgid "tournament.set.won.title"
 msgstr "Vous avez gagné le set, {0}-{1}"
@@ -6556,7 +6562,7 @@ msgid "tournament.set.next_fighter"
 msgstr "Votre combattant pour la prochaine manche"
 
 msgid "tournament.set.rule"
-msgstr "Le résultat de chaque manche part tout seul au tournoi. En cas de problème, l'organisateur décide ; Ember n'attribue jamais une manche de lui-même."
+msgstr "Le résultat de chaque manche part tout seul au tournoi. Qui part pendant une manche la perd. Pour tout autre problème, l'organisateur décide."
 
 msgid "rules.set_length"
 msgstr "Longueur du set"

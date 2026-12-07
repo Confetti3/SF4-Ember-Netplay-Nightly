@@ -3756,6 +3756,12 @@ msgstr " 未確定の対戦結果は記録されません。"
 msgid "room.leave.active"
 msgstr " 現在の対戦は結果なしで終了し、席が空きます。"
 
+msgid "room.leave.set_game"
+msgstr " 試合中に退出すると、その試合は相手の勝ちになります。再入室でき、セットは続きます。"
+
+msgid "room.leave.set_between"
+msgstr " 試合の合間ならペナルティはありません。再入室でき、セットは続きます。"
+
 msgid "room.leave.seat"
 msgstr " 席が空きます。"
 
@@ -6457,7 +6463,7 @@ msgid "tournament.set.left.title"
 msgstr "{0}がルームから退出しました"
 
 msgid "tournament.set.left.detail"
-msgstr "ルームに残ってください。セットは続いており、相手が戻らなければ主催者が判断します。"
+msgstr "ルームに残ってください。相手が試合中に退出した場合、その試合はあなたの勝ちになります。相手は再入室でき、セットは続きます。戻らなければ主催者が判断します。"
 
 msgid "tournament.set.won.title"
 msgstr "セットに勝利しました、{0}-{1}"
@@ -6556,7 +6562,7 @@ msgid "tournament.set.next_fighter"
 msgstr "次の試合のキャラクター"
 
 msgid "tournament.set.rule"
-msgstr "各試合の結果は自動で大会に送られます。問題が起きたら主催者が判断し、Emberが勝敗を決めることはありません。"
+msgstr "各試合の結果は自動で大会に送られます。試合中に退出した側はその試合を落とします。それ以外の問題は主催者が判断します。"
 
 msgid "rules.set_length"
 msgstr "セットの長さ"

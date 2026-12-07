@@ -3756,6 +3756,12 @@ msgstr " Das ungeklärte Spiel wird nicht erfasst."
 msgid "room.leave.active"
 msgstr " Das aktuelle Spiel endet ohne Ergebnis; Ihr Platz wird frei."
 
+msgid "room.leave.set_game"
+msgstr " Wenn Sie während eines Spiels gehen, bekommt Ihr Gegner dieses Spiel. Sie können wieder beitreten, und das Set geht weiter."
+
+msgid "room.leave.set_between"
+msgstr " Zwischen den Spielen kostet Sie das nichts: Sie können wieder beitreten, und das Set geht weiter."
+
 msgid "room.leave.seat"
 msgstr " Ihr Platz wird frei."
 
@@ -6457,7 +6463,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} hat den Raum verlassen"
 
 msgid "tournament.set.left.detail"
-msgstr "Bleib im Raum. Das Set bleibt offen, und der Veranstalter entscheidet, falls er nicht zurückkommt."
+msgstr "Bleib im Raum. Ist dein Gegner während eines Spiels gegangen, bekommst du dieses Spiel. Er kann wieder beitreten, und das Set geht weiter; kommt er nicht zurück, entscheidet der Veranstalter."
 
 msgid "tournament.set.won.title"
 msgstr "Sie haben das Set gewonnen, {0}-{1}"
@@ -6556,7 +6562,7 @@ msgid "tournament.set.next_fighter"
 msgstr "Ihr Kämpfer für das nächste Spiel"
 
 msgid "tournament.set.rule"
-msgstr "Jedes Spielergebnis geht von selbst ans Turnier. Wenn etwas schiefgeht, entscheidet der Veranstalter; Ember vergibt nie selbst ein Spiel."
+msgstr "Jedes Spielergebnis geht von selbst ans Turnier. Wer während eines Spiels geht, verliert dieses Spiel. Wenn sonst etwas schiefgeht, entscheidet der Veranstalter."
 
 msgid "rules.set_length"
 msgstr "Satzlänge"

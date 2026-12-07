@@ -3756,6 +3756,12 @@ msgstr " 미확정 대전은 기록되지 않습니다."
 msgid "room.leave.active"
 msgstr " 현재 대전은 결과 없이 종료되고 자리가 비워집니다."
 
+msgid "room.leave.set_game"
+msgstr " 게임 도중에 나가면 그 게임은 상대의 승리가 됩니다. 다시 들어올 수 있고 세트는 계속됩니다."
+
+msgid "room.leave.set_between"
+msgstr " 게임 사이에는 불이익이 없습니다. 다시 들어올 수 있고 세트는 계속됩니다."
+
 msgid "room.leave.seat"
 msgstr " 자리가 비워집니다."
 
@@ -6457,7 +6463,7 @@ msgid "tournament.set.left.title"
 msgstr "{0}님이 룸을 나갔습니다"
 
 msgid "tournament.set.left.detail"
-msgstr "룸에 남아 있어 주세요. 세트는 열려 있으며, 상대가 돌아오지 않으면 주최자가 결정합니다."
+msgstr "룸에 남아 있어 주세요. 상대가 게임 도중에 나갔다면 그 게임은 당신의 승리가 됩니다. 상대는 다시 들어올 수 있고 세트는 계속됩니다. 돌아오지 않으면 주최자가 결정합니다."
 
 msgid "tournament.set.won.title"
 msgstr "세트 승리, {0}-{1}"
@@ -6556,7 +6562,7 @@ msgid "tournament.set.next_fighter"
 msgstr "다음 게임 캐릭터"
 
 msgid "tournament.set.rule"
-msgstr "각 게임 결과는 자동으로 대회에 전달됩니다. 문제가 생기면 주최자가 결정하며, Ember가 스스로 승리를 주지 않습니다."
+msgstr "각 게임 결과는 자동으로 대회에 전달됩니다. 게임 도중에 나간 쪽은 그 게임을 잃습니다. 그 밖의 문제는 주최자가 결정합니다."
 
 msgid "rules.set_length"
 msgstr "세트 길이"

@@ -204,6 +204,12 @@ int main(int argc, char** argv) {
         const auto& beta = catalogs[i]["updates.channel.prerelease"];
         CHECK(catalogs[i]["updates.channel_detail"].find(beta) != std::string::npos);
     }
+    // A tournament set's leave rule is said in the three places a player meets
+    // it, in every language: a game left under way goes to the opponent.
+    for (const auto* key : {"room.leave.set_game", "tournament.set.left.detail", "tournament.set.rule"}) {
+        CHECK(catalogs[0].at(key).find("during a game") != std::string::npos);
+        for (std::size_t i = 1; i < count; ++i) CHECK(catalogs[i].at(key) != catalogs[0].at(key));
+    }
     // Both the dump row and final consent state the actual risk, in English.
     for (const auto* key : {"reports.dump_detail", "reports.dump_warning"})
         for (const auto* exposure : {"private memory", "credentials", "invitations", "paths", "identifiers"})

@@ -3756,6 +3756,12 @@ msgstr " No se registrará el resultado pendiente."
 msgid "room.leave.active"
 msgstr " La partida actual terminará sin resultado y se liberará tu asiento."
 
+msgid "room.leave.set_game"
+msgstr " Si sales durante un juego, ese juego es para tu rival. Puedes volver a entrar y el set continúa."
+
+msgid "room.leave.set_between"
+msgstr " Entre juegos no pierdes nada: puedes volver a entrar y el set continúa."
+
 msgid "room.leave.seat"
 msgstr " Se libera tu asiento."
 
@@ -6457,7 +6463,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} ha salido de la sala"
 
 msgid "tournament.set.left.detail"
-msgstr "Quédate en la sala. El set sigue abierto y el organizador decide si no vuelve."
+msgstr "Quédate en la sala. Si tu rival ha salido durante un juego, ese juego es para ti. Puede volver a entrar y el set continúa; si no vuelve, decide el organizador."
 
 msgid "tournament.set.won.title"
 msgstr "Has ganado el set, {0}-{1}"
@@ -6556,7 +6562,7 @@ msgid "tournament.set.next_fighter"
 msgstr "Tu luchador para el próximo juego"
 
 msgid "tournament.set.rule"
-msgstr "El resultado de cada juego va solo al torneo. Si algo sale mal, decide el organizador; Ember nunca otorga un juego por su cuenta."
+msgstr "El resultado de cada juego va solo al torneo. Quien sale durante un juego lo pierde. Si otra cosa sale mal, decide el organizador."
 
 msgid "rules.set_length"
 msgstr "Duración del set"

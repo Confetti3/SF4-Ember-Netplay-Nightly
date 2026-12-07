@@ -3756,6 +3756,12 @@ msgstr " De onbesliste partij wordt niet vastgelegd."
 msgid "room.leave.active"
 msgstr " De huidige partij eindigt zonder uitslag en je plek komt vrij."
 
+msgid "room.leave.set_game"
+msgstr " Als je tijdens een game weggaat, gaat die game naar je tegenstander. Je kunt terugkomen en de set gaat door."
+
+msgid "room.leave.set_between"
+msgstr " Tussen twee games kost het je niets: je kunt terugkomen en de set gaat door."
+
 msgid "room.leave.seat"
 msgstr " Je plek komt vrij."
 
@@ -6457,7 +6463,7 @@ msgid "tournament.set.left.title"
 msgstr "{0} heeft de ruimte verlaten"
 
 msgid "tournament.set.left.detail"
-msgstr "Blijf in de ruimte. De set blijft open, en de organisator beslist als die niet terugkomt."
+msgstr "Blijf in de ruimte. Ging je tegenstander tijdens een game weg, dan is die game voor jou. Die kan terugkomen en de set gaat door; komt die niet terug, dan beslist de organisator."
 
 msgid "tournament.set.won.title"
 msgstr "Je hebt de set gewonnen, {0}-{1}"
@@ -6556,7 +6562,7 @@ msgid "tournament.set.next_fighter"
 msgstr "Je vechter voor de volgende game"
 
 msgid "tournament.set.rule"
-msgstr "De uitslag van elke game gaat vanzelf naar het toernooi. Gaat er iets mis, dan beslist de organisator; Ember kent nooit zelf een game toe."
+msgstr "De uitslag van elke game gaat vanzelf naar het toernooi. Wie tijdens een game weggaat, verliest die game. Gaat er iets anders mis, dan beslist de organisator."
 
 msgid "rules.set_length"
 msgstr "Setlengte"
