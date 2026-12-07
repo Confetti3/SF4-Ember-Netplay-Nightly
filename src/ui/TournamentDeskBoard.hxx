@@ -16,6 +16,8 @@ namespace sf4e { namespace ui { namespace desk_board {
 // "Set 14": a set's number on the desk, its place in the site's list from 1; 0 unknown.
 int SetNumber(const std::vector<netplay::DeskSet>& sets, const std::string& id);
 const netplay::DeskSet* FindSet(const std::vector<netplay::DeskSet>& sets, const std::string& id);
+// Whether the set `id` waits on a stream hold (start_held) and is not decided: Go now lets it go.
+bool StartHeld(const std::vector<netplay::DeskSet>& sets, const std::string& id);
 
 // What needs the organizer, in the order they are shown (decided 2 December:
 // a result in review first, then who has not checked in, a set waiting too

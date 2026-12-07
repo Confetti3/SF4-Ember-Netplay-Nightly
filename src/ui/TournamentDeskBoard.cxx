@@ -55,6 +55,11 @@ const DeskSet* FindSet(const std::vector<DeskSet>& sets, const std::string& id) 
     return it == sets.end() ? nullptr : &*it;
 }
 
+bool StartHeld(const std::vector<DeskSet>& sets, const std::string& id) {
+    const auto* set = id.empty() ? nullptr : FindSet(sets, id);
+    return set && set->startHeld && set->state != "done";
+}
+
 int SetNumber(const std::vector<DeskSet>& sets, const std::string& id) {
     const auto* set = FindSet(sets, id);
     return set ? static_cast<int>(set - sets.data()) + 1 : 0;

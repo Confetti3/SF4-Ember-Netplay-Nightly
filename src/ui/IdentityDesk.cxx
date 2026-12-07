@@ -358,16 +358,20 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
             }
         // The sets, then the stream and the event's own rows: on the drawn desk they close its right column.
         SetRows(v, screen, rows);
-        // The set on deck: started now, or after the break the organizer sets.
-        if (event && id.deskEvent == event->id && !id.deskBoard.onDeck.set.empty()) {
+        // The stream's held set, the one on it (the break Off) or on deck: started now. The set
+        // on deck also starts after the break the organizer sets.
+        const bool ours = event && id.deskEvent == event->id;
+        if (ours && (!id.deskBoard.onDeck.set.empty() || desk_board::StartHeld(id.deskSets, id.deskBoard.streamSet))) {
             rows.push_back(Row("dk-go-now", loc::T("desk.stream.go_now"), loc::T("desk.stream.go_now_detail"), !busy));
             rows.back().group = loc::T("desk.pane.stream");
+        }
+        if (ours && !id.deskBoard.onDeck.set.empty()) {
             const auto seconds = id.deskBoard.onDeck.breakSeconds;
             rows.push_back(Value("dk-break", loc::T("desk.stream.break"),
                 seconds ? loc::Tf("desk.stream.seconds", seconds) : std::string(loc::T("desk.stream.break_off")), loc::T("desk.stream.break_detail")));
             rows.back().group = loc::T("desk.pane.stream");
         }
-        if (event && id.deskEvent == event->id && !id.deskBoard.streamQueue.empty()) {
+        if (ours && !id.deskBoard.streamQueue.empty()) {
             rows.push_back(Row("dk-stream-next", loc::T("desk.stream.next"), loc::T("desk.stream.next_detail"), !busy));
             rows.back().group = loc::T("desk.pane.stream");
         }
@@ -527,10 +531,10 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
         OpenCard(set, a.id, nav);
         return true;
     }
-    // On deck: Go now lets its hold go; Select on the break steps it, as Right does.
+    // Go now: the site lets go of the stream's held set (table 1), the one on it first, else the
+    // one on deck. Select on the break steps it, as Right does.
     if (a.id == "dk-go-now") {
-        const auto& deck = v.identity.deskBoard.onDeck.set;
-        if (!deck.empty()) DeskSend(v, event + "/sets/" + deck + "/hold", {{"held", false}});
+        DeskSend(v, event + "/streams/0/go", nlohmann::json::object());
         deskReadAt_ = 0; return true;
     }
     if (a.id == "dk-break") return DeskAccept({MenuAction::Adjust, "dk-break", {}, 1}, v);

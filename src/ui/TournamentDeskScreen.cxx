@@ -437,6 +437,13 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
                 }
                 y += b.H() + 8 * s;
             }
+            // The set on stream waits on its hold with nothing on deck (the break Off): Go now starts it.
+            if (const auto* go = RowOf(rows, "dk-go-now"); go && (board.onDeck.set.empty() || !FindSet(sets, board.onDeck.set))) {
+                const v2::Box b{ImVec2(x, y), ImVec2(x + w, y + 42 * s)};
+                const auto hit = press(go, b);
+                v2::Button(d, b, go->label, v2::ButtonKind::Primary, focusedOn(go), hit.hovered, go->enabled);
+                y += b.H() + 8 * s;
+            }
             // On deck: both players in their room, held until the set on stream
             // ends and the break is over, or until Go now.
             if (const auto* deck = board.onDeck.set.empty() ? nullptr : FindSet(sets, board.onDeck.set)) {
