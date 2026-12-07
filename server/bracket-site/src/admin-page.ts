@@ -86,7 +86,7 @@ async function overview() {
 
 function bindClose() {
   for (const b of document.querySelectorAll("[data-close]")) b.onclick = async () => {
-    const why = await ask("Close " + b.dataset.title + "?", "It is cancelled; its organizers see your reason.", true, "Close it");
+    const why = await ask("Close " + b.dataset.title + "?", "It is cancelled. Your reason goes in the admin log, which only admins read; its organizers do not see it.", true, "Close it");
     if (why === null) return;
     await api("PUT", T(b.dataset.close) + "/state", { action: "cancel" }, why);
     said("Closed " + b.dataset.title + "."); route();

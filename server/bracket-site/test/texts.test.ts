@@ -19,6 +19,7 @@ test("an admin's reason is promised only to the admin log, and Make official say
   assert.ok(!deskPage(ORGANIZER).includes("organizers see your reason"));
   assert.ok(deskPage(ORGANIZER).includes("only admins read"));
   const admin = adminPage({ name: "Admin", admin: true });
+  assert.ok(!admin.includes("organizers see your reason"), "Close it promises the reason to the admin log too");
   assert.ok(!admin.includes("Both admins"));
   assert.ok(admin.includes("All admins"));
   assert.ok(!admin.includes("count for the circuit"));
