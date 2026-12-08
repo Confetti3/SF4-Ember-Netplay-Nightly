@@ -178,7 +178,7 @@ button:disabled { opacity: .5; cursor: default; }
 form > button, form p > button { align-self: flex-start; }
 .wide, .sets { overflow-x: auto; }
 .scroll:focus-visible { outline-offset: -2px; }
-table { border-collapse: collapse; width: 100%; } .table > table { min-width: 640px; } .table td:first-child { min-width: 9.5rem; } td a { text-decoration: none; font-weight: 600; } td, th { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+table { border-collapse: collapse; width: 100%; } .table > table { min-width: 520px; } .table > table:has(th:nth-child(6)) { min-width: 820px; } .table td:first-child:has(a) { min-width: 10rem; } a.line { text-decoration: none; } td a { text-decoration: none; font-weight: 600; } td, th { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--muted); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
 tbody tr:hover td { background: rgba(255, 255, 255, .015); }
 .table { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
