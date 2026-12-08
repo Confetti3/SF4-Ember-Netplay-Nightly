@@ -465,5 +465,18 @@ export const guide: Guide = {
       pass: "every tab opens and every button can be pressed on the phone, and you can say what each screen was for.",
       tags: ["Web", "Record"],
     },
+    {
+      id: "O24",
+      title: "Both players ready",
+      steps: [
+        "Needs two players with a set to play. Keep the event's room open in the game and the event open on the web desk.",
+        "Both players join their match room. One presses Ready at the table. Wait 20 seconds.",
+        "The other presses Ready. Watch the game and the web desk for up to 20 seconds.",
+        "Queue another set behind a set on stream, so it is held. Let both its players press Ready and look at its card and at the table's card.",
+        "Reload the web desk, and leave and reopen the event's room in the game.",
+      ],
+      pass: "with one player ready nothing is said. Once both are, the game says **<round>: <player> and <player> are both ready.** once, and the set's card has the chip **Both ready** and the line **Both players are ready at their table**. The web desk says the same sentence above the desk without a reload, and the set's row under **Matches** has the tag **Both ready**. The held set shows **Held for stream** and **Both ready** together, and its line on the table's card ends with **Both ready**. After the reload and after reopening the room nothing is said again.",
+      tags: ["Game", "Web", "Pair"],
+    },
   ],
 };
