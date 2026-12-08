@@ -5,8 +5,8 @@ mod common;
 use common::{
     Player, code,
     play::{
-        BUILD, Fixture, ROOM, act, bound, claim, create, descriptor, endpoint, fixture,
-        observation, permit, prepare, publish, report, report_played, report_with, state,
+        BUILD, Fixture, ROOM, act, bound, claim, claim_ready, create, descriptor, endpoint,
+        fixture, observation, permit, prepare, publish, report, report_played, report_with, state,
     },
 };
 use ember_protocol::{
@@ -579,6 +579,34 @@ async fn a_games_facts_show_once_both_fighters_say_the_same() {
         attempts[1].get("facts").is_none(),
         "facts that differ are not kept"
     );
+}
+
+// The match names the fighters who pressed Ready at its table, as their
+// Embers' claims last said, while each Ember stays connected: a bracket site
+// tells its organizers when both are ready.
+#[tokio::test]
+async fn the_match_names_the_fighters_who_pressed_ready() {
+    let f = fixture().await;
+    let id = create(&f, "play-ready", "ember-room-v1", 2).await;
+    bound(&f, &id).await;
+    assert_eq!(state(&f, &id).await["ready"], json!([]));
+    f.bridge.clock.freeze();
+    claim_ready(&f, &f.a, &id, true).await;
+    assert_eq!(state(&f, &id).await["ready"], json!([f.a.id()]));
+    claim_ready(&f, &f.b, &id, true).await;
+    let both = state(&f, &id).await;
+    let named = both["ready"].as_array().unwrap();
+    assert!(
+        named.len() == 2 && named.contains(&json!(f.b.id())),
+        "{both}"
+    );
+    // Taking Ready back, and an Ember that stopped claiming, both read not ready.
+    claim_ready(&f, &f.a, &id, false).await;
+    assert_eq!(state(&f, &id).await["ready"], json!([f.b.id()]));
+    f.bridge
+        .clock
+        .advance(ember_bridge::PRESENCE_LEASE_SECS as i64);
+    assert_eq!(state(&f, &id).await["ready"], json!([]));
 }
 
 #[tokio::test]

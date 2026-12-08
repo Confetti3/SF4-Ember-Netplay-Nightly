@@ -227,6 +227,14 @@ an older helper, which refuses a role it does not know, never sees
 `unchanged`. A binding's `issued_at` is the time the room was published, so a
 renewal that changes nothing repeats the same binding.
 
+### Who is ready
+
+`GET /v1/matches/{id}` carries `ready`: the Ember IDs of the fighters who
+pressed Ready at the match's table, as each one's Ember last said while it
+stays connected to the match. A fighter who takes Ready back, or whose Ember
+stops claiming the match, is left out. Both listed means the next game starts,
+or waits only for a start hold to let go.
+
 ### A Play button
 
 The answer to `POST /v1/matches`, and `GET /v1/matches/{id}`, carry the

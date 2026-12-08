@@ -15,6 +15,7 @@ use crate::{
     events::{self, Viewer},
     http::ok,
     routes::{
+        blumint::liveness,
         expiry::EXPIRED_LISTED_SECS,
         ledger::{Match, P1_GAMES, P2_GAMES, load, participants, scores},
     },
@@ -34,8 +35,21 @@ pub fn visible(tx: &Transaction<'_>, actor: &Viewer, found: &Match) -> Result<bo
 }
 
 /// A consistent snapshot plus the event cursor from the same read (17.3).
-fn snapshot(tx: &Transaction<'_>, bridge_id: &str, found: &Match) -> Result<serde_json::Value> {
+fn snapshot(
+    tx: &Transaction<'_>,
+    bridge_id: &str,
+    found: &Match,
+    now: u64,
+) -> Result<serde_json::Value> {
     let roster = participants(tx, &found.id, found.generation)?;
+    // The fighters whose Ember is connected to the match and last said they
+    // pressed Ready at its table.
+    let mut ready = Vec::new();
+    for fighter in &roster {
+        if liveness::claim(tx, &found.id, fighter.ember_id.as_str(), now)? == Some(true) {
+            ready.push(&fighter.ember_id);
+        }
+    }
     let (wins, _) = scores(tx, &found.id)?;
     let (rules, metadata, created_at, expires_at): (String, String, u64, Option<u64>) = tx
         .query_row(
@@ -92,6 +106,7 @@ fn snapshot(tx: &Transaction<'_>, bridge_id: &str, found: &Match) -> Result<serd
         "rules": serde_json::from_str::<serde_json::Value>(&rules).unwrap_or_default(),
         "participants": roster,
         "scores": scores,
+        "ready": ready,
         "attempts": attempts,
         "provider_delivery_state": found.delivery,
         "created_at": created_at,
@@ -109,6 +124,7 @@ pub async fn get(
 ) -> Result<Response> {
     let viewer = Viewer::of(&auth::any(&state, &headers).await?)?;
     let bridge_id = state.config.bridge_id.clone();
+    let now = state.now();
     let body = state
         .db
         .read(move |tx| {
@@ -116,7 +132,7 @@ pub async fn get(
             if !visible(tx, &viewer, &found)? {
                 return Err(ApiFailure::not_found());
             }
-            snapshot(tx, &bridge_id, &found)
+            snapshot(tx, &bridge_id, &found, now)
         })
         .await?;
     Ok(ok(&body))
