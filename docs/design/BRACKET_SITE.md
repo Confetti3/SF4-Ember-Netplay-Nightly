@@ -228,18 +228,27 @@ and shows sets. They need:
 New strings in all 14 `locales/*.po`. Nothing else in the game changes.
 
 Both ready (`both-ready.ts`): every 5 seconds the site reads the Ember match
-of each open set of a live tournament. The first time the bridge's match
-names both fighters in `ready` (each pressed Ready at their table), or has a
-game their own games agreed to start, the set keeps `both_ready: {
-ember_match, at }`. It is kept once per match, so a new match for the set (a
-new attempt) is told again. The web desk tags the set "Both ready" and, while
-a live tournament is shown, reads it every 10 seconds and says each newly
-ready set once above the desk, without a reload. The game reads the same
-field with every set (the helper's `both_ready`): the desk's live set card
-shows the chip "Both ready", a stream table's card marks the set, and a
-toast names the set once per match, for the event's organizers and for the
-streamer whose table the set is on. Players never see it. Nothing goes to
-the feed or to Discord.
+of each open set of a live tournament until a game of that match starts. The
+set keeps `both_ready: { ember_match, at, now, started }`:
+
+- `at` is the first time the bridge's match named both fighters in `ready`
+  (each pressed Ready at their table) or had a game their own games agreed
+  to start. It is kept once per match, so a new match for the set (a new
+  attempt) gets a new one. It is the notice: the web desk says each such set
+  once above the desk, and the game toasts it once.
+- `now` is the mark: both are ready at this moment and no game has started.
+  It goes when a player takes Ready back or their Ember stops claiming the
+  match, and comes back with them. The web desk's "Both ready" tag and the
+  game's chip, line and table card mark follow it.
+- `started` says a game of the match has started: the mark is gone for good
+  and the match is not read again.
+
+The web desk reads a live tournament every 10 seconds while it is shown, so
+its tags and notice need no reload. The game reads the field with every set
+(the helper's `both_ready` and `ready_at`). Only the tournament's staff get
+it: its organizers and admins for every set, a table's streamer for the sets
+on their own table. Anyone else's read of the tournament, and the hub the
+helper hands a player, leave it out. Nothing goes to the feed or to Discord.
 
 ## 8. Waits for V2
 

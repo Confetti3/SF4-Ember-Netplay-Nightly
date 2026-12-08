@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 
-import { bothReady, readyWatch } from "../src/both-ready.ts";
+import { matchReady, readyWatch } from "../src/both-ready.ts";
 import { READY_DESK } from "../src/desk-ready.ts";
 import { deskPage } from "../src/desk.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
@@ -66,20 +66,21 @@ async function call(token: string | null, method: string, path: string, body?: o
   return [response.status, text ? JSON.parse(text) : null];
 }
 
-const setOf = async (id: string, set: string) => (await call(null, "GET", `/tournaments/${id}`))[1].sets.find((each: { id: string }) => each.id === set);
+/** The set as its organizer reads it. */
+const setOf = async (id: string, set: string) => (await call("org", "GET", `/tournaments/${id}`))[1].sets.find((each: { id: string }) => each.id === set);
 const underway = async (id: string, set: string, match: string) => assert.equal((await call("connector", "POST", `/tournaments/${id}/ember/sets/${set}/underway`, { ember_match: match }))[0], 204);
 
-test("the bridge's match says both are ready when it names both, or their games agreed to start one", () => {
-  assert.equal(bothReady({}), false);
-  assert.equal(bothReady({ ready: [emberId(2)], attempts: [] }), false);
-  assert.equal(bothReady({ ready: [emberId(2), emberId(2)] }), false);
-  assert.equal(bothReady({ ready: [emberId(2), emberId(3)] }), true);
-  // A game the players' own games agreed to start took both ready; one an organizer entered did not.
-  assert.equal(bothReady({ ready: [], attempts: [{ source: "player_agreement", state: "permitted" }] }), true);
-  assert.equal(bothReady({ ready: [], attempts: [{ source: "organizer", state: "accepted" }] }), false);
+test("the bridge's match says whether both are ready now and whether a game has started", () => {
+  assert.deepEqual(matchReady({}), { both: false, started: false });
+  assert.equal(matchReady({ ready: [emberId(2)], attempts: [] }).both, false);
+  assert.equal(matchReady({ ready: [emberId(2), emberId(2)] }).both, false);
+  assert.equal(matchReady({ ready: [emberId(2), emberId(3)] }).both, true);
+  // A game the players' own games agreed to start; one an organizer entered is not.
+  assert.equal(matchReady({ ready: [], attempts: [{ source: "player_agreement", state: "permitted" }] }).started, true);
+  assert.equal(matchReady({ ready: [], attempts: [{ source: "organizer", state: "accepted" }] }).started, false);
 });
 
-test("a set keeps the moment both its players were ready, once per match", async () => {
+test("a set keeps the moment both its players were ready once per match, and whether they are ready now", async () => {
   const [, made] = await call("org", "POST", "/tournaments", { title: "Ready cup", games_to_win: 2 });
   const id = made.id as string;
   for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", `/tournaments/${id}/state`, { action });
@@ -99,27 +100,47 @@ test("a set keeps the moment both its players were ready, once per match", async
   assert.equal((await setOf(id, "r1-1")).both_ready, undefined);
   assert.equal((await setOf(id, "r1-2")).both_ready, undefined);
 
-  matches.set("emt_one", { ready: [emberId(2), emberId(3)], attempts: [] });
+  const both = { ready: [emberId(2), emberId(3)], attempts: [] };
+  matches.set("emt_one", both);
   await check();
   const first = (await setOf(id, "r1-1")).both_ready;
-  assert.equal(first.ember_match, "emt_one");
+  assert.deepEqual({ ...first, at: "" }, { ember_match: "emt_one", at: "", now: true });
   assert.equal((await setOf(id, "r1-2")).both_ready, undefined);
 
-  // Told once: the set's match is not read again, and the moment stays.
+  // No game has started, so the match is read again: the moment stays, and the mark follows the players.
+  asked = [];
+  await check();
+  assert.deepEqual(asked.sort(), ["emt_one", "emt_two"]);
+  assert.deepEqual((await setOf(id, "r1-1")).both_ready, first);
+  // One takes Ready back, or leaves: no longer ready now, and still told only once.
+  matches.set("emt_one", { ready: [emberId(3)], attempts: [] });
+  await check();
+  assert.deepEqual((await setOf(id, "r1-1")).both_ready, { ember_match: "emt_one", at: first.at });
+  matches.set("emt_one", both);
+  await check();
+  assert.deepEqual((await setOf(id, "r1-1")).both_ready, first, "ready again is the same moment");
+  // A read the bridge fails leaves the set as it was.
+  matches.delete("emt_one");
+  await check();
+  assert.deepEqual((await setOf(id, "r1-1")).both_ready, first);
+  // Their games agreed to start one: nobody waits at the table, and the match is not read again.
+  matches.set("emt_one", { ready: [emberId(2), emberId(3)], attempts: [{ source: "player_agreement", state: "permitted" }] });
+  await check();
+  assert.deepEqual((await setOf(id, "r1-1")).both_ready, { ember_match: "emt_one", at: first.at, started: true });
   asked = [];
   await check();
   assert.deepEqual(asked, ["emt_two"]);
-  assert.deepEqual((await setOf(id, "r1-1")).both_ready, first);
 
   // A new match for the set (a new attempt) is told again, once both are ready in it.
   await underway(id, "r1-1", "emt_three");
   matches.set("emt_three", { ready: [], attempts: [] });
   await check();
-  assert.deepEqual((await setOf(id, "r1-1")).both_ready, first, "the older match's moment is not the new one's");
+  assert.equal((await setOf(id, "r1-1")).both_ready.ember_match, "emt_one", "the older match's moment is not the new one's");
+  // A game that started between two reads is still the moment both were ready.
   matches.set("emt_three", { ready: [], attempts: [{ source: "player_agreement", state: "permitted" }] });
   await check();
   const second = (await setOf(id, "r1-1")).both_ready;
-  assert.equal(second.ember_match, "emt_three");
+  assert.deepEqual({ ...second, at: "" }, { ember_match: "emt_three", at: "", started: true });
   assert.notEqual(second.at, first.at);
 
   // A decided set is left alone.
@@ -130,24 +151,31 @@ test("a set keeps the moment both its players were ready, once per match", async
   assert.equal((await setOf(id, "r1-2")).both_ready, undefined);
 });
 
-test("the desk tags a ready set and tells each one once per match", () => {
+test("the desk tags a set while both are ready and tells each one once per match", () => {
   const desk = new Function(`${READY_DESK}\nreturn { bothReady, readyTag, readyNews };`)() as {
     bothReady: (set: object) => boolean;
     readyTag: (set: object) => string;
     readyNews: (t: object, seen: Set<string>) => { set: string; text: string }[];
   };
-  const set = (match: string, ready: string | null, status = "open") => ({ id: "r1-0", round_label: "Winners round 1", status, entries: ["a", "b"], ember_match: match, ...(ready ? { both_ready: { ember_match: ready, at: "2026-12-08T20:00:00.000Z" } } : {}) });
+  const at = "2026-12-08T20:00:00.000Z";
+  const set = (match: string, ready: object | null, status = "open") => ({ id: "r1-0", round_label: "Winners round 1", status, entries: ["a", "b"], ember_match: match, ...(ready ? { both_ready: { at, ...ready } } : {}) });
   const t = (...sets: object[]) => ({ entrants: [{ ember_id: "a", name: "Ann" }, { ember_id: "b", name: "Bob" }], sets });
+  const now = { ember_match: "emt_one", now: true };
   assert.equal(desk.readyTag(set("emt_one", null)), "");
-  assert.equal(desk.readyTag(set("emt_two", "emt_one")), "", "an older match's Ready is not this one's");
-  assert.equal(desk.readyTag(set("emt_one", "emt_one", "decided")), "");
-  assert.match(desk.readyTag(set("emt_one", "emt_one")), />Both ready</);
+  assert.equal(desk.readyTag(set("emt_two", now)), "", "an older match's Ready is not this one's");
+  assert.equal(desk.readyTag(set("emt_one", now, "decided")), "");
+  assert.match(desk.readyTag(set("emt_one", now)), />Both ready</);
+  // Ready once, but not now (one took it back, or a game started): no tag.
+  assert.equal(desk.readyTag(set("emt_one", { ember_match: "emt_one" })), "");
+  assert.equal(desk.readyTag(set("emt_one", { ember_match: "emt_one", started: true })), "");
 
   const seen = new Set<string>();
   assert.deepEqual(desk.readyNews(t(set("emt_one", null)), seen), []);
-  assert.deepEqual(desk.readyNews(t(set("emt_one", "emt_one")), seen), [{ set: "r1-0", text: "Winners round 1: Ann and Bob are both ready." }]);
-  assert.deepEqual(desk.readyNews(t(set("emt_one", "emt_one")), seen), [], "a set is told once");
-  assert.equal(desk.readyNews(t(set("emt_two", "emt_two")), seen).length, 1, "a new match is told again");
+  assert.deepEqual(desk.readyNews(t(set("emt_one", now)), seen), [{ set: "r1-0", text: "Winners round 1: Ann and Bob are both ready." }]);
+  assert.deepEqual(desk.readyNews(t(set("emt_one", { ember_match: "emt_one" })), seen), []);
+  assert.deepEqual(desk.readyNews(t(set("emt_one", now)), seen), [], "a set is told once, also when ready again");
+  // A set whose game started between two reads was never tagged, and is still told.
+  assert.equal(desk.readyNews(t(set("emt_two", { ember_match: "emt_two", started: true })), seen).length, 1, "a new match is told again");
 
   // The organizers' desk page carries the script and tags its set rows.
   const page = deskPage({ name: "Organizer", organizer: true, discord: discordId(1) });

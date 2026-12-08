@@ -56,8 +56,11 @@ export interface BracketSet {
   dms?: SetDms;
   /** Who pressed Ready in their Discord message for its latest match (`set-discord.ts`), by Discord user ID. */
   ready?: { ember_match: string; players: string[] };
-  /** When both players had pressed Ready at their table for its latest match (`both-ready.ts`): its organizers are told once per match. */
-  both_ready?: { ember_match: string; at: string };
+  /**
+   * Its latest match's Ready at the table (`both-ready.ts`). `at`: when both players were first ready, which its organizers are told once per match.
+   * `now`: both are ready right now and no game has started. `started`: a game of the match has, so it is not read again.
+   */
+  both_ready?: { ember_match: string; at: string; now?: true; started?: true };
   /** While it is played: each game the bridge has so far (`overlay.ts`), so a stream's score moves per game. */
   live_games?: LiveGame[];
   /** While it is played: a game is running now (a bridge attempt is `permitted`), so the overlays know a game from the gap between games. */
