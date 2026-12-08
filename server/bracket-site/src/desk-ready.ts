@@ -22,28 +22,39 @@ function readyNews(t, seen) {
   return fresh.map((s) => ({ set: s.id, text: s.round_label + ": " + (names.get(s.entries[0]) ?? "?") + " and " + (names.get(s.entries[1]) ?? "?") + " are both ready." }));
 }
 let readyTimer = null, readySeen = null;
-/** While the live tournament \`t\` is shown: reads it again every ${DESK_READY_MS / 1000} s, says each newly ready set once above the desk and keeps each row's tag as it is now. */
+/** One read of the tournament \`t\` shown: keeps each row's tag as it is now and adds each newly ready set to the notice above the desk. */
+async function readyTick(t) {
+  const mine = readySeen;
+  const gone = () => { clearInterval(readyTimer); if ($("ready-said")) $("ready-said").remove(); };
+  const here = () => decodeURIComponent(location.hash.slice(1)).split("?")[0] === t.id;
+  // Another page of the desk: nothing more to tell there.
+  if (!here()) return gone();
+  const r = await fetch(T(t.id)).catch(() => null);
+  // The desk went to another tournament during the read: this answer is not for what is shown.
+  if (mine !== readySeen || !here()) return;
+  if (!r || !r.ok) return;
+  const now = await r.json();
+  // The tournament ended: its notices stay, and nothing more is read.
+  if (now.state !== "live") clearInterval(readyTimer);
+  for (const s of now.sets) {
+    const row = $("games-" + s.id)?.closest("tr");
+    const tag = row?.querySelector(".both-ready");
+    if (row && !tag && bothReady(s)) row.cells[3].insertAdjacentHTML("beforeend", READY_TAG);
+    if (tag && !bothReady(s)) tag.remove();
+  }
+  const news = readyNews(now, mine.keys);
+  if (!news.length) return;
+  // A later notice joins those not hidden yet.
+  mine.said.push(...news.map((n) => n.text));
+  if (!$("ready-said")) $("desk").insertAdjacentHTML("beforebegin", '<div id="ready-said" role="status" class="banner"></div>');
+  $("ready-said").innerHTML = mine.said.map((text) => '<span class="tag sign_ups">Both ready</span><span class="note" style="flex: 1 1 300px">' + esc(text) + '</span>').join("") + '<button class="ghost" id="ready-hide">Hide</button>';
+  $("ready-hide").onclick = () => { mine.said.length = 0; $("ready-said").remove(); };
+}
+/** While the live tournament \`t\` is shown: reads it again every ${DESK_READY_MS / 1000} s (readyTick). */
 function readyWatch(t) {
   clearInterval(readyTimer);
   // Sets already ready when the desk opens the tournament are tagged, not announced.
-  if (!readySeen || readySeen.id !== t.id) { readySeen = { id: t.id, keys: new Set() }; readyNews(t, readySeen.keys); if ($("ready-said")) $("ready-said").remove(); }
+  if (!readySeen || readySeen.id !== t.id) { readySeen = { id: t.id, keys: new Set(), said: [] }; readyNews(t, readySeen.keys); if ($("ready-said")) $("ready-said").remove(); }
   if (t.state !== "live") return;
-  readyTimer = setInterval(async () => {
-    // Another page of the desk: nothing more to tell there.
-    if (decodeURIComponent(location.hash.slice(1)).split("?")[0] !== t.id) { clearInterval(readyTimer); if ($("ready-said")) $("ready-said").remove(); return; }
-    const r = await fetch(T(t.id)).catch(() => null);
-    if (!r || !r.ok) return;
-    const now = await r.json();
-    for (const s of now.sets) {
-      const row = $("games-" + s.id)?.closest("tr");
-      const tag = row?.querySelector(".both-ready");
-      if (row && !tag && bothReady(s)) row.cells[3].insertAdjacentHTML("beforeend", READY_TAG);
-      if (tag && !bothReady(s)) tag.remove();
-    }
-    const news = readyNews(now, readySeen.keys);
-    if (!news.length) return;
-    if (!$("ready-said")) $("desk").insertAdjacentHTML("beforebegin", '<div id="ready-said" role="status" class="banner"></div>');
-    $("ready-said").innerHTML = news.map((n) => '<span class="tag sign_ups">Both ready</span><span class="note" style="flex: 1 1 300px">' + esc(n.text) + '</span>').join("") + '<button class="ghost" id="ready-hide">Hide</button>';
-    $("ready-hide").onclick = () => $("ready-said").remove();
-  }, ${DESK_READY_MS});
+  readyTimer = setInterval(() => readyTick(t), ${DESK_READY_MS});
 }`;

@@ -31,7 +31,7 @@ const bridge = {
   },
   async getMatch(id: string) {
     asked.push(id);
-    return matches.get(id) ?? Promise.reject(new Error("no such match"));
+    return matches.has(id) ? matches.get(id)! : Promise.reject(new Error("no such match"));
   },
   holdStart: async () => ({}),
 };
@@ -152,11 +152,14 @@ test("a set keeps the moment both its players were ready once per match, and whe
   assert.notEqual(second.at, first.at);
 
   // A decided set is left alone.
-  matches.set("emt_two", { ready: [emberId(4), emberId(5)], attempts: [] });
+  const kept = (await setOf(id, "r1-2")).both_ready;
+  matches.set("emt_two", { ready: [emberId(4), emberId(5)], attempts: [{ source: "player_agreement", state: "permitted" }] });
   const [a, b] = (await setOf(id, "r1-2")).entries;
   assert.equal((await call("org", "POST", `/tournaments/${id}/sets/r1-2/result`, { winner: a, scores: { [a]: 2, [b]: 0 } }))[0], 200);
+  asked = [];
   await check();
-  assert.equal((await setOf(id, "r1-2")).both_ready, undefined);
+  assert.deepEqual(asked, []);
+  assert.deepEqual((await setOf(id, "r1-2")).both_ready, kept);
 });
 
 test("only the tournament's staff read a set's Ready, a streamer for their own table's sets", async () => {
@@ -184,6 +187,46 @@ test("only the tournament's staff read a set's Ready, a streamer for their own t
   assert.deepEqual(await reads("st"), { own: ["r1-2"], hub: ["r1-2"] });
   assert.equal((await call("st", "POST", `/tournaments/${id}/streams/1/items`, { item: "r1-1" }))[0] < 300, true);
   assert.deepEqual(await reads("st"), { own: ["r1-1", "r1-2"], hub: ["r1-1", "r1-2"] });
+});
+
+test("the desk's read adds notices, skips an answer for another tournament and stops when the event ends", async () => {
+  const at = "2026-12-08T20:00:00.000Z";
+  const set = (id: string, ready: boolean) => ({ id, round_label: id, status: "open", entries: ["a", "b"], ember_match: "emt_" + id, ...(ready ? { both_ready: { ember_match: "emt_" + id, at, now: true } } : {}) });
+  const cup = (id: string, state: string, ...ready: boolean[]) => ({ id, state, entrants: [{ ember_id: "a", name: "Ann" }, { ember_id: "b", name: "Bob" }], sets: ready.map((each, i) => set(`r1-${i + 1}`, each)) });
+  const page: { banner: { innerHTML: string } | null; hash: string; answer: object; cleared: number; during: () => void } = { banner: null, hash: "#one", answer: {}, cleared: 0, during: () => {} };
+  const $ = (id: string) =>
+    id === "ready-said" ? page.banner && { ...page.banner, set innerHTML(html: string) { page.banner!.innerHTML = html; }, get innerHTML() { return page.banner!.innerHTML; }, remove: () => { page.banner = null; } }
+    : id === "desk" ? { insertAdjacentHTML: () => { page.banner = { innerHTML: "" }; } }
+    : id === "ready-hide" ? {} : null;
+  const desk = new Function("$", "T", "esc", "location", "fetch", "setInterval", "clearInterval", `${READY_DESK}\nreturn { readyWatch, readyTick };`)(
+    $, (id: string) => id, (text: string) => text, { get hash() { return page.hash; } },
+    async () => { page.during(); return { ok: true, json: async () => page.answer }; },
+    () => 7, (timer: unknown) => { if (timer === 7) page.cleared++; },
+  ) as { readyWatch: (t: object) => void; readyTick: (t: object) => Promise<void> };
+  const one = cup("one", "live", false, false);
+  desk.readyWatch(one);
+  page.answer = cup("one", "live", true, false);
+  await desk.readyTick(one);
+  assert.match(page.banner!.innerHTML, /r1-1: Ann and Bob are both ready\./);
+  // A second notice joins the first, which was not hidden.
+  page.answer = cup("one", "live", true, true);
+  await desk.readyTick(one);
+  assert.match(page.banner!.innerHTML, /r1-1: Ann.*r1-2: Ann/);
+  // The desk opens another tournament while the first one's read is under way: that answer is dropped.
+  const two = cup("two", "live", false, false, false);
+  page.answer = cup("one", "live", true, true, true);
+  page.during = () => { page.hash = "#two"; desk.readyWatch(two); };
+  await desk.readyTick(one);
+  page.during = () => {};
+  assert.equal(page.banner, null, "the other tournament's notice is not shown here");
+  page.answer = cup("two", "live", false, false, true);
+  await desk.readyTick(two);
+  assert.match(page.banner!.innerHTML, /^(?!.*r1-1).*r1-3: Ann/, "its own sets are still told, without the other's");
+  // The tournament ended: the timer stops.
+  const before = page.cleared;
+  page.answer = cup("two", "finished", false, false, true);
+  await desk.readyTick(two);
+  assert.equal(page.cleared, before + 1);
 });
 
 test("the organizer's guide names the desk tab the tag is under", () => {
