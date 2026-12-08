@@ -214,9 +214,11 @@ const QA_STYLE = `.qa { max-width: 62rem; width: 100%; display: flex; flex-direc
 .qa-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 .qa-card { text-decoration: none; color: var(--ivory); gap: 6px; } .qa-card:hover { border-color: var(--ember); color: var(--ivory); } .qa-card b { font-size: 18px; }
 .qa-card .tag { align-self: flex-start; margin-top: 4px; }
-.qa-steps { padding-left: 24px; display: flex; flex-direction: column; gap: 8px; } .qa-steps li::marker { color: var(--ember); font-weight: 600; }
+.qa-steps { padding-left: 24px; display: flex; flex-direction: column; list-style: decimal; } .qa .qa-steps li { padding: 6px 0 6px 4px; border: 0; } .qa-steps li::marker { color: var(--ember); font-weight: 600; }
 .qa code { font: 13px ui-monospace, monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; overflow-wrap: anywhere; }
 .qa-limits { display: flex; flex-direction: column; gap: 10px; }
+.qa-cards, .qa-limits, .qa > section[aria-labelledby] { background: none; border: 0; border-radius: 0; padding: 0; }
+.qa-limits > h2, .qa > section[aria-labelledby] h2 { margin: 6px 0 0; }
 .qa-warn { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px; border: 1px solid #6e5a35; border-left: 4px solid var(--pending); border-radius: 8px; background: rgba(241, 196, 119, .06); }
 .qa-warn b { color: var(--pending); }
 .qa-banner { padding: 10px 14px; border: 1px dashed var(--pending); border-radius: 8px; color: var(--pending); }

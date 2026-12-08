@@ -42,7 +42,6 @@ label.check { min-height: 44px; color: var(--ivory); font-size: 14px; }
 .card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .card-head h2 { flex: 1 1 auto; } .card-head .faint { font-size: 13px; }
 .boxed { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
-.boxed > ul > li, .boxed > ol > li { background: var(--deep); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
 .tile { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .tile b { font-size: 26px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; } .tile b small { font-size: 15px; color: var(--faint); font-weight: 400; }
@@ -50,7 +49,6 @@ label.check { min-height: 44px; color: var(--ivory); font-size: 14px; }
 .tile .track { display: block; height: 6px; margin-top: 6px; background: var(--line); border-radius: 3px; overflow: hidden; } .tile .track i { display: block; height: 100%; background: var(--ember); border-radius: 3px; }
 .step { width: 22px; height: 22px; flex: none; border-radius: 50%; background: var(--button); color: var(--ember-light); font-size: 12px; display: inline-grid; place-items: center; }
 .event-dash form.inline.panel { flex-direction: row; flex-wrap: wrap; align-items: flex-end; } .event-dash .panel h2.full { flex: 1 0 100%; }
-.event-dash ul { gap: 8px; } .event-dash .panel li, .panel > ul:not(.plain) > li { background: var(--deep); }
 .event-dash .entrants li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; }
 .event-dash .needs li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .event-dash .create .side { position: static; }
@@ -65,18 +63,16 @@ label.check { min-height: 44px; color: var(--ivory); font-size: 14px; }
 .create .part:has(input[name=format][value=single]:checked) label:has([name^=group_]), .create .part:has(input[name=format][value=double]:checked) label:has([name^=group_]),
 .create .part:has(input[name=format][value=swiss]:checked) label:has([name=group_pools]), .create .part:has(input[name=format][value=round_robin]:checked) label:has([name=group_rounds]) { display: none; }
 .summary { list-style: disc; }
-.group:not(:has(> .cards)):not(#team-box), .rules { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
-.group:not(:has(> .cards)):not(#team-box) > header, .rules h2 { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-.group > header h2 { font-size: 16px; } .group:has(> .cards) > header h2 { font-size: 18px; }
-.group:not(:has(> .cards)):not(#team-box) li { background: var(--deep); }
-.group:not(:has(> .cards)) .bracket-wrap { background: none; border: 0; border-radius: 0; padding: 4px 0 0; margin: 0 -8px; }
-.group:not(:has(> .cards)) .bracket-wrap + .bracket-wrap { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 6px; }
-.group:not(:has(> .cards)) > .table { background: none; border: 0; border-radius: 0; }
-.group:not(:has(> .cards)) > p.empty { background: var(--deep); }
+.group:not(:has(> .cards, > .players)):not(#team-box), .rules { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+.group:not(:has(> .cards, > .players)):not(#team-box) > header, .rules h2 { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.group > header h2 { font-size: 16px; } .group:has(> .cards, > .players) > header h2 { font-size: 18px; }
+.group:not(:has(> .cards, > .players)) .bracket-wrap { background: none; border: 0; border-radius: 0; padding: 4px 0 0; margin: 0 -8px; }
+.group:not(:has(> .cards, > .players)) .bracket-wrap + .bracket-wrap { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 6px; }
+.group:not(:has(> .cards, > .players)) > .table { background: none; border: 0; border-radius: 0; }
 .rules h2 { margin: 0 0 12px; } .group .rounds table { background: var(--deep); }
 .join { border-color: var(--button-border); }
 .facts { gap: 0; background: var(--panel); } .facts div { box-shadow: 1px 1px 0 var(--line); }
-@media (max-width: 720px) { .group:not(:has(> .cards)):not(#team-box), .rules, .panel { padding: 14px; } }
+@media (max-width: 720px) { .group:not(:has(> .cards, > .players)):not(#team-box), .rules, .panel { padding: 14px; } }
 .columns { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; } .columns > .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .columns > .aside { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .aside .facts { grid-template-columns: 1fr; border: 0; background: none; } .aside .facts div { flex-basis: 100%; padding: 10px 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); } .aside .facts div:last-child { border-bottom: 0; }
@@ -225,6 +221,13 @@ a.card[style*="column"] { justify-content: flex-start; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .row > .grow { flex: 1 1 320px; }
 .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--button-border); border-radius: var(--radius); background: linear-gradient(90deg, var(--ember-glow), transparent 60%), var(--panel); }
+/* One frame: inside a framed box a row, an empty note or an inner form is set off by a line, not framed again. The Create form and a plain section are layout, not frames. */
+:where(section:not(.plain), form:not(.create), .panel, .boxed, .rules, .group:not(:has(> .cards, > .players))) :where(ul, ol) { gap: 0; }
+:where(section:not(.plain), form:not(.create), .panel, .boxed, .rules, .group:not(:has(> .cards, > .players))) li { background: none; border: 0; border-radius: 0; padding: 10px 0; }
+:where(section:not(.plain), form:not(.create), .panel, .boxed, .rules, .group:not(:has(> .cards, > .players))) li + li { border-top: 1px solid var(--line); }
+:where(section:not(.plain), form:not(.create), .panel, .boxed, .rules, .group:not(:has(> .cards, > .players))) :is(form, section) { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 14px 0 0; }
+:where(section:not(.plain), form:not(.create), .panel, .boxed, .rules, .group:not(:has(> .cards, > .players))) .table { background: none; border: 0; border-radius: 0; }
+:where(section:not(.plain), form:not(.create), .panel, .boxed, .rules, .group:not(:has(> .cards, > .players))) > p.empty { border: 0; background: none; padding: 4px 0; text-align: left; }
 @media (max-width: 640px) {
   /* A list table on a phone: each row is two lines, the name with its action, then its state and numbers; the name is the way in. */
   main .table > table.brief, table.brief tbody { display: block; min-width: 0; } table.brief thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

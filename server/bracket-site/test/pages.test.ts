@@ -147,3 +147,19 @@ test("the admin's tournament list is a table that folds into short rows on a pho
   assert.match(admin, /table\.brief td:first-child > a \{[^}]*min-height: 44px/);
   assert.ok(admin.includes(`'<tr><td><a href="/desk#' + esc(t.id) + '">`));
 });
+
+test("a framed box frames once: its rows, inner forms and tables are set off by lines", () => {
+  const desk = deskPage({ name: "Organizer", organizer: true, discord: discordId(1) });
+  const frame = ":where(section:not(.plain), form:not(.create), .panel, .boxed, .rules, .group:not(:has(> .cards, > .players)))";
+  for (const rule of [
+    `${frame} li { background: none; border: 0; border-radius: 0; padding: 10px 0; }`,
+    `${frame} li + li { border-top: 1px solid var(--line); }`,
+    `${frame} :is(form, section) { background: none; border: 0;`,
+    `${frame} .table { background: none; border: 0; border-radius: 0; }`,
+  ]) assert.ok(desk.includes(rule), rule);
+  // The rule comes after the ones that frame a row, a form and a table, so it is the one that holds.
+  for (const base of ["\nli { background: var(--panel);", "\nform, section { background: var(--panel);", "\n.table { background: var(--panel);"]) {
+    assert.ok(desk.indexOf(base) >= 0 && desk.indexOf(base) < desk.indexOf(`${frame} li {`), base.trim());
+  }
+  assert.ok(!desk.includes(".panel li { background: var(--deep)"), "no rule gives a row in a panel its own fill again");
+});

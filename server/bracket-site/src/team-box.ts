@@ -9,6 +9,8 @@ export const TEAM_BOX_CSS = `
 .tbox .tb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .tbox .tb-head h2 { margin: 0; flex: 1 1 auto; }
 .tbox .tb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; background: var(--deep); border: 1px solid var(--line); border-radius: var(--radius); }
+/* A team's card on the desk frames its players once: the rows inside are lines. */
+.tbox.panel .tb-row { padding: 10px 0; background: none; border: 0; border-radius: 0; } .tbox.panel .tb-row + .tb-row { border-top: 1px solid var(--line); } .tbox.panel .tb-list { gap: 0; }
 .tbox .tb-row .tb-who { flex: 1 1 160px; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .tbox .tb-av { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--button); border: 1px solid var(--button-border); color: var(--ember-light); font-weight: 600; font-size: 13px; }
 .tbox .tb-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }

@@ -87,7 +87,7 @@ export const HOME_STYLE = `
 .progress { display: block; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .progress span { display: block; height: 100%; background: var(--ember); border-radius: 3px; }
 .mini { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-.mini li { display: flex; justify-content: space-between; }
+.mini { gap: 0; } .mini li { display: flex; justify-content: space-between; padding: 6px 0; background: none; border: 0; border-radius: 0; } .mini li + li { border-top: 1px solid var(--line); }
 .cards.wide { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .needs { border-color: var(--button-border); }
 .needs h2 { display: flex; align-items: center; gap: 10px; }
