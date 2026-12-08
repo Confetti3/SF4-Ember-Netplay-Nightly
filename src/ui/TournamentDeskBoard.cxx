@@ -103,14 +103,13 @@ const netplay::DeskMessages* MessagesOf(const DeskBoard& board, const std::strin
 }
 
 std::vector<const DeskSet*> NewlyReady(const std::string& event, const std::vector<DeskSet>& sets,
-    const std::function<bool(const DeskSet&)>& hears, ReadyTold& told) {
+    const std::function<bool(const DeskSet&)>& hears, ReadyTold& told, std::uint64_t now) {
     std::vector<const DeskSet*> fresh;
     if (event.empty()) return fresh;
-    const bool first = told.find(event) == told.end();
-    auto& keys = told[event];
     for (const auto& s : sets) {
-        if (!s.bothReady || s.matchId.empty() || s.state == "done" || !hears(s)) continue;
-        if (keys.insert(s.id + " " + s.matchId).second && !first) fresh.push_back(&s);
+        if (!s.readyAt || s.matchId.empty() || s.state == "done" || !hears(s)) continue;
+        const std::uint64_t age = now > s.readyAt ? now - s.readyAt : s.readyAt - now;
+        if (told[event].insert(s.id + " " + s.matchId).second && age <= ReadyNewsSeconds) fresh.push_back(&s);
     }
     return fresh;
 }

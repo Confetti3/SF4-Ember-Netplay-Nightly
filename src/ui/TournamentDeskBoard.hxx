@@ -46,14 +46,16 @@ std::vector<Live> LiveSets(const netplay::DeskBoard& board, const std::vector<ne
 // A played set's Discord messages, or none.
 const netplay::DeskMessages* MessagesOf(const netplay::DeskBoard& board, const std::string& set);
 
-// Both players of a set pressed Ready at their table (DeskSet::bothReady):
-// the sets a read newly says so of, for a toast. `hears` picks the sets the
-// asker is told of. `told` keeps each event's sets and matches already said,
-// so a set is said once per match; an event's first read says none, since
-// those were ready before the asker looked.
+// Both players of a set became ready at their table (DeskSet::readyAt): the
+// sets a read newly says so of, for a toast. `hears` picks the sets the asker
+// is told of. `told` keeps each event's sets and matches already seen, so a
+// set is said at most once per match. One that became ready more than
+// ReadyNewsSeconds before `now` (Unix seconds) is old news: seen, not said,
+// so nothing is told late to someone who was away, changed role or table.
 using ReadyTold = std::map<std::string, std::set<std::string>>;
+constexpr std::uint64_t ReadyNewsSeconds = 60;
 std::vector<const netplay::DeskSet*> NewlyReady(const std::string& event, const std::vector<netplay::DeskSet>& sets,
-    const std::function<bool(const netplay::DeskSet&)>& hears, ReadyTold& told);
+    const std::function<bool(const netplay::DeskSet&)>& hears, ReadyTold& told, std::uint64_t now);
 // Whether the live set `set` is on the stream table `n`: on it now, on deck or in its queue.
 bool OnTable(const netplay::Hub& hub, int n, const std::string& set);
 

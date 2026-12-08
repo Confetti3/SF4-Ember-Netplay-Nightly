@@ -79,27 +79,41 @@ void TestLive() {
     EXPECT(ready[2].set->id == "r1-3" && ready[2].step == LiveStep::BothReady);
 }
 
-// Both players of a set ready at their table: told once per match, not for
-// what was ready before the first read, and only for the sets the asker hears of.
+// Both players of a set became ready at their table: told once per match,
+// only while it is news, and only for the sets the asker hears of.
 void TestNewlyReady() {
+    const std::uint64_t now = 1'796'760'000;
     auto sets = Four();
     sets.push_back(Set("r1-3", 1, 2, "playing"));
     for (auto& s : sets) s.matchId = "emt_" + s.id;
     const auto every = [](const DeskSet&) { return true; };
     ReadyTold told;
+    sets[1].readyAt = now - 5;
+    EXPECT(NewlyReady("", sets, every, told, now).empty() && told.empty());
+    // News on the first read too: it became ready a moment ago.
+    auto fresh = NewlyReady("cup", sets, every, told, now);
+    EXPECT(fresh.size() == 1 && fresh[0]->id == "r1-2");
+    EXPECT(NewlyReady("cup", sets, every, told, now).empty());
+    // The mark going and coming back (a player took Ready back) is not told again.
     sets[1].bothReady = true;
-    EXPECT(NewlyReady("", sets, every, told).empty() && told.empty());
-    // The first read of an event: ready before the asker looked.
-    EXPECT(NewlyReady("cup", sets, every, told).empty());
-    sets[6].bothReady = true;
-    const auto fresh = NewlyReady("cup", sets, every, told);
-    EXPECT(fresh.size() == 1 && fresh[0]->id == "r1-3");
-    EXPECT(NewlyReady("cup", sets, every, told).empty());
+    EXPECT(NewlyReady("cup", sets, every, told, now + 20).empty());
+    // Ready long before the asker looked: old news, never told, also not on a later read.
+    sets[6].readyAt = now - ReadyNewsSeconds - 1;
+    EXPECT(NewlyReady("cup", sets, every, told, now).empty());
+    sets[6].readyAt = now;
+    EXPECT(NewlyReady("cup", sets, every, told, now).empty());
+    // The edge of the window, and a PC clock a little behind the site's.
+    sets[6].matchId = "emt_edge"; sets[6].readyAt = now - ReadyNewsSeconds;
+    EXPECT(NewlyReady("cup", sets, every, told, now).size() == 1);
+    sets[6].matchId = "emt_ahead"; sets[6].readyAt = now + 10;
+    EXPECT(NewlyReady("cup", sets, every, told, now).size() == 1);
     // A new match for the set (a new attempt) is told again; a decided set and one without a match are not.
-    sets[6].matchId = "emt_again";
-    EXPECT(NewlyReady("cup", sets, every, told).size() == 1);
-    sets[0].bothReady = true; sets[2].bothReady = true; sets[2].matchId.clear();
-    EXPECT(NewlyReady("cup", sets, every, told).empty());
+    sets[6].matchId = "emt_again"; sets[6].readyAt = now;
+    EXPECT(NewlyReady("cup", sets, every, told, now).size() == 1);
+    sets[0].readyAt = now; sets[2].readyAt = now; sets[2].matchId.clear();
+    EXPECT(NewlyReady("cup", sets, every, told, now).empty());
+    // Another event has its own list.
+    EXPECT(NewlyReady("other", sets, every, told, now).size() == 2);
     // A streamer hears of the sets on their own table only: on it, on deck or queued.
     netplay::Hub hub;
     netplay::HubStream table; table.n = 1;
@@ -108,11 +122,9 @@ void TestNewlyReady() {
     EXPECT(OnTable(hub, 1, "r1-2") && OnTable(hub, 1, "r2-1") && OnTable(hub, 1, "l1-1"));
     EXPECT(!OnTable(hub, 1, "r1-3") && !OnTable(hub, 0, "r1-2") && !OnTable(hub, 2, "r1-2") && !OnTable(hub, -1, "r1-2") && !OnTable(hub, 1, ""));
     ReadyTold mine;
-    const auto onMine = [&](const DeskSet& s) { return OnTable(hub, 1, s.id); };
-    EXPECT(NewlyReady("cup", sets, onMine, mine).empty());
-    sets[3].bothReady = true; sets[6].matchId = "emt_third";
-    const auto heard = NewlyReady("cup", sets, onMine, mine);
-    EXPECT(heard.size() == 1 && heard[0]->id == "r2-1");
+    sets[3].readyAt = now;
+    const auto heard = NewlyReady("cup", sets, [&](const DeskSet& s) { return OnTable(hub, 1, s.id); }, mine, now);
+    EXPECT(heard.size() == 2 && heard[0]->id == "r1-2" && heard[1]->id == "r2-1");
 }
 
 void TestNext() {
