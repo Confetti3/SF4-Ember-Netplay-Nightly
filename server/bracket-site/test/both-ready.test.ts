@@ -131,6 +131,14 @@ test("a set keeps the moment both its players were ready once per match, and whe
   matches.delete("emt_one");
   await check();
   assert.deepEqual((await setOf(id, "r1-1")).both_ready, first);
+  // So does an answer that is no match at all, and the other sets of that read are still taken.
+  matches.set("emt_one", null as unknown as object);
+  matches.set("emt_two", both);
+  await check();
+  assert.deepEqual((await setOf(id, "r1-1")).both_ready, first);
+  assert.equal((await setOf(id, "r1-2")).both_ready.now, true);
+  matches.delete("emt_two");
+  await check();
   // Their games agreed to start one: nobody waits at the table, and the match is not read again.
   matches.set("emt_one", { ready: [emberId(2), emberId(3)], attempts: [{ source: "player_agreement", state: "permitted" }] });
   await check();

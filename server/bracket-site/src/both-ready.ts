@@ -79,7 +79,7 @@ export function readyWatch(store: Store, bridge: Pick<BridgeClient, "getMatch">,
       for (const tournament of store.all()) {
         if (tournament.state !== "live") continue;
         const due = playedSets(tournament).filter((set) => !set.winner && set.ember_match && !byHand(set) && !kept(set)?.started);
-        const read = await Promise.all(due.map((set) => bridge.getMatch(set.ember_match!).then(matchReady, () => null)));
+        const read = await Promise.all(due.map((set) => bridge.getMatch(set.ember_match!).then(matchReady).catch(() => null)));
         const said = new Map(due.flatMap((set, index) => (read[index] ? [[`${set.id} ${set.ember_match}`, read[index]] as const] : [])));
         if (!said.size) continue;
         // The tournament as it is now: another write may have come meanwhile.
