@@ -140,16 +140,16 @@ async function tournaments(params) {
   const row = (t) => '<tr><td><a href="/desk#' + esc(t.id) + '"><b>' + esc(t.title) + '</b></a><br><span class="note">' + ({ double: "Double elim", swiss: "Swiss", round_robin: "Round robin" }[t.format] ?? "Single elim") + ' · FT' + t.games_to_win + '</span> ' + (t.official ? tag("official", "Official") : "") + '</td>'
     + '<td>' + t.organizers.map(who).join(", ") + '</td>'
     + '<td>' + tag(t.state, STATES[t.state] || t.state) + (t.stale ? " " + tag("", "Stale") : "") + '</td>'
-    + '<td>' + t.entrants + (t.cap ? " / " + t.cap : "") + '</td><td>' + (t.sets.all ? t.sets.done + " / " + t.sets.all : '<span class="note">-</span>') + '</td>'
+    + '<td data-unit="players">' + t.entrants + (t.cap ? " / " + t.cap : "") + '</td><td data-unit="sets">' + (t.sets.all ? t.sets.done + " / " + t.sets.all : '<span class="note">-</span>') + '</td>'
     + '<td class="note">' + esc(when(t.starts_at)) + '</td>'
     + '<td style="text-align: right; white-space: nowrap">'
     + (t.official ? '<button class="danger" data-unofficial="' + esc(t.id) + '" data-title="' + esc(t.title) + '">Revoke official</button> ' : ["finished", "archived", "cancelled"].includes(t.state) ? "" : '<button data-official="' + esc(t.id) + '" data-title="' + esc(t.title) + '">Make official</button> ')
     + (["draft", "planned", "sign_ups", "check_in", "live"].includes(t.state) && t.stale ? '<button class="danger" data-close="' + esc(t.id) + '" data-title="' + esc(t.title) + '">Close</button> ' : "")
-    + '<a class="button" href="/desk#' + esc(t.id) + '">Open</a></td></tr>';
+    + '<a class="button open" href="/desk#' + esc(t.id) + '">Open</a></td></tr>';
   $("section").innerHTML = '<div class="row"><div class="chips" role="group" aria-label="State">' + FILTERS.map(([key, label]) => '<button data-state="' + key + '" aria-pressed="' + (key === state) + '">' + label + '</button>').join("") + '</div>'
     + '<label class="stack" style="margin-left: auto">Organizer <select id="org"><option value="">Everyone</option>' + o.organizers.map((g) => '<option value="' + esc(g.discord) + '"' + (q.get("organizer") === g.discord ? " selected" : "") + '>' + who(g) + '</option>').join("") + '</select></label>'
     + '<label class="stack">Find <input id="find" placeholder="Title or player" value="' + esc(q.get("q") || "") + '"></label></div>'
-    + (o.tournaments.length ? '<div class="table"><table><thead><tr><th>Tournament</th><th>Organizer</th><th>State</th><th>Players</th><th>Sets</th><th>Starts</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead><tbody>' + o.tournaments.map(row).join("") + '</tbody></table></div>' : '<p class="note">No tournaments here.</p>')
+    + (o.tournaments.length ? '<div class="table"><table class="brief"><thead><tr><th>Tournament</th><th>Organizer</th><th>State</th><th>Players</th><th>Sets</th><th>Starts</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead><tbody>' + o.tournaments.map(row).join("") + '</tbody></table></div>' : '<p class="note">No tournaments here.</p>')
     + '<p class="note">Open shows the organizer\\'s own desk page with your admin rights. What you change there asks for a reason and goes in the admin log.</p>';
   const go = (key, value) => { if (value) q.set(key, value); else q.delete(key); location.hash = "tournaments" + (q.toString() ? "?" + q : ""); };
   for (const b of document.querySelectorAll("[data-state]")) b.onclick = () => go("state", b.dataset.state);

@@ -136,3 +136,14 @@ test("a full event is shown as full and offers no sign-up, until a player leaves
   assert.match(await get("/t/capped"), /<h2>Sign-ups are open<\/h2>/);
   assert.match(page(store.get("capped")!, discordId(4), true, "Player 4"), />Sign up</);
 });
+
+test("the admin's tournament list is a table that folds into short rows on a phone", () => {
+  const admin = adminPage({ name: "Admin", admin: true });
+  // The numbers carry their unit for the folded row, where the column heads are hidden.
+  for (const part of ['<table class="brief">', '<td data-unit="players">', '<td data-unit="sets">', 'class="button open"']) assert.ok(admin.includes(part), part);
+  assert.match(admin, /@media \(max-width: 640px\) \{[^@]*table\.brief td\[data-unit\]::after \{ content: " " attr\(data-unit\); \}/);
+  // Open is hidden there because the title is the same link, at touch height.
+  assert.match(admin, /table\.brief \.open \{ display: none; \}/);
+  assert.match(admin, /table\.brief td:first-child > a \{[^}]*min-height: 44px/);
+  assert.ok(admin.includes(`'<tr><td><a href="/desk#' + esc(t.id) + '">`));
+});

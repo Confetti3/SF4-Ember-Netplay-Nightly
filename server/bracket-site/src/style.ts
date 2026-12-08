@@ -225,6 +225,17 @@ a.card[style*="column"] { justify-content: flex-start; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .row > .grow { flex: 1 1 320px; }
 .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--button-border); border-radius: var(--radius); background: linear-gradient(90deg, var(--ember-glow), transparent 60%), var(--panel); }
+@media (max-width: 640px) {
+  /* A list table on a phone: each row is two lines, the name with its action, then its state and numbers; the name is the way in. */
+  main .table > table.brief, table.brief tbody { display: block; min-width: 0; } table.brief thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.brief tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 4px 12px 10px; border-bottom: 1px solid var(--line); } table.brief tr:last-child { border-bottom: 0; }
+  table.brief tr::after { content: ""; order: 2; flex-basis: 100%; }
+  table.brief td { order: 4; padding: 0; border: 0; min-width: 0; color: var(--muted); font-size: .875rem; } table.brief td:has(> .note:only-child) { display: none; }
+  table.brief td:first-child { order: 0; flex: 1 1 0; min-width: 50%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } table.brief td:first-child br { display: none; }
+  table.brief td:first-child > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; }
+  table.brief td:nth-child(3) { order: 3; } table.brief td[data-unit]::after { content: " " attr(data-unit); }
+  table.brief td:last-child { order: 1; } table.brief td:last-child:not(:has(button)), table.brief .open { display: none; }
+}
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 4px; background: var(--deep); }
 .seg button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 3px; background: none; color: var(--muted); font-size: .875rem; }
 .seg button:hover { background: none; color: var(--ivory); } .seg button[aria-pressed=true] { background: var(--button); color: var(--ivory); }
