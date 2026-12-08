@@ -18,6 +18,7 @@ const discordId = (n: number) => `50000000000000000${String(n).padStart(2, "0")}
 const emberId = (n: number) => `emb1_${"abcdefghijkl"[n - 1]!.repeat(51)}a`;
 const TOKENS: Record<string, Actor> = {
   org: { discord: discordId(1), operator: false, organizer: true, name: "Organizer" },
+  st: { discord: discordId(9), operator: false, organizer: false, name: "Streamer" },
   ...Object.fromEntries([2, 3, 4, 5].map((n) => [`p${n}`, { discord: discordId(n), operator: false, organizer: false, name: `Player ${n}` }])),
 };
 /** What the bridge says of each match, by its ID; a match it does not have fails. */
@@ -70,6 +71,16 @@ async function call(token: string | null, method: string, path: string, body?: o
 const setOf = async (id: string, set: string) => (await call("org", "GET", `/tournaments/${id}`))[1].sets.find((each: { id: string }) => each.id === set);
 const underway = async (id: string, set: string, match: string) => assert.equal((await call("connector", "POST", `/tournaments/${id}/ember/sets/${set}/underway`, { ember_match: match }))[0], 204);
 
+/** A live single elimination bracket of players 2 to 5: r1-1 and r1-2 are open. */
+async function event(title: string): Promise<string> {
+  const [, made] = await call("org", "POST", "/tournaments", { title, games_to_win: 2 });
+  const id = made.id as string;
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", `/tournaments/${id}/state`, { action });
+  for (const n of [2, 3, 4, 5]) assert.equal((await call(`p${n}`, "POST", `/tournaments/${id}/entrants`, {}))[0], 201);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
+  return id;
+}
+
 test("the bridge's match says whether both are ready now and whether a game has started", () => {
   assert.deepEqual(matchReady({}), { both: false, started: false });
   assert.equal(matchReady({ ready: [emberId(2)], attempts: [] }).both, false);
@@ -81,11 +92,7 @@ test("the bridge's match says whether both are ready now and whether a game has 
 });
 
 test("a set keeps the moment both its players were ready once per match, and whether they are ready now", async () => {
-  const [, made] = await call("org", "POST", "/tournaments", { title: "Ready cup", games_to_win: 2 });
-  const id = made.id as string;
-  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", `/tournaments/${id}/state`, { action });
-  for (const n of [2, 3, 4, 5]) assert.equal((await call(`p${n}`, "POST", `/tournaments/${id}/entrants`, {}))[0], 201);
-  assert.equal((await call("org", "PUT", `/tournaments/${id}/state`, { action: "start" }))[0], 200);
+  const id = await event("Ready cup");
 
   // A set without a match is not asked about.
   await check();
@@ -149,6 +156,33 @@ test("a set keeps the moment both its players were ready once per match, and whe
   assert.equal((await call("org", "POST", `/tournaments/${id}/sets/r1-2/result`, { winner: a, scores: { [a]: 2, [b]: 0 } }))[0], 200);
   await check();
   assert.equal((await setOf(id, "r1-2")).both_ready, undefined);
+});
+
+test("only the tournament's staff read a set's Ready, a streamer for their own table's sets", async () => {
+  asked = [];
+  const id = await event("Staff cup");
+  await underway(id, "r1-1", "emt_staff-one");
+  await underway(id, "r1-2", "emt_staff-two");
+  for (const match of ["emt_staff-one", "emt_staff-two"]) matches.set(match, { ready: [emberId(2), emberId(3)], attempts: [] });
+  await check();
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer: { discord: discordId(9), by_id: true, name: "Streamer" } }))[0], 200);
+  /** Which of the two sets carry their Ready in the tournament as `token` reads it, on its own route and in the hub. */
+  const reads = async (token: string | null) => {
+    const marked = (t: { sets: { id: string; both_ready?: object }[] }) => t.sets.filter((set) => set.both_ready).map((set) => set.id);
+    const [, own] = await call(token, "GET", `/tournaments/${id}`);
+    const [status, hub] = token ? await call(token, "GET", `/tournaments/${id}/hub`) : [401, null];
+    return { own: marked(own), hub: status === 200 ? marked(hub.tournament) : null };
+  };
+  assert.deepEqual(await reads("org"), { own: ["r1-1", "r1-2"], hub: ["r1-1", "r1-2"] });
+  // Signed out, and a player of the set itself: the bracket without it.
+  assert.deepEqual(await reads(null), { own: [], hub: null });
+  assert.deepEqual(await reads("p2"), { own: [], hub: [] });
+  // A table's streamer: nothing until a set is on their table, then that set's only.
+  assert.deepEqual(await reads("st"), { own: [], hub: [] });
+  assert.equal((await call("st", "PUT", `/tournaments/${id}/streams/1`, { set: "r1-2" }))[0], 200);
+  assert.deepEqual(await reads("st"), { own: ["r1-2"], hub: ["r1-2"] });
+  assert.equal((await call("st", "POST", `/tournaments/${id}/streams/1/items`, { item: "r1-1" }))[0] < 300, true);
+  assert.deepEqual(await reads("st"), { own: ["r1-1", "r1-2"], hub: ["r1-1", "r1-2"] });
 });
 
 test("the desk tags a set while both are ready and tells each one once per match", () => {

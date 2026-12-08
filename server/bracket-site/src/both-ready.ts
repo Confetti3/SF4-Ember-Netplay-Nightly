@@ -7,8 +7,10 @@
 import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import type { BracketSet } from "./bracket.ts";
 import { playedSets } from "./league.ts";
+import type { Viewer } from "./page-matches.ts";
 import type { Store } from "./store.ts";
-import { byHand } from "./tournament.ts";
+import { allStreams } from "./stream.ts";
+import { byHand, type Tournament } from "./tournament.ts";
 
 /** How often the open sets' matches are read from the bridge. */
 export const READY_CHECK_MS = 5000;
@@ -45,6 +47,20 @@ export function keepReady(set: BracketSet, said: MatchReady, at: string): boolea
     };
   }
   return JSON.stringify(set.both_ready) !== before;
+}
+
+/**
+ * The set as `viewer` may read it. Its Ready is for the tournament's staff:
+ * organizers and admins read every set's, a table's streamer only that of
+ * the sets on their table (on it or in its queue). Anyone else gets the set
+ * without it.
+ */
+export function readyFor<S extends BracketSet>(tournament: Tournament, set: S, viewer?: Viewer): S {
+  if (!set.both_ready) return set;
+  const mine = viewer?.table === undefined ? undefined : allStreams(tournament).find(({ n }) => n === viewer.table)?.stream;
+  if (viewer?.staff && (viewer.table === undefined || mine?.set === set.id || mine?.queue.includes(set.id))) return set;
+  const { both_ready: _, ...rest } = set;
+  return rest as S;
 }
 
 /**

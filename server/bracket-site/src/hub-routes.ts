@@ -164,7 +164,7 @@ export function hubRoutes(context: HubContext): Route[] {
             role,
             my_stream: streamerOf(who.discord, t) ?? (role === "organizer" ? 0 : null),
             me: mySet(who, t),
-            tournament: context.view(t, { ember: entrantOf(who, t)?.ember_id ?? null, staff: role === "organizer" || role === "streamer" }),
+            tournament: context.view(t, { ember: entrantOf(who, t)?.ember_id ?? null, staff: role === "organizer" || role === "streamer", ...(role === "streamer" ? { table: streamerOf(who.discord, t)! } : {}) }),
             streams,
             max_tables: MAX_STREAMS,
             replays: replaysOf(t),

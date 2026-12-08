@@ -27,6 +27,8 @@ export const playable = (set: BracketSet) => !set.winner && status(set) === "ope
 export interface Viewer {
   ember: string | null;
   staff: boolean;
+  /** Staff only as the streamer of this stream table (0 to 3): some things they read for their own table's sets alone. */
+  table?: number;
 }
 
 /**

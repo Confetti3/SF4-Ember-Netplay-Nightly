@@ -29,6 +29,7 @@ import { overlayRoutes } from "./overlay-routes.ts";
 import { isPrivate, push, setCalled, stats } from "./live.ts";
 import { OAuth } from "./oauth.ts";
 import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
+import { readyFor } from "./both-ready.ts";
 import { linkFor, type Viewer } from "./page-matches.ts";
 import { letsGo, streamable, streamerOf } from "./stream.ts";
 import { home, page, reportPage } from "./page.ts";
@@ -147,7 +148,8 @@ export function bracketSite(options: Options): Server {
   /** The tournament as the asker may see it: match links for their own sets, all of them for its staff, none signed out. */
   const seen = (request: IncomingMessage, t: Tournament) => {
     const who = (() => { try { return actor(request); } catch { return undefined; } })();
-    return view(t, who && { ember: (who.discord && t.entrants.find((each) => each.discord === who.discord)?.ember_id) || null, staff: manages(who, t) || streamerOf(who.discord, t) !== null });
+    const table = who && !manages(who, t) ? streamerOf(who.discord, t) : null;
+    return view(t, who && { ember: (who.discord && t.entrants.find((each) => each.discord === who.discord)?.ember_id) || null, staff: manages(who, t) || table !== null, ...(table !== null ? { table } : {}) });
   };
   /** An admin's change to a tournament they do not organize, written to the admin log once it succeeds. */
   const adminActs = new WeakMap<IncomingMessage, { by: string; tournament: string; why: string }>();
@@ -955,13 +957,13 @@ function viewOf(tournament: Tournament, testPlayers: boolean, bridgeId?: string,
   return {
     ...shown,
     // A tie's orders stay hidden until both are in; a leg's private message results, like a set's, are for the desk.
-    ...(ties ? { ties: ties.map((tie) => shownTie({ ...tie, legs: tie.legs.map(({ dms: _, ready: __, ...leg }) => leg) })) } : {}),
+    ...(ties ? { ties: ties.map((tie) => shownTie({ ...tie, legs: tie.legs.map((leg) => readyFor(tournament, leg, viewer)).map(({ dms: _, ready: __, ...leg }) => leg) })) } : {}),
     discord: !!webhook,
     ...(testPlayers ? { test_players: true } : {}),
     actions: actions(tournament),
     // A set being played through Ember carries its match link, as the players' Discord message does: for its own players and the staff only.
     sets: tournament.sets.map((played) => {
-      const { key: _, dms: __, ready: ___, ...set } = played;
+      const { key: _, dms: __, ready: ___, ...set } = readyFor(tournament, played, viewer);
       const url = linkFor(played, viewer, bridgeId);
       return { ...set, status: status(set), round_label: setLabel(set, tournament.rounds, isDouble(tournament)), ...(url ? { play_url: url } : {}) };
     }),
