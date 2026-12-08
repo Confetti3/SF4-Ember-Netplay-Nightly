@@ -207,7 +207,7 @@ ${script}
 ${foot}`;
 }
 
-const QA_STYLE = `.qa { max-width: 1000px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+const QA_STYLE = `.qa { max-width: 62rem; width: 100%; display: flex; flex-direction: column; gap: 18px; }
 .qa-hero { padding: 8px 0; } .qa-hero p { max-width: 70ch; color: var(--muted); }
 .qa p, .qa ol { margin: 0; } .qa .panel p { max-width: 72ch; }
 .qa-nav { display: flex; flex-wrap: wrap; gap: 8px; }

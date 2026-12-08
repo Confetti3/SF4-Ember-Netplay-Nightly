@@ -72,7 +72,8 @@ test("each role has a public check-off page with a card per test, and its script
     assert.equal(html.match(/class="ck-mark pass"/g)?.length, guide.tests.length);
     assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
     assert.ok(html.includes("/assets/inter-latin-400.woff2"), "the site's own head");
-    assert.doesNotMatch(html.replace(/xmlns="[^"]*"/g, ""), /(?:src|href)="https?:\/\/(?!brackets\.example)/, "no outside request");
+    // A link to follow (the footer's to the Ember website) is no request; a src or a <link> would be.
+    assert.doesNotMatch(html.replace(/xmlns="[^"]*"/g, ""), /(?:\ssrc|<link[^>]*\shref)="https?:\/\/(?!brackets\.example)/, "no outside request");
     assert.doesNotMatch(html, /<script[^>]* src=|<link[^>]*stylesheet/, "no external script or style");
     for (const script of scripts(html)) new Function(script);
   }

@@ -11,9 +11,9 @@ export function adminPage(who: { name: string; admin: boolean } | null): string 
     ? `<section class="hero"><h1>Admin</h1><p>Sign in with the Discord account named as an admin.</p><a class="button primary" href="/signin?back=/admin">Sign in with Discord</a></section>`
     : !who.admin
       ? `<section class="hero"><h1>Admins only</h1><p>This account is not one of the site's admins.</p><a class="button" href="/desk">Back to the desk</a></section>`
-      : `<div id="admin" style="max-width: 1100px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+      : `<div id="admin" style="width: 100%; display: flex; flex-direction: column; gap: 16px">
 <div class="titlebar"><div><span class="eyebrow">Ember tournaments</span><h1>Admin</h1></div><span class="tag" id="admins"></span></div>
-<nav class="tabs" aria-label="Admin sections">${SECTIONS.map(([key, label]) => `<a class="button" style="background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 12px 18px; color: var(--muted)" href="#${key}" data-section="${key}">${label}</a>`).join("")}</nav>
+<nav class="tabs" aria-label="Admin sections">${SECTIONS.map(([key, label]) => `<a href="#${key}" data-section="${key}">${label}</a>`).join("")}</nav>
 <p class="error" id="error" role="alert"></p>
 <div id="said" role="status" class="note"></div>
 <div id="section" style="display: flex; flex-direction: column; gap: 16px"></div></div>
@@ -191,7 +191,6 @@ function route() {
   const view = VIEWS[name] ? name : "overview";
   for (const a of document.querySelectorAll("[data-section]")) {
     const on = a.dataset.section === view;
-    a.style.color = on ? "var(--ivory)" : "var(--muted)"; a.style.borderBottomColor = on ? "var(--ember)" : "transparent";
     if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   return VIEWS[view](params || "").catch(() => {});

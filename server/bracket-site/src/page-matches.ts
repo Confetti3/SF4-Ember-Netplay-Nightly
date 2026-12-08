@@ -93,7 +93,7 @@ export const MATCHES_CSS = `
 .rounds tr.go .play { display: flex; width: 100%; }
 .button.small { min-height: 36px; padding: 4px 10px; font-size: 13px; }
 .next { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.next li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.next li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 4px; }
 .next li.me { border-color: var(--ember); }
 .next .who { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0; }
 .next .who b { overflow-wrap: anywhere; }
