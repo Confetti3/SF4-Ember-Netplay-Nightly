@@ -83,6 +83,14 @@ tr.in td:first-child { box-shadow: inset 3px 0 0 var(--ember); color: var(--embe
 td .path { min-width: 220px; }
 .event-dash #enter-team { align-items: center; }
 .dash > a:first-child, #desk > p:first-child > a { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; font-weight: 600; text-decoration: none; }
+.event-dash [role=tabpanel] table.stack { display: table; } table.stack td:last-child { white-space: normal; } table.stack td:last-child > :is(button, .button) { margin: 2px 0; }
+@media (max-width: 640px) {
+  .event-dash [role=tabpanel] table.stack, table.stack tbody { display: block; min-width: 0; } table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); } table.stack tr:last-child { border-bottom: 0; }
+  table.stack td { padding: 0; border: 0; } table.stack td:empty { display: none; }
+  table.stack td:first-child { grid-column: 1 / -1; color: var(--muted); font-size: .875rem; } table.stack td:nth-child(2) { font-weight: 600; } table.stack td:nth-child(3) { font-weight: 600; font-variant-numeric: tabular-nums; align-self: center; }
+  table.stack td:nth-child(n+4) { grid-column: 1 / -1; } table.stack td:last-child { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } table.stack td:last-child > div { flex: 1 0 100%; } table.stack td:last-child > div:empty { display: none; }
+}
 h3.numbered { display: flex; align-items: center; gap: 8px; font-size: 15px; }
 #section form > h2, #section section > h2 { font-size: 15px; }
 `;

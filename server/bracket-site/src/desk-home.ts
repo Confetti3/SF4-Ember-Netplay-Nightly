@@ -59,7 +59,7 @@ async function home() {
       + '<strong class="hub-title">' + esc(x.title) + '</strong>'
       + (now ? '<span class="row"><b class="hub-big">' + esc(now.title.replace(x.title, "").trim() || now.title) + '</b><span class="note">' + esc(STATES[now.state]) + ' · ' + now.entrants.length + ' players</span></span>' : '<span class="note">No event open right now.</span>')
       + (ahead.length ? '<span class="row" style="flex-wrap: wrap; gap: 6px">' + ahead.map((t) => '<span class="tag">' + esc(shortDate(t.starts_at)) + '</span>').join("") + '</span>' : "")
-      + '<span class="faint small">' + events.length + ' events so far</span></a>';
+      + '<span class="faint small">' + events.length + (events.length === 1 ? ' event so far' : ' events so far') + '</span></a>';
   };
   const [, , states] = FILTERS.find(([key]) => key === homeFilter);
   const shown = tournaments.filter((t) => states.includes(t.state)).sort((a, b) => WHEN[a.state] - WHEN[b.state] || Date.parse(a.starts_at ?? "9999") - Date.parse(b.starts_at ?? "9999"));
