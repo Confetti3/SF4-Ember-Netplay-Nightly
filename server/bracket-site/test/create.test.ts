@@ -92,4 +92,7 @@ test("the desk page carries the home and the Create page, and its script parses"
   const html = deskPage({ name: "Organizer", organizer: true, admin: false, discord: discordId(1) });
   for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script!);
   for (const name of ["async function home()", "async function create(kind, query)", "function route()"]) assert.ok(html.includes(name), name);
+  // The home's filter is one segmented control whose choice is its pressed button, not a row of action buttons.
+  assert.ok(html.includes(`<span class="seg" role="group" aria-label="Show">' + FILTERS.map(([key, label]) => '<button type="button" data-filter="' + key + '" aria-pressed="' + (key === homeFilter) + '">'`));
+  assert.match(html, /\.seg button\[aria-pressed=true\]/);
 });

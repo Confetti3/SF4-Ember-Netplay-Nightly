@@ -225,6 +225,11 @@ a.card[style*="column"] { justify-content: flex-start; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; } .row > .grow { flex: 1 1 320px; }
 .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--button-border); border-radius: var(--radius); background: linear-gradient(90deg, var(--ember-glow), transparent 60%), var(--panel); }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 4px; background: var(--deep); }
+.seg button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 3px; background: none; color: var(--muted); font-size: .875rem; }
+.seg button:hover { background: none; color: var(--ivory); } .seg button[aria-pressed=true] { background: var(--button); color: var(--ivory); }
+.seg button:focus-visible { outline-offset: -2px; }
+@media (pointer: coarse) { .seg button { min-height: 44px; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips button { border-radius: 999px; background: none; border-color: var(--border); color: var(--muted); font-size: .875rem; padding: 6px 14px; }
 .chips button[aria-pressed=true] { border-color: var(--ember); background: var(--button); color: var(--ivory); }
 .code { font-size: 18px; letter-spacing: .06em; color: var(--success); word-break: break-all; }

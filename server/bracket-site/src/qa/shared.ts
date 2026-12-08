@@ -139,8 +139,9 @@ ${steps(each.steps)}
 }
 
 function roleNav(here: Role | null): string {
-  const link = (href: string, label: string, on: boolean) => `<a class="button${on ? " primary" : " ghost"}" href="${href}"${on ? ' aria-current="page"' : ""}>${label}</a>`;
-  return `<nav class="qa-nav" aria-label="Guides">${link("/desk/qa", "Start here", here === null)}${ROLES.map((role) => link(`/desk/qa/${role}`, ROLE_INFO[role].name, here === role)).join("")}</nav>`;
+  // Links between pages, drawn as the site's tabs: the page shown is underlined.
+  const link = (href: string, label: string, on: boolean) => `<a href="${href}"${on ? ' aria-current="page"' : ""}>${label}</a>`;
+  return `<nav class="qa-nav tabs" aria-label="Guides">${link("/desk/qa", "Start here", here === null)}${ROLES.map((role) => link(`/desk/qa/${role}`, ROLE_INFO[role].name, here === role)).join("")}</nav>`;
 }
 
 /** What the page's script needs: who is looking, the build, and which role (none on the landing). */
@@ -210,7 +211,6 @@ ${foot()}`;
 const QA_STYLE = `.qa { max-width: 62rem; width: 100%; display: flex; flex-direction: column; gap: 18px; }
 .qa-hero { padding: 8px 0; } .qa-hero p { max-width: 70ch; color: var(--muted); }
 .qa p, .qa ol { margin: 0; } .qa .panel p { max-width: 72ch; }
-.qa-nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .qa-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
 .qa-card { text-decoration: none; color: var(--ivory); gap: 6px; } .qa-card:hover { border-color: var(--ember); color: var(--ivory); } .qa-card b { font-size: 18px; }
 .qa-card .tag { align-self: flex-start; margin-top: 4px; }
