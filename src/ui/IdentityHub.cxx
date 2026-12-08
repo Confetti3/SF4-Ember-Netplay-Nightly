@@ -195,7 +195,9 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
         for (int pass = 0; pass < 2; ++pass)
             for (const auto& s : h.sets) {
                 if ((s.state == "done") != (pass == 1)) continue;
-                auto row = Row("hb-set:" + s.id, Versus(s), s.roundLabel, true);
+                // A streamer sees which sets have both players ready at their table.
+                const bool ready = streamer && s.bothReady && s.state != "done";
+                auto row = Row("hb-set:" + s.id, Versus(s), ready ? s.roundLabel + " \xC2\xB7 " + std::string(loc::T("desk.live.both_ready")) : s.roundLabel, true);
                 row.value = Score(s); row.userText = true; row.group = group(s);
                 // A streamer puts a set under way on their table; for anyone else a card informs.
                 const bool played = !s.matchId.empty() && s.state != "done";
@@ -391,6 +393,21 @@ bool IdentityPanel::HubShortcut(const MenuAction& a, const ShellView& v, MenuNav
         return true;
     }
     return Starts(focus, "hb-");
+}
+
+std::vector<std::string> IdentityPanel::ReadyNews(const ShellView& v) {
+    std::vector<std::string> news;
+    const auto tell = [&](const std::string& event, const std::vector<netplay::DeskSet>& sets, const std::function<bool(const netplay::DeskSet&)>& hears) {
+        for (const auto* s : desk_board::NewlyReady(event, sets, hears, readyTold_))
+            news.push_back(loc::Tf("hub.both_ready_notice", s->roundLabel, Name(s->players[0]), Name(s->players[1])));
+    };
+    const auto every = [](const netplay::DeskSet&) { return true; };
+    const auto& h = v.identity.hub;
+    if (h.role == "organizer") tell(h.event, h.sets, every);
+    else if (h.role == "streamer") tell(h.event, h.sets, [&](const netplay::DeskSet& s) { return desk_board::OnTable(h, h.myStream, s.id); });
+    // The desk's own read, which only an event's organizers get in full (the site answered what needs them).
+    if (v.identity.deskBoard.attention) tell(v.identity.deskEvent, v.identity.deskSets, every);
+    return news;
 }
 
 bool IdentityPanel::ReturnToHub(const ShellView& v, MenuNavigation& nav) {

@@ -234,8 +234,12 @@ game their own games agreed to start, the set keeps `both_ready: {
 ember_match, at }`. It is kept once per match, so a new match for the set (a
 new attempt) is told again. The web desk tags the set "Both ready" and, while
 a live tournament is shown, reads it every 10 seconds and says each newly
-ready set once above the desk, without a reload. Nothing goes to the feed or
-to Discord.
+ready set once above the desk, without a reload. The game reads the same
+field with every set (the helper's `both_ready`): the desk's live set card
+shows the chip "Both ready", a stream table's card marks the set, and a
+toast names the set once per match, for the event's organizers and for the
+streamer whose table the set is on. Players never see it. Nothing goes to
+the feed or to Discord.
 
 ## 8. Waits for V2
 

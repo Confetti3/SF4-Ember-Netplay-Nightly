@@ -6051,6 +6051,12 @@ msgstr "{0} je připraven, {1} ještě ne"
 msgid "desk.live.seating_line"
 msgstr "Čeká na oba hráče v místnosti"
 
+msgid "desk.live.both_ready"
+msgstr "Oba připraveni"
+
+msgid "desk.live.both_ready_line"
+msgstr "Oba hráči jsou u stolu připraveni"
+
 msgid "desk.live.none"
 msgstr "Žádný set se nehraje"
 
@@ -11556,6 +11562,9 @@ msgstr "Go now"
 
 msgid "hub.own_rooms"
 msgstr "Playing in their own rooms"
+
+msgid "hub.both_ready_notice"
+msgstr "{0}: {1} a {2} jsou oba připraveni."
 
 msgid "hub.playing"
 msgstr "Playing"

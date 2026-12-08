@@ -316,6 +316,7 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
             const bool deck = set.startHeld && board.onDeck.set == set.id && !board.streamSet.empty();
             if (own) chips.push_back({loc::T("desk.own_set"), c.accent});
             chips.push_back(l.step == LiveStep::Playing ? std::make_pair(loc::Tf("desk.live.playing", l.game), ToneOf(Tone::Pending))
+                : l.step == LiveStep::BothReady ? std::make_pair(std::string(loc::T("desk.live.both_ready")), ToneOf(Tone::Success))
                 : l.step == LiveStep::ReadyCheck ? std::make_pair(std::string(loc::T("desk.live.ready_check")), ToneOf(Tone::Pending))
                 : std::make_pair(std::string(loc::T("desk.live.seating")), ToneOf(Tone::Pending)));
             float chipsW = 0;
@@ -351,6 +352,7 @@ void DrawDesk(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNaviga
             const auto* messages = MessagesOf(board, set.id);
             std::string line;
             if (l.step == LiveStep::Playing) line = loc::Tf("desk.live.games_line", l.game, board.gamesToWin);
+            else if (l.step == LiveStep::BothReady) line = loc::T("desk.live.both_ready_line");
             else if (l.step == LiveStep::ReadyCheck && messages) {
                 const int ready = messages->ready[0] ? 0 : 1;
                 line = loc::Tf("desk.live.ready_line", Name(set.players[ready]), Name(set.players[1 - ready]));

@@ -19,6 +19,7 @@
 #include <map>
 #include <functional>
 #include <iterator>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -80,6 +81,11 @@ public:
     // Every frame: a set the player played, or a stream they followed, has
     // ended with a hub to return to: it shows. True when it navigated.
     bool ReturnToHub(const ShellView& view, MenuNavigation& navigation);
+    // Every frame: what to tell of the sets whose two players both became
+    // ready at their table since the last call, one line each. An organizer
+    // hears of every set of their event, a streamer of the sets on their own
+    // table, anyone else of none.
+    std::vector<std::string> ReadyNews(const ShellView& view);
     // The hub's own X and Y (Watch only on a set, arm Delete on a message): true when taken.
     bool HubShortcut(const MenuAction& action, const ShellView& view, MenuNavigation& navigation);
     // The hub's event while one is open, else empty.
@@ -504,6 +510,8 @@ private:
     std::map<std::string, int> replayGame_;
     double hubReadAt_ = 0, hubEventsAt_ = 0;
     bool hubFailed_ = false, hubReturn_ = false;
+    // The ready sets already told, by event (desk_board::ReadyTold).
+    std::map<std::string, std::set<std::string>> readyTold_;
     netplay::tournament::Phase hubPhase_ = netplay::tournament::Phase::Idle;
     // Fix result's draft: each side's games (at most `most`; the one ahead
     // wins) and what they were, a disqualified slot (-1 none), or a reset to replay.

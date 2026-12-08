@@ -114,8 +114,13 @@ void IdentityPanel::TableRows(const ShellView& v, std::vector<MenuEntry>& rows) 
     const bool staff = h.role == "organizer" || h.role == "streamer";
     for (const auto& t : h.streams) {
         const std::string n = std::to_string(t.n);
-        std::string detail = loc::T("hub.now") + std::string(": ") + (t.current.Empty() ? std::string(loc::T("hub.table_empty")) : HubItemText(h, t.current));
-        if (!t.onDeck.Empty()) detail += "\n" + std::string(loc::T("hub.on_deck")) + ": " + HubItemText(h, t.onDeck);
+        // An item in words; staff also read when both players of a live set are ready at their table.
+        const auto shown = [&](const HubItem& item) {
+            const auto* s = staff && item.kind == HubItem::Kind::Set ? desk_board::FindSet(h.sets, item.set) : nullptr;
+            return HubItemText(h, item) + (s && s->bothReady && s->state != "done" ? " \xC2\xB7 " + std::string(loc::T("desk.live.both_ready")) : std::string());
+        };
+        std::string detail = loc::T("hub.now") + std::string(": ") + (t.current.Empty() ? std::string(loc::T("hub.table_empty")) : shown(t.current));
+        if (!t.onDeck.Empty()) detail += "\n" + std::string(loc::T("hub.on_deck")) + ": " + shown(t.onDeck);
         auto card = Row("hb-table:" + n, loc::Tf("hub.table_n", t.table), detail);
         card.value = h.myStream == t.n ? std::string(loc::T("hub.table_yours")) : HubTableWho(t);
         card.valueHighlighted = h.myStream == t.n; card.userText = true; card.group = group; card.key = static_cast<std::uint64_t>(t.n);

@@ -96,7 +96,7 @@ netplay::DeskSet DecodeDeskSet(const nlohmann::json& set) {
     const auto round = set.find("round");
     if (round != set.end() && round->is_number_integer()) d.round = round->get<int>();
     d.held = set.value("held", false); d.startHeld = Flag(set, "start_held"); d.onDeck = Flag(set, "on_deck");
-    d.releaseAt = Number(set, "release_at");
+    d.releaseAt = Number(set, "release_at"); d.bothReady = Flag(set, "both_ready");
     Pair(set, "entries", [&](int slot, const nlohmann::json& v) { if (v.is_string()) d.entries[slot] = Utf8Head(v.get<std::string>(), 64); });
     if (const auto position = set.find("position"); position != set.end() && position->is_number_unsigned())
         d.position = static_cast<int>((std::min<std::uint64_t>)(position->get<std::uint64_t>(), 1024));

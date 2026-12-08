@@ -72,6 +72,47 @@ void TestLive() {
     EXPECT(live[1].set->id == "r1-2" && live[1].step == LiveStep::Playing && live[1].game == 3);
     EXPECT(live[2].set->id == "r1-3" && live[2].step == LiveStep::ReadyCheck);
     EXPECT(MessagesOf(board, "r1-3") && MessagesOf(board, "r1-3")->dm[1] == "refused" && !MessagesOf(board, "r1-4"));
+    // Both ready at their table goes before one Ready in Discord, and a decided game before both.
+    sets[6].bothReady = true; sets[1].bothReady = true;
+    const auto ready = LiveSets(board, sets);
+    EXPECT(ready[1].set->id == "r1-2" && ready[1].step == LiveStep::Playing);
+    EXPECT(ready[2].set->id == "r1-3" && ready[2].step == LiveStep::BothReady);
+}
+
+// Both players of a set ready at their table: told once per match, not for
+// what was ready before the first read, and only for the sets the asker hears of.
+void TestNewlyReady() {
+    auto sets = Four();
+    sets.push_back(Set("r1-3", 1, 2, "playing"));
+    for (auto& s : sets) s.matchId = "emt_" + s.id;
+    const auto every = [](const DeskSet&) { return true; };
+    ReadyTold told;
+    sets[1].bothReady = true;
+    EXPECT(NewlyReady("", sets, every, told).empty() && told.empty());
+    // The first read of an event: ready before the asker looked.
+    EXPECT(NewlyReady("cup", sets, every, told).empty());
+    sets[6].bothReady = true;
+    const auto fresh = NewlyReady("cup", sets, every, told);
+    EXPECT(fresh.size() == 1 && fresh[0]->id == "r1-3");
+    EXPECT(NewlyReady("cup", sets, every, told).empty());
+    // A new match for the set (a new attempt) is told again; a decided set and one without a match are not.
+    sets[6].matchId = "emt_again";
+    EXPECT(NewlyReady("cup", sets, every, told).size() == 1);
+    sets[0].bothReady = true; sets[2].bothReady = true; sets[2].matchId.clear();
+    EXPECT(NewlyReady("cup", sets, every, told).empty());
+    // A streamer hears of the sets on their own table only: on it, on deck or queued.
+    netplay::Hub hub;
+    netplay::HubStream table; table.n = 1;
+    table.current = netplay::ParseHubItem("r1-2"); table.onDeck = netplay::ParseHubItem("r2-1"); table.queue = {netplay::ParseHubItem("l1-1"), netplay::ParseHubItem("replay:r1-3")};
+    hub.streams = {netplay::HubStream{}, table};
+    EXPECT(OnTable(hub, 1, "r1-2") && OnTable(hub, 1, "r2-1") && OnTable(hub, 1, "l1-1"));
+    EXPECT(!OnTable(hub, 1, "r1-3") && !OnTable(hub, 0, "r1-2") && !OnTable(hub, 2, "r1-2") && !OnTable(hub, -1, "r1-2") && !OnTable(hub, 1, ""));
+    ReadyTold mine;
+    const auto onMine = [&](const DeskSet& s) { return OnTable(hub, 1, s.id); };
+    EXPECT(NewlyReady("cup", sets, onMine, mine).empty());
+    sets[3].bothReady = true; sets[6].matchId = "emt_third";
+    const auto heard = NewlyReady("cup", sets, onMine, mine);
+    EXPECT(heard.size() == 1 && heard[0]->id == "r2-1");
 }
 
 void TestNext() {
@@ -129,6 +170,7 @@ void TestProgress() {
 int main() {
     TestNeeds();
     TestLive();
+    TestNewlyReady();
     TestNext();
     TestBracket();
     TestProgress();

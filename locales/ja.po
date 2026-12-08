@@ -6051,6 +6051,12 @@ msgstr "{0}は準備完了、{1}はまだ"
 msgid "desk.live.seating_line"
 msgstr "ルームで両プレイヤーを待っています"
 
+msgid "desk.live.both_ready"
+msgstr "両者準備完了"
+
+msgid "desk.live.both_ready_line"
+msgstr "両プレイヤーがテーブルで準備完了"
+
 msgid "desk.live.none"
 msgstr "対戦中のセットはありません"
 
@@ -11556,6 +11562,9 @@ msgstr "Go now"
 
 msgid "hub.own_rooms"
 msgstr "Playing in their own rooms"
+
+msgid "hub.both_ready_notice"
+msgstr "{0}：{1}と{2}は2人とも準備完了です。"
 
 msgid "hub.playing"
 msgstr "Playing"
