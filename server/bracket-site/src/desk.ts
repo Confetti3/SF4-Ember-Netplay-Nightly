@@ -4,6 +4,7 @@
 import { CREATE_DESK, CREATE_STYLE } from "./desk-create.ts";
 import { HOME_DESK, HOME_STYLE } from "./desk-home.ts";
 import { LEAGUE_DESK, TEAM_DESK } from "./desk-leagues.ts";
+import { READY_DESK } from "./desk-ready.ts";
 import { STREAM_DESK, STREAM_STYLE } from "./desk-stream.ts";
 import { escape } from "./page.ts";
 import { foot, head } from "./style.ts";
@@ -58,6 +59,7 @@ ${TEAM_DESK}
 ${HOME_DESK}
 ${CREATE_DESK}
 ${STREAM_DESK}
+${READY_DESK}
 const EDITABLE = ["draft", "planned", "sign_ups", "check_in"];
 const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups open", check_in: "Check-in open", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };
 const LABELS = { plan: "Plan it", open_sign_ups: "Open sign-ups", close_sign_ups: "Close sign-ups", open_check_in: "Open check-in", reopen_sign_ups: "Reopen sign-ups", start: "Start the bracket", reset: "Reset bracket", archive: "Archive", cancel: "Cancel event" };
@@ -155,7 +157,7 @@ async function show(id) {
     + (t.entrants.length ? '<section class="panel"><div class="bar"><h2>Players <span class="tag">' + t.entrants.length + '</span></h2>' + (before ? '<span class="small">This order is the seeding when you start with "As listed under Entrants".</span>' : "") + '</div><ul class="entrants">' + t.entrants.map((e, i) => '<li class="row"><span class="faint" style="width: 2ch; text-align: right">' + (i + 1) + '</span><span class="grow"><strong>' + esc(e.name) + '</strong> '
     + (e.checked_in ? '<span class="tag sign_ups">Checked in</span> ' : "") + (e.test ? '<span class="tag planned">Test player</span> ' : e.ember_id ? "" : t.test_players ? '<span class="tag planned">No Ember link: joins as a test player</span> ' : '<span class="tag cancelled">No Ember link</span> ') + (e.out ? '<span class="tag bad">' + (e.out.why === "dq" ? "Disqualified" : "Withdrew") + '</span>' : "") + '</span>' + entrantButtons(e, i) + '</li>').join("") + '</ul></section>' : '<p class="empty"><b>Nobody has signed up yet</b>Share the public page, or add players here.</p>');
   const sets = '<section class="panel"><div class="bar"><h2>Sets <span class="tag">' + done + ' / ' + t.sets.length + ' done</span></h2></div><div class="table"><table style="display: table"><thead><tr><th>Round</th><th>Players</th><th>Score</th><th>Status</th><th></th></tr></thead><tbody>' + [...t.sets].sort(bySet).map((s) => '<tr><td>' + esc(s.round_label) + '</td><td>'
-    + name(s.entries[0]) + '<br>' + name(s.entries[1]) + '</td><td>' + (s.scores ? s.scores.join(" - ") : s.forfeit ? FORFEIT[s.forfeit] : "") + '</td><td>' + esc(SET_STATUS[s.status] ?? s.status) + (s.held ? " (held)" : "") + (s.underway ? ' <span class="tag live">Playing</span>' : "") + '</td><td>'
+    + name(s.entries[0]) + '<br>' + name(s.entries[1]) + '</td><td>' + (s.scores ? s.scores.join(" - ") : s.forfeit ? FORFEIT[s.forfeit] : "") + '</td><td>' + esc(SET_STATUS[s.status] ?? s.status) + (s.held ? " (held)" : "") + (s.underway ? ' <span class="tag live">Playing</span>' : "") + readyTag(s) + '</td><td>'
     + (s.status === "open" ? '<button data-hold="' + esc(s.id) + '" data-held="' + !s.held + '">' + (s.held ? "Release" : "Hold") + '</button> <button data-call="' + esc(s.id) + '">Call again</button> ' : "")
     + (s.status === "open" && t.state === "live" ? '<button data-result="' + esc(s.id) + '">Enter result</button> <button data-noshow="' + esc(s.id) + '">No-show…</button> ' : "")
     + (s.play_url ? '<a class="button ghost" href="' + esc(s.play_url) + '" title="Opens the match in Ember: you watch it when the match is open to watchers or you are staff; it never takes a seat">Open in Ember</a> ' : "")
@@ -204,6 +206,7 @@ async function show(id) {
   };
   setButtons(t, name);
   attention(t, name).catch(() => {});
+  readyWatch(t);
   if (t.team) teamHandlers(t, again);
   streamHandlers(t, again);
   for (const b of document.querySelectorAll("[data-hold]")) b.onclick = async () => { await act("POST", T(id) + "/sets/" + b.dataset.hold + "/hold", { held: b.dataset.held === "true" }); again(); };
