@@ -59,8 +59,8 @@ ${HOME_DESK}
 ${CREATE_DESK}
 ${STREAM_DESK}
 const EDITABLE = ["draft", "planned", "sign_ups", "check_in"];
-const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups open", check_in: "Check-in open", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };
-const LABELS = { plan: "Plan it", open_sign_ups: "Open sign-ups", close_sign_ups: "Close sign-ups", open_check_in: "Open check-in", reopen_sign_ups: "Reopen sign-ups", start: "Start the bracket", reset: "Reset bracket", archive: "Archive", cancel: "Cancel event" };
+const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups open", check_in: "Check-in", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };
+const LABELS = { plan: "Mark planned", open_sign_ups: "Open sign-ups", close_sign_ups: "Close sign-ups", open_check_in: "Open check-in", reopen_sign_ups: "Reopen sign-ups", start: "Start the bracket", reset: "Reset bracket", archive: "Archive", cancel: "Cancel the tournament" };
 /** The move that takes the event on, shown big; the rest are smaller, and the ones that undo are marked. */
 const NEXT = ["plan", "open_sign_ups", "open_check_in", "start", "archive"];
 const UNDO = ["reset", "cancel"];
@@ -78,7 +78,7 @@ const bySet = (a, b) => RANK[a.status] - RANK[b.status] || (a.round < 0 ? 100 - 
 const T = (id) => "/tournaments/" + encodeURIComponent(id);
 const tag = (state) => '<span class="tag ' + esc(state) + '">' + esc(STATES[state] ?? state) + '</span>';
 let tab = "run";
-const HINTS = { draft: "Set the format and date under Settings, then plan it so players can see it.", planned: "Players can see it. Open sign-ups when you are ready.", sign_ups: "Share the public page; players sign up there with Discord.", check_in: "Players check in on the public page. Start the bracket when enough are in.", live: "Sets report themselves from the game. Hold, call or correct sets under Matches.", finished: "It is over. The results page is public.", cancelled: "It was cancelled." };
+const HINTS = { draft: "Set the format and date under Settings, then mark it planned so players can see it.", planned: "Players can see it. Open sign-ups when you are ready.", sign_ups: "Share the public page; players sign up there with Discord.", check_in: "Players check in on the public page. Start the bracket when enough are in.", live: "Sets report themselves from the game. Hold, call or correct sets under Sets.", finished: "It is over. The results page is public.", cancelled: "It was cancelled." };
 /** The tournament shown, and whether it is someone else's that an admin changes: then each change asks why. */
 let current = null;
 const foreign = () => !!current && ME.admin && !current.organizers.includes(ME.discord);
@@ -103,7 +103,7 @@ async function show(id) {
   const names = new Map(t.entrants.map((e) => [e.ember_id, e.name]));
   const name = (entry) => entry ? esc(names.get(entry) ?? entry) : '<span class="note">TBD</span>';
   const done = t.sets.filter((s) => s.status === "decided").length;
-  const tabs = [["run", "Run"], ["settings", EDITABLE.includes(t.state) ? "Settings" : "Rules"], ["entrants", t.team ? "Teams (" + (t.teams || []).length + ")" : "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Matches"]] : []), ["stream", "Stream"], ["discord", "Discord"]];
+  const tabs = [["run", "Run"], ["settings", EDITABLE.includes(t.state) ? "Settings" : "Rules"], ["entrants", t.team ? "Teams (" + (t.teams || []).length + ")" : "Entrants (" + t.entrants.length + ")"], ...(t.sets.length ? [["sets", "Sets"]] : []), ["stream", "Stream"], ["discord", "Discord"]];
   if (!tabs.some(([key]) => key === tab)) tab = "run";
   const next = t.actions.filter((a) => NEXT.includes(a));
   const other = t.actions.filter((a) => !NEXT.includes(a));
@@ -139,8 +139,8 @@ async function show(id) {
     + '<label class="stack" style="flex: 2 1 220px">Starts <input name="starts_at" type="datetime-local" value="' + esc(localInput(t.starts_at)) + '"></label></div>'
     + '<p class="faint small">Your time, ' + esc(ZONE) + '; players see it in theirs.</p></section>'
     + '<section class="part">' + step(2, "Format") + formatSetting(t)
-    + '<label class="stack">First to (games) <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"></label></section>'
-    + '<section class="part">' + step(3, "Players") + '<label class="stack">At most (entrants) <input name="cap" type="number" min="2" max="1024" value="' + (t.cap ?? "") + '" placeholder="any"></label>'
+    + '<label class="stack">Every set first to <input name="games_to_win" type="number" min="1" max="10" value="' + t.games_to_win + '"></label></section>'
+    + '<section class="part">' + step(3, "Players") + '<label class="stack">Most players <input name="cap" type="number" min="2" max="1024" value="' + (t.cap ?? "") + '" placeholder="any"></label>'
     + '<label class="check"><input name="check_in" type="checkbox"' + (t.check_in ? " checked" : "") + '> Check-in before the bracket</label>'
     + '<label class="check"><input name="ready_check" type="checkbox"' + (t.ready_check ? " checked" : "") + '> Players press Ready in their Discord message</label>' + teamSetting(t) + '</section>'
     + '<section class="part wide">' + step(4, "Rules") + rules + '</section></div>'
@@ -153,10 +153,10 @@ async function show(id) {
     + (t.state === "live" && !e.out ? '<button class="danger" data-dq="' + esc(e.discord) + '" data-name="' + esc(e.name) + '">Disqualify</button>' : "");
   const entrants = t.team ? teamEntrants(t) : (before ? '<form id="add" class="inline panel"><h2 class="full">Add a player</h2><label class="stack" style="flex: 1 1 220px">Discord user ID <input name="discord" required pattern="[0-9]{17,20}" inputmode="numeric" placeholder="In Discord: right-click them, Copy User ID"></label><label class="stack" style="flex: 1 1 200px">Name <input name="name" required maxlength="64"></label><button class="primary" style="align-self: flex-end">Add player</button></form>' : "")
     + (t.entrants.length ? '<section class="panel"><div class="bar"><h2>Players <span class="tag">' + t.entrants.length + '</span></h2>' + (before ? '<span class="small">This order is the seeding when you start with "As listed under Entrants".</span>' : "") + '</div><ul class="entrants">' + t.entrants.map((e, i) => '<li class="row"><span class="faint" style="width: 2ch; text-align: right">' + (i + 1) + '</span><span class="grow"><strong>' + esc(e.name) + '</strong> '
-    + (e.checked_in ? '<span class="tag sign_ups">Checked in</span> ' : "") + (e.test ? '<span class="tag planned">Test player</span> ' : e.ember_id ? "" : t.test_players ? '<span class="tag planned">No Ember link: joins as a test player</span> ' : '<span class="tag cancelled">No Ember link</span> ') + (e.out ? '<span class="tag bad">' + (e.out.why === "dq" ? "Disqualified" : "Withdrew") + '</span>' : "") + '</span>' + entrantButtons(e, i) + '</li>').join("") + '</ul></section>' : '<p class="empty"><b>Nobody has signed up yet</b>Share the public page, or add players here.</p>');
+    + (e.checked_in ? '<span class="tag sign_ups">Checked in</span> ' : "") + (e.test ? '<span class="tag planned">Test player</span> ' : e.ember_id ? "" : t.test_players ? '<span class="tag planned">No Ember ID: joins as a test player</span> ' : '<span class="tag cancelled">No Ember ID</span> ') + (e.out ? '<span class="tag bad">' + (e.out.why === "dq" ? "Disqualified" : "Withdrew") + '</span>' : "") + '</span>' + entrantButtons(e, i) + '</li>').join("") + '</ul></section>' : '<p class="empty"><b>Nobody has signed up yet</b>Share the public page, or add players here.</p>');
   const sets = '<section class="panel"><div class="bar"><h2>Sets <span class="tag">' + done + ' / ' + t.sets.length + ' done</span></h2></div><div class="table"><table class="stack"><thead><tr><th>Round</th><th>Players</th><th>Score</th><th>Status</th><th></th></tr></thead><tbody>' + [...t.sets].sort(bySet).map((s) => '<tr><td>' + esc(s.round_label) + '</td><td>'
     + name(s.entries[0]) + '<br>' + name(s.entries[1]) + '</td><td>' + (s.scores ? s.scores.join(" - ") : s.forfeit ? FORFEIT[s.forfeit] : "") + '</td><td>' + esc(SET_STATUS[s.status] ?? s.status) + (s.held ? " (held)" : "") + (s.underway ? ' <span class="tag live">Playing</span>' : "") + '</td><td>'
-    + (s.status === "open" ? '<button data-hold="' + esc(s.id) + '" data-held="' + !s.held + '">' + (s.held ? "Release" : "Hold") + '</button> <button data-call="' + esc(s.id) + '">Call again</button> ' : "")
+    + (s.status === "open" ? '<button data-hold="' + esc(s.id) + '" data-held="' + !s.held + '">' + (s.held ? "Let go" : "Hold") + '</button> <button data-call="' + esc(s.id) + '">Call again</button> ' : "")
     + (s.status === "open" && t.state === "live" ? '<button data-result="' + esc(s.id) + '">Enter result</button> <button data-noshow="' + esc(s.id) + '">No-show…</button> ' : "")
     + (s.play_url ? '<a class="button ghost" href="' + esc(s.play_url) + '" title="Opens the match in Ember: you watch it when the match is open to watchers or you are staff; it never takes a seat">Open in Ember</a> ' : "")
     + (s.status === "decided" && (t.state === "live" || t.state === "finished") ? '<button data-correct="' + esc(s.id) + '">Correct score</button> ' : "")
@@ -234,13 +234,13 @@ async function attention(t, name) {
   if (!box) return;
   const line = (cls, label, what, note, buttons) => '<li class="row"><span class="tag ' + cls + '">' + label + '</span><span class="grow"><b>' + what + '</b> <span class="note">· ' + note + '</span></span>' + buttons + '</li>';
   const rows = a.sets.map((s) => line(WHY[s.reason][0], WHY[s.reason][1], esc(s.round_label) + ': ' + esc(s.players.join(" vs ")), WHY[s.reason][2] + (s.reason === "waiting" && s.since ? " for " + ago(s.since) : "") + (s.reason === "not_reached" ? " " + esc(s.not_reached.join(", ")) + "; they still see it in Ember under Tournaments, My matches" : ""),
-    s.leg ? "" : s.reason === "held" ? '<button data-release="' + esc(s.set) + '">Release</button>' : s.reason === "review" ? '<button class="primary" data-goto="' + esc(s.set) + '">Open games</button>' : '<button data-call="' + esc(s.set) + '">Call again</button><button data-noshow="' + esc(s.set) + '">No-show…</button>'));
+    s.leg ? "" : s.reason === "held" ? '<button data-release="' + esc(s.set) + '">Let go</button>' : s.reason === "review" ? '<button class="primary" data-goto="' + esc(s.set) + '">Open games</button>' : '<button data-call="' + esc(s.set) + '">Call again</button><button data-noshow="' + esc(s.set) + '">No-show…</button>'));
   if (a.discord_problem) rows.push(line("bad", "Discord", "Ember bot can't post in this channel", esc(a.discord_problem) + "; give the bot Send Messages and Embed Links there (Channel settings, Permissions)", ""));
   for (const g of a.gave_up || []) rows.push(g.reason === "left"
     ? line("", "Left", esc(g.name) + " left the tournament", "on the site, " + ago(g.since) + " ago; every set left to them went to their opponent", "")
     : line("", "Forfeited", esc(g.name) + " forfeited " + esc(g.round_label), "on the site, " + ago(g.since) + " ago; " + esc(g.players.filter((p) => p !== g.name).join("")) + " goes on", ""));
-  if (a.unlinked.length) rows.push(a.test_players ? line("planned", "No Ember link", esc(a.unlinked.join(", ")), "joins as a test player: you report their sets by hand here", "")
-    : line("bad", "No Ember link", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Online play, Tournaments, Setup, Discord) before you start", ""));
+  if (a.unlinked.length) rows.push(a.test_players ? line("planned", "No Ember ID", esc(a.unlinked.join(", ")), "joins as a test player: you report their sets by hand here", "")
+    : line("bad", "No Ember ID", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Online play, Tournaments, Setup, Discord) before you start", ""));
   if (a.not_checked_in.length) rows.push(line("planned", "Not checked in", esc(a.not_checked_in.join(", ")), "left out when you start; check them in under Entrants", ""));
   if (a.no_team && a.no_team.length) rows.push(line("planned", "No team", esc(a.no_team.length + (a.no_team.length === 1 ? " player" : " players") + " without a team: " + a.no_team.join(", ")), "left out when you start unless they join a team; put them in one under Teams", ""));
   box.innerHTML = rows.length ? '<section class="panel needs"><h2>Needs you <span class="tag ember">' + rows.length + '</span></h2><ul>' + rows.join("") + '</ul></section>' : t.state === "live" ? '<section class="panel"><h2>Needs you</h2><p class="note">Nothing right now. Games to decide and sets not started after ' + a.waiting_minutes + ' minutes show up here.</p></section>' : "";

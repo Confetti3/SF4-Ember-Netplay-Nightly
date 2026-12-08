@@ -17,7 +17,7 @@ async function teamPage(id) {
   const size = team.size ?? null;
   const joinedPlayers = team.members.filter((m) => !m.invited && m.role === "starter").length;
   const subs = team.members.filter((m) => m.role === "sub").length;
-  const status = (m) => m.invited ? '<span class="tag wait">Invited, not joined yet</span>' : !d.linked[m.discord] ? '<span class="tag bad">No Ember link</span>' : m.discord === team.captain ? '<span class="tag good">Ember linked</span>' : '<span class="tag good">Joined</span>';
+  const status = (m) => m.invited ? '<span class="tag wait">Invited, not joined yet</span>' : !d.linked[m.discord] ? '<span class="tag bad">No Ember ID</span>' : m.discord === team.captain ? '<span class="tag good">Ember linked</span>' : '<span class="tag good">Joined</span>';
   const slot = (m) => '<div class="mslot"><span class="av" aria-hidden="true">' + esc([...m.name][0]?.toUpperCase() ?? "?") + '</span><span style="flex: 1 1 200px"><b>' + (m.discord === ME.discord ? "You" : esc(m.name)) + '</b>' + (m.discord === team.captain ? ' <span class="tag ember">Captain</span>' : "") + '</span>' + status(m)
     + (m.discord === team.captain ? '<span class="dim" style="font-size: 13px">' + (m.role === "sub" ? "Sub" : "Player") + '</span>'
       : '<select class="chip" data-role="' + esc(m.discord) + '" aria-label="Role of ' + esc(m.name) + '"><option value="starter"' + (m.role === "starter" ? " selected" : "") + '>Player</option><option value="sub"' + (m.role === "sub" ? " selected" : "") + '>Sub</option></select><button class="chip" data-remove="' + esc(m.discord) + '" aria-label="Remove ' + esc(m.name) + '">✕</button>') + '</div>';

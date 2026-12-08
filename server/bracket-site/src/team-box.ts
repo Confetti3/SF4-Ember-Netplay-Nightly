@@ -68,7 +68,7 @@ async function teamBox(root, id) {
   const lead = d.captain;
   const players = team.members.filter((m) => !m.sub);
   const ready = team.members.filter((m) => m.linked).length;
-  const status = (m) => (m.linked ? '<span class="tag sign_ups">Ember linked</span>' : '<span class="tag bad">No Ember link</span>') + (d.state === "check_in" ? (m.checked_in ? ' <span class="tag sign_ups">Checked in</span>' : ' <span class="tag planned">Not checked in</span>') : "");
+  const status = (m) => (m.linked ? '<span class="tag sign_ups">Ember linked</span>' : '<span class="tag bad">No Ember ID</span>') + (d.state === "check_in" ? (m.checked_in ? ' <span class="tag sign_ups">Checked in</span>' : ' <span class="tag planned">Not checked in</span>') : "");
   const role = (m) => lead && (before || d.state === "live")
     ? '<select data-role="' + tbEsc(m.discord) + '" aria-label="Role of ' + tbEsc(m.name) + '"><option value="player"' + (m.sub ? "" : " selected") + '>Player</option><option value="sub"' + (m.sub ? " selected" : "") + '>Sub</option></select>'
     : '<span class="tb-sub">' + (m.sub ? "Sub" : "Player") + '</span>';
@@ -83,7 +83,7 @@ async function teamBox(root, id) {
   if (lead && before) {
     const sent = d.sent.map((p) => '<li class="tb-row"><span class="tb-who"><span class="tb-av">' + tbInitial(p.name) + '</span><b>' + tbEsc(p.name) + '</b></span><span class="tag planned">Asked</span><button data-unask="' + tbEsc(p.discord) + '">Take back</button></li>').join("");
     const asked = new Set(d.sent.map((p) => p.discord));
-    const free = d.free.filter((p) => !asked.has(p.discord)).map((p) => '<li class="tb-row"><span class="tb-who"><span class="tb-av">' + tbInitial(p.name) + '</span><b>' + tbEsc(p.name) + '</b></span>' + (p.linked ? "" : '<span class="tag bad">No Ember link</span>') + '<button class="primary" data-ask="' + tbEsc(p.discord) + '">Ask to join</button></li>').join("");
+    const free = d.free.filter((p) => !asked.has(p.discord)).map((p) => '<li class="tb-row"><span class="tb-who"><span class="tb-av">' + tbInitial(p.name) + '</span><b>' + tbEsc(p.name) + '</b></span>' + (p.linked ? "" : '<span class="tag bad">No Ember ID</span>') + '<button class="primary" data-ask="' + tbEsc(p.discord) + '">Ask to join</button></li>').join("");
     html += '<h3>Ask players to join</h3>' + (sent ? '<ul class="tb-list" aria-label="Asked">' + sent + '</ul>' : "")
       + (free ? '<ul class="tb-list" aria-label="Players without a team">' + free + '</ul>' : '<p class="tb-sub">Everyone who signed up is in a team or asked already. Players who sign up later show here.</p>')
       + '<p class="tb-sub">Discord pings the player you ask; they accept on this page.</p>';

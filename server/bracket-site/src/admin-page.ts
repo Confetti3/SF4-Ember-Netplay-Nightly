@@ -38,7 +38,7 @@ const SECTIONS: [string, string][] = [
 ];
 
 const SCRIPT = `${API}
-const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups", check_in: "Check-in", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };
+const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups open", check_in: "Check-in", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };
 const T = (id) => "/tournaments/" + encodeURIComponent(id);
 const tag = (cls, text) => '<span class="tag ' + esc(cls) + '">' + esc(text) + '</span>';
 const when = (at) => at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";

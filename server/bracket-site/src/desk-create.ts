@@ -53,7 +53,7 @@ function draw(leagues) {
   const seasons = leagues.flatMap((l) => l.seasons.filter((s) => !s.closed_at).map((s) => [s.id, esc(l.title) + " · " + esc(s.title)]));
   const name = d.kind === "league"
     ? step(1, "Name") + '<div class="row wrap">' + cfield("League name", '<input name="title" required maxlength="100" placeholder="Ember League" value="' + esc(d.title) + '">', "3 1 260px") + cfield("First season", '<input name="season_title" required maxlength="100" placeholder="Winter 2026" value="' + esc(d.season_title) + '">', "2 1 200px") + '</div>'
-    : step(1, "Name") + '<div class="row wrap">' + cfield("Name", '<input name="title" required maxlength="' + (d.kind === "series" ? 90 : 100) + '" placeholder="' + (d.kind === "series" ? "Friday Fights" : "Ember Winter Cup") + '" value="' + esc(d.title) + '">', "3 1 260px")
+    : step(1, "Name") + '<div class="row wrap">' + cfield("Title", '<input name="title" required maxlength="' + (d.kind === "series" ? 90 : 100) + '" placeholder="' + (d.kind === "series" ? "Friday Fights" : "Ember Winter Cup") + '" value="' + esc(d.title) + '">', "3 1 260px")
       + (d.kind === "series"
         ? cfield("League", '<select name="league"><option value="">None</option>' + leagues.map((l) => '<option value="' + esc(l.id) + '"' + (l.id === d.league ? " selected" : "") + '>' + esc(l.title) + '</option>').join("") + '</select>', "1 1 200px")
         : cfield("Counts for", '<select name="season"><option value="">No league</option>' + seasons.map(([id, label]) => '<option value="' + esc(id) + '"' + (id === d.season ? " selected" : "") + '>' + label + '</option>').join("") + '</select>', "1 1 220px")) + '</div>'
@@ -62,7 +62,7 @@ function draw(leagues) {
     ? step(2, "Points") + '<p class="note">Weekly events give 100, 70, 50, 30, 15, then 5 for taking part. Events under 4 players give no points. You change the table and add a bigger one for majors on the league page.</p>'
       + cfield("Count each player's best (results)", '<input name="best_of" type="number" min="1" max="100" placeholder="all" value="' + esc(d.best_of) + '">')
     : step(2, "Format") + radios("format", Object.entries(FORMAT_NAMES).filter(([v]) => !teams || v === "single" || v === "double"), d.format, "Format")
-      + cfield("First to (games)", '<input name="games_to_win" type="number" min="1" max="10" value="' + d.games_to_win + '">', "0 0 160px")
+      + cfield("Every set first to", '<input name="games_to_win" type="number" min="1" max="10" value="' + d.games_to_win + '">', "0 0 160px")
       + (group ? '<div class="row wrap">' + (d.format === "swiss" ? cfield("Rounds", '<input name="rounds" type="number" min="1" max="20" placeholder="auto" value="' + esc(d.rounds) + '">') : cfield("Pools", '<input name="pools" type="number" min="1" max="16" value="' + d.pools + '">'))
         + cfield("Then the top", '<select name="cut">' + [["", "no bracket"], ["4", "4"], ["8", "8"], ["16", "16"], ["32", "32"]].map(([v, t]) => '<option value="' + v + '"' + (v === String(d.cut) ? " selected" : "") + '>' + t + '</option>').join("") + '</select>')
         + (d.cut ? cfield("in", '<select name="cut_format"><option value="double"' + (d.cut_format === "double" ? " selected" : "") + '>double elimination</option><option value="single"' + (d.cut_format === "single" ? " selected" : "") + '>single elimination</option></select>') : "") + '</div>' : "");
@@ -77,7 +77,7 @@ function draw(leagues) {
   const players = d.kind === "league" ? "" : '<section class="part">' + step(4, "Players")
     + radios("size", [[1, "1v1"], [2, "2v2"], [3, "3v3"], [5, "5v5"]].concat([1, 2, 3, 5].includes(Number(d.size)) ? [] : [[d.size, d.size + "v" + d.size]]), d.size, "Players a side")
     + (teams ? radios("mode", [["crew", "Crew battle (winner stays on)"], ["points", "Points (each player once)"]], d.mode, "Team format") + '<p class="faint small">Players sign up alone; captains form teams from them and set the order.</p>' : "")
-    + '<div class="row wrap">' + cfield("At most (players)", '<input name="cap" type="number" min="2" max="1024" placeholder="any" value="' + esc(d.cap) + '">', "1 1 140px")
+    + '<div class="row wrap">' + cfield("Most players", '<input name="cap" type="number" min="2" max="1024" placeholder="any" value="' + esc(d.cap) + '">', "1 1 140px")
     + '<label style="flex: 1 1 200px"><input name="check_in" type="checkbox"' + (d.check_in ? " checked" : "") + '> Check-in before the start</label></div></section>';
   const rules = d.kind === "league" ? "" : '<section class="part">' + step(5, "Rules and Discord")
     + cfield("Rules", '<textarea name="description" rows="3" maxlength="4000" placeholder="Stages, timer, lag and disconnect rules">' + esc(d.description) + '</textarea>', "1 1 100%")

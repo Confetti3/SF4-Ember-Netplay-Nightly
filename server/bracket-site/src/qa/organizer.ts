@@ -94,7 +94,7 @@ export const guide: Guide = {
       title: "Create the event (web)",
       steps: [
         "On `/desk` press **+ Create**. Choose **One tournament**.",
-        "Fill **Name**, then the format (Single elimination or Double elimination for this test), **First to (games)**, **Starts**, and **At most (players)**. Turn on **Check-in before the start**.",
+        "Fill **Title**, then the format (Single elimination or Double elimination for this test), **Every set first to**, **Starts**, and **Most players**. Turn on **Check-in before the start**.",
         "Press **Save as draft** to keep it private, or **Create and announce** to move it to Planned and post the announcement.",
         "Open the event. On the **Settings** tab tick **Players press Ready in their Discord message** (the Ready check) and press **Save**.",
         "On the **Run** tab press **Open sign-ups**. This is a separate step.",
@@ -107,7 +107,7 @@ export const guide: Guide = {
         "On the **Entrants** tab use **Add a player** for a helper: type their Discord user ID (in Discord right-click them and choose Copy User ID) and a Name.",
         "Set the order with the arrows (**Seed <name> higher** and **lower**). The order is the seeding when you start with **As listed under Entrants**.",
         "On the **Run** tab press **Open check-in**. Players check in on the page or in Discord. For a player you can press **Check in** on their row, and **Check out** to undo.",
-        "Read **Needs you**. It names players who are **Not checked in** or have **No Ember link**.",
+        "Read **Needs you**. It names players who are **Not checked in** or have **No Ember ID**.",
       ],
     },
     {
@@ -199,7 +199,7 @@ export const guide: Guide = {
       steps: [
         "Press **+ Create**, choose **One tournament**, fill the name and press **Save as draft**.",
         "Open the **Drafts** filter on the desk home, open the draft and press **Delete**.",
-        "Create a double elimination event with **First to (games)** 2 and press **Create and announce**.",
+        "Create a double elimination event with **Every set first to** 2 and press **Create and announce**.",
         "Look at the state and at the next big button.",
         "Press **Open sign-ups**.",
       ],
@@ -216,7 +216,7 @@ export const guide: Guide = {
         "Press **Open check-in**. Let one player check in on the page. Press **Check in** on another row. Leave the helper out.",
         "Press **Check out** on the row you checked in, then **Check in** again.",
       ],
-      pass: "all people appear in **Entrants** with the right tags (**Test player** or **No Ember link** where it applies), the order survives a reload, and **Needs you** names the helper as **Not checked in**.",
+      pass: "all people appear in **Entrants** with the right tags (**Test player** or **No Ember ID** where it applies), the order survives a reload, and **Needs you** names the helper as **Not checked in**.",
       tags: ["Web", "Pair"],
     },
     {
@@ -236,7 +236,7 @@ export const guide: Guide = {
       id: "O5",
       title: "Results by hand: Enter result, No-show, Disqualify, Correct score",
       steps: [
-        "On the **Matches** tab press **Enter result** on a set and type equal scores.",
+        "On the **Sets** tab press **Enter result** on a set and type equal scores.",
         "Type different scores and save.",
         "On another set press **No-show…**, choose who did not show, once without and once with **Disqualify them from the event**.",
         "On a decided set press **Correct score** and change it.",
@@ -459,7 +459,7 @@ export const guide: Guide = {
       title: "Phone and first impressions",
       steps: [
         "Open `/desk` on a phone and open an event.",
-        "Try **Run**, **Entrants** and **Matches**.",
+        "Try **Run**, **Entrants** and **Sets**.",
         "Write down anything slow, hidden or confusing.",
       ],
       pass: "every tab opens and every button can be pressed on the phone, and you can say what each screen was for.",

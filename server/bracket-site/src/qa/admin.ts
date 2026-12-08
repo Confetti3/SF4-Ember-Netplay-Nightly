@@ -37,7 +37,7 @@ export const guide: Guide = {
     },
     {
       title: "Close it cannot be undone",
-      text: "**Close it** and **Cancel event** cancel the event. A cancelled event is gone from the public list. It is not known whether sets already open in the bridge are ended too, so test A7 and A12 ask you to look.",
+      text: "**Close it** and **Cancel the tournament** cancel the event. A cancelled event is gone from the public list. It is not known whether sets already open in the bridge are ended too, so test A7 and A12 ask you to look.",
     },
     {
       title: "Codes show once",
@@ -106,7 +106,7 @@ export const guide: Guide = {
         "In **All tournaments** press **Open** on an event that is not yours. The Desk opens with a banner: **Not one of your tournaments.**",
         "Use any move on the **Run** tab, for example **Open sign-ups**. The dialog **Why this change?** asks for a reason. Type one and press **Change it**.",
         "Cancel the dialog once and check nothing changed.",
-        "In the **Matches** tab, decide a set, then use the correct option on a decided set. The dialog **Correct <round>** asks for both scores and a reason; press **Correct it**. The reason shows on the event's feed.",
+        "In the **Sets** tab, decide a set, then use the correct option on a decided set. The dialog **Correct <round>** asks for both scores and a reason; press **Correct it**. The reason shows on the event's feed.",
         "Reading an event does not write to the admin log. Only changes are logged.",
         "If the event has sets in the game, tell the organizer on Discord what you changed and why.",
       ],
@@ -116,7 +116,7 @@ export const guide: Guide = {
       steps: [
         "On **All tournaments** press **Make official** on an event that is not finished. Reason is optional. An Official tag shows on the desk, the public page and the list.",
         "Press **Revoke official**. A reason is required.",
-        "Press **Close it** (stale events only) or use **Cancel event** on the **Run** tab of an open event. A reason is required.",
+        "Press **Close it** (stale events only) or use **Cancel the tournament** on the **Run** tab of an open event. A reason is required.",
         "A draft of someone else's can be removed with **Delete** on its Desk page. Only drafts show the button.",
       ],
     },
@@ -260,7 +260,7 @@ export const guide: Guide = {
       id: "A10",
       title: "Correct a score on someone else's event",
       steps: [
-        "On a live event of another organizer decide a set in the **Matches** tab.",
+        "On a live event of another organizer decide a set in the **Sets** tab.",
         "Correct it: enter both scores and a reason, then press **Correct it**.",
         "Open the event's public page and read **Latest**.",
         "Open **Admin log**.",

@@ -17,7 +17,7 @@ export const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.c
 
 const LABELS: Record<Tournament["state"], string> = {
   draft: "Draft",
-  planned: "Coming up",
+  planned: "Planned",
   sign_ups: "Sign-ups open",
   check_in: "Check-in",
   live: "Live",

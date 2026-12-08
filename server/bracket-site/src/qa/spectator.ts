@@ -58,7 +58,7 @@ export const guide: Guide = {
       title: "Before the event",
       steps: [
         "Open the event link from Discord, or open the site's home page. Events are grouped as **Live now**, **Open for sign-ups**, **Coming up** and **Results**.",
-        "Press the event. Read the state tag: Coming up, Sign-ups open, Check-in, Live, Finished or Cancelled.",
+        "Press the event. Read the state tag: Planned, Sign-ups open, Check-in, Live, Finished or Cancelled.",
         "Read the facts: when it starts (in your time zone), the format, how many sets are first to, and the number of players.",
         "Read the **Rules** box if the organizer wrote one.",
         "Look at the panel **Your spot**. Before the event it says **Sign-ups open soon** or **Join this tournament**. Leave it alone unless you want to play.",
