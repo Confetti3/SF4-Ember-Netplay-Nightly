@@ -11,6 +11,7 @@ import { after, before, test } from "node:test";
 import { matchReady, readyWatch } from "../src/both-ready.ts";
 import { READY_DESK } from "../src/desk-ready.ts";
 import { deskPage } from "../src/desk.ts";
+import { guide as organizerGuide } from "../src/qa/organizer.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
 
@@ -183,6 +184,12 @@ test("only the tournament's staff read a set's Ready, a streamer for their own t
   assert.deepEqual(await reads("st"), { own: ["r1-2"], hub: ["r1-2"] });
   assert.equal((await call("st", "POST", `/tournaments/${id}/streams/1/items`, { item: "r1-1" }))[0] < 300, true);
   assert.deepEqual(await reads("st"), { own: ["r1-1", "r1-2"], hub: ["r1-1", "r1-2"] });
+});
+
+test("the organizer's guide names the desk tab the tag is under", () => {
+  const step = organizerGuide.tests.find((each) => each.title === "Both players ready")!;
+  const [, tab] = /row under \*\*([^*]+)\*\*/.exec(step.pass)!;
+  assert.ok(deskPage({ name: "Organizer", organizer: true, discord: discordId(1) }).includes(`["sets", "${tab}"]`), `the desk has no tab "${tab}" for its sets`);
 });
 
 test("the desk tags a set while both are ready and tells each one once per match", () => {
