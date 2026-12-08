@@ -1,6 +1,7 @@
 // The look every page shares: the bridge's web desk (server/ember/bridge/desk/desk.css),
 // so colours follow src/ui/Theme.cxx. Dark only, as the desk and the game are.
 // Inter and the emblem are the desk's own files, served by the site (/assets, server.ts).
+import { emberWebsite } from "./ember-link.ts";
 import { escape } from "./page.ts";
 
 /** The bracket drawn on a tournament's page, and its after-report. */
@@ -247,9 +248,6 @@ export interface Nav {
 
 /** The page's head and top bar, up to the opening of its main column. */
 /** One subtitle on every page, so the menu never moves; the menu shows where the reader is. */
-/** The website this site belongs to; the header and the footer link back to it. */
-const SITE = "https://embernetplay.link";
-
 export const head = (title: string, extra = "", nav?: Nav) => {
   const link = (path: string, label: string) => `<a href="${path}"${nav?.here === path ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<!doctype html>
@@ -259,7 +257,7 @@ export const head = (title: string, extra = "", nav?: Nav) => {
 <style>${STYLE}</style></head><body>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="site-header"><div class="site-bar"><a class="brand" href="/" aria-label="Ember Tournaments home"><img src="/assets/ember-emblem.png" alt="" width="36" height="36"><span class="brand-text"><span class="brand-name">EMBER</span><span class="brand-sub">Tournaments</span></span></a>
-<nav class="site-nav" aria-label="Site">${link("/", "Brackets")}${link("/desk", "Desk")}${nav?.admin ? link("/admin", "Admin") : ""}<a class="out" href="${SITE}/" rel="noopener">Ember site</a></nav>
+<nav class="site-nav" aria-label="Site">${link("/", "Brackets")}${link("/desk", "Desk")}${nav?.admin ? link("/admin", "Admin") : ""}<a class="out" href="${emberWebsite()}/" rel="noopener">Ember site</a></nav>
 ${me(nav)}</div></header>
 <main id="main">`;
 };
@@ -273,15 +271,19 @@ function me(nav: Nav | undefined): string {
 /** Times written as UTC on the server, shown in the reader's own zone and language once the page runs. */
 const LOCAL_TIMES = `<script>for (const t of document.querySelectorAll("time[data-local]")) { const d = new Date(t.dateTime); if (!isNaN(d)) t.textContent = d.toLocaleString(undefined, t.dataset.local === "date" ? { dateStyle: "medium" } : t.dataset.local === "clock" ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }</script>`;
 
-export const foot = `</main>
+/** The end of every page: the footer, whose Play, Learn and licence links go to the website (`EMBER_WEBSITE`). */
+export const foot = (): string => {
+  const site = emberWebsite();
+  return `</main>
 <footer class="site-footer"><div class="columns">
 <div><h2>Tournaments</h2><a href="/">Brackets</a><a href="/desk">Run a tournament</a></div>
-<div><h2>Play</h2><a href="${SITE}/rooms" rel="noopener">Public rooms</a><a href="${SITE}/rankings" rel="noopener">Rankings</a><a href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">Download</a></div>
-<div><h2>Learn</h2><a href="${SITE}/docs/install" rel="noopener">Install</a><a href="${SITE}/docs/player-guide" rel="noopener">Player guide</a><a href="${SITE}/docs/troubleshooting" rel="noopener">Troubleshooting</a></div>
-<div><h2>Community</h2><a href="https://discord.gg/uPNqF5A5uq" rel="noopener">Discord</a><a href="${SITE}/docs/code-of-conduct" rel="noopener">Code of conduct</a><a href="https://github.com/Confetti3/SF4-Ember-Netplay/issues" rel="noopener">Report a bug</a></div>
+<div><h2>Play</h2><a href="${site}/rooms" rel="noopener">Public rooms</a><a href="${site}/rankings" rel="noopener">Rankings</a><a href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">Download</a></div>
+<div><h2>Learn</h2><a href="${site}/docs/install" rel="noopener">Install</a><a href="${site}/docs/player-guide" rel="noopener">Player guide</a><a href="${site}/docs/troubleshooting" rel="noopener">Troubleshooting</a></div>
+<div><h2>Community</h2><a href="https://discord.gg/uPNqF5A5uq" rel="noopener">Discord</a><a href="${site}/docs/code-of-conduct" rel="noopener">Code of conduct</a><a href="https://github.com/Confetti3/SF4-Ember-Netplay/issues" rel="noopener">Report a bug</a></div>
 </div>
 <p>Ember Netplay tournaments for Ultra Street Fighter IV. Ember is an unofficial port of <a href="https://codeberg.org/adanducci/sf4e" rel="noopener">sf4e</a> by Anthony Danducci and contributors. It is not affiliated with Capcom or Valve; Street Fighter and its characters belong to Capcom.</p>
-<p>Text set in Inter by the Inter Project Authors, under the <a href="${SITE}/assets/fonts/OFL.txt" rel="noopener">SIL Open Font License</a>.</p>
+<p>Text set in Inter by the Inter Project Authors, under the <a href="${site}/assets/fonts/OFL.txt" rel="noopener">SIL Open Font License</a>.</p>
 </footer>
 ${LOCAL_TIMES}</body></html>
 `;
+};

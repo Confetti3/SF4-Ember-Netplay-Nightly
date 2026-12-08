@@ -204,7 +204,7 @@ export function page(title: string, body: string, nav: Nav, script: string, styl
   return `${head(title, `<style>${QA_STYLE}${style}</style>`, nav)}
 <div id="qa" class="qa">${body}</div>
 ${script}
-${foot}`;
+${foot()}`;
 }
 
 const QA_STYLE = `.qa { max-width: 62rem; width: 100%; display: flex; flex-direction: column; gap: 18px; }

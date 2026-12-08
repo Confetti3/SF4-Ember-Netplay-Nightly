@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import { Admin } from "./admin.ts";
-import { setEmberScheme, setLinkPage } from "./ember-link.ts";
+import { setEmberScheme, setLinkPage, setWebsite } from "./ember-link.ts";
 import { EmberSignIn } from "./ember.ts";
 import { seriesClock } from "./league-routes.ts";
 import { remind } from "./live.ts";
@@ -36,6 +36,7 @@ function secret(name: string): string {
 if (process.env.EMBER_LINK_SCHEME) setEmberScheme(process.env.EMBER_LINK_SCHEME);
 // The origin of the page those links open (EMBER_LINK_PAGE): embernetplay.link unless a test service serves its own.
 if (process.env.EMBER_LINK_PAGE) setLinkPage(process.env.EMBER_LINK_PAGE);
+if (process.env.EMBER_WEBSITE) setWebsite(process.env.EMBER_WEBSITE); // The website the header and footer link to.
 // The test build's download on the tester landing page (/desk/qa): the link is a setting, never in the source.
 if (process.env.QA_ZIP_URL) setZip(process.env.QA_ZIP_URL, process.env.QA_ZIP_SHA256 ?? "", process.env.QA_ZIP_SIZE ?? "");
 const [host, port] = (process.env.BRACKET_SITE_LISTEN ?? "127.0.0.1:8790").split(/:(?=\d+$)/);

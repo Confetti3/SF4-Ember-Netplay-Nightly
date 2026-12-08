@@ -23,7 +23,7 @@ export function deskPage(who: { name: string; organizer: boolean; admin?: boolea
 ${DESK}</script>`;
   return `${head("Ember desk", who?.organizer ? `<style>${HOME_STYLE}${CREATE_STYLE}${STREAM_STYLE}</style>` : "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
 ${body}
-${foot}`;
+${foot()}`;
 }
 
 /** The fetch the desk's and the admin page's scripts share: the site's own JSON, or its error shown. `reason`: an admin's, for a change to a tournament they do not organize. */

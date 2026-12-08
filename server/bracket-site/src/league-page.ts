@@ -49,7 +49,7 @@ ${crumbs([series.title, null])}
 <section class="join" aria-label="Next event">${next ? `<span class="eyebrow">Next</span><h2>${escape(next.title)}</h2><p>${next.starts_at ? when(next.starts_at) : ""}</p><a class="button primary big" href="/t/${encodeURIComponent(next.id)}">${next.state === "sign_ups" ? "Sign up" : "Open it"}</a>` : `<h2>No event yet</h2><p>${series.paused ? "The series is paused." : `Events appear ${aheadWeeks(series)} weeks ahead.`}</p>`}</section></div>
 ${later.length ? `<div class="group"><header><h2>Coming up</h2><span class="faint">${aheadWeeks(series)} weeks ahead</span></header><div class="cards">${later.map(card).join("")}</div></div>` : ""}
 <div class="group"><header><h2>Past events</h2><span class="faint">${past.length}</span></header>${past.length ? `<div class="cards">${past.map(card).join("")}</div>` : '<p class="empty">None yet.</p>'}</div>
-${foot}`;
+${foot()}`;
 }
 
 /** A season's table, its rules, adjustments and awards. */
@@ -91,7 +91,7 @@ ${given ? `<div class="group"><header><h2>Awards</h2></header><ul class="feed">$
 <aside class="aside"><div class="group"><header><h2>Season rules</h2></header>${facts(rules)}</div>
 ${tiers ? `<div class="group"><header><h2>Tiers</h2></header><ul class="feed">${tiers}</ul></div>` : ""}
 ${adjustments ? `<div class="group"><header><h2>Adjustments</h2></header><ul class="feed">${adjustments}</ul></div>` : ""}</aside></div>
-${foot}`;
+${foot()}`;
 }
 
 /** A team: its roster and the events it entered. */
@@ -116,7 +116,7 @@ ${crumbs([name, null])}
 ${join}
 <div class="group"><header><h2>Roster</h2><span class="faint">${team.members.length}</span></header><ul class="players">${roster}</ul></div>
 <div class="group"><header><h2>Events</h2><span class="faint">${events.length}</span></header>${events.length ? `<div class="cards">${events.map(card).join("")}</div>` : '<p class="empty">No events yet.</p>'}</div>
-${foot}`;
+${foot()}`;
 }
 
 const JOIN_SCRIPT = `<script>

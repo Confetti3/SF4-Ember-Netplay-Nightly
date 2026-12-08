@@ -266,6 +266,11 @@ trailing slash), for a service with its own copy of the pages. The notifier
 (`ember_link_page` in notifier.json) and the bridge (`ember_link_page` in
 bridge.json) have the same setting.
 
+The header's "Ember site" entry and the footer's Play, Learn, Code of conduct
+and font licence links go to `https://embernetplay.link` unless `EMBER_WEBSITE`
+names another plain https origin, for a test service with its own copy of the
+website. The site refuses to start on any other value.
+
 `QA_ZIP_URL`, `QA_ZIP_SHA256` and `QA_ZIP_SIZE` name the test build's download
 on the tester landing page (`/desk/qa`): an https link, the zip's sha256 in
 lowercase hex, and a size to show. Without them the page says the download

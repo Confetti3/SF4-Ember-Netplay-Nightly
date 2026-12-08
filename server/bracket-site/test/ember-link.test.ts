@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { emberLinkPage, gameUrl, matchPage, setEmberScheme, setLinkPage } from "../src/ember-link.ts";
+import { emberLinkPage, emberWebsite, gameUrl, matchPage, setEmberScheme, setLinkPage, setWebsite } from "../src/ember-link.ts";
 import { gameLink } from "../src/replays.ts";
 import { playUrl } from "../src/page-matches.ts";
+import { foot, head } from "../src/style.ts";
 
 test("links use ember: by default and the test build's scheme once set", () => {
   assert.equal(playUrl("brg_1", "emt_abc-1"), "https://embernetplay.link/m#brg_1/emt_abc-1");
@@ -43,4 +44,29 @@ test("the link page is embernetplay.link unless set, and only a plain https orig
     assert.throws(() => setLinkPage(bad), /EMBER_LINK_PAGE/, bad);
   }
   assert.equal(emberLinkPage(), "https://embernetplay.link", "a refused value changes nothing");
+});
+
+test("the header and footer link to embernetplay.link unless the website is set, and only a plain https origin is taken", () => {
+  const page = () => head("A page") + foot();
+  const hrefs = (html: string) => [...html.matchAll(/href="(https:\/\/[^"]*)"/g)].map((match) => match[1]!);
+  const usual = page();
+  assert.match(usual, /<a class="out" href="https:\/\/embernetplay\.link\/" rel="noopener">Ember site<\/a>/);
+  assert.ok(usual.includes('<a href="https://embernetplay.link/rooms" rel="noopener">Public rooms</a>'));
+  assert.ok(usual.includes('<a href="https://embernetplay.link/docs/code-of-conduct" rel="noopener">Code of conduct</a>'));
+  assert.ok(usual.includes('<a href="https://embernetplay.link/assets/fonts/OFL.txt" rel="noopener">SIL Open Font License</a>'));
+  try {
+    setWebsite("https://ember.example.test");
+    const set = page();
+    assert.match(set, /<a class="out" href="https:\/\/ember\.example\.test\/" rel="noopener">Ember site<\/a>/);
+    assert.ok(set.includes('<a href="https://ember.example.test/docs/install" rel="noopener">Install</a>'));
+    assert.ok(set.includes('<a href="https://ember.example.test/assets/fonts/OFL.txt" rel="noopener">SIL Open Font License</a>'));
+    assert.deepEqual(hrefs(set).filter((href) => href.includes("embernetplay.link")), [], "no link is left on the default website");
+    assert.equal(set.replaceAll("https://ember.example.test", "https://embernetplay.link"), usual, "nothing else changes");
+  } finally {
+    setWebsite("https://embernetplay.link");
+  }
+  for (const bad of ["http://ember.example.test", "https://ember.example.test/", "https://ember.example.test/x", "https://u:p@ember.example.test", "ember.example.test", ""]) {
+    assert.throws(() => setWebsite(bad), /EMBER_WEBSITE/, bad);
+  }
+  assert.equal(emberWebsite(), "https://embernetplay.link", "a refused value changes nothing");
 });

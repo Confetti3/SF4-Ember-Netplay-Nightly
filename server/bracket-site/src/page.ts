@@ -132,7 +132,7 @@ ${live.length ? group("Live now", live, (t) => card(t, "", liveEnd(t)), "") : ""
 ${group("Open for sign-ups", open, (t) => card(t, "", openEnd(t)), "No tournament is open for sign-ups right now.")}
 ${soon.length ? group("Coming up", soon, (t) => card(t, "", `<span>Sign-ups open soon</span><span class="go">Details →</span>`), "") : ""}
 ${group("Results", finished, (t) => card(t, "/report", `<span class="trophy">🏆 ${escape(t.report!.podium[0]?.name ?? "")}</span><span class="go">Results →</span>`), "No results yet.")}
-${foot}`;
+${foot()}`;
 }
 
 /**
@@ -235,7 +235,7 @@ for (const button of document.querySelectorAll("button[data-path]")) {
   });
 }
 </script>
-${foot}`;
+${foot()}`;
 }
 
 /** The after-report as a page to share: the podium first. */
@@ -269,7 +269,7 @@ export function reportPage(report: Report, id: string, nav?: Nav): string {
 ${upsets ? `<div class="group"><header><h2>Upsets</h2></header><ul>${upsets}</ul></div>` : ""}
 <div class="group"><header><h2>Standings</h2></header>
 <div class="table scroll" tabindex="0" role="group" aria-label="Standings"><table><thead><tr><th>Place</th><th>Player</th><th>Sets</th><th>Games</th>${characters ? "<th>Characters</th>" : ""}<th>Path</th></tr></thead><tbody>${players}</tbody></table></div></div>
-${foot}`;
+${foot()}`;
 }
 
 /** The live numbers while it runs and once it is over. */

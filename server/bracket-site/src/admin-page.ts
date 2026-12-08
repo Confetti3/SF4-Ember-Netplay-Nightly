@@ -26,7 +26,7 @@ export function adminPage(who: { name: string; admin: boolean } | null): string 
 <script>${SCRIPT}</script>`;
   return `${head("Ember admin", "", { name: who?.name ?? null, signIn: true, here: "/admin", admin: !!who?.admin })}
 ${body}
-${foot}`;
+${foot()}`;
 }
 
 const SECTIONS: [string, string][] = [

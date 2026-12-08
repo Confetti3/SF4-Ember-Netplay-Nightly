@@ -20,19 +20,35 @@ export const emberScheme = () => scheme;
 export const DEFAULT_LINK_PAGE = "https://embernetplay.link";
 let linkPage = DEFAULT_LINK_PAGE;
 
-/** Sets the link page's origin; throws on anything but a plain https origin (no path, query, credentials or trailing slash). */
-export function setLinkPage(value: string): void {
+/** `value` when it is a plain https origin (no path, query, credentials or trailing slash); throws naming the `setting` otherwise. */
+function httpsOrigin(setting: string, value: string): string {
   let url: URL | undefined;
   try {
     url = new URL(value);
   } catch {
     /* refused below */
   }
-  if (!url || url.protocol !== "https:" || url.origin !== value) throw new Error(`EMBER_LINK_PAGE is an https origin such as ${DEFAULT_LINK_PAGE}, not ${JSON.stringify(value)}`);
-  linkPage = value;
+  if (!url || url.protocol !== "https:" || url.origin !== value) throw new Error(`${setting} is an https origin such as ${DEFAULT_LINK_PAGE}, not ${JSON.stringify(value)}`);
+  return value;
+}
+
+/** Sets the link page's origin; throws on anything but a plain https origin. */
+export function setLinkPage(value: string): void {
+  linkPage = httpsOrigin("EMBER_LINK_PAGE", value);
 }
 
 export const emberLinkPage = () => linkPage;
+
+/** The website the header and the footer link back to (`EMBER_WEBSITE`): embernetplay.link, or a test service's own copy. */
+export const DEFAULT_WEBSITE = "https://embernetplay.link";
+let website = DEFAULT_WEBSITE;
+
+/** Sets the website's origin; throws on anything but a plain https origin. */
+export function setWebsite(value: string): void {
+  website = httpsOrigin("EMBER_WEBSITE", value);
+}
+
+export const emberWebsite = () => website;
 
 /** `ember_protocol::play::PLAY_PAGE`, and the /m page's `?scheme=` for a test build (that page opens the scheme it is given). */
 export function matchPage(): string {
