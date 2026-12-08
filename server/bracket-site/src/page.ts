@@ -9,7 +9,7 @@ import { isPrivate, stats, type FeedItem } from "./live.ts";
 import type { Report } from "./report.ts";
 import { cardButton, MATCHES_CSS, nowAndNext, playable, playUrl, type Linking } from "./page-matches.ts";
 import { streamerOf } from "./stream.ts";
-import { foot, head } from "./style.ts";
+import { foot, head, type Nav } from "./style.ts";
 import { TEAM_BOX, TEAM_BOX_CSS } from "./team-box.ts";
 import { beforeLive, type Tournament } from "./tournament.ts";
 
@@ -29,61 +29,61 @@ const LABELS: Record<Tournament["state"], string> = {
 /** The look of the public pages, on top of style.ts. */
 export const PUBLIC = `<style>${MATCHES_CSS}
 .intro { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: center; padding: 12px 0 6px; }
-.intro h1 { font-size: 38px; letter-spacing: -.02em; } .intro p { color: var(--muted); font-size: 16px; max-width: 54ch; margin-top: 10px; }
+.intro h1 { margin-top: 6px; } .intro p { color: var(--muted); font-size: 1.0625rem; max-width: 54ch; margin-top: 14px; }
 .intro .actions { margin-top: 20px; }
-.steps { counter-reset: step; gap: 10px; } .steps li { display: flex; gap: 14px; align-items: flex-start; background: rgba(30, 27, 25, .7); }
+.steps { counter-reset: step; gap: 10px; } .steps li { display: flex; gap: 14px; align-items: flex-start; border-color: var(--border); }
 .steps li::before { counter-increment: step; content: counter(step); flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--button); border: 1px solid var(--button-border); color: var(--ember-light); font-weight: 600; font-size: 13px; }
-.steps b { display: block; color: var(--ivory); } .steps span { color: var(--muted); font-size: 14px; }
+.steps b { display: block; color: var(--ivory); } .steps span { color: var(--muted); font-size: .9375rem; }
 .group { display: flex; flex-direction: column; gap: 12px; }
 .group header { display: flex; align-items: baseline; gap: 10px; } .group header h2 { margin: 0; }
-.tcard { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ivory); transition: border-color .15s, transform .15s, background .15s; min-height: 150px; }
-.tcard:hover, .tcard:focus-visible { border-color: var(--button-border); background: var(--panel-2); color: var(--ivory); transform: translateY(-2px); }
-.tcard .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.tcard strong { font-size: 17px; line-height: 1.3; }
-.tcard .meta { color: var(--muted); font-size: 13px; }
-.tcard .end { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); }
+.tcard { display: flex; flex-direction: column; gap: 10px; padding: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); color: var(--ivory); min-height: 150px; }
+.tcard:hover, .tcard:focus-visible { border-color: var(--ember); background: var(--panel-2); color: var(--ivory); }
+.tcard .top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 8px; font-size: .875rem; color: var(--muted); }
+.tcard strong { font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
+.tcard .meta { color: var(--muted); font-size: .875rem; }
+.tcard .end { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .875rem; color: var(--muted); }
 .tcard .go { color: var(--ember); font-weight: 600; } .tcard:hover .go { color: var(--ember-light); }
 .progress { height: 6px; border-radius: 999px; background: var(--deep); overflow: hidden; flex: 1; } .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--ember), var(--ember-light)); border-radius: inherit; }
 .trophy { color: var(--ember-light); font-weight: 600; }
 .event { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
 .event .lead { display: flex; flex-direction: column; gap: 14px; }
 .event .tags { display: flex; gap: 8px; flex-wrap: wrap; }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1px; margin: 4px 0 0; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.facts div { padding: 12px 16px; background: var(--panel); }
-.facts dt { color: var(--faint); font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; } .facts dd { margin: 2px 0 0; font-weight: 600; }
-.join { position: sticky; top: 76px; gap: 14px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border-color: var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
-.join h2 { margin: 0; font-size: 17px; } .join p { color: var(--muted); font-size: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 1px; margin: 4px 0 0; background: var(--line); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.facts div { flex: 1 1 140px; padding: 12px 16px; background: var(--panel); }
+.facts dt { color: var(--muted); font-size: .8125rem; font-weight: 600; } .facts dd { margin: 2px 0 0; font-weight: 600; }
+.join { position: sticky; top: calc(var(--header) + 16px); gap: 14px; background: linear-gradient(180deg, var(--panel-2), var(--panel)); border-color: var(--border); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+.join h2 { margin: 0; font-size: 1.125rem; } .join p { color: var(--muted); font-size: .9375rem; }
 .join .button, .join button { width: 100%; }
-.join .fine { font-size: 12.5px; color: var(--faint); border-top: 1px solid var(--line); padding-top: 12px; }
+.join .fine { font-size: .8125rem; color: var(--faint); border-top: 1px solid var(--line); padding-top: 12px; }
 .join .state { display: flex; align-items: center; gap: 10px; font-weight: 600; } .join .ok { color: var(--success); }
 .join .champ { font-size: 22px; color: var(--ember-light); font-weight: 600; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
 .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .players li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .players .who { flex: 1; min-width: 0; } .players .who b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.players .who span { font-size: 12.5px; color: var(--faint); } .players .who span.warn { color: var(--pending); }
-.players .seed { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; width: 2ch; text-align: right; }
+.players .who span { font-size: .8125rem; color: var(--faint); } .players .who span.warn { color: var(--pending); }
+.players .seed { color: var(--faint); font-size: .8125rem; font-variant-numeric: tabular-nums; width: 2ch; text-align: right; }
 .players li.me { border-color: var(--button-border); background: linear-gradient(90deg, var(--ember-glow), transparent), var(--panel); }
-.feed li { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; font-size: 14px; }
-.feed time { flex: none; color: var(--faint); font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 4.5em; }
+.feed li { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; font-size: .9375rem; }
+.feed time { flex: none; color: var(--faint); font-size: .8125rem; font-variant-numeric: tabular-nums; min-width: 4.5em; }
 .feed li.upset, .feed li.award { border-color: var(--button-border); }
-.bracket-wrap { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 4px 8px; }
+.bracket-wrap { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 4px 8px; }
 .bracket-wrap + .bracket-wrap { margin-top: 4px; }
 .bracket-wrap > .label { padding: 0 16px 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
-.rules { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; } .rules h2 { margin: 0 0 8px; font-size: 15px; }
-.rules p { white-space: pre-wrap; color: var(--muted); font-size: 14px; }
+.rules { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; } .rules h2 { margin: 0 0 8px; font-size: 15px; }
+.rules p { white-space: pre-wrap; color: var(--muted); font-size: .9375rem; overflow-wrap: anywhere; }
 .podium { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; align-items: end; }
 .podium li { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; text-align: left; }
-.podium .place { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
-.podium .name { font-size: 18px; font-weight: 600; }
+.podium .place { font-size: .8125rem; font-weight: 600; color: var(--muted); }
+.podium .name { font-size: 1.125rem; font-weight: 600; overflow-wrap: anywhere; }
 .podium li.p1 { padding: 26px 22px; border-color: var(--ember); background: linear-gradient(160deg, rgba(255, 135, 56, .2), rgba(255, 135, 56, .03) 60%), var(--panel); box-shadow: 0 0 30px var(--ember-glow); }
 .podium li.p1 .place { color: var(--ember-light); } .podium li.p1 .name { font-size: 24px; }
 .podium li.p2 .place { color: #d9d2c6; } .podium li.p3 .place { color: #c99568; }
 .path { display: flex; flex-wrap: wrap; gap: 6px; }
-.path span { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; border-radius: 6px; font-size: 12.5px; background: var(--deep); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.path span { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; border-radius: 4px; font-size: .8125rem; background: var(--deep); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .path span b { font-weight: 600; } .path .w b { color: var(--success); } .path .l b { color: var(--error); }
 .place-cell { font-weight: 600; font-variant-numeric: tabular-nums; } .place-cell.p1 { color: var(--ember-light); }
-@media (max-width: 900px) { .intro, .event, .split { grid-template-columns: 1fr; } .join { position: static; } .intro h1 { font-size: 30px; } }
+@media (max-width: 900px) { .intro, .event, .split { grid-template-columns: 1fr; } .join { position: static; } }
 </style>`;
 
 const FORFEIT_SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD", conceded: "FF" } as const;
@@ -182,7 +182,7 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
   const bottom = Array.from({ length: double ? 2 * (rounds - 1) : 0 }, (_, i) => -(i + 1))
     .filter((round) => round !== -1 || tournament.sets.some((set) => set.round === -1))
     .map((round) => column(round, 2 ** rounds >> (((1 - round) >> 1) + 1), round % 2 !== 0));
-  const bracket = `<div class="bracket-wrap">${double ? '<p class="label">Winners bracket</p>' : ""}<div class="rounds">${top.join("")}</div></div>${bottom.length ? `<div class="bracket-wrap"><p class="label">Losers bracket</p><div class="rounds">${bottom.join("")}</div></div>` : ""}`;
+  const bracket = `<div class="bracket-wrap">${double ? '<p class="label">Winners bracket</p>' : ""}<div class="rounds scroll" tabindex="0" role="group" aria-label="${double ? "Winners bracket" : "Bracket"}, scrolls sideways">${top.join("")}</div></div>${bottom.length ? `<div class="bracket-wrap"><p class="label">Losers bracket</p><div class="rounds scroll" tabindex="0" role="group" aria-label="Losers bracket, scrolls sideways">${bottom.join("")}</div></div>` : ""}`;
   const seeded = !beforeLive(tournament);
   const entrants = tournament.entrants
     .map((entrant, index) => {
@@ -239,7 +239,7 @@ ${foot}`;
 }
 
 /** The after-report as a page to share: the podium first. */
-export function reportPage(report: Report, id: string): string {
+export function reportPage(report: Report, id: string, nav?: Nav): string {
   const medal = ["", "Champion", "Second", "Third"];
   const podium = report.podium.map((each) => `<li class="p${each.place}"><span class="place">${medal[each.place] ?? `${each.place}th`}</span><span class="name">${escape(each.name)}</span></li>`).join("");
   const characters = report.players.some((player) => player.characters);
@@ -250,7 +250,7 @@ export function reportPage(report: Report, id: string): string {
       return `<tr><td class="place-cell${player.place === 1 ? " p1" : ""}">${player.place ?? ""}</td><td><b>${escape(player.name)}</b></td><td>${player.sets_won}-${player.sets_lost}</td><td>${player.games_won}-${player.games_lost}</td>${characters ? `<td>${escape(chars)}</td>` : ""}<td><div class="path">${path}</div></td></tr>`;
     })
     .join("");
-  const upsets = report.upsets.map((upset) => `<li>${escape(upset.winner)} beat ${escape(upset.loser)} <span class="faint">· ${upset.gap} seeds apart</span></li>`).join("");
+  const upsets = report.upsets.map((upset) => `<li>${escape(upset.winner)} beat ${escape(upset.loser)} <span class="faint">· ${upset.gap} ${upset.gap === 1 ? "seed" : "seeds"} apart</span></li>`).join("");
   const numbers = [
     [String(report.players.length), "players"],
     [String(report.games), "games played"],
@@ -261,14 +261,14 @@ export function reportPage(report: Report, id: string): string {
   ].filter((each): each is string[] => !!each);
   return `${head(`${report.title}: results`, `
 <meta property="og:title" content="${escape(report.title)}: results">
-<meta property="og:description" content="${escape(report.podium.map((each) => `${["", "1st", "2nd", "3rd"][each.place] ?? each.place} ${each.name}`).join(" · "))}">${PUBLIC}`)}
+<meta property="og:description" content="${escape(report.podium.map((each) => `${["", "1st", "2nd", "3rd"][each.place] ?? each.place} ${each.name}`).join(" · "))}">${PUBLIC}`, nav)}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Brackets</a><span aria-hidden="true">/</span><a href="/t/${encodeURIComponent(id)}">${escape(report.title)}</a><span aria-hidden="true">/</span><span>Results</span></nav>
 <div class="titlebar"><div><span class="eyebrow">Results · ${when(report.finished_at, "date")}</span><h1>${escape(report.title)}</h1></div><a class="button" href="/t/${encodeURIComponent(id)}">See the bracket</a></div>
 <ol class="podium" aria-label="Podium">${podium}</ol>
 <div class="stats">${numbers.map(([n, label]) => `<div><b>${n}</b>${label}</div>`).join("")}</div>
 ${upsets ? `<div class="group"><header><h2>Upsets</h2></header><ul>${upsets}</ul></div>` : ""}
 <div class="group"><header><h2>Standings</h2></header>
-<div class="table"><table><thead><tr><th>Place</th><th>Player</th><th>Sets</th><th>Games</th>${characters ? "<th>Characters</th>" : ""}<th>Path</th></tr></thead><tbody>${players}</tbody></table></div></div>
+<div class="table scroll" tabindex="0" role="group" aria-label="Standings"><table><thead><tr><th>Place</th><th>Player</th><th>Sets</th><th>Games</th>${characters ? "<th>Characters</th>" : ""}<th>Path</th></tr></thead><tbody>${players}</tbody></table></div></div>
 ${foot}`;
 }
 

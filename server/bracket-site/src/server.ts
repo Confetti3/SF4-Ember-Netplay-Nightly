@@ -847,7 +847,7 @@ export function bracketSite(options: Options): Server {
       const reported = /^\/t\/([^/]+)\/report$/.exec(url.pathname);
       if (reported && request.method === "GET") {
         const tournament = found(decodeURIComponent(reported[1]!));
-        const shown = reportPage(tournament.report ?? fail(404, "its report comes once it is finished"), tournament.id);
+        const shown = reportPage(tournament.report ?? fail(404, "its report comes once it is finished"), tournament.id, nav(request, url.pathname));
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
