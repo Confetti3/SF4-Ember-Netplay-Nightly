@@ -13,7 +13,8 @@ import { Conflict, correct, Invalid, setLabel, status } from "./bracket.ts";
 import { contractRoutes, record } from "./contract.ts";
 import { deskPage } from "./desk.ts";
 import { setFixRoutes } from "./set-fix.ts";
-import { DISCORD_ID, fail, Failure, readJson, send, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
+import { answerError } from "./error-page.ts";
+import { DISCORD_ID, fail, readJson, send, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
 import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
 import { seasonState, standings } from "./league.ts";
@@ -26,7 +27,7 @@ import { hubRoutes } from "./hub-routes.ts";
 import { KEY } from "./overlay-follow.ts";
 import { overlayRoutes } from "./overlay-routes.ts";
 import { isPrivate, push, setCalled, stats } from "./live.ts";
-import { OAuth, OAuthError, Redirect } from "./oauth.ts";
+import { OAuth } from "./oauth.ts";
 import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
 import { linkFor, type Viewer } from "./page-matches.ts";
 import { letsGo, streamable, streamerOf } from "./stream.ts";
@@ -871,12 +872,7 @@ export function bracketSite(options: Options): Server {
       }
       fail(404, "not found");
     } catch (error) {
-      if (error instanceof Failure) send(response, error.status, error.body);
-      else if (error instanceof Redirect || error instanceof OAuthError) error.answer(response);
-      else {
-        console.error(error);
-        send(response, 500, { error: "internal error" });
-      }
+      answerError(request, response, error, () => nav(request, url.pathname));
     }
   });
 }

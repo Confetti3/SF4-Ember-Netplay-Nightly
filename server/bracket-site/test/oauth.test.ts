@@ -205,3 +205,18 @@ test("the pages' font and emblem are served, and nothing else under /assets", as
   assert.equal((await get(`${site}/assets/OFL.txt`)).status, 404);
   assert.equal((await get(`${site}/assets/missing.png`)).status, 404);
 });
+
+test("an unknown address is a page of the site in a browser, and stays JSON for a script and an overlay", async () => {
+  const browser = { accept: "text/html,application/xhtml+xml,*/*;q=0.8" };
+  const page = await get(`${site}/t/no-such-event`, browser);
+  assert.deepEqual([page.status, page.headers.get("content-type")], [404, "text/html; charset=utf-8"]);
+  const html = await page.text();
+  assert.match(html, /<h1>Nothing at this address<\/h1><p>No tournament no-such-event\.<\/p><a class="button primary" href="\/">See the brackets<\/a>/);
+  assert.match(html, /<header class="site-header">[^]*Sign in/, "the site's header, with its sign-in");
+  // A script's fetch, the API and an OBS source get the answer they had.
+  const script = await get(`${site}/t/no-such-event`);
+  assert.deepEqual([script.status, script.headers.get("content-type"), await script.json()], [404, "application/json", { error: "no tournament no-such-event" }]);
+  assert.equal((await get(`${site}/tournaments/no-such-event`, { accept: "application/json" })).headers.get("content-type"), "application/json");
+  assert.equal((await get(`${site}/overlay/no-such-event/scoreboard`, browser)).headers.get("content-type"), "application/json");
+  assert.equal((await fetch(`${site}/t/no-such-event`, { method: "POST", headers: browser })).headers.get("content-type"), "application/json");
+});
