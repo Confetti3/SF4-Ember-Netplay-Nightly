@@ -10,6 +10,7 @@ import { after, before, test } from "node:test";
 
 import { adminPage } from "../src/admin-page.ts";
 import { deskPage } from "../src/desk.ts";
+import { page } from "../src/page.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
 
@@ -103,4 +104,35 @@ test("the public pages' scripts parse: home, a tournament in each state, its res
   await call("org", "POST", `/tournaments/done/sets/${final.id}/result`, { winner: emberId(2), scores: { [emberId(2)]: 1, [emberId(3)]: 0 } });
   assert.equal((await call("org", "GET", "/tournaments/done")).state, "finished");
   for (const path of ["/", "/t/open", "/t/live", "/t/done", "/t/done/report", "/s/fri", "/l/ember/winter", "/team/emb"]) await get(path);
+});
+
+test("a full event is shown as full and offers no sign-up, until a player leaves", async () => {
+  await call("org", "POST", "/tournaments", { id: "capped", title: "Capped Cup", games_to_win: 2, cap: 2 });
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", "/tournaments/capped/state", { action });
+  const cardOf = async () => /<a class="tcard" href="\/t\/capped">.*?<\/a>/.exec(await get("/"))![0];
+  await call("p2", "POST", "/tournaments/capped/entrants", {});
+  assert.match(await cardOf(), /<span>1 spot left<\/span><span class="go">Sign up →<\/span>/);
+  await call("p3", "POST", "/tournaments/capped/entrants", {});
+  // The server's rule: no waiting list, the next sign-up is refused.
+  const refused = await fetch(`${base}/tournaments/capped/entrants`, { method: "POST", headers: { authorization: "Bearer p4" }, body: "{}" });
+  assert.deepEqual([refused.status, await refused.json()], [409, { error: "the tournament is full" }]);
+  const card = await cardOf();
+  assert.match(card, /<span>Full: all 2 spots are taken<\/span><span class="go">Details →<\/span>/);
+  assert.doesNotMatch(card, /Sign up|spots left/);
+  assert.doesNotMatch(await get("/"), /Join Capped Cup/, "the home page's big button never leads to a full event");
+  const signedOut = await get("/t/capped");
+  assert.match(signedOut, /<h2>It is full<\/h2><p>All 2 spots are taken\. A spot opens again if a player leaves\.<\/p>/);
+  assert.doesNotMatch(signedOut, /Sign-ups are open<\/h2>/);
+  // With sign-in on, a signed-out visitor is not sent to sign in for a spot; someone signed up can still get to theirs.
+  const withSignIn = page(store.get("capped")!, null, true);
+  assert.match(withSignIn, /<h2>It is full<\/h2>/);
+  assert.match(withSignIn, /Already signed up\? <a href="\/signin\?back=%2Ft%2Fcapped">Sign in with Discord<\/a> to see your spot\./);
+  assert.doesNotMatch(withSignIn, /Join this tournament|Sign in to take your spot|class="button primary big" href="\/signin/);
+  assert.match(page(store.get("capped")!, discordId(4), true, "Player 4"), /<h2>It is full<\/h2>/);
+  assert.doesNotMatch(page(store.get("capped")!, discordId(4), true, "Player 4"), />Sign up</);
+  assert.match(page(store.get("capped")!, discordId(2), true, "Player 2"), /You are signed up/, "a player who is in sees their spot");
+  await call("p3", "DELETE", `/tournaments/capped/entrants/${discordId(3)}`);
+  assert.match(await cardOf(), /<span>1 spot left<\/span><span class="go">Sign up →<\/span>/);
+  assert.match(await get("/t/capped"), /<h2>Sign-ups are open<\/h2>/);
+  assert.match(page(store.get("capped")!, discordId(4), true, "Player 4"), />Sign up</);
 });

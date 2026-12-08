@@ -93,6 +93,12 @@ const format = (t: Pick<Tournament, "format" | "games_to_win">) => `${FORMAT_NAM
 export const when = (iso: string, kind: "date" | "time" = "time") =>
   `<time datetime="${escape(iso)}" data-local="${kind}">${escape(kind === "date" ? iso.slice(0, 10) : `${iso.slice(0, 16).replace("T", " ")} UTC`)}</time>`;
 export const tag = (t: Tournament) => `<span class="tag ${t.state}">${LABELS[t.state]}</span>`;
+/**
+ * Every spot is taken: a singles event's cap counts its players, a team
+ * event's its teams. The site keeps no waiting list: `enter` and `startTeam`
+ * refuse until someone leaves, and then take the next to ask.
+ */
+export const isFull = (t: Tournament) => t.cap !== null && (t.team ? (t.teams ?? []).length : t.entrants.length) >= t.cap;
 // A team event's cap counts teams, shown with them; its players are only counted.
 const players = (t: Tournament) => {
   const cap = t.team ? null : t.cap;
@@ -120,13 +126,21 @@ export function home(tournaments: Tournament[], viewer: string | null, signIn: b
     const done = t.sets.filter((set) => set.winner).length;
     return `<span class="progress" aria-hidden="true"><i style="width: ${t.sets.length ? Math.round((100 * done) / t.sets.length) : 0}%"></i></span><span>${done} of ${t.sets.length} sets</span>`;
   };
-  const openEnd = (t: Tournament) => `<span>${t.state === "check_in" ? "Check-in is open" : t.cap ? `${Math.max(0, t.cap - t.entrants.length)} spots left` : "Open to everyone"}</span><span class="go">${t.state === "check_in" ? "Check in" : "Sign up"} →</span>`;
+  // A full event offers no sign-up: the server would refuse it. A team event's spots are its teams'.
+  const openEnd = (t: Tournament) => {
+    if (t.state === "check_in") return `<span>Check-in is open</span><span class="go">Check in →</span>`;
+    if (t.cap === null) return `<span>Open to everyone</span><span class="go">Sign up →</span>`;
+    const left = t.cap - (t.team ? (t.teams ?? []).length : t.entrants.length);
+    const spot = t.team ? "team spot" : "spot";
+    return isFull(t) ? `<span>Full: all ${t.cap} ${spot}s are taken</span><span class="go">Details →</span>` : `<span>${left} ${spot}${left === 1 ? "" : "s"} left</span><span class="go">Sign up →</span>`;
+  };
+  const joinable = open.find((t) => !isFull(t));
   const group = (title: string, list: Tournament[], draw: (t: Tournament) => string, empty: string) =>
     `<div class="group"><header><h2>${title}</h2>${list.length ? `<span class="faint">${list.length}</span>` : ""}</header>${list.length ? `<div class="cards">${list.map(draw).join("")}</div>` : `<p class="empty">${empty}</p>`}</div>`;
   return `${head("Ember brackets", PUBLIC, { name: viewer, signIn, here: "/", admin })}
 <div class="intro"><div><span class="eyebrow">Ultra Street Fighter IV · Ember Netplay</span><h1>Tournaments you play right in the game</h1>
 <p>Sign up with Discord, play your sets in Ember with rollback, and the bracket fills itself in as games end.</p>
-<p class="actions">${open[0] ? `<a class="button primary big" href="/t/${encodeURIComponent(open[0].id)}">Join ${escape(open[0].title)}</a>` : ""}<a class="button big ghost" href="/desk">Run a tournament</a></p></div>
+<p class="actions">${joinable ? `<a class="button primary big" href="/t/${encodeURIComponent(joinable.id)}">Join ${escape(joinable.title)}</a>` : ""}<a class="button big ghost" href="/desk">Run a tournament</a></p></div>
 <ol class="steps"><li><p><b>Sign in with Discord</b><span>The same account you connected in Ember.</span></p></li><li><p><b>Sign up and check in</b><span>One click on the tournament's page.</span></p></li><li><p><b>Play your sets in Ember</b><span>Results report themselves, no screenshots.</span></p></li></ol></div>
 ${live.length ? group("Live now", live, (t) => card(t, "", liveEnd(t)), "") : ""}
 ${group("Open for sign-ups", open, (t) => card(t, "", openEnd(t)), "No tournament is open for sign-ups right now.")}
@@ -296,7 +310,10 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean, l
   const said = '<p id="said" role="status" class="error"></p>';
   const leave = viewer ? button("Leave", "DELETE", `${path}/entrants/${viewer}`, "ghost") : "";
   // A team event's cap counts teams; its players sign up on their own and form them (the team box).
-  const full = !tournament.team && tournament.cap !== null && tournament.entrants.length >= tournament.cap;
+  const full = !tournament.team && isFull(tournament);
+  const taken = `<h2>It is full</h2><p>All ${tournament.cap} spots are taken. A spot opens again if a player leaves.</p>`;
+  // A full team event still takes players: they join a team that asks them, and no new team can start.
+  const teamsFull = tournament.team && isFull(tournament) ? `<p>All ${tournament.cap} team spots are taken. You can still sign up and join a team whose captain asks you.</p>` : "";
   let body: string;
   switch (tournament.state) {
     case "draft":
@@ -306,14 +323,15 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean, l
     case "sign_ups":
     case "check_in": {
       const checking = tournament.state === "check_in";
-      if (!signIn) body = `<h2>${checking ? "Check-in is open" : "Sign-ups are open"}</h2>`;
-      else if (!viewer) body = `<h2>${checking ? "Check-in is open" : "Join this tournament"}</h2><p>${checking ? "Sign in to check in." : full ? "It is full." : "Sign in to take your spot."}</p><a class="button primary big" href="/signin?back=${encodeURIComponent(`/t/${tournament.id}`)}">Sign in with Discord</a>${checking ? "" : fine}`;
+      if (!signIn) body = full && !checking ? taken : `<h2>${checking ? "Check-in is open" : "Sign-ups are open"}</h2>`;
+      else if (!viewer && full && !checking) body = `${taken}<p class="fine">Already signed up? <a href="/signin?back=${encodeURIComponent(`/t/${tournament.id}`)}">Sign in with Discord</a> to see your spot.</p>`;
+      else if (!viewer) body = `<h2>${checking ? "Check-in is open" : "Join this tournament"}</h2><p>${checking ? "Sign in to check in." : "Sign in to take your spot."}</p>${checking ? "" : teamsFull}<a class="button primary big" href="/signin?back=${encodeURIComponent(`/t/${tournament.id}`)}">Sign in with Discord</a>${checking ? "" : fine}`;
       else if (!entrant)
         body = checking
           ? `<h2>Sign-ups are closed</h2><p>Check-in is running for those who signed up.</p>`
           : full
-            ? `<h2>It is full</h2><p>All ${tournament.cap} spots are taken.</p>`
-            : `<h2>Join this tournament</h2><p>${format(tournament)}.</p>${button("Sign up", "POST", `${path}/entrants`)}${fine}`;
+            ? taken
+            : `<h2>Join this tournament</h2><p>${format(tournament)}.</p>${teamsFull}${button("Sign up", "POST", `${path}/entrants`)}${fine}`;
       else if (checking && !entrant.checked_in) body = `<h2>Check in to play</h2><p>Only players who check in are put in the bracket.</p>${button("Check in", "POST", `${path}/check-in`)}${leave}`;
       else
         body = `<p class="state ok">✓ ${checking ? "You are checked in" : "You are signed up"}</p><p>${entrant.ember_id ? "The bracket is made when the organizers start it. Keep Ember open around the start time." : "Connect this Discord account in Ember (Online play, Tournaments, Setup, Discord) so you can be placed in the bracket."}</p>${leave}`;

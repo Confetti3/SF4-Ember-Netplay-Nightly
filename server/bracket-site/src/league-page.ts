@@ -3,7 +3,7 @@
 import type { Award } from "./awards.ts";
 import { champion } from "./bracket.ts";
 import { TIEBREAKERS, type League, type Season, type SeasonState, type Standing } from "./league.ts";
-import { escape, PUBLIC, tag, when } from "./page.ts";
+import { escape, isFull, PUBLIC, tag, when } from "./page.ts";
 import { aheadWeeks, type Series } from "./series.ts";
 import { foot, head, type Nav } from "./style.ts";
 import type { Team } from "./team.ts";
@@ -46,7 +46,7 @@ export function seriesPage(series: Series, events: Tournament[], season: { leagu
   return `${head(series.title, PUBLIC, nav)}
 ${crumbs([series.title, null])}
 <div class="event"><div class="lead"><div class="tags">${series.paused ? '<span class="tag cancelled">Paused</span>' : '<span class="tag sign_ups">Running</span>'}</div><h1>${escape(series.title)}</h1>${facts(rules)}</div>
-<section class="join" aria-label="Next event">${next ? `<span class="eyebrow">Next</span><h2>${escape(next.title)}</h2><p>${next.starts_at ? when(next.starts_at) : ""}</p><a class="button primary big" href="/t/${encodeURIComponent(next.id)}">${next.state === "sign_ups" ? "Sign up" : "Open it"}</a>` : `<h2>No event yet</h2><p>${series.paused ? "The series is paused." : `Events appear ${aheadWeeks(series)} weeks ahead.`}</p>`}</section></div>
+<section class="join" aria-label="Next event">${next ? `<span class="eyebrow">Next</span><h2>${escape(next.title)}</h2><p>${next.starts_at ? when(next.starts_at) : ""}</p><a class="button primary big" href="/t/${encodeURIComponent(next.id)}">${next.state === "sign_ups" && !isFull(next) ? "Sign up" : "Open it"}</a>` : `<h2>No event yet</h2><p>${series.paused ? "The series is paused." : `Events appear ${aheadWeeks(series)} weeks ahead.`}</p>`}</section></div>
 ${later.length ? `<div class="group"><header><h2>Coming up</h2><span class="faint">${aheadWeeks(series)} weeks ahead</span></header><div class="cards">${later.map(card).join("")}</div></div>` : ""}
 <div class="group"><header><h2>Past events</h2><span class="faint">${past.length}</span></header>${past.length ? `<div class="cards">${past.map(card).join("")}</div>` : '<p class="empty">None yet.</p>'}</div>
 ${foot()}`;
