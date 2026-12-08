@@ -78,7 +78,7 @@ label.check { min-height: 44px; color: var(--ivory); font-size: 14px; }
 @media (max-width: 720px) { .group:not(:has(> .cards)):not(#team-box), .rules, .panel { padding: 14px; } }
 .columns { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; } .columns > .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
 .columns > .aside { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.aside .facts { grid-template-columns: 1fr; border: 0; background: none; } .aside .facts div { padding: 10px 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); } .aside .facts div:last-child { border-bottom: 0; }
+.aside .facts { grid-template-columns: 1fr; border: 0; background: none; } .aside .facts div { flex-basis: 100%; padding: 10px 0; background: none; box-shadow: none; border-bottom: 1px solid var(--line); } .aside .facts div:last-child { border-bottom: 0; }
 tr.in td:first-child { box-shadow: inset 3px 0 0 var(--ember); color: var(--ember-light); } tr.cut td { border-top: 2px dashed var(--button-border); }
 td .path { min-width: 220px; }
 .event-dash #enter-team { align-items: center; }
@@ -130,7 +130,7 @@ main { width: 100%; max-width: var(--width); margin: 0 auto; padding: 32px var(-
 .site-footer .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 20px 32px; margin-bottom: 24px; }
 .site-footer .columns div { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .site-footer h2 { margin: 0 0 2px; color: var(--ivory); font-size: .9rem; } .site-footer .columns a { font-size: .9rem; }
-h1, h2, h3 { text-wrap: balance; overflow-wrap: anywhere; }
+h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; }
 h1 { margin: 0; font-size: 2.125rem; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; }
 h1::after { content: ""; display: block; width: 72px; height: 3px; margin-top: 14px; background: var(--ember); }
 h2, h3 { margin: 6px 0 0; font-size: 1.125rem; line-height: 1.25; font-weight: 600; color: var(--ivory); letter-spacing: 0; }
