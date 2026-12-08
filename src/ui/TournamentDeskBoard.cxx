@@ -114,6 +114,19 @@ std::vector<const DeskSet*> NewlyReady(const std::string& event, const std::vect
     return fresh;
 }
 
+std::vector<const DeskSet*> ReadyNews(const netplay::IdentityView& identity, ReadyTold& told, std::uint64_t now) {
+    const auto every = [](const DeskSet&) { return true; };
+    const auto& hub = identity.hub;
+    std::vector<const DeskSet*> news;
+    if (hub.role == "organizer") news = NewlyReady(hub.event, hub.sets, every, told, now);
+    else if (hub.role == "streamer") news = NewlyReady(hub.event, hub.sets, [&](const DeskSet& s) { return OnTable(hub, hub.myStream, s.id); }, told, now);
+    if (identity.deskBoard.attention) {
+        const auto more = NewlyReady(identity.deskEvent, identity.deskSets, every, told, now);
+        news.insert(news.end(), more.begin(), more.end());
+    }
+    return news;
+}
+
 bool OnTable(const netplay::Hub& hub, int n, const std::string& set) {
     const auto* table = hub.Stream(n);
     if (!table || set.empty()) return false;

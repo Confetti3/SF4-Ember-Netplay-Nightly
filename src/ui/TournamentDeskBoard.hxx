@@ -56,6 +56,11 @@ using ReadyTold = std::map<std::string, std::set<std::string>>;
 constexpr std::uint64_t ReadyNewsSeconds = 60;
 std::vector<const netplay::DeskSet*> NewlyReady(const std::string& event, const std::vector<netplay::DeskSet>& sets,
     const std::function<bool(const netplay::DeskSet&)>& hears, ReadyTold& told, std::uint64_t now);
+// The same for whoever the reads are for: an organizer hears of every set of
+// their event (the hub's read, and the desk's own once the site answered what
+// needs its organizers), a streamer of the sets on their own table, a player
+// or a viewer of none.
+std::vector<const netplay::DeskSet*> ReadyNews(const netplay::IdentityView& identity, ReadyTold& told, std::uint64_t now);
 // Whether the live set `set` is on the stream table `n`: on it now, on deck or in its queue.
 bool OnTable(const netplay::Hub& hub, int n, const std::string& set);
 

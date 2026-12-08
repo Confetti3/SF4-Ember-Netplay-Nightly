@@ -114,17 +114,46 @@ void TestNewlyReady() {
     EXPECT(NewlyReady("cup", sets, every, told, now).empty());
     // Another event has its own list.
     EXPECT(NewlyReady("other", sets, every, told, now).size() == 2);
-    // A streamer hears of the sets on their own table only: on it, on deck or queued.
-    netplay::Hub hub;
+}
+
+// Who hears it: an organizer of every set, a streamer of the sets on their
+// own table (on it, on deck or queued), a player or a viewer of none.
+void TestReadyNews() {
+    const std::uint64_t now = 1'796'760'000;
+    netplay::IdentityView v;
+    auto& hub = v.hub;
+    hub.event = "cup";
+    hub.sets = Four();
+    hub.sets.push_back(Set("r1-3", 1, 2, "playing"));
+    for (auto& s : hub.sets) { s.matchId = "emt_" + s.id; s.state = "playing"; s.readyAt = now; }
     netplay::HubStream table; table.n = 1;
     table.current = netplay::ParseHubItem("r1-2"); table.onDeck = netplay::ParseHubItem("r2-1"); table.queue = {netplay::ParseHubItem("l1-1"), netplay::ParseHubItem("replay:r1-3")};
     hub.streams = {netplay::HubStream{}, table};
     EXPECT(OnTable(hub, 1, "r1-2") && OnTable(hub, 1, "r2-1") && OnTable(hub, 1, "l1-1"));
     EXPECT(!OnTable(hub, 1, "r1-3") && !OnTable(hub, 0, "r1-2") && !OnTable(hub, 2, "r1-2") && !OnTable(hub, -1, "r1-2") && !OnTable(hub, 1, ""));
-    ReadyTold mine;
-    sets[3].readyAt = now;
-    const auto heard = NewlyReady("cup", sets, [&](const DeskSet& s) { return OnTable(hub, 1, s.id); }, mine, now);
-    EXPECT(heard.size() == 2 && heard[0]->id == "r1-2" && heard[1]->id == "r2-1");
+    const auto heard = [&](const char* role, int myStream) {
+        hub.role = role; hub.myStream = myStream;
+        ReadyTold told;
+        std::string ids;
+        for (const auto* s : ReadyNews(v, told, now)) ids += s->id + " ";
+        return ids;
+    };
+    EXPECT(heard("player", -1).empty());
+    EXPECT(heard("viewer", -1).empty());
+    EXPECT(heard("", -1).empty());
+    // A player who also runs a table in another event's hub answer still hears nothing as a player.
+    EXPECT(heard("player", 1).empty());
+    EXPECT(heard("streamer", 1) == "r1-2 l1-1 r2-1 ");
+    EXPECT(heard("streamer", 0).empty());
+    EXPECT(heard("streamer", -1).empty());
+    EXPECT(heard("organizer", 0) == "r1-1 r1-2 l1-1 r2-1 l2-1 r3-1 r1-3 ");
+    // The desk's own read tells an organizer too, once its answer says what needs them; never twice with the hub's.
+    v.deskEvent = "cup"; v.deskSets = hub.sets;
+    EXPECT(heard("viewer", -1).empty());
+    v.deskBoard.attention = true;
+    EXPECT(heard("organizer", 0) == "r1-1 r1-2 l1-1 r2-1 l2-1 r3-1 r1-3 ");
+    hub.sets.clear();
+    EXPECT(heard("", -1) == "r1-1 r1-2 l1-1 r2-1 l2-1 r3-1 r1-3 ");
 }
 
 void TestNext() {
@@ -183,6 +212,7 @@ int main() {
     TestNeeds();
     TestLive();
     TestNewlyReady();
+    TestReadyNews();
     TestNext();
     TestBracket();
     TestProgress();

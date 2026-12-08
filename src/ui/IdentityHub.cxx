@@ -397,16 +397,8 @@ bool IdentityPanel::HubShortcut(const MenuAction& a, const ShellView& v, MenuNav
 
 std::vector<std::string> IdentityPanel::ReadyNews(const ShellView& v) {
     std::vector<std::string> news;
-    const auto tell = [&](const std::string& event, const std::vector<netplay::DeskSet>& sets, const std::function<bool(const netplay::DeskSet&)>& hears) {
-        for (const auto* s : desk_board::NewlyReady(event, sets, hears, readyTold_, v.unixNow))
-            news.push_back(loc::Tf("hub.both_ready_notice", s->roundLabel, Name(s->players[0]), Name(s->players[1])));
-    };
-    const auto every = [](const netplay::DeskSet&) { return true; };
-    const auto& h = v.identity.hub;
-    if (h.role == "organizer") tell(h.event, h.sets, every);
-    else if (h.role == "streamer") tell(h.event, h.sets, [&](const netplay::DeskSet& s) { return desk_board::OnTable(h, h.myStream, s.id); });
-    // The desk's own read, which only an event's organizers get in full (the site answered what needs them).
-    if (v.identity.deskBoard.attention) tell(v.identity.deskEvent, v.identity.deskSets, every);
+    for (const auto* s : desk_board::ReadyNews(v.identity, readyTold_, v.unixNow))
+        news.push_back(loc::Tf("hub.both_ready_notice", s->roundLabel, Name(s->players[0]), Name(s->players[1])));
     return news;
 }
 
