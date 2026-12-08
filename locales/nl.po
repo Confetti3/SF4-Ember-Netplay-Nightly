@@ -6051,6 +6051,12 @@ msgstr "{0} is klaar, {1} nog niet"
 msgid "desk.live.seating_line"
 msgstr "Wacht op beide spelers in de room"
 
+msgid "desk.live.both_ready"
+msgstr "Beiden klaar"
+
+msgid "desk.live.both_ready_line"
+msgstr "Beide spelers zijn klaar aan hun tafel"
+
 msgid "desk.live.none"
 msgstr "Er wordt geen set gespeeld"
 
@@ -11556,6 +11562,9 @@ msgstr "Go now"
 
 msgid "hub.own_rooms"
 msgstr "Playing in their own rooms"
+
+msgid "hub.both_ready_notice"
+msgstr "{0}: {1} en {2} zijn allebei klaar."
 
 msgid "hub.playing"
 msgstr "Playing"

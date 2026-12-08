@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import { Admin } from "./admin.ts";
+import { READY_CHECK_MS, readyWatch } from "./both-ready.ts";
 import { setEmberScheme, setLinkPage, setWebsite } from "./ember-link.ts";
 import { EmberSignIn } from "./ember.ts";
 import { seriesClock } from "./league-routes.ts";
@@ -92,4 +93,7 @@ setInterval(() => {
     console.error(`series clock: ${error instanceof Error ? error.message : error}`);
   }
 }, 60_000).unref();
+// Each open set's match, for the moment both its players are ready (both-ready.ts).
+const checkReady = readyWatch(store, bridge, () => new Date().toISOString());
+setInterval(() => void checkReady().catch((error: unknown) => console.error(`ready check: ${error instanceof Error ? error.message : error}`)), READY_CHECK_MS).unref();
 server.listen(Number(port), host, () => console.log(`ember-bracket-site listening on http://${host}:${port}`));

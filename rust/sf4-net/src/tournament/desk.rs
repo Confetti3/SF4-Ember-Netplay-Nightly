@@ -442,6 +442,11 @@ pub(super) fn sets(found: &Value) -> Vec<Value> {
             if set["ember_match"].is_string() {
                 shown.insert("match_id".into(), text(&set["ember_match"]));
             }
+            // Both players pressed Ready at their table for the match the set
+            // has now (the site's `both_ready`); left out otherwise.
+            if set["ember_match"].is_string() && set["both_ready"]["ember_match"] == set["ember_match"] {
+                shown.insert("both_ready".into(), json!(true));
+            }
             shown.insert("position".into(), number(&set["position"]));
             // Each player's seed, check-in and whether they play without an Ember ID.
             let each = |slot: usize| set["entries"][slot].as_str().and_then(|id| entrant(id));
@@ -777,6 +782,27 @@ mod tests {
         assert_eq!(shown[1]["round"], json!(-2));
         assert!(shown[1].get("score").is_none());
         assert!(serde_json::to_vec(&shown).unwrap().len() < 1024);
+    }
+
+    #[test]
+    fn a_set_says_both_players_are_ready_only_for_the_match_it_has_now() {
+        let set = |ember_match: Value, both_ready: Value| {
+            json!({ "id": "r1-1", "round": 1, "entries": ["emb_a", "emb_b"], "winner": null,
+                "status": "open", "ember_match": ember_match, "both_ready": both_ready })
+        };
+        let at = "2026-12-08T20:00:00.000Z";
+        let found = json!({ "entrants": [], "sets": [
+            set(json!("emt_1"), json!({ "ember_match": "emt_1", "at": at })),
+            // A new match after an attempt both were ready in.
+            set(json!("emt_2"), json!({ "ember_match": "emt_1", "at": at })),
+            set(json!("emt_1"), Value::Null),
+            set(Value::Null, Value::Null),
+        ] });
+        let shown = sets(&found);
+        assert_eq!(shown[0]["both_ready"], true);
+        for other in &shown[1..] {
+            assert!(other.get("both_ready").is_none(), "{other}");
+        }
     }
 
     #[test]

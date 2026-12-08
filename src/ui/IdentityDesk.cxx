@@ -247,7 +247,9 @@ void IdentityPanel::SetRows(const ShellView& v, const std::string& screen, std::
     if (!event) return;
     if (v.identity.deskEvent != event->id) { rows.push_back(InfoRow("dk-loading", loc::T("desk.loading"), {}, {})); return; }
     const auto setRow = [&](const netplay::DeskSet& s) {
-        auto row = Row("dk-set:" + s.id, Players(s), s.roundLabel + "\n\n" + StateText(s));
+        // Its detail, which is also what is spoken, says when both players are ready at their table.
+        const bool ready = s.bothReady && s.state != "done";
+        auto row = Row("dk-set:" + s.id, Players(s), s.roundLabel + "\n\n" + StateText(s) + (ready ? " \xC2\xB7 " + std::string(loc::T("desk.live.both_ready")) : std::string()));
         row.value = Score(s).empty() ? StateText(s) : Score(s);
         // The organizer's own set says so, so they never take it for another.
         if (OwnSet(v, s)) { row.value = std::string(loc::T("desk.own_set")) + " \xC2\xB7 " + row.value; row.valueHighlighted = true; }

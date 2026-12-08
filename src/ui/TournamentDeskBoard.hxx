@@ -8,6 +8,9 @@
 
 #include "../netplay/IdentityView.hxx"
 #include <cstdint>
+#include <functional>
+#include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -34,13 +37,25 @@ std::vector<Need> Needs(const netplay::DeskBoard& board, const std::vector<netpl
 // A need's row on the desk: "dk-need:<kind>" and its set when it has one.
 std::string NeedRowId(const Need& need);
 
-// A set under way: its players being seated, a Ready check in Discord, or a
-// game being played (`game` from 1).
-enum class LiveStep { Seating, ReadyCheck, Playing };
+// A set under way: its players being seated, a Ready check in Discord, both
+// ready at their table with no game decided yet, or a game being played
+// (`game` from 1).
+enum class LiveStep { Seating, ReadyCheck, BothReady, Playing };
 struct Live { const netplay::DeskSet* set = nullptr; LiveStep step = LiveStep::Seating; int game = 0; bool onStream = false; };
 std::vector<Live> LiveSets(const netplay::DeskBoard& board, const std::vector<netplay::DeskSet>& sets);
 // A played set's Discord messages, or none.
 const netplay::DeskMessages* MessagesOf(const netplay::DeskBoard& board, const std::string& set);
+
+// Both players of a set pressed Ready at their table (DeskSet::bothReady):
+// the sets a read newly says so of, for a toast. `hears` picks the sets the
+// asker is told of. `told` keeps each event's sets and matches already said,
+// so a set is said once per match; an event's first read says none, since
+// those were ready before the asker looked.
+using ReadyTold = std::map<std::string, std::set<std::string>>;
+std::vector<const netplay::DeskSet*> NewlyReady(const std::string& event, const std::vector<netplay::DeskSet>& sets,
+    const std::function<bool(const netplay::DeskSet&)>& hears, ReadyTold& told);
+// Whether the live set `set` is on the stream table `n`: on it now, on deck or in its queue.
+bool OnTable(const netplay::Hub& hub, int n, const std::string& set);
 
 // What to call next: sets ready to be called, then later ones with the sets
 // they wait for (by number).

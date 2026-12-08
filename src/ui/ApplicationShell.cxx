@@ -729,6 +729,8 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  }
  // After a set, or a followed stream with no next set, the tournament hub shows again.
  identity_.ReturnToHub(v,nav);
+ // Both players of a set are ready at their table: its organizers, and the streamer of its table, are told once.
+ for(auto& said:identity_.ReadyNews(v))Say(std::move(said),Tone::Success,12,ToastKind::Match);
  // A match being watched says how the room it was in ended, once, wherever the player is.
  if(v.tournament.watch.noticeSequence!=watchNoticeSequence_){
   using netplay::tournament::WatchNotice;

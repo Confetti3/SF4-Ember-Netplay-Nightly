@@ -6051,6 +6051,12 @@ msgstr "{0} 已准备，{1} 还没有"
 msgid "desk.live.seating_line"
 msgstr "正在房间里等待双方选手"
 
+msgid "desk.live.both_ready"
+msgstr "双方已准备"
+
+msgid "desk.live.both_ready_line"
+msgstr "双方选手已在桌上准备"
+
 msgid "desk.live.none"
 msgstr "没有正在进行的场次"
 
@@ -11556,6 +11562,9 @@ msgstr "Go now"
 
 msgid "hub.own_rooms"
 msgstr "Playing in their own rooms"
+
+msgid "hub.both_ready_notice"
+msgstr "{0}：{1} 和 {2} 都已准备。"
 
 msgid "hub.playing"
 msgstr "Playing"

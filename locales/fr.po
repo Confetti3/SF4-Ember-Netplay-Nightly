@@ -6051,6 +6051,12 @@ msgstr "{0} est prêt, {1} pas encore"
 msgid "desk.live.seating_line"
 msgstr "En attente des deux joueurs dans le salon"
 
+msgid "desk.live.both_ready"
+msgstr "Tous deux prêts"
+
+msgid "desk.live.both_ready_line"
+msgstr "Les deux joueurs sont prêts à leur table"
+
 msgid "desk.live.none"
 msgstr "Aucun set en cours"
 
@@ -11556,6 +11562,9 @@ msgstr "Go now"
 
 msgid "hub.own_rooms"
 msgstr "Playing in their own rooms"
+
+msgid "hub.both_ready_notice"
+msgstr "{0} : {1} et {2} sont prêts tous les deux."
 
 msgid "hub.playing"
 msgstr "Playing"

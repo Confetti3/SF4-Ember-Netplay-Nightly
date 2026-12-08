@@ -33,6 +33,8 @@ struct DeskSet {
     // next set (held by itself), and when its hold lets go (Unix seconds, 0 none).
     bool startHeld = false, onDeck = false;
     std::uint64_t releaseAt = 0;
+    // Both players pressed Ready at their table for the match it has now.
+    bool bothReady = false;
     // Each side's Ember ID (empty while unknown), which a fix by hand names.
     std::string entries[2];
 };

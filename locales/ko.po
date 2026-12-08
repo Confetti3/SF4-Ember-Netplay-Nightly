@@ -6051,6 +6051,12 @@ msgstr "{0} 준비 완료, {1} 아직"
 msgid "desk.live.seating_line"
 msgstr "룸에서 두 플레이어를 기다리는 중"
 
+msgid "desk.live.both_ready"
+msgstr "둘 다 준비 완료"
+
+msgid "desk.live.both_ready_line"
+msgstr "두 플레이어가 테이블에서 준비 완료"
+
 msgid "desk.live.none"
 msgstr "진행 중인 세트가 없습니다"
 
@@ -11556,6 +11562,9 @@ msgstr "Go now"
 
 msgid "hub.own_rooms"
 msgstr "Playing in their own rooms"
+
+msgid "hub.both_ready_notice"
+msgstr "{0}: {1}, {2} 둘 다 준비 완료."
 
 msgid "hub.playing"
 msgstr "Playing"

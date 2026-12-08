@@ -56,6 +56,8 @@ export interface BracketSet {
   dms?: SetDms;
   /** Who pressed Ready in their Discord message for its latest match (`set-discord.ts`), by Discord user ID. */
   ready?: { ember_match: string; players: string[] };
+  /** When both players had pressed Ready at their table for its latest match (`both-ready.ts`): its organizers are told once per match. */
+  both_ready?: { ember_match: string; at: string };
   /** While it is played: each game the bridge has so far (`overlay.ts`), so a stream's score moves per game. */
   live_games?: LiveGame[];
   /** While it is played: a game is running now (a bridge attempt is `permitted`), so the overlays know a game from the gap between games. */
@@ -362,7 +364,7 @@ export function reopen(sets: BracketSet[], setId: string, rounds: number, double
   set.key = null;
   set.underway = false;
   set.replay = true;
-  for (const key of ["forfeit", "forfeited_at", "games", "facts", "ember_match", "dms", "ready", "live_games", "live_playing", "hold_sent"] as const) delete set[key];
+  for (const key of ["forfeit", "forfeited_at", "games", "facts", "ember_match", "dms", "ready", "both_ready", "live_games", "live_playing", "hold_sent"] as const) delete set[key];
 }
 
 /** The set that ends the bracket, or will: the final, or the grand final or its reset. */

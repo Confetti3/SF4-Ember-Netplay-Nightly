@@ -102,6 +102,26 @@ const netplay::DeskMessages* MessagesOf(const DeskBoard& board, const std::strin
     return it == board.messages.end() ? nullptr : &*it;
 }
 
+std::vector<const DeskSet*> NewlyReady(const std::string& event, const std::vector<DeskSet>& sets,
+    const std::function<bool(const DeskSet&)>& hears, ReadyTold& told) {
+    std::vector<const DeskSet*> fresh;
+    if (event.empty()) return fresh;
+    const bool first = told.find(event) == told.end();
+    auto& keys = told[event];
+    for (const auto& s : sets) {
+        if (!s.bothReady || s.matchId.empty() || s.state == "done" || !hears(s)) continue;
+        if (keys.insert(s.id + " " + s.matchId).second && !first) fresh.push_back(&s);
+    }
+    return fresh;
+}
+
+bool OnTable(const netplay::Hub& hub, int n, const std::string& set) {
+    const auto* table = hub.Stream(n);
+    if (!table || set.empty()) return false;
+    const auto is = [&](const netplay::HubItem& item) { return item.kind == netplay::HubItem::Kind::Set && item.set == set; };
+    return is(table->current) || is(table->onDeck) || std::any_of(table->queue.begin(), table->queue.end(), is);
+}
+
 std::vector<Live> LiveSets(const DeskBoard& board, const std::vector<DeskSet>& sets) {
     std::vector<Live> live;
     for (const auto& s : sets) {
@@ -112,7 +132,8 @@ std::vector<Live> LiveSets(const DeskBoard& board, const std::vector<DeskSet>& s
         if (!s.results.empty()) {
             one.step = LiveStep::Playing;
             one.game = (std::min)(static_cast<int>(s.results.size()) + 1, 2 * (std::max)(board.gamesToWin, 1) - 1);
-        } else if (messages && (messages->ready[0] || messages->ready[1])) one.step = LiveStep::ReadyCheck;
+        } else if (s.bothReady) one.step = LiveStep::BothReady;
+        else if (messages && (messages->ready[0] || messages->ready[1])) one.step = LiveStep::ReadyCheck;
         live.push_back(one);
     }
     // The set on stream first, then those furthest into their games.

@@ -326,5 +326,16 @@ export const guide: Guide = {
       pass: "your table is gone and its items are at the end of table 1's queue, your role reads Player or the card disappears, and the set you were already allowed to watch keeps going until it ends.",
       tags: ["Game", "Pair"],
     },
+    {
+      id: "S15",
+      title: "Both players ready on your table",
+      steps: [
+        "Keep the event's room open in the game. Put a set on your table and a second one behind it, so the second is held.",
+        "Both players of the held set join their match room and press Ready at the table. Wait up to 20 seconds.",
+        "Ask the organizer for a set on another table, or on no table, whose players both press Ready.",
+      ],
+      pass: "the game says **<round>: <player> and <player> are both ready.** once for the set on your table, its line on your table's card ends with **Both ready**, and nothing is said about the set that is not on your table.",
+      tags: ["Game", "Pair"],
+    },
   ],
 };
