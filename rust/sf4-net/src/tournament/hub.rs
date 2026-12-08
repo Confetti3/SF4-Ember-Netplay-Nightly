@@ -274,7 +274,17 @@ fn hub(event: &str, found: &Value, origin: &str) -> Value {
     let t = &found["tournament"];
     let role = role_of(&found["role"]);
     // Undecided sets first, then the ones decided last.
-    let all = sets(t);
+    let mut all = sets(t);
+    // A set's Ready is for the event's staff: a site that still sends it to
+    // everyone does not make the game show it to a player or a viewer.
+    if !matches!(role, "organizer" | "streamer") {
+        for set in &mut all {
+            if let Some(set) = set.as_object_mut() {
+                set.remove("both_ready");
+                set.remove("ready_at");
+            }
+        }
+    }
     let (done, open): (Vec<Value>, Vec<Value>) =
         all.into_iter().partition(|set| set["desk_state"] == "done");
     let mut shown: Vec<Value> = open.into_iter().take(MAX_OPEN_SETS).collect();
@@ -439,6 +449,21 @@ mod tests {
         assert_eq!(reply["sets"][0]["id"], "r1-1");
         assert_eq!(reply["sets"][0]["start_held"], true);
         assert_eq!(reply["sets"][1]["start_held"], false);
+    }
+
+    #[test]
+    fn hub_sets_keep_their_ready_for_staff_only() {
+        for (role, staff) in [("organizer", true), ("streamer", true), ("player", false), ("viewer", false)] {
+            let mut found = sample(role);
+            let set = &mut found["tournament"]["sets"][1];
+            set["ember_match"] = json!("emt_1");
+            set["both_ready"] = json!({ "ember_match": "emt_1", "at": "2026-12-08T20:00:00.000Z", "now": true });
+            let reply = hub("w", &found, "");
+            let shown = &reply["sets"][0];
+            assert_eq!(shown["id"], "r1-1", "{role}");
+            assert_eq!(shown["both_ready"] == true, staff, "{role}");
+            assert_eq!(shown["ready_at"].is_u64(), staff, "{role}");
+        }
     }
 
     #[test]

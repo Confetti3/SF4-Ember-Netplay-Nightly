@@ -442,10 +442,18 @@ pub(super) fn sets(found: &Value) -> Vec<Value> {
             if set["ember_match"].is_string() {
                 shown.insert("match_id".into(), text(&set["ember_match"]));
             }
-            // Both players pressed Ready at their table for the match the set
-            // has now (the site's `both_ready`); left out otherwise.
-            if set["ember_match"].is_string() && set["both_ready"]["ember_match"] == set["ember_match"] {
-                shown.insert("both_ready".into(), json!(true));
+            // The site's `both_ready` for the match the set has now, which only
+            // its staff are sent: when both players were first ready at their
+            // table (the notice, once per match), and whether both are ready
+            // right now with no game started (the mark). Left out otherwise.
+            let ready = &set["both_ready"];
+            if set["ember_match"].is_string() && ready["ember_match"] == set["ember_match"] {
+                if let Some(at) = unix_any(&ready["at"]) {
+                    shown.insert("ready_at".into(), json!(at));
+                }
+                if ready["now"] == true {
+                    shown.insert("both_ready".into(), json!(true));
+                }
             }
             shown.insert("position".into(), number(&set["position"]));
             // Each player's seed, check-in and whether they play without an Ember ID.
@@ -792,16 +800,25 @@ mod tests {
         };
         let at = "2026-12-08T20:00:00.000Z";
         let found = json!({ "entrants": [], "sets": [
+            set(json!("emt_1"), json!({ "ember_match": "emt_1", "at": at, "now": true })),
+            // Ready once, not now: one took Ready back, or a game started.
             set(json!("emt_1"), json!({ "ember_match": "emt_1", "at": at })),
+            set(json!("emt_1"), json!({ "ember_match": "emt_1", "at": at, "started": true })),
             // A new match after an attempt both were ready in.
-            set(json!("emt_2"), json!({ "ember_match": "emt_1", "at": at })),
+            set(json!("emt_2"), json!({ "ember_match": "emt_1", "at": at, "now": true })),
             set(json!("emt_1"), Value::Null),
             set(Value::Null, Value::Null),
         ] });
         let shown = sets(&found);
         assert_eq!(shown[0]["both_ready"], true);
+        for told in &shown[..3] {
+            assert_eq!(told["ready_at"], json!(1_796_760_000u64), "{told}");
+        }
         for other in &shown[1..] {
             assert!(other.get("both_ready").is_none(), "{other}");
+        }
+        for other in &shown[3..] {
+            assert!(other.get("ready_at").is_none(), "{other}");
         }
     }
 
