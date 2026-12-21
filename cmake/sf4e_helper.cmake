@@ -10,6 +10,12 @@ option(SF4E_STAGING_BRIDGE "Build the helper trusting Ember's staging bridge" OF
 # Ember Tournament Test: a build that installs beside a normal Ember, with its
 # own settings and Ember ID folders and no updates (CMakeLists.txt).
 option(SF4E_TOURNAMENT_TEST "Build Ember Tournament Test (own data folders, no updates)" OFF)
+# Its site, bot and bridge write their page links on its own host
+# (common/LinkScheme.hxx); a define for every file, so the inline link readers
+# match across them, and a normal build holds no test host.
+if(SF4E_TOURNAMENT_TEST)
+    add_compile_definitions(SF4E_TEST_PAGE_ORIGIN="https://ember.fraccie.be/")
+endif()
 set(SF4E_EMBER_SERVICE "" CACHE STRING "Origin of Ember's own service, empty for https://bridge.embernetplay.link")
 if(SF4E_EMBER_SERVICE)
     add_compile_definitions(SF4E_EMBER_SERVICE="${SF4E_EMBER_SERVICE}")

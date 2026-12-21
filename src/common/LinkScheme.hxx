@@ -58,12 +58,21 @@ inline std::string AsEmberLink(const std::string& link, const char* scheme) {
 	return "ember" + link.substr(own.size());
 }
 
-// The web host of Ember's link pages, and the tournament test's own: its
-// site, bot and bridge write their page links there, not on embernetplay.link.
+// The web host of Ember's link pages.
 inline const char* PageOrigin() { return "https://embernetplay.link/"; }
-inline const char* TestPageOrigin() { return "https://ember.fraccie.be/"; }
 
-// Where the path starts in `link` on `host` ("ember.fraccie.be/"): after
+// The tournament test's own host, where its site, bot and bridge write their
+// page links: only in a test build, which names it for every file
+// (SF4E_TEST_PAGE_ORIGIN, cmake/sf4e_helper.cmake), so these inline readers
+// are the same in all of a build's files. Without it, null: a normal build
+// knows no test host.
+#ifdef SF4E_TEST_PAGE_ORIGIN
+inline const char* TestPageOrigin() { return SF4E_TEST_PAGE_ORIGIN; }
+#else
+inline const char* TestPageOrigin() { return nullptr; }
+#endif
+
+// Where the path starts in `link` on `host` ("example.com/"): after
 // https:// or http:// and www., in any case; npos on any other host.
 inline std::size_t AfterHost(const std::string& link, const std::string& host) {
 	const auto at = [&link](std::size_t from, const std::string& text) {
@@ -81,17 +90,17 @@ inline std::size_t AfterHost(const std::string& link, const std::string& host) {
 }
 
 // A page's own link as a test service writes it for `scheme`
-// (https://ember.fraccie.be/m?scheme=ember-test#...), on embernetplay.link
-// and without that query: the page link the readers know. A '#' a chat app
-// escaped as %23 on the test host is restored, as pasted_link::Tidied does on
-// embernetplay.link. Any other text as it is. A normal build changes nothing
-// and reads no test host.
+// (<test host>/m?scheme=ember-test#...), on embernetplay.link and without
+// that query: the page link the readers know. A '#' a chat app escaped as %23
+// on the test host is restored, as pasted_link::Tidied does on
+// embernetplay.link. Any other text as it is. The ember: scheme changes
+// nothing, and a build without a test host reads none.
 inline std::string AsEmberPage(const std::string& link, const char* scheme) {
 	const std::string own(scheme);
 	if (own == Of(false)) return link;
 	std::string page = link;
-	const std::string origin(TestPageOrigin());
-	const std::size_t path = AfterHost(link, origin.substr(8));
+	const std::string origin(TestPageOrigin() ? TestPageOrigin() : "");
+	const std::size_t path = origin.empty() ? std::string::npos : AfterHost(link, origin.substr(origin.find("//") + 2));
 	if (path != std::string::npos) {
 		page = PageOrigin() + link.substr(path);
 		const std::size_t escaped = page.find("%23");
@@ -105,11 +114,11 @@ inline std::string AsEmberPage(const std::string& link, const char* scheme) {
 
 // A page link Ember hands out (https://embernetplay.link/r#...) as `scheme`'s
 // build shares it: a test build's on its own host, naming its scheme for the
-// page to open (https://ember.fraccie.be/r?scheme=ember-test#...). Any other
-// text, and every link of a normal build, as it is.
+// page to open (<test host>/r?scheme=ember-test#...). Any other text, and
+// every link of a build without a test host, as it is.
 inline std::string AsSchemePage(const std::string& link, const char* scheme) {
 	const std::string own(scheme), origin(PageOrigin());
-	if (own == Of(false) || link.compare(0, origin.size(), origin) != 0) return link;
+	if (own == Of(false) || !TestPageOrigin() || link.compare(0, origin.size(), origin) != 0) return link;
 	const std::size_t hash = link.find('#');
 	if (hash == std::string::npos) return link;
 	return TestPageOrigin() + link.substr(origin.size(), hash - origin.size()) + "?scheme=" + own + link.substr(hash);

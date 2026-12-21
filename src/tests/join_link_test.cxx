@@ -4,6 +4,10 @@
 // window it then brings forward (GameWindowSection.hxx). A tournament test
 // build's own scheme for all of them (LinkScheme.hxx).
 
+// The tournament test's page host, as a test build names it (cmake/sf4e_helper.cmake).
+#ifndef SF4E_TEST_PAGE_ORIGIN
+#define SF4E_TEST_PAGE_ORIGIN "https://ember.fraccie.be/"
+#endif
 #include "../common/JoinLink.hxx"
 #include "../common/LinkScheme.hxx"
 #include "../common/TournamentLink.hxx"
