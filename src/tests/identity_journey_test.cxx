@@ -310,7 +310,8 @@ void CalledSet(){
  Check(notice()->text.find("Winners semifinal vs Velvet Fox")!=std::string::npos&&notice()->text.find("Ember Winter Cup #4")!=std::string::npos&&
   notice()->text.find(loc::Tf("tournament.organized_by","Taelman"))!=std::string::npos,"The notice does not say which match, event and organizer");
  Check(notice()->actions.size()==2&&notice()->actions[0].label==loc::T("tournament.play"),"The notice has no Play");
- Check(h.status==loc::T("tournament.assigned_notice"),"The status line did not tell the called set");
+ // In a room, the line also says to leave it first (Nightly's RoomForPlayOf).
+ Check(h.status==loc::T("tournament.assigned_in_room"),"The status line did not tell the called set");
  h.view.session.room=netplay::RoomState::Idle;h.Frame(0,2);h.Wait(20);h.Frame(0,2);
  Check(h.status==loc::Tf("tournament.ready_status","Winners semifinal vs Velvet Fox"),"The hint bar does not name the ready match");
  Check(notice()&&notice()->Waits(),"The ready match does not wait behind the bell");
