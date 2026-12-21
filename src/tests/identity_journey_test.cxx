@@ -535,12 +535,37 @@ void SplitServices(Journey& h){
 }
 void TournamentServiceSplit(){
  using namespace sf4e;using netplay::IdentityOp;
- // Organize finds the desk on the tournament service's profile.
- Journey h;SplitServices(h);auto& id=h.view.identity;
- h.Screen("tournament-desk");
- Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==TournamentsOrigin,"Organize did not read the tournament service");
- id.inspected=id.bridges[1];id.inspectedDesk="https://brackets.example";h.answer();
- Check(h.until(IdentityOp::DeskRead)&&h.sent().back()->bridge=="brg_t","Organize did not read the tournament service's bracket site");
+ const std::string ember=SF4E_EMBER_SERVICE;
+ {
+  // Organize finds the desk on the tournament service's profile.
+  Journey h;SplitServices(h);auto& id=h.view.identity;
+  h.Screen("tournament-desk");
+  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==TournamentsOrigin,"Organize did not read the tournament service");
+  id.inspected=id.bridges[1];id.inspectedDesk="https://brackets.example";h.answer();
+  Check(h.until(IdentityOp::DeskRead)&&h.sent().back()->bridge=="brg_t","Organize did not read the tournament service's bracket site");
+ }
+ {
+  // After Home's own read, Settings > Discord reads Ember's own service and
+  // My matches the tournament service, and neither moves the other.
+  Journey h;SplitServices(h);auto& id=h.view.identity;
+  h.Screen("home");h.Frame(0,2);
+  Check(h.until(IdentityOp::BridgeList),"Home did not learn the services");
+  h.answer();h.Frame(0,300);
+  for(const auto* played:h.played())Check(played->bridgeId=="brg_t","Home read the matches of another service than the tournament service");
+  const auto settings=[&]{
+   h.Screen("tab-account/connections");
+   Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"Settings > Discord did not read Ember's own service");
+   id.inspected=id.bridges[0];id.inspectedDiscord=true;h.answer();
+   Check(h.until(IdentityOp::DiscordStatus)&&h.sent().back()->bridge=="brg_1","Settings > Discord read the account on another service");
+   h.answer();
+  };
+  settings();
+  const auto before=h.played().size();
+  h.Screen("tournament-matches");for(int i=0;i<6;++i)h.answer();
+  Check(h.played().size()>before&&h.played().back()->bridgeId=="brg_t","My matches did not read the tournament service");
+  Check(h.row("id-bridge")&&h.row("id-bridge")->chosen=="brg_t","My matches does not show the tournament service");
+  settings();
+ }
 }
 int main(){try{IdentityJourneys();OrganizeReadsService();TournamentServiceSplit();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

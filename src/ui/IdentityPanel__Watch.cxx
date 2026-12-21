@@ -43,7 +43,7 @@ std::string WatchState(const netplay::tournament::Status& t, const room::Snapsho
 
 bool IdentityPanel::CanWatch(const ShellView& v) const {
     const auto& t = v.tournament;
-    return !watchMatch_.empty() && watchBridge_ == bridge_ && v.identity.state == "ready" && FindBridge(v, bridge_) &&
+    return !watchMatch_.empty() && watchBridge_ == matchesBridge_ && v.identity.state == "ready" && FindBridge(v, matchesBridge_) &&
         v.session.room == netplay::RoomState::Idle && !t.MatchRoomActive();
 }
 
@@ -52,7 +52,7 @@ std::optional<MenuEntry> IdentityPanel::WatchEntry(const ShellView& v) const {
     const std::string id = "tm-watch:" + watchMatch_;
     // A service the player does not trust cannot be asked; it is shown wherever the player is looking.
     if (!FindBridge(v, watchBridge_)) return InfoRow(id, loc::T("tournament.watch.row"), {}, loc::T("tournament.watch.untrusted_bridge"));
-    if (watchBridge_ != bridge_) return std::nullopt;
+    if (watchBridge_ != matchesBridge_) return std::nullopt;
     auto watch = Row(id, loc::T("tournament.watch.row"), loc::T("tournament.watch.row_detail"), CanWatch(v));
     watch.hint = loc::T("room.choice.watch");
     return watch;
@@ -72,7 +72,7 @@ bool IdentityPanel::ActivateWatch(const MenuAction& action, const ShellView& v) 
     if (action.id.compare(0, 9, "tm-watch:") != 0) return false;
     // The row may be older than the screen: a match is watched only if it still can be.
     if (!CanWatch(v) || action.id.substr(9) != watchMatch_) return true;
-    play_ = netplay::tournament::Command{netplay::tournament::Command::Op::Watch, bridge_, watchMatch_};
+    play_ = netplay::tournament::Command{netplay::tournament::Command::Op::Watch, matchesBridge_, watchMatch_};
     message_.clear();
     return true;
 }

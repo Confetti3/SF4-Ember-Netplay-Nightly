@@ -48,6 +48,14 @@ void IdentityPanel::OpenDiscordAccount(const ShellView& v, MenuNavigation& navig
 const netplay::IdentityBridge* IdentityPanel::EmberBridge(const ShellView& v) const { return FindOrigin(v, EmberService); }
 const netplay::IdentityBridge* IdentityPanel::TournamentBridge(const ShellView& v) const { return FindOrigin(v, tournamentService_); }
 
+std::string IdentityPanel::DefaultMatchesBridge(const ShellView& v) const {
+    // The build's tournament service is the default even while dormant, as
+    // Ember's own is for the player's services.
+    if (const auto* tournaments = TournamentBridge(v)) return tournaments->id;
+    const auto* first = FirstService(v);
+    return first ? first->id : std::string();
+}
+
 const netplay::IdentityBridge* IdentityPanel::ConnectTarget(const ShellView& v) const {
     return connectBridge_.empty() ? EmberBridge(v) : FindBridge(v, connectBridge_);
 }

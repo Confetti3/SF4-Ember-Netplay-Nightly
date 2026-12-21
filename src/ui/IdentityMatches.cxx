@@ -112,7 +112,7 @@ std::string RowDetail(const netplay::tournament::Assignment& match, std::uint64_
 }
 
 void IdentityPanel::OpenMatch(const std::string& bridge, const std::string& match, bool playNow, std::uint64_t linkSequence) {
-    bridge_ = bridge;
+    matchesBridge_ = bridge;
     wantAssignments_ = true;
     opened_ = OpenedMatch{bridge, "tm-play:" + match, std::nullopt, match};
     if (playNow) linkedPlay_ = LinkedPlay{match, now_ + LinkPlaySeconds, linkSequence};
@@ -140,7 +140,7 @@ int IdentityPanel::ReadyMatches(const ShellView& v) const {
     const auto& id = v.identity;
     if (!id.known || id.state != "ready" || (servicesKnown_ && !FirstService(v))) return 0;
     const auto& list = v.tournament.list;
-    if (list.bridge != bridge_) return 0;
+    if (list.bridge != matchesBridge_) return 0;
     return static_cast<int>(std::count_if(list.items.begin(), list.items.end(),
         [&](const netplay::tournament::Assignment& match) { return match.Playable(v.unixNow); }));
 }
@@ -218,7 +218,7 @@ void IdentityPanel::CheckOpenedMatch(const netplay::tournament::AssignmentList& 
 
 bool IdentityPanel::CanPlay(const ShellView& v, const std::string& id) const {
     const auto& t = v.tournament;
-    if (t.list.bridge != bridge_ || RoomForPlayOf(v) != RoomForPlay::Free) return false;
+    if (t.list.bridge != matchesBridge_ || RoomForPlayOf(v) != RoomForPlay::Free) return false;
     return std::any_of(t.list.items.begin(), t.list.items.end(),
         [&](const netplay::tournament::Assignment& match) { return match.matchId == id && match.Playable(v.unixNow); });
 }
@@ -243,7 +243,7 @@ void IdentityPanel::SendTournament(const ShellView& v, const std::string& screen
         // the player plays a match again.
         if (t.phase == Phase::Finished && t.reason == netplay::tournament::ConnectionLostReason) {
             restartWatchUntil_ = now_ + RestartWatchSeconds; assignmentsAt_ = now_;
-            if (FindBridge(v, t.bridgeId)) bridge_ = t.bridgeId;
+            if (FindBridge(v, t.bridgeId)) matchesBridge_ = t.bridgeId;
         } else if (Playing(t)) restartWatchUntil_ = 0;
         phase_ = t.phase;
     }
@@ -252,9 +252,9 @@ void IdentityPanel::SendTournament(const ShellView& v, const std::string& screen
     // with the checks Play has, while the player looks at the matches screen.
     if (linkedPlay_ && (linkedPlay_->linkSequence ? !t.link.direct || t.link.sequence != linkedPlay_->linkSequence : now_ > linkedPlay_->until))
         linkedPlay_.reset();
-    if (!play_ && linkedPlay_ && screen == "tournament-matches" && v.identity.state == "ready" && FindBridge(v, bridge_) &&
+    if (!play_ && linkedPlay_ && screen == "tournament-matches" && v.identity.state == "ready" && FindBridge(v, matchesBridge_) &&
         CanPlay(v, linkedPlay_->match)) {
-        play_ = Command{Command::Op::Play, bridge_, linkedPlay_->match};
+        play_ = Command{Command::Op::Play, matchesBridge_, linkedPlay_->match};
         linkedPlay_.reset();
         message_.clear();
     }
@@ -266,11 +266,11 @@ void IdentityPanel::SendTournament(const ShellView& v, const std::string& screen
         play_.reset();
     } else if ((wantAssignments_ && screen == "tournament-matches" ||
                 (watching || linking || tournament_matches::ReadsOnTimer(Owns(screen), TournamentScreen(screen))) && now_ >= assignmentsAt_ && servicesKnown_) &&
-               FindBridge(v, bridge_) && !t.list.loading) {
+               FindBridge(v, matchesBridge_) && !t.list.loading) {
         wantAssignments_ = false; assignmentsAt_ = now_ + (watching || linking ? RestartPollSeconds : AssignmentsSeconds);
         action.tournament.op = Command::Op::Refresh;
-        action.tournament.bridgeId = bridge_;
-        if (opened_ && opened_->bridge == bridge_) opened_->finishedBefore = t.list.finished;
+        action.tournament.bridgeId = matchesBridge_;
+        if (opened_ && opened_->bridge == matchesBridge_) opened_->finishedBefore = t.list.finished;
     } else {
         return;
     }
@@ -348,7 +348,7 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
         } else if (!finished) rows.push_back(Row("tm-stop", loc::T("tournament.cancel"), CancelDetail(flow)));
     }
     AppendWatchState(v, rows);
-    const auto* bridge = FindBridge(v, bridge_);
+    const auto* bridge = FindBridge(v, matchesBridge_);
     if (!bridge) {
         rows.push_back(InfoRow("tm-no-service", loc::T("tournament.needs_service"), {}, loc::T("tournament.needs_discord_detail")));
         // Connect Discord sets up Ember's own service; Linked accounts any other.
@@ -358,8 +358,8 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
         if (const auto watch = WatchEntry(v)) rows.push_back(*watch);
         return;
     }
-    rows.push_back(ServiceRow(v, *bridge));
-    if (t.list.bridge == bridge_) {
+    rows.push_back(ServiceRow(v, *bridge, matchesBridge_));
+    if (t.list.bridge == matchesBridge_) {
         const bool free = RoomForPlayOf(v) == RoomForPlay::Free;
         // Now, Coming up and Done, in that order; the started match is its card above.
         const auto sorted = tournament_matches::SortMatches(t.list.items, v.unixNow, flow != Flow::None && flow != Flow::Finished ? t.matchId : std::string());
@@ -399,7 +399,7 @@ bool IdentityPanel::MatchesActivate(const MenuAction& a, const ShellView& v) {
     if (a.id.compare(0, 8, "tm-play:") == 0) {
         // The row may be older than the list: the match is played only if it still can be.
         if (!CanPlay(v, a.id.substr(8))) return true;
-        play_ = netplay::tournament::Command{netplay::tournament::Command::Op::Play, bridge_, a.id.substr(8)};
+        play_ = netplay::tournament::Command{netplay::tournament::Command::Op::Play, matchesBridge_, a.id.substr(8)};
         message_.clear();
         return true;
     }

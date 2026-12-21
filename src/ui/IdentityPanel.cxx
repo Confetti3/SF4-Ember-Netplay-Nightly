@@ -128,7 +128,7 @@ void IdentityPanel::ReadFailed() {
     } else if (sentOp_ == IdentityOp::BridgeInspect && !sentLookUp_) {
         // The service the inspection was for, and whose accounts it was to
         // read: an account read's own, or the selected one.
-        // Linked accounts and the matches screen read only Discord's account on the selected one.
+        // Linked accounts reads only Discord's account on the selected one.
         const std::string& target = sentAccount_.empty() ? bridge_ : sentAccount_;
         if (!target.empty()) AccountReadsFailed(target, sentAccount_.empty() ? AccountReads::Discord() : sentReads_);
     }
@@ -376,13 +376,13 @@ void IdentityPanel::Send(const ShellView& v, const Submit& submit, double now) {
     else if (!IsCleanup(sentOp_)) { Say(loc::T("error.queue_failed"), Tone::Error); ReadFailed(); DropQueue(); }
 }
 
-MenuEntry IdentityPanel::ServiceRow(const ShellView& v, const netplay::IdentityBridge& bridge) const {
+MenuEntry IdentityPanel::ServiceRow(const ShellView& v, const netplay::IdentityBridge& bridge, const std::string& chosen) const {
     auto service = Row("id-bridge", loc::T("identity.service"), ServiceDetail(bridge));
     service.value = bridge.name.empty() ? bridge.origin : bridge.name; service.userText = true;
     for (const auto& choice : v.identity.bridges)
-        if (CountsAsService(choice) || choice.id == bridge_)
+        if (CountsAsService(choice) || choice.id == chosen)
             service.choices.push_back({choice.id, choice.name.empty() ? choice.origin : choice.name, choice.origin});
-    service.chosen = bridge_;
+    service.chosen = chosen;
     if (service.choices.size() < 2) service.info = true;
     return service;
 }
@@ -480,14 +480,15 @@ void IdentityPanel::Finish(const ShellView& v) {
         }
         servicesKnown_ = true;
         if (lastScreen_ == DiscordConnectScreen) { ConnectNext(v); break; }
-        // Away from these screens only the service is chosen: Ember's own for an account screen, else
-        // the tournament service (My matches), or the first.
+        // Away from these screens only the services are chosen: Ember's own, or the first, and
+        // My matches' own (Home counts its matches).
         if (!Owns(lastScreen_)) {
             if (!FindBridge(v, bridge_)) {
-                const auto* preferred = AccountScreen(lastScreen_) ? EmberBridge(v) : TournamentBridge(v);
+                const auto* ember = EmberBridge(v);
                 const auto* first = FirstService(v);
-                bridge_ = preferred ? preferred->id : first ? first->id : std::string();
+                bridge_ = ember ? ember->id : first ? first->id : std::string();
             }
+            if (!FindBridge(v, matchesBridge_)) matchesBridge_ = DefaultMatchesBridge(v);
             // Settings > Discord shows the Discord account on the one selected.
             if (const auto* selected = FindBridge(v, bridge_); selected && AccountScreen(lastScreen_) && id.state == "ready")
                 ReadAccount(*selected, AccountReads::Discord());
@@ -499,6 +500,15 @@ void IdentityPanel::Finish(const ShellView& v) {
         if (lastScreen_ == "identity" || ReadsTournaments(lastScreen_)) {
             const auto* service = lastScreen_ == "identity" ? EmberBridge(v) : TournamentBridge(v);
             if (service && id.state == "ready") ReadAccount(*service, AccountReads::Discord());
+            break;
+        }
+        // My matches reads its own service's profile and links.
+        if (lastScreen_ == "tournament-matches") {
+            if (!FindBridge(v, matchesBridge_)) matchesBridge_ = DefaultMatchesBridge(v);
+            if (const auto* matches = FindBridge(v, matchesBridge_)) {
+                ReadAccount(*matches, AccountReads::Discord());
+                IdentityRequest list; list.op = IdentityOp::LinkList; list.bridge = matches->id; Queue(std::move(list));
+            }
             break;
         }
         if (!FindBridge(v, bridge_)) {
@@ -714,7 +724,7 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
             return rows;
         }
         if (const auto* bridge = FindBridge(v, bridge_)) {
-            rows.push_back(ServiceRow(v, *bridge));
+            rows.push_back(ServiceRow(v, *bridge, bridge_));
             if (listedBridge_ == bridge_) {
                 for (const auto& link : id.links) {
                     auto row = ConfirmRow("id-unlink:" + link.id, link.account.empty() ? link.provider : link.provider + ": " + link.account,
@@ -871,7 +881,14 @@ void IdentityPanel::Accept(const MenuAction& a, const ShellView& v) {
     else if (a.id == "id-unlock" && !a.text.empty()) {
         IdentityRequest r; r.op = IdentityOp::Unlock; r.passphrase = a.text;
         message_.clear(); Queue(std::move(r));
-    } else if (a.id == "id-bridge" && a.kind == MenuAction::Chosen) { SelectBridge(v, a.text); wantAssignments_ = true; }
+    } else if (a.id == "id-bridge" && a.kind == MenuAction::Chosen) {
+        // My matches chooses its own service; Linked accounts the player's.
+        if (lastScreen_ == "tournament-matches") {
+            matchesBridge_ = a.text;
+            if (const auto* matches = FindBridge(v, a.text)) ReadAccount(*matches, AccountReads::Discord());
+        } else SelectBridge(v, a.text);
+        wantAssignments_ = true;
+    }
     else if (a.id == "id-connection" && a.kind == MenuAction::Chosen) connection_ = a.text;
 }
 } }

@@ -392,12 +392,16 @@ private:
     // Reads the service list again after the helper answered for a dormant
     // built-in service, which that use made one of the player's.
     void ReadIfFirstUse(const ShellView& view, const std::string& bridge);
-    MenuEntry ServiceRow(const ShellView& view, const netplay::IdentityBridge& bridge) const;
+    // The service row of Linked accounts or My matches: `chosen` is that screen's own selection.
+    MenuEntry ServiceRow(const ShellView& view, const netplay::IdentityBridge& bridge, const std::string& chosen) const;
     std::optional<MenuEntry> DiscordRow(const ShellView& view, bool busy) const;
     // Ember's own service, once trusted; null before.
     const netplay::IdentityBridge* EmberBridge(const ShellView& view) const;
     // The tournament service, once trusted; null before.
     const netplay::IdentityBridge* TournamentBridge(const ShellView& view) const;
+    // My matches' service when none is chosen: the tournament service once
+    // trusted, else the player's first; empty for none.
+    std::string DefaultMatchesBridge(const ShellView& view) const;
     // The trusted service the Connect Discord screen is for: the one its link
     // named, or Ember's own; null until the player trusts it.
     const netplay::IdentityBridge* ConnectTarget(const ShellView& view) const;
@@ -488,6 +492,10 @@ private:
     std::string restorePath_, origin_ = EmberService, code_;
     // The selected service and site, and the service whose links the view lists.
     std::string bridge_, connection_, listedBridge_, sentBridge_, sentOrigin_, sentTarget_, sentCommand_;
+    // My matches' service, apart from `bridge_` so that a match link or the
+    // tournament service never moves the player's accounts, public rooms or
+    // friends, and the reverse.
+    std::string matchesBridge_;
     std::string tournamentService_ = TournamentService;
     // Each account last read, by sign-in and service: its
     // user ID (empty when none is connected), name and when it connected,
