@@ -1,5 +1,5 @@
 //! The ledger of what ran: the records of a bridge from before file names, the two
-//! files 055 has meant and the two 067 has, the library's 057 to 059 adopted only
+//! files 055 has meant, the two 067 has and the two each of 072 and 073 have, the library's 057 to 059 adopted only
 //! when the schema shows them, and the refusal of another game's rows.
 use rusqlite::Connection;
 
@@ -613,4 +613,84 @@ fn links_keep_their_rows_and_take_claims_after_074() {
     let mut again = insert("d", "claim", None);
     again = again.replace("'ext_d'", "'ext_c'");
     assert!(connection.execute_batch(&again).is_err());
+}
+
+/// The tournament test line's bridge (staging's) ran its left games as 072
+/// and its organizer watch as 073. This bridge moves those records to 076 and
+/// 077, where the files are now, and runs Nightly's 072 to 075.
+#[test]
+fn a_database_whose_072_and_073_were_the_lines_files_moves_them_to_076_and_077() {
+    let mut connection = Connection::open_in_memory().unwrap();
+    let mut line: Vec<Migration> = MIGRATIONS
+        .iter()
+        .copied()
+        .take_while(|migration| migration.version <= 71)
+        .collect();
+    line.push(Migration {
+        version: 72,
+        name: "072_left_games.sql",
+        sql: file(76).sql,
+    });
+    line.push(Migration {
+        version: 73,
+        name: "073_organizer_watch.sql",
+        sql: file(77).sql,
+    });
+    migrate(&mut connection, &line).unwrap();
+    assert!(has_table(&connection, "match_watch_grants"));
+    assert_eq!(
+        column_count(&connection, "match_claims", "held_revision"),
+        0
+    );
+    connection
+        .execute(
+            "UPDATE schema_migrations SET applied_at = 1000 WHERE version IN (72, 73)",
+            [],
+        )
+        .unwrap();
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    assert_every_file_recorded(&connection);
+    // 76 and 77 are when the line's files ran; 72 to 75 ran just now.
+    assert_eq!(applied_at(&connection, 76), 1000);
+    assert_eq!(applied_at(&connection, 77), 1000);
+    assert_ne!(applied_at(&connection, 72), 1000);
+    assert_eq!(
+        column_count(&connection, "match_claims", "held_revision"),
+        1
+    );
+    migrate(&mut connection, MIGRATIONS).unwrap();
+    assert_every_file_recorded(&connection);
+}
+
+/// A 072 named for the line's file but with other contents is no record of
+/// it: it stays, and is refused by name.
+#[test]
+fn a_072_named_left_games_with_other_contents_is_refused() {
+    let mut connection = Connection::open_in_memory().unwrap();
+    let mut line: Vec<Migration> = MIGRATIONS
+        .iter()
+        .copied()
+        .take_while(|migration| migration.version <= 71)
+        .collect();
+    line.push(Migration {
+        version: 72,
+        name: "072_left_games.sql",
+        sql: file(76).sql,
+    });
+    migrate(&mut connection, &line).unwrap();
+    connection
+        .execute(
+            "UPDATE schema_migrations SET checksum = 'another' WHERE version = 72",
+            [],
+        )
+        .unwrap();
+    let text = refusal(migrate(&mut connection, MIGRATIONS));
+    assert!(
+        text.contains("072") && text.contains("072_left_games.sql"),
+        "{text}"
+    );
+    assert_eq!(
+        column_count(&connection, "match_claims", "held_revision"),
+        0
+    );
 }

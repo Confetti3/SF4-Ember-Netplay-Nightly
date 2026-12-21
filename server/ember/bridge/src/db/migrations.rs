@@ -17,9 +17,9 @@
 //! record above 059 is refused, not adopted. A record of 055 to 059 is taken
 //! only when the schema shows its migration ran (`schema_shows`).
 //!
-//! Two numbers have meant two files each, 055 and 067. A record of the file
-//! that was renumbered moves to its new number (`settle_unnamed_055`,
-//! `settle_067`), so the file that kept the number still runs.
+//! Four numbers have meant two files each, 055, 067, 072 and 073. A record of
+//! the file that was renumbered moves to its new number (`settle_unnamed_055`,
+//! `settle_067`, `settle_072_073`), so the file that kept the number still runs.
 //!
 //! The bridge also refuses a database that holds a row of another game than
 //! `usf4` in a table that carries `game` (`refuse_other_games`): its reads of
@@ -173,6 +173,7 @@ pub(super) fn migrate(
     record_table(&transaction)?;
     settle_unnamed_055(&transaction)?;
     settle_067(&transaction)?;
+    settle_072_073(&transaction)?;
     check_records(&transaction, migrations)?;
     refuse_other_games(&transaction)?;
     transaction.commit()?;
@@ -265,6 +266,40 @@ fn settle_067(tx: &Transaction<'_>) -> rusqlite::Result<()> {
            AND NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = 68)",
         params![quick_join.name, quick_join.checksum()],
     )?;
+    Ok(())
+}
+
+/// Numbers 072 and 073 have meant two files each. The tournament test line
+/// ran `072_left_games.sql` and `073_organizer_watch.sql` (staging, from
+/// 839af19c3) while Nightly committed `072_claim_held_revision.sql` and
+/// `073_hot_query_indexes.sql`, then 074 and 075. The line's two files are 076
+/// and 077 now, byte for byte, and a database that recorded them as 72 and 73,
+/// and nothing from 74 to 77, has those records moved there, so Nightly's 072
+/// to 075 run. A 72 or 73 recorded as anything else is left as it is, for
+/// `check_records` to take or refuse.
+fn settle_072_073(tx: &Transaction<'_>) -> rusqlite::Result<()> {
+    let later: i64 = tx.query_row(
+        "SELECT COUNT(*) FROM schema_migrations WHERE version BETWEEN 74 AND 77",
+        [],
+        |row| row.get(0),
+    )?;
+    if later > 0 {
+        return Ok(());
+    }
+    for (old, old_name, new) in [
+        (72, "072_left_games.sql", 76),
+        (73, "073_organizer_watch.sql", 77),
+    ] {
+        let moved = MIGRATIONS
+            .iter()
+            .find(|migration| migration.version == new)
+            .expect("076 and 077 are listed");
+        tx.execute(
+            "UPDATE schema_migrations SET version = ?1, name = ?2
+             WHERE version = ?3 AND name = ?4 AND checksum = ?5",
+            params![new, moved.name, old, old_name, moved.checksum()],
+        )?;
+    }
     Ok(())
 }
 
