@@ -6,68 +6,12 @@
 #include <cstdio>
 #include <string>
 #include "test_support.hxx"
+#include "tournament_play_support.hxx"
 
 using namespace sf4e;
 using namespace sf4e::netplay::tournament;
+using namespace sf4e::netplay::tournament::test;
 using Kind = Output::Kind;
-
-static const std::string RoomA(32, 'a');
-static const std::string RoomB(32, 'b');
-
-static Binding MakeBinding(const std::string& roomId, int slot, std::uint64_t revision = 1) {
-	Binding binding;
-	binding.roomId = roomId;
-	binding.localSlot = slot;
-	binding.room.matchId = "emt_6f1c0d2a-6a9c-4f30-9c5e-0d8f4f0b9a12";
-	binding.room.assignmentGeneration = 1;
-	binding.room.bindingRevision = revision;
-	binding.room.gamesToWin = 2;
-	binding.room.fighters[0] = {std::string(64, 'a'), "emb1_aaaa"};
-	binding.room.fighters[1] = {std::string(64, 'b'), "emb1_bbbb"};
-	return binding;
-}
-
-static ClaimReply Room(const std::string& roomId, std::optional<Binding> binding) {
-	ClaimReply reply;
-	reply.role = ClaimReply::Role::Room;
-	reply.roomId = roomId;
-	reply.invitation = "sf4e3:" + roomId;
-	reply.binding = std::move(binding);
-	return reply;
-}
-
-static std::size_t Count(const std::vector<Output>& outputs, Kind kind) {
-	std::size_t count = 0;
-	for (const auto& output : outputs) count += output.kind == kind;
-	return count;
-}
-
-static const Output* Find(const std::vector<Output>& outputs, Kind kind) {
-	for (const auto& output : outputs) if (output.kind == kind) return &output;
-	return nullptr;
-}
-
-static RoomView Joined(const std::string& roomId, const room::Snapshot* snapshot, bool writable = true) {
-	RoomView view;
-	view.joined = true;
-	view.roomId = roomId;
-	view.invitation = "sf4e3:" + roomId;
-	view.authorityWritable = writable;
-	view.snapshot = snapshot;
-	return view;
-}
-
-static RoomView Opening() {
-	RoomView view;
-	view.opening = true;
-	return view;
-}
-
-// The join of the room the bridge named goes out. A match acts only on rooms
-// it opened, so a test puts it in the match's room this way.
-static void JoinNamed(TournamentPlay& play, std::uint64_t now) {
-	EXPECT(Count(play.Tick(now, {}), Kind::Join) == 1);
-}
 
 // The first fighter to claim hosts, publishes its room with the lease, and,
 // leading the room, binds it once.
@@ -242,53 +186,6 @@ static void TestNeverActsOnAForeignRoom() {
 	failed.Tick(300, {});
 	failed.Abandon("helper_lost");
 	EXPECT(Count(failed.Tick(400, Opening()), Kind::Leave) == 0);
-}
-
-// A table the organizer holds for the stream shows as held, asks for no
-// permit, and stops showing it once let go.
-static void TestHeldForStream() {
-	TournamentPlay play;
-	play.Start("brg_x", "emt_x", 0);
-	play.Tick(0, {});
-	play.OnRoom(Kind::Claim, Room(RoomA, MakeBinding(RoomA, 1)), 0);
-	JoinNamed(play, 50);
-	room::Snapshot snapshot;
-	snapshot.tournament = MakeBinding(RoomA, 1).room;
-	snapshot.tournament.startHeld = true;
-	auto& table = snapshot.tables[room::TournamentTable];
-	table.phase = room::TablePhase::Ready;
-	table.streamHold = true;
-	auto out = play.Tick(100, Joined(RoomA, &snapshot, false));
-	EXPECT(play.HeldForStream() && !play.WaitingForPermit() && Count(out, Kind::Prepare) == 0);
-	table.streamHold = false;
-	table.permitGeneration = 7;
-	out = play.Tick(200, Joined(RoomA, &snapshot, false));
-	EXPECT(!play.HeldForStream() && play.WaitingForPermit() && Count(out, Kind::Prepare) == 1);
-}
-
-// A fighter who drops out of a room held for the stream is not on the away
-// clock; once the hold ends, an empty seat is.
-static void TestAHeldSetStopsTheAwayClock() {
-	TournamentPlay play;
-	play.Start("brg_x", "emt_x", 0);
-	play.Tick(0, {});
-	play.OnRoom(Kind::Claim, Room(RoomA, MakeBinding(RoomA, 1)), 0);
-	JoinNamed(play, 50);
-	room::Snapshot snapshot;
-	snapshot.tournament = MakeBinding(RoomA, 1).room;
-	auto& table = snapshot.tables[room::TournamentTable];
-	table.p1 = 1;
-	table.p2 = 2;
-	table.streamHold = true;
-	play.Tick(100, Joined(RoomA, &snapshot, false));
-	table.p2 = 0;
-	play.Tick(200, Joined(RoomA, &snapshot, false));
-	play.Tick(200 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
-	EXPECT(play.OpponentAwayMs() == 0 && !play.OrganizerDecides());
-	table.streamHold = false;
-	play.Tick(300 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
-	play.Tick(400 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
-	EXPECT(play.OpponentAwayMs() == 100);
 }
 
 // The permit for a reserved game is fetched, told to the room until the
@@ -1033,8 +930,6 @@ int main() {
 	TestFinishedAndFailed();
 	TestFinishedWaitsForTheLastBattle();
 	TestConnectionLost();
-	TestHeldForStream();
-	TestAHeldSetStopsTheAwayClock();
 	TestOwedAbort();
 	TestOrderingAndLeases();
 	TestReadyGoesWithTheClaim();

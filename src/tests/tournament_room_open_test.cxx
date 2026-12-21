@@ -3,7 +3,8 @@
 // server/ember/bridge/src/routes/play/mod.rs) and of each game's room: who
 // presses Play first, both at once, a host whose room never comes up (the
 // two-PC test of 3 December), two games that cannot open one at all, a host
-// whose network dies under the set, and a fighter who leaves mid-set.
+// whose network dies under the set, a fighter who leaves mid-set, and a
+// table held for the stream, which asks for no permit and stops the away clock.
 #include "../netplay/TournamentPlay.hxx"
 
 #include <array>
@@ -11,9 +12,11 @@
 #include <optional>
 #include <string>
 #include "test_support.hxx"
+#include "tournament_play_support.hxx"
 
 using namespace sf4e;
 using namespace sf4e::netplay::tournament;
+using namespace sf4e::netplay::tournament::test;
 using Kind = Output::Kind;
 
 namespace {
@@ -406,6 +409,53 @@ void TestAwayOpponentGetsTheirAllowance() {
 
 }
 
+// A table the organizer holds for the stream shows as held, asks for no
+// permit, and stops showing it once let go.
+static void TestHeldForStream() {
+	TournamentPlay play;
+	play.Start("brg_x", "emt_x", 0);
+	play.Tick(0, {});
+	play.OnRoom(Kind::Claim, Room(RoomA, MakeBinding(RoomA, 1)), 0);
+	JoinNamed(play, 50);
+	room::Snapshot snapshot;
+	snapshot.tournament = MakeBinding(RoomA, 1).room;
+	snapshot.tournament.startHeld = true;
+	auto& table = snapshot.tables[room::TournamentTable];
+	table.phase = room::TablePhase::Ready;
+	table.streamHold = true;
+	auto out = play.Tick(100, Joined(RoomA, &snapshot, false));
+	EXPECT(play.HeldForStream() && !play.WaitingForPermit() && Count(out, Kind::Prepare) == 0);
+	table.streamHold = false;
+	table.permitGeneration = 7;
+	out = play.Tick(200, Joined(RoomA, &snapshot, false));
+	EXPECT(!play.HeldForStream() && play.WaitingForPermit() && Count(out, Kind::Prepare) == 1);
+}
+
+// A fighter who drops out of a room held for the stream is not on the away
+// clock; once the hold ends, an empty seat is.
+static void TestAHeldSetStopsTheAwayClock() {
+	TournamentPlay play;
+	play.Start("brg_x", "emt_x", 0);
+	play.Tick(0, {});
+	play.OnRoom(Kind::Claim, Room(RoomA, MakeBinding(RoomA, 1)), 0);
+	JoinNamed(play, 50);
+	room::Snapshot snapshot;
+	snapshot.tournament = MakeBinding(RoomA, 1).room;
+	auto& table = snapshot.tables[room::TournamentTable];
+	table.p1 = 1;
+	table.p2 = 2;
+	table.streamHold = true;
+	play.Tick(100, Joined(RoomA, &snapshot, false));
+	table.p2 = 0;
+	play.Tick(200, Joined(RoomA, &snapshot, false));
+	play.Tick(200 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
+	EXPECT(play.OpponentAwayMs() == 0 && !play.OrganizerDecides());
+	table.streamHold = false;
+	play.Tick(300 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
+	play.Tick(400 + AwayBetweenGamesMs * 2, Joined(RoomA, &snapshot, false));
+	EXPECT(play.OpponentAwayMs() == 100);
+}
+
 int main() {
 	TestEitherOrderSeatsBoth();
 	TestStuckHostHandsOver();
@@ -415,6 +465,8 @@ int main() {
 	TestGoneHostIsReplacedAfterOneJoin();
 	TestDeadHostRoomIsReplaced();
 	TestAwayOpponentGetsTheirAllowance();
+	TestHeldForStream();
+	TestAHeldSetStopsTheAwayClock();
 	if (TEST_FAILURES()) std::printf("%d failure(s)\n", TEST_FAILURES());
 	else std::printf("tournament room open tests passed\n");
 	return TEST_EXIT_CODE();
