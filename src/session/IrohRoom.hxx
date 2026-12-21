@@ -334,6 +334,12 @@ private:
 	bool FromLeader(Connection connection) const;
 	void Fail(const char* code);
 	bool ConsumeGameEvent(const nlohmann::json& event, const std::string& type);
+	// What the room writes to the log as it opens, as a connection check ends
+	// and for the desk's answers (IrohRoomLog.cxx).
+	static void LogFinishedProbe(const ProbeSnapshot& probe);
+	void LogOpeningCoordination(const nlohmann::json& event, std::uint64_t term) const;
+	void LogDeskAnswer() const;
+	void LogHosted(bool taken) const;
     // `body`, when set, is a raw-body frame's checkpoint chunk.
     bool ConsumeCoordinationEvent(const nlohmann::json& event, const std::string& type,
         std::optional<std::string_view> body = std::nullopt);

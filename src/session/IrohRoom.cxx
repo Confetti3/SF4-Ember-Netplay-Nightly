@@ -17,15 +17,6 @@
 namespace sf4e { namespace session {
 using nlohmann::json;
 
-// The figure the room card shows for the opponent and Auto readies with:
-// logged once as each check ends, so a field log tells a check made on the
-// relay from a direct one.
-static void LogFinishedProbe(const IrohRoom::ProbeSnapshot& probe) {
-	spdlog::info("Connection check: request={} status={} route={} p50={} ms p95={} ms jitter={} ms samples={} lost={} recommended={}",
-		probe.request, probe.status, probe.route, probe.p50RttUs / 1000, probe.p95RttUs / 1000, probe.jitterUs / 1000,
-		probe.samples, probe.lost, probe.recommended);
-}
-
 bool SameQueuedRoomRetry(const Message& queued, const Message& incoming) {
 	if (queued.connection != incoming.connection || queued.payload != incoming.payload) return false;
 	if (incoming.tag.classified) {
@@ -437,12 +428,7 @@ bool IrohRoom::ConsumeCoordinationEvent(const json& event, const std::string& ty
             room_.probe={};
             if(room_.coordination.term) {room_.invitation.clear(); room_.discordInvitation.clear();}
         }
-        // While the room is still opening, each change says how far it got:
-        // a room that never opens waits for one of these.
-        if ((room_.state==State::Hosting || room_.state==State::Joining) &&
-            (term!=room_.coordination.term || event.at("writable").get<bool>()!=room_.coordination.writable))
-            spdlog::info("Room: opening, coordination term={} writable={} leader_local={} rebound={}", term,
-                event.at("writable").get<bool>(), event.at("leader_local").get<bool>(), room_.coordination.rebound);
+        LogOpeningCoordination(event, term);
         room_.coordination.term=term; room_.coordination.revision=revision;
         room_.coordination.incarnation=event.at("incarnation"); room_.coordination.leader=event.at("leader");
         room_.coordination.writable=event.at("writable"); room_.coordination.leaderLocal=event.at("leader_local");
@@ -930,10 +916,7 @@ void IrohRoom::Poll() {
 					continue;
 				}
 				ApplyTournamentEvent(event, identity_);
-				// The desk's answers: the screens say a failure, the log keeps it.
-				if (identity_.op.compare(0, 5, "desk_") == 0)
-					spdlog::info("Desk: {} {} events={} sets={}{}", identity_.op, identity_.ok ? "ok" : "failed: " + identity_.failure,
-						identity_.deskEvents.size(), identity_.deskSets.size(), identity_.deskEvent.empty() ? "" : " event=" + identity_.deskEvent);
+				LogDeskAnswer();
 				continue;
 			}
 			if (event.value("epoch", std::uint64_t(0)) != epoch_) continue;
@@ -984,8 +967,7 @@ void IrohRoom::Poll() {
 				else ++shortFailures_;
 				spdlog::info("Room: short link {}", ready ? "ready" : "unavailable");
             } else if (type == "hosted" && !(room_.hosting && room_.state == State::Hosting)) {
-				// Diagnostics for a host that never opens (two-PC test, 3 December).
-				spdlog::warn("Room: hosted event ignored (state={} hosting={})", static_cast<int>(room_.state), room_.hosting);
+				LogHosted(false);
             } else if (type == "hosted") {
 				const auto room = event.at("room").get<std::array<std::uint8_t, 16>>();
 				if (room != room_.id) room_.localLatency = {};
@@ -993,7 +975,7 @@ void IrohRoom::Poll() {
 				ReadLocalLatency(event);
 				room_.invitation = event.at("invitation").get<std::string>();
 				ReadyIfRebound();
-				spdlog::info("Room: hosted, coordination writable={} rebound={}", room_.coordination.writable, room_.coordination.rebound);
+				LogHosted(true);
 			} else if (type == "connected") {
 				if (!HandleConnected(event)) return;
 			} else if (type == "member_latency") {
