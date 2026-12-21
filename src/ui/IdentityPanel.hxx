@@ -212,6 +212,9 @@ public:
     using AnnouncedLoader = MatchAnnouncements::Loader;
     using AnnouncedSaver = MatchAnnouncements::Saver;
     void SetAnnouncedStore(AnnouncedLoader loader, AnnouncedSaver saver) { announced_.SetStore(std::move(loader), std::move(saver)); }
+    // The tournament service's origin: the build's TournamentService unless
+    // a test names one apart from Ember's own.
+    void SetTournamentService(std::string origin) { tournamentService_ = std::move(origin); }
     // Every frame, before the rows: notes answers, sends the next request,
     // and wipes what the player typed once they leave these screens.
     void Update(const ShellView& view, const std::string& screen, const Submit& submit, double now);
@@ -485,6 +488,7 @@ private:
     std::string restorePath_, origin_ = EmberService, code_;
     // The selected service and site, and the service whose links the view lists.
     std::string bridge_, connection_, listedBridge_, sentBridge_, sentOrigin_, sentTarget_, sentCommand_;
+    std::string tournamentService_ = TournamentService;
     // Each account last read, by sign-in and service: its
     // user ID (empty when none is connected), name and when it connected,
     // whether it was ever read, and whether the latest read of the service

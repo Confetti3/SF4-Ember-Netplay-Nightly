@@ -88,10 +88,11 @@ bool IdentityPanel::TournamentScreen(const std::string& screen) {
     return screen == "tm-setup" || screen == "tm-bracket" || screen == "tournament-matches" || screen == HubScreenId || DeskScreen(screen);
 }
 
-// The screens that show the Discord account and the desk on Ember's own
-// service, which reading the services leads to.
-static bool ReadsEmber(const std::string& screen) {
-    return screen == "identity" || (IdentityPanel::TournamentScreen(screen) && screen != "tournament-matches");
+// The Tournaments screens that show the Discord account and the desk on the
+// tournament service, which reading the services leads to. The Ember ID
+// screen shows the account on Ember's own.
+static bool ReadsTournaments(const std::string& screen) {
+    return IdentityPanel::TournamentScreen(screen) && screen != "tournament-matches";
 }
 
 // Requests whose answers only show something or start a wait for a site's
@@ -264,7 +265,7 @@ void IdentityPanel::Refresh(const ShellView&, const std::string& screen) {
     if (signIn_) signIn_->paused = false;
     IdentityRequest status; status.op = IdentityOp::Status; Queue(std::move(status));
     if (screen == DiscordConnectScreen) connectLookedUp_ = false;
-    // Organize and Bracket read Ember's own service for its bracket site themselves.
+    // Organize and Bracket read the tournament service for its bracket site themselves.
     if (screen == "linked-accounts" || screen == "tournament-matches" || screen == DiscordConnectScreen || DeskScreen(screen) || screen == HubScreenId) {
         IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list));
     }
@@ -446,7 +447,7 @@ void IdentityPanel::Finish(const ShellView& v) {
     case IdentityOp::Status:
         // A ready Ember ID screen shows the Discord account on Ember's own service, and Settings > Discord the one on the selected service;
         // without an ID nothing holds Create back.
-        if ((ReadsEmber(lastScreen_) || AccountScreen(lastScreen_)) && id.state == "ready") {
+        if ((lastScreen_ == "identity" || ReadsTournaments(lastScreen_) || AccountScreen(lastScreen_)) && id.state == "ready") {
             IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list));
         }
         // A running Connect creates the Ember ID itself when nothing must be typed.
@@ -493,9 +494,11 @@ void IdentityPanel::Finish(const ShellView& v) {
             break;
         }
         // The Ember ID screen shows the Discord account on Ember's own
-        // service: its profile, whose answer asks for the account.
-        if (ReadsEmber(lastScreen_)) {
-            if (const auto* ember = EmberBridge(v); ember && id.state == "ready") ReadAccount(*ember, AccountReads::Discord());
+        // service, the Tournaments screens on the tournament service: its
+        // profile, whose answer asks for the account and names the desk.
+        if (lastScreen_ == "identity" || ReadsTournaments(lastScreen_)) {
+            const auto* service = lastScreen_ == "identity" ? EmberBridge(v) : TournamentBridge(v);
+            if (service && id.state == "ready") ReadAccount(*service, AccountReads::Discord());
             break;
         }
         if (!FindBridge(v, bridge_)) {

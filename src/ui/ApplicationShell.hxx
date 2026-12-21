@@ -253,6 +253,8 @@ public:
     void SetAnnouncedStore(IdentityPanel::AnnouncedLoader loader, IdentityPanel::AnnouncedSaver saver) {
         identity_.SetAnnouncedStore(std::move(loader), std::move(saver));
     }
+    // The tournament service's origin; the build's own unless a test names another.
+    void SetTournamentService(std::string origin) { identity_.SetTournamentService(std::move(origin)); }
 private:
     LanguageSaver languageSaver_;
     UpdateCheckSaver updateCheckSaver_;
