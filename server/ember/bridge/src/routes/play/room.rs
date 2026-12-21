@@ -131,7 +131,6 @@ pub(super) struct Room {
     pub start_held: bool,
 }
 
-/// The match's room, made if the match has none yet.
 /// A start held for the stream whose release time has come lets go, with a
 /// new binding revision. Called before a fighter's claim or prepare reads the
 /// room, so the hold ends within a claim interval without a timer.
@@ -146,6 +145,7 @@ pub(super) fn release_due_hold(tx: &Transaction<'_>, match_id: &str, now: u64) -
     Ok(())
 }
 
+/// The match's room, made if the match has none yet.
 pub(super) fn room(tx: &Transaction<'_>, match_id: &str) -> Result<Room> {
     tx.execute(
         "INSERT OR IGNORE INTO match_rooms (match_id) VALUES (?1)",
