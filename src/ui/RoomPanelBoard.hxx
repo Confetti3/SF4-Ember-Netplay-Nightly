@@ -79,7 +79,7 @@ struct RoomBoardFrame {
 // The board's Members and Chat panels' rows (RoomPanel.cxx), which the
 // tournament set screen's side column shares (TournamentSetRows.cxx).
 void MembersPanelRows(std::vector<MenuEntry>& rows,const room::Snapshot& s,bool shown,bool open);
-void ChatPanelRows(std::vector<MenuEntry>& rows,unsigned unread,bool shown,bool open);
+void ChatPanelRows(std::vector<MenuEntry>& rows,unsigned unread,bool shown,bool open,const char* draft,bool held);
 
 // A Classic room's floor this frame (RoomTableCards.cxx): each card's row,
 // table, what it holds and its banner, and whether it is the member's own

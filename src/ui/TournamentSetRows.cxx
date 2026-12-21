@@ -92,7 +92,8 @@ void ApplicationShell::TournamentSetRows(std::vector<MenuEntry>& rows, const She
         LeaveRoomDetail(v), v.session.room != netplay::RoomState::Closing));
     // The side column: the chat's message box, then everyone in the set.
     if (s.roomEpoch) {
-        ChatPanelRows(rows, transcript_.Unread(muted_), true, v.CanEditRoomSettings());
+        // No message row: Chat itself takes what is typed here.
+        ChatPanelRows(rows, transcript_.Unread(muted_), true, v.CanEditRoomSettings(), nullptr, false);
         rows.erase(std::remove_if(rows.begin(), rows.end(), [](const MenuEntry& e) { return e.id == "room-hide-chat"; }), rows.end());
         MembersPanelRows(rows, s, true, v.CanEditRoomSettings());
         rows.erase(std::remove_if(rows.begin(), rows.end(), [](const MenuEntry& e) { return e.id == "room-hide-members"; }), rows.end());
