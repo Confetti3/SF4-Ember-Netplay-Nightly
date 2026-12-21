@@ -11,10 +11,90 @@ use std::sync::Arc;
 use serde_json::{Value, json};
 
 use super::{
-    Code, Failure, Outcome, Shared,
+    Code, Failure, Outcome, Request, Shared,
     client::{BridgeCall, Verb},
-    desk::{answer, is_slug, sets, site_call, text, unix_any},
+    desk::{self, answer, is_slug, sets, site_call, text, unix_any},
 };
+
+/// The bracket site's requests, the desk's and the hub's, each logged
+/// (`desk_logged`); any other request back unchanged, for the bridge's own.
+pub(super) async fn site_request(
+    shared: &Arc<Shared>,
+    request: Request,
+) -> Result<Outcome, Box<Request>> {
+    Ok(match request {
+        Request::DeskRead {
+            bridge_id,
+            event,
+            set,
+        } => {
+            let what = format!("read {}", event.as_deref().unwrap_or("list"));
+            let outcome = desk::read(shared, &bridge_id, event.as_deref(), set.as_deref()).await;
+            desk_logged(&what, outcome)
+        }
+        Request::DeskAct {
+            bridge_id,
+            path,
+            command,
+        } => {
+            let what = format!("act {path}");
+            desk_logged(&what, desk::act(shared, &bridge_id, &path, command).await)
+        }
+        Request::WatchNext {
+            bridge_id,
+            event,
+            after,
+            stream,
+        } => {
+            let what = format!("watch next in {event} stream {stream}");
+            let outcome = desk::watch_next(shared, &bridge_id, &event, &after, stream).await;
+            desk_logged(&what, outcome)
+        }
+        Request::HubRead {
+            bridge_id,
+            event,
+            since,
+            match_id,
+        } => {
+            let what = match (&event, &match_id) {
+                (Some(event), _) => format!("hub read {event}"),
+                (None, Some(id)) => format!("hub read events, seat of {id}"),
+                (None, None) => "hub read events".to_owned(),
+            };
+            let (event, match_id) = (event.as_deref(), match_id.as_deref());
+            let outcome = read(shared, &bridge_id, event, since, match_id).await;
+            desk_logged(&what, outcome)
+        }
+        Request::DeskStop { bridge_id, event } => {
+            let what = format!("stop {event}");
+            desk_logged(&what, desk::stop(shared, &bridge_id, &event).await)
+        }
+        Request::DeskOpen { bridge_id } => {
+            desk_logged("open site", desk::open(shared, &bridge_id).await)
+        }
+        Request::DeskRedeem { bridge_id, code } => desk_logged(
+            "redeem invite",
+            desk::redeem(shared, &bridge_id, &code).await,
+        ),
+        other => return Err(Box::new(other)),
+    })
+}
+
+/// A desk request's outcome, with a line in the helper log saying what was
+/// asked of the bracket site and how it ended: the desk's reads fail on the
+/// player's screen, and this is where they are found again.
+fn desk_logged(what: &str, outcome: Outcome) -> Outcome {
+    match &outcome {
+        Ok(Some(found)) => crate::helper_log!(
+            "desk: {what} ok (events={} sets={})",
+            found["events"].as_array().map_or(0, Vec::len),
+            found["sets"].as_array().map_or(0, Vec::len)
+        ),
+        Ok(None) => crate::helper_log!("desk: {what} ok"),
+        Err(failure) => crate::helper_log!("desk: {what} failed: {}", failure.as_str()),
+    }
+    outcome
+}
 
 /// The most the site's hub answer weighs.
 const MAX_ANSWER: usize = 1024 * 1024;

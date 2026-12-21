@@ -1181,24 +1181,13 @@ async fn local_request(shared: &Arc<Shared>, order: u64, request: Request) -> Ou
     }
 }
 
-/// A desk request's outcome, with a line in the helper log saying what was
-/// asked of the bracket site and how it ended: the desk's reads fail on the
-/// player's screen, and this is where they are found again.
-fn desk_logged(what: &str, outcome: Outcome) -> Outcome {
-    match &outcome {
-        Ok(Some(found)) => crate::helper_log!(
-            "desk: {what} ok (events={} sets={})",
-            found["events"].as_array().map_or(0, Vec::len),
-            found["sets"].as_array().map_or(0, Vec::len)
-        ),
-        Ok(None) => crate::helper_log!("desk: {what} ok"),
-        Err(failure) => crate::helper_log!("desk: {what} failed: {}", failure.as_str()),
-    }
-    outcome
-}
-
 /// A request to a bridge. `order` is the request's `Job::order`.
 async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> Outcome {
+    // The bracket site's own requests: the desk's and the hub's (hub.rs).
+    let request = match hub::site_request(shared, request).await {
+        Ok(outcome) => return outcome,
+        Err(other) => *other,
+    };
     match request {
         Request::BridgeInspect { origin } => {
             let (profile, offered) = shared.client.inspect(&origin).await?;
@@ -1250,59 +1239,6 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             sign_in::cancel(shared, &bridge_id, &discord::routes()).await
         }
         Request::AssignmentList { bridge_id } => play::assignments(shared, &bridge_id).await,
-        Request::DeskRead {
-            bridge_id,
-            event,
-            set,
-        } => {
-            let what = format!("read {}", event.as_deref().unwrap_or("list"));
-            let outcome = desk::read(shared, &bridge_id, event.as_deref(), set.as_deref()).await;
-            desk_logged(&what, outcome)
-        }
-        Request::DeskAct {
-            bridge_id,
-            path,
-            command,
-        } => {
-            let what = format!("act {path}");
-            desk_logged(&what, desk::act(shared, &bridge_id, &path, command).await)
-        }
-        Request::WatchNext {
-            bridge_id,
-            event,
-            after,
-            stream,
-        } => {
-            let what = format!("watch next in {event} stream {stream}");
-            let outcome = desk::watch_next(shared, &bridge_id, &event, &after, stream).await;
-            desk_logged(&what, outcome)
-        }
-        Request::HubRead {
-            bridge_id,
-            event,
-            since,
-            match_id,
-        } => {
-            let what = match (&event, &match_id) {
-                (Some(event), _) => format!("hub read {event}"),
-                (None, Some(id)) => format!("hub read events, seat of {id}"),
-                (None, None) => "hub read events".to_owned(),
-            };
-            let (event, match_id) = (event.as_deref(), match_id.as_deref());
-            let outcome = hub::read(shared, &bridge_id, event, since, match_id).await;
-            desk_logged(&what, outcome)
-        }
-        Request::DeskStop { bridge_id, event } => {
-            let what = format!("stop {event}");
-            desk_logged(&what, desk::stop(shared, &bridge_id, &event).await)
-        }
-        Request::DeskOpen { bridge_id } => {
-            desk_logged("open site", desk::open(shared, &bridge_id).await)
-        }
-        Request::DeskRedeem { bridge_id, code } => desk_logged(
-            "redeem invite",
-            desk::redeem(shared, &bridge_id, &code).await,
-        ),
         Request::MatchClaim {
             bridge_id,
             match_id,
