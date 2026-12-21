@@ -278,7 +278,8 @@ void ApplicationShell::DrawTournamentSet(const ShellView& v, const std::vector<M
         v2::CutTop(in, PaneHeading(d, in.min, loc::T("tournament.set.connection"), s), 0);
         const PingNow ping = set.opponentHere ? [&] {
             PingNow now;
-            const auto decision = DecidePing(session::CurrentLatency(v.memberLatency, *opponentMember), CheckedPingOf(v, opponentMember->id));
+            const auto decision = DecidePing(session::CurrentLatency(v.memberLatency, *opponentMember),
+                session::LastPingOf(v.memberLatency, v.knownPings, *opponentMember), CheckedPingOf(v, opponentMember->id));
             using Kind = PingDecision::Kind;
             if (decision.kind == Kind::Direct || decision.kind == Kind::CheckedDirect) now = {Route::Direct, decision.ms};
             else if (decision.kind == Kind::Relay || decision.kind == Kind::CheckedRelay) now = {Route::Relayed, decision.ms};

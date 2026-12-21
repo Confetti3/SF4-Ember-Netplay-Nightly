@@ -30,7 +30,8 @@ const room::Member* BoundOpponent(const room::Snapshot& room) {
 tournament_set::PingNow PingNowOf(const ShellView& v, const room::Member* opponent) {
     using tournament_set::Route;
     if (!opponent) return {Route::Gone};
-    const auto decision = DecidePing(session::CurrentLatency(v.memberLatency, *opponent), CheckedPingOf(v, opponent->id));
+    const auto decision = DecidePing(session::CurrentLatency(v.memberLatency, *opponent),
+        session::LastPingOf(v.memberLatency, v.knownPings, *opponent), CheckedPingOf(v, opponent->id));
     using Kind = PingDecision::Kind;
     switch (decision.kind) {
     case Kind::Direct: case Kind::CheckedDirect: return {Route::Direct, decision.ms};
