@@ -1,21 +1,26 @@
 //! The helper's own log, `sf4-net.log` in the folder the launcher and game log
 //! to. It records what the game's log cannot see: which paths a game
-//! connection opened, which one carried the game, and how a link ended. Two
-//! files of at most `MAX_BYTES` each are kept. It names peers by their short
-//! id and paths by kind, never an address, a key, a ticket or an invitation.
-//! Nothing is written until `start` names a folder, so tests and the Linux
-//! room host write nothing.
+//! connection opened, which one carried the game, and how a link ended. A
+//! helper keeps its file under `MAX_BYTES` by moving it to `PREVIOUS`. What a
+//! game connection's paths do is in `paths`, what an endpoint's relays and
+//! counters do in `endpoint`, and what keeping a room's replicas in step costs
+//! in `coordination::cost`. It
+//! names peers by their short id and paths by kind (`invite::Route`), never
+//! an address, a key, a ticket or an invitation. Nothing is written until
+//! `start` names a folder, which only the Windows helper does.
 use std::{
     fmt, fs,
     io::{self, Write},
-    net::IpAddr,
     path::{Path, PathBuf},
     sync::{Mutex, OnceLock},
     time::Duration,
 };
 
-use iroh::{TransportAddr, endpoint::Connection};
+use iroh::EndpointId;
 use tokio::time::Instant;
+
+pub mod endpoint;
+pub(crate) mod paths;
 
 pub const FILE: &str = "sf4-net.log";
 /// The file before the current one; each rotation replaces it.
@@ -36,15 +41,73 @@ pub fn active() -> bool {
     LOG.get().is_some()
 }
 
-/// One line, stamped with the local time and this process's id.
+/// One line, stamped with the local time, as the game's log, and this
+/// process's id. A message can carry text a peer chose (a connection's close
+/// reason), so it stays on its one line (`one_line`).
 pub fn write(message: fmt::Arguments) {
+    let message = one_line(&message.to_string());
+    #[cfg(test)]
+    CAPTURED.with_borrow_mut(|lines| {
+        if let Some(lines) = lines {
+            lines.push(message.clone());
+        }
+    });
     let Some(log) = LOG.get() else {
         return;
     };
-    let line = format!("[{}] [{}] {message}\n", Clock::now(), std::process::id());
+    let line = format!("[{}] [{}] {message}\n", local_time(), std::process::id());
     if let Ok(mut log) = log.lock() {
         log.write(&line);
     }
+}
+
+/// `text` with every control character, and the Unicode line and paragraph
+/// separators, escaped (`\n`, `\u{1b}`): nothing in it can start a line of
+/// its own or rewrite one on a terminal.
+fn one_line(text: &str) -> String {
+    let mut line = String::with_capacity(text.len());
+    for character in text.chars() {
+        if character.is_control() || matches!(character, '\u{2028}' | '\u{2029}') {
+            line.extend(character.escape_default());
+        } else {
+            line.push(character);
+        }
+    }
+    line
+}
+
+#[cfg(test)]
+thread_local! {
+    static CAPTURED: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Tests: the lines written on this thread while it lives. A test's runtime
+/// runs the actors it spawns on its own thread, so their lines are seen too.
+#[cfg(test)]
+pub(crate) struct Capture;
+
+#[cfg(test)]
+impl Capture {
+    pub(crate) fn start() -> Self {
+        CAPTURED.set(Some(Vec::new()));
+        Self
+    }
+
+    pub(crate) fn lines(&self) -> Vec<String> {
+        CAPTURED.with_borrow(|lines| lines.clone().unwrap_or_default())
+    }
+}
+
+#[cfg(test)]
+impl Drop for Capture {
+    fn drop(&mut self) {
+        CAPTURED.set(None);
+    }
+}
+
+/// How the helper log names a game link: its generation and the peer's short id.
+pub(crate) fn game_tag(peer: EndpointId, generation: u64) -> String {
+    format!("game {generation} peer {}", peer.fmt_short())
 }
 
 /// `format!`-style line in the helper log; nothing without one.
@@ -92,8 +155,9 @@ impl RollingFile {
     }
 
     /// Moves the current file over the previous one and starts a new one.
-    /// Another game's helper may hold the file open; the move then fails and
-    /// this file goes on, to try again after another `limit` bytes.
+    /// Another helper that still has the file open goes on writing to the
+    /// moved file (Rust opens files with delete sharing); a reader without
+    /// that sharing makes the move fail, and the next line tries again.
     fn rotate(&mut self) {
         self.file = None;
         let moved = fs::rename(&self.path, &self.previous).is_ok();
@@ -102,131 +166,39 @@ impl RollingFile {
             .append(true)
             .open(&self.path);
         self.file = reopened.ok();
-        self.size = if moved {
-            self.file
+        if moved {
+            self.size = self
+                .file
                 .as_ref()
                 .and_then(|file| file.metadata().ok())
-                .map_or(0, |metadata| metadata.len())
-        } else {
-            0
-        };
-    }
-}
-
-/// A wall-clock time to the millisecond: local on Windows, as the game's
-/// log, and UTC elsewhere.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) struct Clock {
-    pub year: u32,
-    pub month: u32,
-    pub day: u32,
-    pub hour: u32,
-    pub minute: u32,
-    pub second: u32,
-    pub milli: u32,
-}
-
-impl Clock {
-    #[cfg(windows)]
-    fn now() -> Self {
-        use windows_sys::Win32::{Foundation::SYSTEMTIME, System::SystemInformation::GetLocalTime};
-        // SAFETY: GetLocalTime only fills the structure it is given.
-        let time = unsafe {
-            let mut time: SYSTEMTIME = std::mem::zeroed();
-            GetLocalTime(&mut time);
-            time
-        };
-        Self {
-            year: time.wYear.into(),
-            month: time.wMonth.into(),
-            day: time.wDay.into(),
-            hour: time.wHour.into(),
-            minute: time.wMinute.into(),
-            second: time.wSecond.into(),
-            milli: time.wMilliseconds.into(),
-        }
-    }
-
-    #[cfg(not(windows))]
-    fn now() -> Self {
-        let since = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default();
-        Self::utc(since)
-    }
-
-    /// The UTC calendar time `since` the Unix epoch (Howard Hinnant's
-    /// days-to-civil).
-    #[cfg_attr(windows, allow(dead_code))]
-    pub(crate) fn utc(since: Duration) -> Self {
-        let seconds = since.as_secs();
-        let days = (seconds / 86_400) as i64 + 719_468;
-        let era = days.div_euclid(146_097);
-        let of_era = days.rem_euclid(146_097);
-        let year_of_era = (of_era - of_era / 1460 + of_era / 36_524 - of_era / 146_096) / 365;
-        let day_of_year = of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-        let shifted_month = (5 * day_of_year + 2) / 153;
-        let day = day_of_year - (153 * shifted_month + 2) / 5 + 1;
-        let month = if shifted_month < 10 {
-            shifted_month + 3
-        } else {
-            shifted_month - 9
-        };
-        let year = year_of_era + era * 400 + i64::from(month <= 2);
-        let of_day = seconds % 86_400;
-        Self {
-            year: year as u32,
-            month: month as u32,
-            day: day as u32,
-            hour: (of_day / 3600) as u32,
-            minute: (of_day / 60 % 60) as u32,
-            second: (of_day % 60) as u32,
-            milli: since.subsec_millis(),
+                .map_or(0, |metadata| metadata.len());
         }
     }
 }
 
-impl fmt::Display for Clock {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}",
-            self.year, self.month, self.day, self.hour, self.minute, self.second, self.milli
-        )
-    }
-}
-
-/// A path's kind, never its address: "direct ipv4 lan", "direct ipv6
-/// public", "relay:eu".
-pub(crate) fn describe(remote: &TransportAddr) -> String {
-    match remote {
-        TransportAddr::Ip(address) => {
-            let family = if address.is_ipv4() { "ipv4" } else { "ipv6" };
-            format!("direct {family} {}", scope(address.ip()))
-        }
-        TransportAddr::Relay(relay) => format!("relay:{}", crate::invite::relay_name(relay)),
-        _ => "other".into(),
-    }
-}
-
-/// Which kind of network an address is on.
-pub(crate) fn scope(address: IpAddr) -> &'static str {
-    let address = match address {
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(IpAddr::V6(v6), IpAddr::V4),
-        v4 => v4,
+/// The local wall-clock time to the millisecond.
+#[cfg(windows)]
+fn local_time() -> String {
+    use windows_sys::Win32::{Foundation::SYSTEMTIME, System::SystemInformation::GetLocalTime};
+    // SAFETY: GetLocalTime only fills the structure it is given.
+    let t = unsafe {
+        let mut time: SYSTEMTIME = std::mem::zeroed();
+        GetLocalTime(&mut time);
+        time
     };
-    match address {
-        IpAddr::V4(v4) if v4.is_loopback() => "loopback",
-        IpAddr::V4(v4) if v4.is_private() => "lan",
-        IpAddr::V4(v4) if v4.is_link_local() => "link",
-        // RFC 6598 shared address space, which carrier-grade NAT uses.
-        IpAddr::V4(v4) if v4.octets()[0] == 100 && (v4.octets()[1] & 0xc0) == 64 => "cgnat",
-        IpAddr::V4(_) => "public",
-        IpAddr::V6(v6) if v6.is_loopback() => "loopback",
-        IpAddr::V6(v6) if v6.is_unique_local() => "lan",
-        IpAddr::V6(v6) if v6.is_unicast_link_local() => "link",
-        IpAddr::V6(_) => "public",
-    }
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}",
+        t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds
+    )
+}
+
+/// Only the Windows helper calls `start`; elsewhere seconds since the epoch.
+#[cfg(not(windows))]
+fn local_time() -> String {
+    let since = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    format!("{}.{:03}", since.as_secs(), since.subsec_millis())
 }
 
 /// At most `max` lines per `window`; the next line let through after a full
@@ -268,67 +240,9 @@ impl Limit {
     }
 }
 
-/// Path events of one game connection: at most this many lines a minute.
-const PATH_LINES_PER_MINUTE: u32 = 30;
-
-/// Logs `connection`'s path events (opened, selected, closed) until it
-/// closes: holepunching and every move between relay and direct during the
-/// game. Nothing is spawned without a log.
-pub(crate) fn watch_paths(connection: &Connection, tag: String) {
-    use iroh::endpoint::PathEvent;
-    use n0_future::StreamExt;
-    if !active() {
-        return;
-    }
-    let mut events = connection.path_events();
-    let watched = connection.clone();
-    tokio::spawn(async move {
-        let mut limit = Limit::new(Duration::from_secs(60), PATH_LINES_PER_MINUTE);
-        while let Some(event) = events.next().await {
-            let line = match &event {
-                PathEvent::Opened { remote_addr, .. } => {
-                    format!("path opened {}", describe(remote_addr))
-                }
-                PathEvent::Selected {
-                    id, remote_addr, ..
-                } => {
-                    let rtt = watched
-                        .paths()
-                        .get(*id)
-                        .map_or(0, |path| path.rtt().as_millis());
-                    format!("path selected {} rtt={rtt}ms", describe(remote_addr))
-                }
-                PathEvent::Closed {
-                    remote_addr,
-                    last_stats,
-                    ..
-                } => format!(
-                    "path closed {} rtt={}ms lost={} congestion={} sent={} received={}",
-                    describe(remote_addr),
-                    last_stats.rtt.as_millis(),
-                    last_stats.lost_packets,
-                    last_stats.congestion_events,
-                    last_stats.udp_tx.datagrams,
-                    last_stats.udp_rx.datagrams
-                ),
-                PathEvent::Lagged { missed, .. } => format!("path events missed={missed}"),
-                _ => continue,
-            };
-            match limit.admit(Instant::now()) {
-                Some(0) => crate::helper_log!("{tag}: {line}"),
-                Some(left_out) => {
-                    crate::helper_log!("{tag}: {line} ({left_out} earlier path lines left out)")
-                }
-                None => {}
-            }
-        }
-    });
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::net::{Ipv4Addr, Ipv6Addr};
 
     #[test]
     fn the_file_rotates_into_one_previous_file() {
@@ -371,39 +285,14 @@ mod tests {
     }
 
     #[test]
-    fn utc_calendar_and_format() {
-        // 2026-12-02 21:18:17.016 UTC.
-        let clock = Clock::utc(Duration::from_millis(1_796_246_297_016));
-        assert_eq!(clock.to_string(), "2026-12-02 21:18:17.016");
+    fn a_line_keeps_text_a_peer_chose_on_that_line() {
+        let log = Capture::start();
+        let reason = "closed by peer: x\r\n[0] next\u{1b}[2J\u{2028}é";
+        crate::helper_log!("close={reason}");
         assert_eq!(
-            Clock::utc(Duration::ZERO).to_string(),
-            "1970-01-01 00:00:00.000"
+            log.lines(),
+            [r"close=closed by peer: x\r\n[0] next\u{1b}[2J\u{2028}é"]
         );
-        // A leap day.
-        let leap = Clock::utc(Duration::from_secs(1_709_164_800));
-        assert_eq!((leap.year, leap.month, leap.day), (2024, 2, 29));
-    }
-
-    #[test]
-    fn paths_are_named_by_kind_never_by_address() {
-        let lan = TransportAddr::Ip((Ipv4Addr::new(192, 168, 0, 12), 50_000).into());
-        assert_eq!(describe(&lan), "direct ipv4 lan");
-        let public = TransportAddr::Ip((Ipv4Addr::new(81, 2, 3, 4), 50_000).into());
-        assert_eq!(describe(&public), "direct ipv4 public");
-        let v6 = TransportAddr::Ip((Ipv6Addr::new(0x2a02, 1, 2, 3, 4, 5, 6, 7), 1).into());
-        assert_eq!(describe(&v6), "direct ipv6 public");
-        let relay = crate::invite::relay_map().urls::<Vec<_>>().remove(0);
-        let name = crate::invite::relay_name(&relay);
-        assert_eq!(
-            describe(&TransportAddr::Relay(relay)),
-            format!("relay:{name}")
-        );
-        assert_eq!(scope(Ipv4Addr::new(100, 72, 1, 1).into()), "cgnat");
-        assert_eq!(scope(Ipv4Addr::new(100, 128, 1, 1).into()), "public");
-        assert_eq!(scope(Ipv4Addr::new(169, 254, 1, 1).into()), "link");
-        assert_eq!(scope("fd00::1".parse().unwrap()), "lan");
-        assert_eq!(scope("fe80::1".parse().unwrap()), "link");
-        assert_eq!(scope("::ffff:10.0.0.1".parse().unwrap()), "lan");
     }
 
     #[test]

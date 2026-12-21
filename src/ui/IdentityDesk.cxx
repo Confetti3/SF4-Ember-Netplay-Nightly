@@ -88,7 +88,6 @@ bool Allows(const netplay::DeskEvent& e, const char* action) {
 bool Settable(const netplay::DeskEvent& e) {
     return e.status == "draft" || e.status == "planned" || e.status == "sign_ups" || e.status == "check_in";
 }
-std::string OnOff(bool on) { return loc::T(on ? "common.on" : "common.off"); }
 std::string EventStatus(const std::string& status) {
     return DeskWord(status, {{"draft", "desk.site.draft"}, {"planned", "desk.site.planned"}, {"sign_ups", "desk.site.sign_ups"},
         {"check_in", "desk.site.check_in"}, {"live", "desk.site.live"}, {"finished", "desk.site.finished"},
@@ -463,7 +462,7 @@ void IdentityPanel::DraftRows(const ShellView& v, std::vector<MenuEntry>& rows, 
     in("tm.draft.format", std::move(format));
     in("tm.draft.format", Value("dk-d-ft", loc::T("desk.draft.first_to"), loc::Tf("desk.draft.ft", e->gamesToWin), loc::T("desk.draft.first_to_detail"), can));
     in("tm.draft.players", Value("dk-d-cap", loc::T("tm.draft.cap"), CapText(e->cap), loc::T("tm.draft.cap_detail"), can));
-    in("tm.draft.players", Value("dk-d-checkin", loc::T("desk.field.check_in"), OnOff(e->checkIn), {}, can));
+    in("tm.draft.players", Toggle("dk-d-checkin", loc::T("desk.field.check_in"), e->checkIn, {}, can));
     in("tm.draft.publish", InfoRow("dk-d-discord", loc::T("desk.draft.discord"), loc::T(e->webhook ? "desk.draft.discord_set" : "desk.draft.discord_unset"),
         loc::T("desk.draft.discord_detail")));
     // Publishing is the site's first move from here: planned, then sign-ups.

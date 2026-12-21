@@ -113,40 +113,81 @@ const char* KindName(Output::Kind kind) {
 	}
 }
 
-// Hands `request` to the helper, and says under which id its answer comes.
-bool SendToHelper(const json& request, std::uint64_t& id) {
-	std::string text;
-	try { text = request.dump(); } catch (const json::exception&) { text.clear(); }
-	return !text.empty() && runtime->room && runtime->room->SendTournament(text, &id);
-}
-
-// Why a helper request failed, as the state machines are told.
-std::string FailureCode(const session::TournamentAnswer& answer) {
-	return answer.reason.empty() ? std::string("unavailable") : answer.reason;
-}
-
-void SendRequest(const Output& output, std::uint64_t nowMs) {
-	std::uint64_t id = 0;
-	if (SendToHelper(Request(output), id)) {
-		runtime->tournamentRequests[id] = {output.kind, output.generation};
+// The helper's answer to a play request: a refusal, a request the helper
+// could not take, and one it never answered (BridgeFlights) all fail the
+// request, so the state machine sends it again. A report the helper never saw
+// goes again too; the state machine stops the match if it never gets saved.
+void TakePlayAnswer(Output::Kind kind, std::uint64_t generation, const session::TournamentAnswer& answer, std::uint64_t nowMs) {
+	auto& play = runtime->tournament;
+	if (!answer.ok) {
+		const auto code = netplay::BridgeFlights::Reason(answer);
+		spdlog::info("Tournament: {} refused: {}", KindName(kind), code);
+		if (kind == Output::Kind::Report) play.OnReportFailed(generation, code, nowMs);
+		else play.OnFailure(kind, code, nowMs);
 		return;
 	}
-	spdlog::warn("Tournament: {} request not sent", KindName(output.kind));
-	// A report the helper never saw goes again; the state machine stops the
-	// match if it never gets saved.
-	if (output.kind == Output::Kind::Report) runtime->tournament.OnReportFailed(output.generation, "helper_unavailable", nowMs);
-	else if (output.kind != Output::Kind::Forget) runtime->tournament.OnFailure(output.kind, "helper_unavailable", nowMs);
+	switch (kind) {
+	case Output::Kind::Claim:
+	case Output::Kind::Publish:
+		if (const auto reply = session::DecodeClaimReply(answer.data)) play.OnRoom(kind, *reply, nowMs);
+		else play.OnFailure(kind, "bridge_invalid_response", nowMs);
+		break;
+	case Output::Kind::Prepare:
+		if (const auto reply = session::DecodePrepareReply(answer.data)) play.OnPrepare(*reply, nowMs);
+		else play.OnFailure(kind, "bridge_invalid_response", nowMs);
+		break;
+	case Output::Kind::Report:
+		play.OnReported(generation);
+		break;
+	default:
+		break;
+	}
 }
 
-void SendWatchRequest(const WatchOutput& output, std::uint64_t nowMs) {
-	std::uint64_t id = 0;
-	if (SendToHelper(WatchRequest(output), id)) {
-		runtime->watchRequests[id] = output.kind;
-		return;
+// The helper's answer to a watcher's ask, its refusal, or the ask given up
+// after WatchAskGiveUpMs, so a lost answer never ends the asking.
+void TakeWatchAnswer(const session::TournamentAnswer& answer, std::uint64_t nowMs) {
+	auto& watch = runtime->watch;
+	if (!answer.ok) {
+		const auto code = netplay::BridgeFlights::Reason(answer);
+		spdlog::info("Watch: refused: {}", code);
+		watch.OnFailure(code, nowMs);
+	} else if (const auto reply = session::DecodeWatchReply(answer.data)) {
+		watch.OnReply(*reply, nowMs);
+	} else {
+		watch.OnFailure("bridge_invalid_response", nowMs);
 	}
-	spdlog::warn("Watch: request not sent");
+}
+
+// The helper's answer to a watch_next ask: the next set to watch, or none.
+void TakeWatchNext(const session::TournamentAnswer& answer, std::uint64_t nowMs) {
+	runtime->watchNextRequest = 0;
+	// The next set is the asker's own (a streamer who plays too): no next set to watch; the hub takes them into it.
+	const bool mine = answer.ok && answer.data.is_object() && answer.data.value("mine", json()) == true;
+	const auto next = !mine && answer.ok && answer.data.is_object() && answer.data.value("match_id", json()).is_string()
+		? answer.data["match_id"].get<std::string>() : std::string();
+	if (!answer.ok) spdlog::warn("Watch: no next set to watch: {}", netplay::BridgeFlights::Reason(answer));
+	else spdlog::info("Watch: next set to watch: {}", next.empty() ? std::string("none, back to the desk") : next);
+	// A new match is a new watch: answers to the last one's asks are not its own.
+	if (!next.empty()) ++runtime->watchRun;
+	runtime->watch.OnNext(next, nowMs);
+}
+
+// Each request goes as a flight whose answer belongs to the match it was sent
+// for: one that comes after another match started (playRun, watchRun) is dropped.
+void SendRequest(const Output& output, bool helperReady) {
+	SendFlight(Request(output), helperReady,
+		[run = runtime->playRun, kind = output.kind, generation = output.generation](const session::TournamentAnswer& answer) {
+			if (run == runtime->playRun) TakePlayAnswer(kind, generation, answer, GetTickCount64());
+		});
+}
+
+void SendWatchRequest(const WatchOutput& output, bool helperReady) {
 	// An unwatch nobody hears only leaves the bridge to drop the watcher itself.
-	if (output.kind == WatchOutput::Kind::Watch) runtime->watch.OnFailure("helper_unavailable", nowMs);
+	SendFlight(WatchRequest(output), helperReady,
+		[run = runtime->watchRun, ask = output.kind == WatchOutput::Kind::Watch](const session::TournamentAnswer& answer) {
+			if (ask && run == runtime->watchRun) TakeWatchAnswer(answer, GetTickCount64());
+		}, netplay::tournament::WatchAskGiveUpMs);
 }
 
 void SendPermitReady(const Output& output) {
@@ -177,18 +218,19 @@ template <typename Room> void RoomCommand(Room command, const char* what) {
 	else spdlog::warn("Tournament: {} not started (outcome {})", what, static_cast<int>(outcome));
 }
 
-void Execute(const Output& output, std::uint64_t nowMs) {
+void Execute(const Output& output, bool helperReady) {
 	switch (output.kind) {
 	case Output::Kind::Claim:
 	case Output::Kind::Publish:
 	case Output::Kind::Prepare:
 	case Output::Kind::Report:
 	case Output::Kind::Forget:
-		SendRequest(output, nowMs);
+		SendRequest(output, helperReady);
 		break;
 	case Output::Kind::Host: {
-		// A Classic room, with the player's own preferences saved as it opens.
-		commands::HostRoom host; host.preferences = runtime->preferences;
+		// The match's room (room::TournamentCharter), with the player's own
+		// preferences saved as it opens.
+		commands::HostRoom host; host.preferences = runtime->preferences; host.charter = room::TournamentCharter();
 		RoomCommand(std::move(host), "opening the match's room");
 		break;
 	}
@@ -215,11 +257,11 @@ void Execute(const Output& output, std::uint64_t nowMs) {
 	}
 }
 
-void ExecuteWatch(const WatchOutput& output, std::uint64_t nowMs) {
+void ExecuteWatch(const WatchOutput& output, bool helperReady) {
 	switch (output.kind) {
 	case WatchOutput::Kind::Watch:
 	case WatchOutput::Kind::Unwatch:
-		SendWatchRequest(output, nowMs);
+		SendWatchRequest(output, helperReady);
 		break;
 	case WatchOutput::Kind::Join: {
 		commands::JoinRoom join; join.invitation = output.invitation; join.join = JoinKind::Observer;
@@ -348,73 +390,13 @@ bool TakePackSaved(const session::TournamentAnswer& answer) {
 	return true;
 }
 
-// The helper's answer to a watcher's ask. An unwatch has nothing awaiting it.
-bool TakeWatchAnswer(const session::TournamentAnswer& answer, std::uint64_t nowMs) {
-	const auto found = runtime->watchRequests.find(answer.requestId);
-	if (found == runtime->watchRequests.end()) return false;
-	const auto kind = found->second;
-	runtime->watchRequests.erase(found);
-	if (kind != WatchOutput::Kind::Watch) return true;
-	auto& watch = runtime->watch;
-	if (!answer.ok) {
-		const auto code = FailureCode(answer);
-		spdlog::info("Watch: refused: {}", code);
-		watch.OnFailure(code, nowMs);
-	} else if (const auto reply = session::DecodeWatchReply(answer.data)) {
-		watch.OnReply(*reply, nowMs);
-	} else {
-		watch.OnFailure("bridge_invalid_response", nowMs);
-	}
-	return true;
-}
-
 void TakeAnswer(const session::TournamentAnswer& answer, std::uint64_t nowMs) {
 	if (answer.requestId && answer.requestId == runtime->assignmentRequest) { TakeAssignments(answer); return; }
 	if (TakeReplaySent(answer, nowMs) || TakePackSaved(answer)) return;
-	// The bridge requests sent through flights (public rooms, friends, profiles, rankings, levels and cards) answer to
-	// their own handlers.
-	if (runtime->flights.Take(answer)) return;
-	if (TakeWatchAnswer(answer, nowMs)) return;
-	if (answer.requestId && answer.requestId == runtime->watchNextRequest) {
-		runtime->watchNextRequest = 0;
-		// The next set is the asker's own (a streamer who plays too): no next set to watch; the hub takes them into it.
-		const bool mine = answer.ok && answer.data.is_object() && answer.data.value("mine", nlohmann::json()) == true;
-		const auto next = !mine && answer.ok && answer.data.is_object() && answer.data.value("match_id", nlohmann::json()).is_string()
-			? answer.data["match_id"].get<std::string>() : std::string();
-		if (!answer.ok) spdlog::warn("Watch: no next set to watch: {}", FailureCode(answer));
-		else spdlog::info("Watch: next set to watch: {}", next.empty() ? std::string("none, back to the desk") : next);
-		runtime->watch.OnNext(next, nowMs);
-		return;
-	}
-	const auto found = runtime->tournamentRequests.find(answer.requestId);
-	if (found == runtime->tournamentRequests.end()) return;
-	const auto kind = found->second.kind;
-	const auto generation = found->second.generation;
-	runtime->tournamentRequests.erase(found);
-	auto& play = runtime->tournament;
-	if (!answer.ok) {
-		const auto code = FailureCode(answer);
-		spdlog::info("Tournament: {} refused: {}", KindName(kind), code);
-		if (kind == Output::Kind::Report) play.OnReportFailed(generation, code, nowMs);
-		else play.OnFailure(kind, code, nowMs);
-		return;
-	}
-	switch (kind) {
-	case Output::Kind::Claim:
-	case Output::Kind::Publish:
-		if (const auto reply = session::DecodeClaimReply(answer.data)) play.OnRoom(kind, *reply, nowMs);
-		else play.OnFailure(kind, "bridge_invalid_response", nowMs);
-		break;
-	case Output::Kind::Prepare:
-		if (const auto reply = session::DecodePrepareReply(answer.data)) play.OnPrepare(*reply, nowMs);
-		else play.OnFailure(kind, "bridge_invalid_response", nowMs);
-		break;
-	case Output::Kind::Report:
-		play.OnReported(generation);
-		break;
-	default:
-		break;
-	}
+	// Every other bridge request (tournament play, watching, public rooms,
+	// friends, profiles, rankings, levels and cards) was sent as a flight and
+	// answers to its own handler.
+	runtime->flights.Take(answer);
 }
 
 netplay::tournament::RoomView View(bool helperReady) {
@@ -518,7 +500,7 @@ void DispatchTournament(const netplay::tournament::Command& command, bool helper
 		}
 		spdlog::info("Tournament: playing match {}", command.matchId);
 		// Answers to an earlier match's requests are not this one's.
-		runtime->tournamentRequests.clear();
+		++runtime->playRun;
 		play.Start(command.bridgeId, command.matchId, now);
 		return;
 	}
@@ -535,7 +517,7 @@ void DispatchTournament(const netplay::tournament::Command& command, bool helper
 			return;
 		}
 		spdlog::info("Watch: watching match {}", command.matchId);
-		runtime->watchRequests.clear();
+		++runtime->watchRun;
 		runtime->watchNextRequest = 0;
 		runtime->watch.Start(command.bridgeId, command.matchId, now, command.event, command.stream);
 		return;
@@ -616,16 +598,16 @@ void TickTournament(bool helperReady) {
 	// Leave that closes it: the helper's room, its coordination, and why not.
 	const auto state = static_cast<int>(runtime->room->GetState());
 	const auto& coordination = runtime->room->Coordination();
-	for (const auto& output : runtime->tournament.Tick(now, view)) Execute(output, now);
+	for (const auto& output : runtime->tournament.Tick(now, view)) Execute(output, helperReady);
 	if (runtime->tournament.FailedOpens() > failedBefore)
 		spdlog::warn("Tournament: the match's room did not open ({} of {}): room state={} id={} invitation={} "
 			"term={} writable={} rebound={} stage={} reason={}", runtime->tournament.FailedOpens(),
 			netplay::tournament::MaxFailedOpens, state, runtime->room->RoomId() != std::array<std::uint8_t, 16>{},
 			!runtime->room->Invitation().empty(), coordination.term, coordination.writable, coordination.rebound,
 			static_cast<int>(runtime->room->Stage()), runtime->room->FailureReason().empty() ? "-" : runtime->room->FailureReason());
-	for (const auto& output : runtime->watch.Tick(now, view)) ExecuteWatch(output, now);
+	for (const auto& output : runtime->watch.Tick(now, view)) ExecuteWatch(output, helperReady);
 	// A watch that follows the stream asks for the next set once its finished
-	// match's room is left; a failed send sends the organizer back to the desk.
+	// match's room is left; a failed ask sends the organizer back to the desk.
 	if (runtime->watch.WantsNext() && !runtime->watchNextRequest &&
 		runtime->controller.GetSnapshot().room == netplay::RoomState::Idle) {
 		runtime->watch.NextAsked();
@@ -633,9 +615,9 @@ void TickTournament(bool helperReady) {
 			{"event", runtime->watch.FollowEvent()}, {"after", runtime->watch.MatchId()}};
 		// The second stream is named; the first goes without, as a helper before streams sends it.
 		if (runtime->watch.FollowStream() != 0) request["stream"] = runtime->watch.FollowStream();
-		std::uint64_t id = 0;
-		if (SendToHelper(request, id)) runtime->watchNextRequest = id;
-		else runtime->watch.OnNext({}, now);
+		runtime->watchNextRequest = SendFlight(request, helperReady, [run = runtime->watchRun](const session::TournamentAnswer& answer) {
+			if (run == runtime->watchRun) TakeWatchNext(answer, GetTickCount64());
+		});
 	}
 	const auto after = runtime->tournament.GetPhase();
 	if (after != before && (after == netplay::tournament::Phase::Finished || after == netplay::tournament::Phase::Failed))
@@ -700,6 +682,16 @@ netplay::tournament::Status TournamentStatus() {
 bool EndWatchedRoom(netplay::tournament::WatchRoomEnd end) {
 	if (!runtime->watch.Active()) return false;
 	runtime->watch.OnRoomEnded(end, GetTickCount64());
+	return true;
+}
+
+bool RetryWatchedJoin() {
+	using netplay::tournament::WatchJoinFailure;
+	const auto& room = runtime->room;
+	const auto failure = room && session::JoinNotAdmitted(room->Error(), room->FailureReason()) ? WatchJoinFailure::NotAdmitted : WatchJoinFailure::Other;
+	if (!runtime->watch.OnJoinFailed(failure, GetTickCount64())) return false;
+	spdlog::info("Watch: the match's room did not admit this watcher yet; joining again in {} ms",
+		netplay::tournament::WatchNotAdmittedRetryMs);
 	return true;
 }
 } // namespace internal

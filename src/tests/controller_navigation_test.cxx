@@ -118,6 +118,27 @@ void NativeReader() {
 }
 
 
+// MenuSide: a fresh Right on a RightSelects row is Select, a fresh Left on a
+// LeftBacks row is Back; a held direction's repeats do neither, and the other
+// direction stays an ordinary move.
+void SideSteps() {
+ MenuNavigation nav;double time=0;
+ MenuEntry head=Row("head","Head","");head.side=MenuSide::RightSelects;
+ MenuEntry row=Row("row","Row","");row.side=MenuSide::LeftBacks;
+ const std::vector<MenuEntry> rows={head,row};
+ const auto update=[&](unsigned held,double later){time+=later;return nav.Update({held,time},rows,1,true);};
+ update(0,.016);
+ Check(update(MenuInput::Left,.016).kind==MenuAction::None,"Left on a head did something");
+ update(0,.016);
+ Check(update(MenuInput::Right,.016).kind==MenuAction::Activate,"A fresh Right on a head was not Select");
+ Check(update(MenuInput::Right,.6).kind==MenuAction::None,"A held Right repeated into Select");
+ update(0,.016);nav.Focus("row",rows);
+ Check(update(MenuInput::Right,.016).kind==MenuAction::None,"Right on a row that backs did something");
+ update(0,.016);
+ const auto back=update(MenuInput::Left,.016);
+ Check(back.kind==MenuAction::Back&&!back.keyboard,"A fresh Left on a row that backs was not Back");
+ Check(update(MenuInput::Left,.6).kind==MenuAction::None,"A held Left repeated into Back");
+}
 void NavigationModel() {
  MenuNavigation nav;double time=0;std::vector<MenuEntry> rows={Row("a","A","first"),Value("b","B","1","value"),Row("disabled","Unavailable","Reason",false),ConfirmRow("delete","Delete","destructive"),TextRow("text","Name","Saved",12)};
  auto frame=[&](unsigned held){time+=.016;return nav.Update({held,time},rows);};
@@ -236,63 +257,6 @@ void NativeCapture() {
   MenuContext::PracticeMatch,MenuContext::WatchedMatch,MenuContext::MatchResult}){
   Check(sf4e::input::FightKeepsMenuAway(true,context)==!sf4e::input::MenuOverFight(context)&&!sf4e::input::FightKeepsMenuAway(false,context),
    "A fight kept the menu away where it is shown over the fight, or let it in elsewhere");
- }
- sf4e::input::MenuInputCapture capture;
- const auto withheld=[&](bool open,unsigned held){return capture.Update(open,held).Withheld();};
- Check(!withheld(false,16),"Native input suppressed while overlay hidden");
- Check(withheld(true,16)&&withheld(true,0),"Open overlay not suppressing native input");
- Check(withheld(false,16)&&withheld(false,16),"Closing leaked held input");
- Check(!withheld(false,0)&&!withheld(false,16),"New gameplay press blocked after release");
- {
-  // A direction held from the menu into the fight stays the menu's until it
-  // is let go, but a button pressed beside it reaches the game (and so the
-  // GGPO input read from the game's caches) at once, not when every button is up.
-  using sf4e::input::MenuInputCapture;
-  constexpr unsigned direction=0x2,attack=0x10,other=0x40;
-  MenuInputCapture gate;
-  const auto open=gate.Update(true,direction);
-  Check(open.capturing&&open.Withheld()==~0u,"An open menu did not keep every button");
-  const auto closed=gate.Update(false,direction);
-  Check(!closed.capturing&&closed.kept==direction,"The direction held as the menu closed reached the game");
-  const unsigned kept=gate.Update(false,direction|attack).Withheld();
-  Check(kept==direction,"A press made after the menu closed was kept while a direction from the menu was held");
-  unsigned char caches[0x100];std::memset(caches,0,sizeof(caches));
-  const unsigned held=direction|attack;std::memcpy(caches+0x18,&held,4);
-  sf4e::input::WithholdNativeInputs(caches,kept);
-  Check(sf4e::input::NativeMenuHeld(caches)==attack,"The new press did not survive the menu's clear of the game's caches");
-  Check(gate.Update(false,direction|attack|other).kept==direction,"A second new press was kept");
-  Check(gate.Update(false,attack).kept==0&&gate.Update(false,attack|direction).kept==0,"The direction pressed again after its release was still kept");
-  // The press that closed the menu, first seen held on the update after the capture, stays the menu's.
-  MenuInputCapture closing;closing.Update(true,0);
-  Check(closing.Update(false,attack).kept==attack&&closing.Update(false,attack).kept==attack&&closing.Update(false,0).kept==0,"The closing press leaked into the game");
- }
- {
-  // PadGateDecidesWhatTheGameGets: what one pad update gives the game, and so
-  // a fight's GGPO input, and which netplay log count it adds to.
-  using sf4e::input::GatePad;using sf4e::input::MenuGate;using sf4e::input::WithheldReason;
-  const MenuGate idle{},capturing{true,0},kept{false,0x12};
-  const auto none=GatePad(idle,0,false,true);
-  Check(!none.withheld&&!none.blocked&&none.counted==WithheldReason::None,"A free pad update withheld input");
-  // The menu's capture takes every button, the Training gesture's Start among them.
-  const auto taken=GatePad(capturing,sf4e::input::NativeStart,false,true);
-  Check(taken.withheld==~0u&&taken.blocked&&taken.counted==WithheldReason::Menu,"A capture did not take every button");
-  // Kept buttons are withheld one by one; new presses are not blocked.
-  const auto rest=GatePad(kept,0,false,true);
-  Check(rest.withheld==0x12&&!rest.blocked&&rest.counted==WithheldReason::Kept,"Buttons kept after a capture were not withheld alone");
-  // A gesture withholds only the buttons it owns, and counts as Gesture in a fight.
-  const auto gesture=GatePad(idle,sf4e::input::NativeStart,false,true);
-  Check(gesture.withheld==sf4e::input::NativeStart&&!gesture.blocked&&gesture.counted==WithheldReason::Gesture,"The gesture's Start reached the game, or was not counted");
-  const auto chord=GatePad(idle,0xF|0x2000,false,true);
-  Check(chord.withheld==(0xF|0x2000)&&!chord.blocked&&chord.counted==WithheldReason::Gesture,"The chat chord's buttons reached the game, or were not counted");
-  Check(GatePad(idle,sf4e::input::NativeStart,false,false).counted==WithheldReason::None,"A gesture outside a fight was counted");
-  const auto both=GatePad(kept,sf4e::input::NativeStart,false,true);
-  Check(both.withheld==(0x12u|sf4e::input::NativeStart)&&both.counted==WithheldReason::Kept,"The gesture's Start and the kept buttons were not withheld together, or counted past the kept ones");
-  // An update emptied behind another window counts once, as focus, even while the menu captures.
-  Check(GatePad(capturing,0,true,true).counted==WithheldReason::Focus&&GatePad(kept,0,true,true).counted==WithheldReason::Focus,
-   "An update behind another window counted twice, or not as focus");
-  // Only a fight this PC plays counts: a spectator's own menu sends nothing.
-  const auto watching=GatePad(capturing,0,true,false);
-  Check(watching.counted==WithheldReason::None&&watching.withheld==~0u&&watching.blocked,"A spectator's update was counted, or its capture let go");
  }
  ControllerNavigation adapter;ControllerSample device{3,2,true,16};
  adapter.Update(device,true,true,true);Check(adapter.Buttons()==0,"Held opening button activated");
@@ -494,11 +458,11 @@ void TrainingPadChord(){
  step(back);e=step(0,false,.49);Check(e.reset&&!e.save,"A release under half a second saved");
  // A chord's Back is neither, however long, and a save is made once.
  step(back);step(both);e=step(0,false,1);Check(!e.save&&!e.reset,"A chord's late release saved or reset");
- step(back);step(back,false,.6);Check(!step(0).Any(),"A hold saved again as it was let go");
- step(back);Check(!step(back,false,.45).save,"Back saved before half a second");
- e=step(back,false,.06);Check(e.save&&!e.reset,"Holding Back did not save");
- Check(!step(back,false,1).Any(),"Holding Back saved twice");
- Check(!step(0).Any(),"Letting go of a hold also reset");
+ // A hold saves as it is let go, never while Back is still down.
+ step(back);Check(!step(back,false,.45).Any(),"Back saved before half a second");
+ Check(!step(back,false,.06).Any()&&!step(back,false,1).Any(),"Holding Back saved before it was let go");
+ e=step(0);Check(e.save&&!e.reset,"Letting go of a hold did not save");
+ Check(!step(0).Any(),"Letting go of a hold saved twice");
  step(back);e=step(both);Check(e.open&&!e.close&&!e.reset&&!e.save,"Back then Start did not open the controls");
  Check(!step(both,true,1).Any(),"The chord also saved or acted twice");
  Check(!step(back,true).Any()&&!step(0,true).Any(),"Letting go after the chord reset the position");
@@ -508,7 +472,7 @@ void TrainingPadChord(){
  // A DirectInput pad's Back is also the menu's Back: the controls may close
  // before Start comes, and the chord must not open them again.
  step(back,true);e=step(both,false);Check(e.close&&!e.open,"The chord reopened controls its own Back had closed");step(0);
- // Start first is the game's pause: Back under it does nothing here.
+ // Start first is the Training menu's tap (training_pad_gesture_test): Back under it does nothing here, and spends it.
  step(start);e=step(both);Check(!e.Any(),"Back pressed under Start acted");
  Check(!step(both,false,1).Any()&&!step(start).Any()&&!step(0).Any(),"Start then Back reset, saved or opened");
  // Back under the game's pause menu is the menu's, also when the pause ends
@@ -534,8 +498,8 @@ void TrainingPadChord(){
  e=called(back,TrainingCall::None);Check(e.down,"Back did not begin a tap");
  e=called(back,TrainingCall::GoNow);Check(!e.goNow,"A Back held from before the call went now");
  e=called(0,TrainingCall::GoNow);Check(e.reset&&!e.goNow,"A tap begun before the call did not end as a tap");
- called(back,TrainingCall::None);e=called(back,TrainingCall::GoNow,.6);Check(e.save&&!e.goNow,"A hold begun before the call did not save");
- called(0,TrainingCall::GoNow);
+ called(back,TrainingCall::None);Check(!called(back,TrainingCall::GoNow,.6).Any(),"A hold begun before the call acted while held");
+ e=called(0,TrainingCall::GoNow);Check(e.save&&!e.goNow,"A hold begun before the call did not save");
  // Under the call the chord opens nothing, whether go now is offered on this
  // pad or not, and its Back neither resets nor saves.
  for(const TrainingCall call:{TrainingCall::Called,TrainingCall::GoNow}){
@@ -546,13 +510,14 @@ void TrainingPadChord(){
  // window): Back stays the position's.
  e=called(back,TrainingCall::Called);Check(e.down&&!e.goNow,"Back went now where go now is not offered");
  Check(called(0,TrainingCall::Called).reset,"Back under the call without go now did not reset");
- // Start first is still the game's pause: Back under it is not go now.
+ // Start first under the call is the game's pause: Back under it is not go now.
  called(start,TrainingCall::GoNow);e=called(both,TrainingCall::GoNow);Check(!e.Any(),"Back pressed under Start went now");
  called(0,TrainingCall::GoNow);
  // A chord's Start is the gesture's, down, held and let go, whether or not
  // it opens anything: under the call too, and after go now's Back, so the
- // game never takes it for its pause. The game's own pause (Start first)
- // and a Back already held when the gesture began are left to the game.
+ // game never takes it for its pause. A Start first is the Training menu's
+ // tap until it is let go, also once Back comes under it (which spends it);
+ // a Back already held when the gesture began leaves Start to the game.
  const auto owned=[](const TrainingPadEvents& events){return (events.owned&PhysicalStart)!=0;};
  for(const TrainingCall call:{TrainingCall::None,TrainingCall::Called,TrainingCall::GoNow}){
   Check(!owned(called(back,call)),"Back alone took Start from the game");
@@ -563,8 +528,9 @@ void TrainingPadChord(){
   called(back,call);called(both,call);Check(owned(called(start,call)),"The chord's Start went to the game when Back was let go first");
   Check(owned(called(0,call))&&!owned(called(0,call)),"The chord's Start was not let go with it");
  }
- called(start,TrainingCall::None);Check(!owned(called(both,TrainingCall::None))&&!owned(called(start,TrainingCall::None)),"The game's pause Start was taken");
- called(0,TrainingCall::None);
+ called(start,TrainingCall::None);Check(owned(called(both,TrainingCall::None))&&owned(called(start,TrainingCall::None)),"A Start first went to the game before it was let go");
+ Check(!called(0,TrainingCall::None).open,"A Start first with Back under it opened the menu");
+ Check(!owned(called(start,TrainingCall::Called))&&!owned(called(0,TrainingCall::Called)),"A Start first under the call was taken from the game's pause");
  called(back,TrainingCall::None);pad.Reset();Check(!owned(called(both,TrainingCall::None)),"A Back held through a reset took Start");
  called(0,TrainingCall::None);
 }
@@ -616,9 +582,8 @@ void TrainingPadOwnership(){
  // Another battle while Back is held: no save comes of the old press.
  step(back,regained);PadOwner next=regained;next.generation=5;
  Check(!step(back,next,1).events.save&&!step(0,next).events.Any(),"A press from the last battle saved in the next");
- r=step(back,next);r=step(back,next,.6);
+ step(back,next);step(back,next,.6);r=step(0,next);
  Check(r.events.save&&r.owner==next,"A hold under one owner did not save for it");
- step(0,next);
  // The focus goes while a chord's update is under way: the poll read its
  // owner before, and the controller refuses the chord after. The controls
  // stay closed and nothing of the chord is published.
@@ -685,7 +650,7 @@ void TrainingPadOwnership(){
  chord.Update(back,race,at+=.02,TrainingCall::None,live,place);chord.Update(both,race,at+=.02,TrainingCall::None,live,place);
  const bool shellShown=frameSawOpen&&false;
  MenuInputCapture gate;
- Check(!frameSawOpen&&CapturesInput(shellShown,race,FightCompose())&&gate.Update(CapturesInput(shellShown,race,FightCompose()),0).capturing,"A frame's late publication released the input the chord took");
+ Check(!frameSawOpen&&CapturesInput(shellShown,race,FightCompose())&&gate.Update(PadHolderOf(CapturesInput(shellShown,race,FightCompose()),false),0).Capturing(),"A frame's late publication released the input the chord took");
 }
 // The controls' open state has one owner. Two chords before a frame open and
 // then close them, from either state; F6 and the controls' own Back act on
@@ -995,7 +960,7 @@ void TabStepping(){
  Check(StepTab(5,1,6)==0&&StepTab(0,-1,6)==5&&StepTab(2,1,6)==3&&StepTab(2,-1,6)==1,"Tabs do not wrap");
  Check(StepTab(-1,1,3)==0&&StepTab(-1,-1,3)==2&&StepTab(0,1,0)==-1&&StepTab(0,1,1)==0,"A missing or single tab steps wrongly");
  Check(TabDelta({MenuAction::Shortcut,{},{},MenuInput::PrevTab})==-1&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::NextTab})==1,"LB and RB are not tab steps");
- Check(TabDelta({MenuAction::Shortcut,"tab-about"})==0&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::Fighter})==0&&TabDelta({MenuAction::Adjust,{},{},MenuInput::NextTab})==0,"Another action read as a tab step");
+ Check(TabDelta({MenuAction::Shortcut,"tab-system"})==0&&TabDelta({MenuAction::Shortcut,{},{},MenuInput::Fighter})==0&&TabDelta({MenuAction::Adjust,{},{},MenuInput::NextTab})==0,"Another action read as a tab step");
 }
 // A press that a toast answers is spent there: held on, it does not act on
 // the screen once the toast lets go (MenuNavigation::Take).
@@ -1007,7 +972,7 @@ void TakenPress(){
  Check(nav.Update({0,time+=.016},rows).kind==MenuAction::None&&nav.Update({MenuInput::Back,time+=.016},rows).kind==MenuAction::Close,"The next press did not go back");
 }
 void ScreenNames(){
- for(const char* screen:{"home","online","create","join","profile","main-character","selection","player","controllers","button-layout","button-layout-button","sent-reports","developer","discord-invitation","public-rooms","rankings","rankings-board","identity","identity-backup","linked-accounts","tournament-matches","tournament-desk","tm-setup","tm-bracket","desk-event","desk-draft","discord-connect","assignment","about","room","room-table","room-members","room-member","room-report","room-chat","room-admin","stage","options","frame-data","hud","dummy","reply","tools","recording","history","recovery","updates","replays","report","awards","card","card-edit","card-pins","card-looking","fighters","friends","sets","player-card","player-fighters","player-sets","player-awards","player-pick","player-sets-filter","player-sets-fighter","welcome"})
+ for(const char* screen:{"home","online","create","join","profile","main-character","selection","player","controllers","button-layout","button-layout-button","button-layout-list","sent-reports","developer","discord-invitation","public-rooms","rankings","rankings-board","identity","identity-backup","linked-accounts","tournament-matches","tournament-desk","tm-setup","tm-bracket","desk-event","desk-draft","discord-connect","assignment","about","room","room-table","room-members","room-member","room-report","room-chat","room-admin","stage","options","basic","dummy","recording","reply","display","check","shortcuts","reply-slots","reply-slot","classic","hitboxes","data","parts","input-history","last-move","check-fighters","recovery","updates","replays","report","awards","card","card-edit","card-pins","card-looking","fighters","friends","sets","player-card","player-fighters","player-sets","player-awards","player-pick","player-sets-filter","player-sets-fighter","welcome"})
   if(!MenuScreenName(screen))throw std::runtime_error(std::string("Screen without a display name: ")+screen);
 }
 }
@@ -1015,11 +980,14 @@ void ScreenNames(){
 void DialogContract();
 void HintPresses();
 void DialogRepeat();
+void KeyboardWraps();
+void TabRuns();void TrainingWidthSteps();void TrainingLookParts(); // The tab strip's run and the Training controls width (controller_navigation_tabs_test.cxx).
 // The list-wrapping and Home-aside cases and the profile record (controller_navigation_home_test.cxx).
 void ListWrap();
 void AsideEntry();
 void ProfileRecords();
 // A game's own backdrop (menu_dialog_test.cxx).
 void BackdropDrawer();
-int main(){try{NativeReader();NavigationModel();NativeCapture();PracticeFightPresses();PreferencesRevisionCounts();MenuSummonsOncePerEvent();TrainingPadChord();TrainingPadQuick();TrainingPadBoundControls();TrainingPadEventOrder();TrainingPadOwnership();TrainingFlyoutOwner();GoNowRequests();CallLifecycleOrder();GoNowFocus();GoNowBehind();DialogContract();HintPresses();DialogRepeat();BackdropDrawer();SelectPrecedence();BoardGeometry();BoardTiesAndScrolls();ListWrap();AsideEntry();TabStepping();TakenPress();ScreenNames();ProfileRecords();std::cout<<"Controller menu model, native reader/capture, and profile record journeys passed.\n";return 0;}
+void TabStripFocus();
+int main(){try{NativeReader();NavigationModel();SideSteps();TabStripFocus();TabRuns();TrainingWidthSteps();TrainingLookParts();NativeCapture();PracticeFightPresses();PreferencesRevisionCounts();MenuSummonsOncePerEvent();TrainingPadChord();TrainingPadQuick();TrainingPadBoundControls();TrainingPadEventOrder();TrainingPadOwnership();TrainingFlyoutOwner();GoNowRequests();CallLifecycleOrder();GoNowFocus();GoNowBehind();DialogContract();HintPresses();DialogRepeat();KeyboardWraps();BackdropDrawer();SelectPrecedence();BoardGeometry();BoardTiesAndScrolls();ListWrap();AsideEntry();TabStepping();TakenPress();ScreenNames();ProfileRecords();std::cout<<"Controller menu model, native reader/capture, and profile record journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

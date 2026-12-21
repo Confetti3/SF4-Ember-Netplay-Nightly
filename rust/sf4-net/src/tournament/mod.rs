@@ -44,7 +44,7 @@ use ember_protocol::{
     area::Area,
     encoding::Counter,
     friends::{FriendAction, FriendsSync as FriendsSyncBody},
-    levels::{CardSave, CardSelector},
+    levels::{CardSave, CardSelector, PrivateGameReport},
     moderation_people::Report,
     play::PublishRoom,
     report::Outcome as GameOutcome,
@@ -295,6 +295,11 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         fighter: Option<u8>,
     },
+    /// The player's report of a game they played in a private room.
+    PrivateGame {
+        bridge_id: String,
+        report: PrivateGameReport,
+    },
     /// Other players' cards, by card token or by friend.
     CardsLookup {
         bridge_id: String,
@@ -487,6 +492,7 @@ requests! {
     CardsLookup => "cards_lookup", Bridge;
     CardSave => "card_save", Bridge;
     CardsSearch => "cards_search", Bridge;
+    PrivateGame => "private_game", Bridge;
     FriendsSync => "friends_sync", Bridge;
     FriendsAct => "friends_act", Bridge;
     GamePrepare => "game_prepare", Bridge;
@@ -1357,6 +1363,9 @@ async fn bridge_request(shared: &Arc<Shared>, order: u64, request: Request) -> O
             levels::points_board(shared, &bridge_id, fighter).await
         }
         Request::CardsLookup { bridge_id, cards } => levels::lookup(shared, &bridge_id, cards).await,
+        Request::PrivateGame { bridge_id, report } => {
+            levels::private_game(shared, &bridge_id, report).await
+        }
         Request::CardSave { bridge_id, card } => levels::save(shared, &bridge_id, card).await,
         Request::CardsSearch {
             bridge_id,
@@ -1453,7 +1462,7 @@ mod tests {
                 ),
             }
         }
-        assert_eq!(seen.len(), 58);
+        assert_eq!(seen.len(), 59);
         let local: Vec<_> = REQUESTS
             .iter()
             .filter(|(_, lane)| *lane == Lane::Local)

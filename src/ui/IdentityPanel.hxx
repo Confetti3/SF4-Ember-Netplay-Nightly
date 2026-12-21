@@ -132,8 +132,15 @@ public:
     // until an answer came during it. The set screen says "next on stream"
     // only from it, since every set queued on a table is held.
     const netplay::HubSeat* HeldSeat(const ShellView& view) const;
-    // Whether a match link arriving now may play its match by itself: no room,
-    // no game, and no tournament match played or watched (OpenMatch's playNow).
+    // Where the player stands for playing a match from the list: free (no room,
+    // and no tournament match played or watched); in a room Ember leaves by
+    // itself (one closing, or the room of the match that just ended, which
+    // TournamentPlay holds until its last battle closes); or in a room they
+    // must leave first (any other, the room of a match under way included).
+    enum class RoomForPlay { Free, LeftByItself, LeaveFirst };
+    static RoomForPlay RoomForPlayOf(const ShellView& v);
+    // Whether a match link arriving now may play its match by itself: free
+    // (RoomForPlayOf) and in no game (OpenMatch's playNow).
     static bool LinkMayPlay(const ShellView& v);
     // A tournament site asked the player to connect Discord on `bridge`: the
     // Connect Discord screen shows that service, from wherever the player is

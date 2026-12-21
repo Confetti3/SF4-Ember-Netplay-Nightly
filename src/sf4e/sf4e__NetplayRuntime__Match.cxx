@@ -280,9 +280,11 @@ void NotifyRuntimeMatchResult(room::MatchResult result, std::uint64_t captureFra
 	capture.confirmedFrame = confirmedFrame;
 	capture.game = game;
 	capture.continued = continued;
-	if (runtime->resultOutbox.Capture(capture))
+	if (runtime->resultOutbox.Capture(capture)) {
+		runtime->privateGames.Capture(capture, snapshot, runtime->room->Identity().emberId, GetTickCount64());
 		spdlog::info("Match result: captured table={} generation={} game={} continued={} slot={} outcome={}",
 			capture.table, generation, game, continued, capture.slot, static_cast<int>(result));
+	}
 	if (!continued) return;
 	// The rematch both chose has started: their Rematch is spent, and the
 	// prompt waits for this game's WIN. The room never sends a game of a
@@ -296,7 +298,7 @@ void NotifyRuntimeMatchResult(room::MatchResult result, std::uint64_t captureFra
 void NotifyRuntimeWatchedGame(room::MatchResult result) {
 	if (!UserApp::netplay || !LocalIsSpectator() || !UserApp::netplay->watchedScoreKnown) return;
 	const int winner = result == room::MatchResult::P1Win ? 0 : result == room::MatchResult::P2Win ? 1 : -1;
-	CountWatchedGame(winner, UserApp::netplay->watchedScore);
+	CountWatchedGame(winner, UserApp::netplay->watchedGoal, UserApp::netplay->watchedScore);
 	spdlog::info("Spectator: game ended in place (outcome={}), HUD score {}-{}", static_cast<int>(result),
 		UserApp::netplay->watchedScore[0], UserApp::netplay->watchedScore[1]);
 }

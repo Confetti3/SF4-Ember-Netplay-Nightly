@@ -1,5 +1,6 @@
 use super::*;
-use crate::bridge::Bridge;
+use crate::{bridge::Bridge, invite::Route};
+use direct_path::{DIRECT_PATH_WAIT, PathStart};
 use std::{net::Ipv4Addr, sync::atomic::Ordering};
 use tokio::{net::UdpSocket, sync::watch};
 
@@ -50,6 +51,15 @@ async fn game_pair(
     b: &Endpoint,
     generation: u64,
 ) -> (GameConnection, GameConnection) {
+    game_pair_at(a, b, address(b), generation).await
+}
+
+async fn game_pair_at(
+    a: &Endpoint,
+    b: &Endpoint,
+    target: EndpointAddr,
+    generation: u64,
+) -> (GameConnection, GameConnection) {
     let key = MatchKey {
         room: [13; 16],
         generation,
@@ -64,7 +74,7 @@ async fn game_pair(
         peer: a.id(),
         ..a_auth.clone()
     };
-    let (client, server) = tokio::join!(connect_game(a, address(b), a_auth), async {
+    let (client, server) = tokio::join!(connect_game(a, target, a_auth), async {
         let connection = b.accept().await.unwrap().await.unwrap();
         accept_game(connection, b_auth).await
     });
@@ -461,35 +471,47 @@ async fn game_datagrams_queued_faster_than_sent_keep_only_the_newest() {
     .unwrap();
 }
 
-#[test]
-fn only_a_direct_route_ends_the_wait_for_one() {
-    assert!(!waits_for_direct("direct"));
-    assert!(waits_for_direct("relay:eu"));
-    assert!(waits_for_direct("unavailable"));
-}
-
+/// A fighter link of an endpoint with an IP transport waits for a direct
+/// path, and a direct loopback pair ends that wait at once. A spectator link
+/// never waits. A closed connection has no path to wait for.
 #[tokio::test]
 async fn a_direct_game_connection_starts_without_waiting() {
     timeout(Duration::from_secs(20), async {
         let a = local_endpoint().await;
         let b = local_endpoint().await;
+        assert_eq!(
+            PathWait::for_link(LinkRole::Fighter, &a),
+            PathWait::ForDirect
+        );
+        assert_eq!(PathWait::for_link(LinkRole::Spectator, &a), PathWait::Skip);
+        let started = Instant::now();
         let (game_a, game_b) = game_pair(&a, &b, 1).await;
-        let started = Instant::now();
-        assert!(wait_for_direct(&game_a.connection, DIRECT_PATH_WAIT).await);
-        assert!(wait_for_direct(&game_b.connection, DIRECT_PATH_WAIT).await);
+        let (settled_a, settled_b) = tokio::join!(
+            settle(game_a, PathWait::ForDirect),
+            settle(game_b, PathWait::ForDirect)
+        );
         assert!(started.elapsed() < Duration::from_secs(1));
-        game_a.close();
-        // A closed connection has no path to wait for.
+        for start in [settled_a.start, settled_b.start] {
+            assert!(
+                matches!(start, PathStart::Waited { first: Route::Direct { .. }, waited }
+                    if waited < Duration::from_secs(1)),
+                "{start:?}"
+            );
+        }
+        settled_a.game.close();
         let started = Instant::now();
-        assert!(!wait_for_direct(&game_a.connection, DIRECT_PATH_WAIT).await);
+        let connection = &settled_a.game.connection;
+        assert!(!direct_path::wait_for_direct(connection, DIRECT_PATH_WAIT).await);
         assert!(started.elapsed() < Duration::from_secs(1));
     })
     .await
     .unwrap();
 }
 
-/// Two endpoints with no IP transport can only meet on the relay: the wait
-/// gives up at its bound and the game starts there.
+/// Two endpoints with no IP transport can only meet on the relay, so the
+/// helper's links between them never wait (`PathWait::for_link`). A link made
+/// to wait waits out `DIRECT_PATH_WAIT` and starts there; one that skips the
+/// wait starts there at once.
 #[tokio::test]
 async fn a_relayed_game_connection_waits_only_until_the_bound() {
     use iroh::{test_utils::run_relay_server, tls::CaTlsConfig};
@@ -505,19 +527,32 @@ async fn a_relayed_game_connection_waits_only_until_the_bound() {
                 .unwrap()
         };
         let (a, b) = (bind().await, bind().await);
+        assert_eq!(PathWait::for_link(LinkRole::Fighter, &a), PathWait::Skip);
         b.online().await;
         let target = EndpointAddr::new(b.id()).with_relay_url(relay_url);
-        let (dialed, accepted) = tokio::join!(a.connect(target, GAME_ALPN), async {
-            b.accept().await.unwrap().await.unwrap()
-        });
-        let dialed = dialed.unwrap();
-        assert!(crate::probe::route(&dialed).starts_with("relay"));
-        let wait = Duration::from_millis(400);
+        let (game_a, game_b) = game_pair_at(&a, &b, target, 1).await;
         let started = Instant::now();
-        assert!(!wait_for_direct(&dialed, wait).await);
-        let waited = started.elapsed();
-        assert!(waited >= wait && waited < wait * 4, "{waited:?}");
-        drop(accepted);
+        let (waited, (skipped, skipped_after)) =
+            tokio::join!(settle(game_a, PathWait::ForDirect), async {
+                (settle(game_b, PathWait::Skip).await, started.elapsed())
+            });
+        assert!(
+            skipped_after < Duration::from_millis(500),
+            "{skipped_after:?}"
+        );
+        let start = skipped.start;
+        assert!(
+            matches!(start, PathStart::AtOnce(Route::Relay(_))),
+            "{start:?}"
+        );
+        let start = waited.start;
+        assert!(
+            matches!(start, PathStart::Waited { first: Route::Relay(_), waited }
+                if waited >= DIRECT_PATH_WAIT && waited < DIRECT_PATH_WAIT * 2),
+            "{start:?}"
+        );
+        let now = Route::selected(&waited.game.connection);
+        assert!(matches!(now, Route::Relay(_)), "{now:?}");
     })
     .await
     .unwrap();
@@ -778,7 +813,7 @@ async fn live_relays_answer_probes_and_carry_a_relay_only_connection() {
         );
         // iroh checks for a captive portal only when its probes are slow, so
         // an unset answer is fine; a portal seen on our own relay is not.
-        assert_eq!(report.captive_portal, Some(true), "{relay}");
+        assert_ne!(report.captive_portal, Some(true), "{relay}");
         probe.close().await;
 
         let a = only().clear_ip_transports().bind().await.unwrap();

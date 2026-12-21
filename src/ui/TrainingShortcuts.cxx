@@ -1,10 +1,12 @@
 #include "TrainingPanel.hxx"
 #include "Theme.hxx"
+#include "V2.hxx"
 #include "TextPill.hxx"
 #include "GameMenu.hxx"
 #include "MenuDialogs.hxx"
 #include "MenuProbes.hxx"
 #include "../common/Localization.hxx"
+#include "../common/TrainingPad.hxx"
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -44,8 +46,9 @@ float Width(const Piece& piece, const Layout& layout) {
     }
 }
 // The groups in order of need, so what is left out for room is the least
-// needed: the controls, then the pad's Back or the keys that record and play,
-// then the position keys the player picked and F5. F7 and F8 read Stop while
+// needed: the controls, then the pad's Back, the pad's or the keys' record and
+// play, the pad's own reset and save buttons, then the position keys the
+// player picked and F5. F7 and F8 read Stop while
 // they record and play. A member waiting in a room's Training is told the way
 // back to it first among the keys, as nothing else on the screen says it.
 std::vector<Group> Groups(const training::View& view, bool shortcuts, const std::string& notice, int device, float unit, bool backToRoom) {
@@ -63,7 +66,8 @@ std::vector<Group> Groups(const training::View& view, bool shortcuts, const std:
         Group controls{{}, true};
         // A pad opens them with its controls button alone, when it has one
         // (R3 unless the player bound another or turned it off); else with the chord.
-        if (pad && padButtons.controls) controls.pieces = {{Piece::Button, padButtons.controlsName, 0}};
+        const auto& own = padButtons[gamepads::TrainingControlsButton];
+        if (pad && own.mask) controls.pieces = {{Piece::Button, own.name, 0}};
         else if (pad) controls.pieces = {{Piece::Button, back, 0}, {Piece::Plus, "+", 2 * unit}, {Piece::Button, names.start, 2 * unit}};
         else controls.pieces = {{Piece::Key, "F6", 0}};
         controls.pieces.push_back({Piece::Chip, loc::T("training.controls_chip"), Gap * unit});
@@ -73,14 +77,23 @@ std::vector<Group> Groups(const training::View& view, bool shortcuts, const std:
     if (!notice.empty()) { groups.push_back({{{Piece::Notice, notice, Between * unit}}, true}); return groups; }
     // A pad has no key for it: its controls panel has the row.
     if (backToRoom && !pad) hint(Piece::Key, "F10", loc::T("training.back_to_room"));
-    // The pad's Back is its one way to reset or save, so it is shortened to stay.
-    if (pad) hint(Piece::Button, back, loc::T("training.pad_hint"), true);
-    const auto press = [&](std::uint32_t button, const std::string& name, int key, const char* label) {
-        if (pad && button) hint(Piece::Button, name, label);
-        else hint(Piece::Key, TrainingKeyName(key), label);
+    // The pad's Back resets and saves on every pad, so it is shortened to
+    // stay; while it is the fight's, it does neither.
+    if (pad && !gamepads::BackFights(TrainingPadBackOn(), padButtons.viewFights)) hint(Piece::Button, back, loc::T("training.pad_hint"), true);
+    // The button the player bound to a Training action, on a pad; whether it drew one.
+    const auto padHint = [&](gamepads::BoundAction action, const char* label) {
+        const auto& button = padButtons[action];
+        if (!pad || !button.mask) return false;
+        hint(Piece::Button, button.name, label);
+        return true;
     };
-    press(padButtons.record, padButtons.recordName, TrainingRecordKey, loc::T(view.mode == training::Mode::Recording ? "training.stop" : "training.record"));
-    press(padButtons.play, padButtons.playName, TrainingPlayKey, loc::T(view.mode == training::Mode::Playback ? "training.stop" : "training.play"));
+    const char* record = loc::T(view.mode == training::Mode::Recording ? "training.stop" : "training.record");
+    const char* play = loc::T(view.mode == training::Mode::Playback ? "training.stop" : "training.play");
+    if (!padHint(gamepads::TrainingRecordButton, record)) hint(Piece::Key, TrainingKeyName(TrainingRecordKey), record);
+    if (!padHint(gamepads::TrainingPlayButton, play)) hint(Piece::Key, TrainingKeyName(TrainingPlayKey), play);
+    // Reset and save have no fixed key: the keys the player picked are listed below.
+    padHint(gamepads::TrainingResetButton, loc::T("training.hint.reset"));
+    padHint(gamepads::TrainingSaveButton, loc::T("training.hint.save"));
     if (!pad) {
         for (const auto& key : TrainingPositionKeys()) hint(Piece::Key, key.key, loc::T(key.label));
         hint(Piece::Key, "F5", loc::T("training.hide_hint"));
@@ -126,9 +139,9 @@ void DrawCap(const Piece& piece, const Layout& layout) {
     auto* draw = ImGui::GetWindowDrawList();
     if (pill) DrawButtonPill(draw, piece.text.c_str(), at, w, h, unit);
     else {
-        draw->AddRect(ImVec2(at.x + .5f, at.y + .5f), ImVec2(at.x + w - .5f, at.y + h - .5f), IM_COL32(243, 235, 221, 130),
+        draw->AddRect(ImVec2(at.x + .5f, at.y + .5f), ImVec2(at.x + w - .5f, at.y + h - .5f), v2::color::Fade(palette::Ivory, 130 / 255.f),
             3 * unit, 0, (std::max)(1.f, unit));
-        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(at.x + CapPadding * unit, at.y), IM_COL32(243, 235, 221, 215), piece.text.c_str());
+        draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(at.x + CapPadding * unit, at.y), v2::color::Fade(palette::Ivory, 215 / 255.f), piece.text.c_str());
     }
     ImGui::Dummy(ImVec2(w, h));
 }
@@ -189,5 +202,26 @@ TrainingHudInput DrawTrainingShortcuts(const training::View& view, bool called, 
     ImGui::End();
     ImGui::PopStyleVar(2);
     return input;
+}
+// A Start that may still be a tap, held towards the game's pause: from 0.12 s
+// a bar at the bottom centre fills to the half second the hold takes, under
+// the words "Hold for game menu", so the fill is never told by colour alone.
+bool DrawTrainingHoldIndicator(double held) {
+    if (!input::StartHoldShown(held)) return false;
+    const auto* vp = ImGui::GetMainViewport();
+    const float u = (std::min)(vp->Size.x / 1280.f, vp->Size.y / 800.f) * InterfaceScale();
+    const float w = 280 * u, h = (std::max)(6.f, 14 * u), size = (std::max)(12.f, 17 * u);
+    const ImVec2 at(vp->Pos.x + (vp->Size.x - w) / 2, vp->Pos.y + vp->Size.y * 664 / 800);
+    auto* draw = ImGui::GetForegroundDrawList();
+    const char* label = loc::T("training.hint.hold_game_menu");
+    const ImVec2 text = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, 0, label);
+    const float pad = 6 * u;
+    draw->AddRectFilled(ImVec2(at.x - pad, at.y - text.y - 2 * pad), ImVec2(at.x + w + pad, at.y + h + pad), palette::look::Plate, 3 * u);
+    draw->AddText(ImGui::GetFont(), size, ImVec2(at.x + (w - text.x) / 2, at.y - text.y - pad), palette::Ivory, label);
+    draw->AddRectFilled(at, ImVec2(at.x + w, at.y + h), palette::look::Track, h / 2);
+    const float fill = input::StartHoldFill(held);
+    if (fill > 0) draw->AddRectFilled(at, ImVec2(at.x + w * fill, at.y + h), palette::Ember, h / 2);
+    ReportMenuCard("training-hold", at, ImVec2(at.x + w * fill, at.y + h));
+    return true;
 }
 } }

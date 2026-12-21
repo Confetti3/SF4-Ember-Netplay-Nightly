@@ -24,9 +24,13 @@ use crate::{
 };
 
 pub mod fixed_port;
+mod direct_path;
+mod game_paths;
 mod os_dns;
 mod with_proof;
 pub(crate) use with_proof::{accept_control_with, connect_public_on_proof};
+pub use direct_path::LinkRole;
+pub(crate) use direct_path::{PathWait, SettledGame, settle};
 
 pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a game dial tries in all, and each attempt at most. One attempt
@@ -725,17 +729,22 @@ impl GameConnection {
     pub fn max_packet(&self) -> usize {
         self.authorization.max_packet
     }
-    /// A connection the peer already closed keeps the peer's reason, which
-    /// closing it again would replace with our own.
     pub fn close(&self) {
-        if self.connection.close_reason().is_none() {
-            self.connection.close(0u32.into(), b"match ended");
-        }
+        end_game(&self.connection);
     }
 }
 impl Drop for GameConnection {
     fn drop(&mut self) {
         self.close();
+    }
+}
+
+/// Closes a game connection at its game's end. A connection the peer already
+/// closed keeps the peer's reason, which closing it again would replace with
+/// our own.
+pub(crate) fn end_game(connection: &Connection) {
+    if connection.close_reason().is_none() {
+        connection.close(0u32.into(), b"match ended");
     }
 }
 
@@ -859,39 +868,6 @@ async fn game_listener_pending(connection: &Connection) -> bool {
     matches!(reason,
         ConnectionError::ApplicationClosed(close)
             if close.reason.as_ref() == b"gameplay not authorized")
-}
-
-/// How long a new game connection waits for a direct path before its game
-/// starts on whatever path it has. Every game dials a new connection, which
-/// starts on the relay and holepunches beside it; on 2026-12-02 two games
-/// of a LAN set started on the relay that way and stayed on it for minutes.
-/// Short enough that a pair that cannot go direct barely notices it.
-pub const DIRECT_PATH_WAIT: Duration = Duration::from_millis(2500);
-
-/// Whether a game on `route` (`probe::route`) should wait on for a better
-/// path: only a direct one ends the wait early.
-fn waits_for_direct(route: &str) -> bool {
-    route != "direct"
-}
-
-/// Waits until `connection` has a direct path selected, at most `wait`, and
-/// says whether it has. A closed connection ends the wait at once.
-pub async fn wait_for_direct(connection: &Connection, wait: Duration) -> bool {
-    use n0_future::StreamExt;
-    let deadline = Instant::now() + wait;
-    let mut changes = connection.paths_stream();
-    loop {
-        if connection.close_reason().is_some() {
-            return false;
-        }
-        if !waits_for_direct(&crate::probe::route(connection)) {
-            return true;
-        }
-        match tokio::time::timeout_at(deadline, changes.next()).await {
-            Ok(Some(_)) => {}
-            Ok(None) | Err(_) => return false,
-        }
-    }
 }
 
 pub enum GameStream {

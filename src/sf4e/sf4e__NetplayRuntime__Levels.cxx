@@ -17,12 +17,12 @@ using nlohmann::json;
 
 std::string CurrentId() { return runtime->room ? runtime->room->Identity().emberId : std::string(); }
 
-// The generation of each table's last set when this player sat in it.
-std::vector<std::uint64_t> SetsFought(const room::Snapshot& snapshot) {
-	std::vector<std::uint64_t> fought;
+// Each table's last set (the game that ended it) when this player sat in it.
+std::vector<room::GameRef> SetsFought(const room::Snapshot& snapshot) {
+	std::vector<room::GameRef> fought;
 	for (const auto& table : snapshot.tables) {
 		const auto& set = table.lastSet;
-		fought.push_back(snapshot.localMember && (set.p1 == snapshot.localMember || set.p2 == snapshot.localMember) ? set.generation : 0);
+		fought.push_back(snapshot.localMember && (set.p1 == snapshot.localMember || set.p2 == snapshot.localMember) ? set.Ended() : room::GameRef{});
 	}
 	return fought;
 }
@@ -59,6 +59,7 @@ void DispatchLevels(const Command& command, bool helperReady) {
 	if (command.bridgeId.empty()) return;
 	auto& requests = runtime->levels;
 	requests.Scope(command.bridgeId, CurrentId());
+	runtime->privateGames.Scope(requests.Bridge(), requests.EmberId());
 	if (!requests.MayRead()) return;
 	// A read the menu asks for answers the reads that were due.
 	requests.TakeDue(GetTickCount64());
@@ -71,6 +72,7 @@ void TickLevels(bool helperReady, std::uint64_t nowMs) {
 	auto& requests = runtime->levels;
 	// Another Ember ID's levels are not shown.
 	if (!requests.Bridge().empty() && requests.EmberId() != CurrentId()) requests.Scope({}, {});
+	runtime->privateGames.Scope(requests.Bridge(), requests.EmberId());
 	if (UserApp::netplay) {
 		const auto& snapshot = UserApp::netplay->client.GetRoomSnapshot();
 		requests.NoteSets(snapshot.roomEpoch, SetsFought(snapshot), nowMs);
@@ -78,8 +80,20 @@ void TickLevels(bool helperReady, std::uint64_t nowMs) {
 	if (!helperReady) return;
 	// The service is the one the menu last read from: the interface sends the
 	// first read, which names it, so nothing is asked before then.
-	const auto bridge = requests.Bridge();
-	if (bridge.empty() || !requests.MayRead() || !requests.TakeDue(nowMs)) return;
+	const auto& bridge = requests.Bridge();
+	if (bridge.empty()) return;
+	if (auto due = runtime->privateGames.TakeDue(nowMs)) {
+		const json report = {{"op", "private_game"}, {"bridge_id", bridge}, {"report", due->second.ToJson()}};
+		SendFlight(report, helperReady, [flight = due->first](const session::TournamentAnswer& answer) {
+			const auto failure = answer.ok ? std::string() : netplay::BridgeFlights::Reason(answer);
+			const bool retry = failure == "bridge_unreachable" || failure == "service_unavailable" ||
+				failure == netplay::BridgeFlights::Unavailable || failure == netplay::BridgeFlights::HelperUnavailable;
+			runtime->privateGames.Finish(flight, retry, GetTickCount64());
+			if (!answer.ok) spdlog::info("Private game: report failed ({})", failure);
+			else if (answer.data.is_object()) spdlog::info("Private game: {}", answer.data.value("outcome", std::string()));
+		});
+	}
+	if (!requests.MayRead() || !requests.TakeDue(nowMs)) return;
 	Command command;
 	command.op = Command::Op::LevelsMe;
 	command.bridgeId = bridge;
@@ -105,7 +119,7 @@ void TickCards(bool helperReady, std::uint64_t nowMs) {
 			};
 			for (const auto& member : snapshot.members)
 				if (member.card.Present()) tokens.push_back(member.card.ToString());
-			for (const auto& table : snapshot.tables) sets.push_back({table.lastSet.generation, cardOf(table.lastSet.p1), cardOf(table.lastSet.p2)});
+			for (const auto& table : snapshot.tables) sets.push_back({table.lastSet.Ended(), cardOf(table.lastSet.p1), cardOf(table.lastSet.p2)});
 		}
 	}
 	cards.Observe(epoch, tokens, sets, nowMs);

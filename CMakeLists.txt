@@ -4,7 +4,7 @@ include("${CMAKE_SOURCE_DIR}/cmake/sf4e_version.cmake")
 
 project (
     sf4e
-    VERSION 1.7.1
+    VERSION 1.7.4
     DESCRIPTION "SF4 Ember Netplay: private rollback rooms and an in-game overlay for Ultra Street Fighter IV."
     HOMEPAGE_URL "https://github.com/Confetti3/SF4-Ember-Netplay"
 )
@@ -119,14 +119,15 @@ add_library(sf4e_ui STATIC
     src/ui/ApplicationShell.cxx src/ui/PlayerCard.cxx src/ui/CardModel.cxx src/ui/CardParts.cxx src/ui/CardSets.cxx src/ui/FightersTab.cxx src/ui/AwardsWall.cxx src/ui/PlayerPage.cxx src/ui/PlayerPage__Panel.cxx src/ui/PlayerPage__Draw.cxx src/ui/PlayerOpening.cxx src/ui/FindPlayer.cxx src/ui/PostMatchFriend.cxx src/ui/PostMatchRows.cxx src/ui/ProfilePanel.cxx src/ui/ControllersScreen.cxx src/ui/ReplaysPanel.cxx src/ui/ArchiveTab.cxx src/ui/RoomPanel.cxx src/ui/RoomPanelArcade.cxx src/ui/RoomPanelTables.cxx src/ui/RoomTableCards.cxx src/ui/RoomPanelColumn.cxx src/ui/RoomActions.cxx src/ui/RoomControls.cxx
     src/ui/Theme.cxx src/ui/MatchHud.cxx src/ui/SelectionArt.cxx src/ui/FighterSelector.cxx src/ui/AppearanceGallery.cxx
     src/ui/Win32Input.cxx src/ui/Win32InputBridge.cxx
-    src/ui/GameMenu.cxx src/ui/MenuDialogs.cxx src/ui/ChatTranscript.cxx src/ui/ChatFilter.cxx src/ui/ChatPanel.cxx src/ui/ChatOutbox.cxx src/ui/ChatDraftField.cxx src/ui/FightChatFeed.cxx src/ui/FightChatBox.cxx src/ui/ApplicationShell__FightChat.cxx
+    src/ui/GameMenu.cxx src/ui/MenuDialogs.cxx src/ui/ChatTranscript.cxx src/ui/ChatFilter.cxx src/ui/ChatPanel.cxx src/ui/ChatOutbox.cxx src/ui/ChatDraftField.cxx src/ui/FightChatFeed.cxx src/ui/FightChatBox.cxx src/ui/ApplicationShell__FightChat.cxx src/ui/ApplicationShell__ChatEditor.cxx
     src/ui/ControllerNavigation.cxx src/ui/backends/imgui_impl_win32.cpp
-    src/ui/TrainingPanel.cxx src/ui/TrainingRemote.cxx src/third_party/qrcodegen/qrcodegen.cpp src/ui/TrainingMeter.cxx src/ui/TrainingData.cxx src/ui/TrainingShortcuts.cxx src/ui/IdentityPanel.cxx src/ui/IdentityPanel__Watch.cxx src/ui/IdentityConnect.cxx src/ui/IdentitySignIn.cxx src/ui/IdentityMatches.cxx src/ui/IdentityDesk.cxx src/ui/IdentityDeskCard.cxx src/ui/IdentityHub.cxx src/ui/IdentityHubSeat.cxx src/ui/IdentityHubTables.cxx src/ui/PublicRoomsPanel.cxx src/ui/PublicRoomsCards.cxx src/ui/PublicRoomsSetup.cxx src/ui/RankingsPanel.cxx src/ui/RankingsCards.cxx src/ui/MatchAnnouncements.cxx
-    src/ui/OverlayLayers.cxx src/ui/CameraPanel.cxx src/ui/MusicPanel.cxx src/ui/ReplayPlaybackHud.cxx src/ui/TrainingInRoom.cxx src/ui/ApplicationShell__Screens.cxx src/ui/ApplicationShell__Tournaments.cxx src/ui/TournamentMatchesView.cxx src/ui/TournamentMatchesScreen.cxx src/ui/TournamentDeskScreen.cxx src/ui/TournamentDeskCard.cxx src/ui/TournamentDeskBoard.cxx src/ui/TournamentHubScreen.cxx src/ui/TournamentHubTables.cxx src/ui/ApplicationShell__Station.cxx
+    src/ui/TrainingPanel.cxx src/ui/TrainingLab.cxx src/ui/TrainingRows.cxx src/ui/TrainingPageBasic.cxx src/ui/TrainingPageRecording.cxx src/ui/TrainingPageReversal.cxx src/ui/TrainingPageSlot.cxx
+    src/ui/TrainingPageDefaults.cxx src/ui/TrainingMenuDraw.cxx src/ui/TrainingPreview.cxx src/ui/TrainingPageDisplay.cxx src/ui/TrainingPageCheck.cxx src/ui/TrainingRemote.cxx src/third_party/qrcodegen/qrcodegen.cpp src/ui/TrainingMeter.cxx src/ui/TrainingMeterSample.cxx src/ui/TrainingBanners.cxx src/ui/TrainingData.cxx src/ui/TrainingShortcuts.cxx src/ui/IdentityPanel.cxx src/ui/IdentityPanel__Watch.cxx src/ui/IdentityConnect.cxx src/ui/IdentitySignIn.cxx src/ui/IdentityMatches.cxx src/ui/IdentityDesk.cxx src/ui/IdentityDeskCard.cxx src/ui/IdentityHub.cxx src/ui/IdentityHubSeat.cxx src/ui/IdentityHubTables.cxx src/ui/PublicRoomsPanel.cxx src/ui/PublicRoomsCards.cxx src/ui/PublicRoomsSetup.cxx src/ui/RankingsPanel.cxx src/ui/RankingsCards.cxx src/ui/MatchAnnouncements.cxx
+    src/ui/OverlayLayers.cxx src/ui/ComboCheckPrompt.cxx src/ui/CameraPanel.cxx src/ui/CameraReplayTab.cxx src/ui/CameraTimeline.cxx src/ui/ReplayBarDraw.cxx src/ui/MusicPanel.cxx src/ui/ReplayPlaybackHud.cxx src/ui/TrainingInRoom.cxx src/ui/ApplicationShell__Screens.cxx src/ui/ApplicationShell__Tournaments.cxx src/ui/TournamentMatchesView.cxx src/ui/TournamentMatchesScreen.cxx src/ui/TournamentDeskScreen.cxx src/ui/TournamentDeskCard.cxx src/ui/TournamentDeskBoard.cxx src/ui/TournamentHubScreen.cxx src/ui/TournamentHubTables.cxx src/ui/ApplicationShell__Station.cxx
     src/ui/TournamentSetView.cxx src/ui/TournamentSetRows.cxx src/ui/TournamentSetScreen.cxx
-    src/ui/ProblemReportPanel.cxx src/ui/PadSetupScreen.cxx src/ui/ApplicationShell__PadSetup.cxx src/ui/ButtonLayoutScreen.cxx src/ui/ApplicationShell__ButtonLayout.cxx src/ui/ApplicationShell__Create.cxx src/ui/ApplicationShell__PostMatch.cxx src/ui/ApplicationShell__Training.cxx src/ui/ApplicationShell__Links.cxx src/ui/ApplicationShell__StreamHost.cxx src/ui/RoomCards.cxx src/ui/ApplicationShell__Updates.cxx src/ui/UpdatePrompt.cxx src/ui/CountryFlag.cxx src/ui/CountryPicker.cxx src/ui/NameMarks.cxx
+    src/ui/ProblemReportPanel.cxx src/ui/PadSetupScreen.cxx src/ui/ApplicationShell__PadSetup.cxx src/ui/ButtonLayoutScreen.cxx src/ui/ButtonLayoutProfiles.cxx src/ui/ApplicationShell__ButtonLayout.cxx src/ui/ApplicationShell__Create.cxx src/ui/ApplicationShell__PostMatch.cxx src/ui/ApplicationShell__Training.cxx src/ui/ApplicationShell__Links.cxx src/ui/ApplicationShell__StreamHost.cxx src/ui/RoomCards.cxx src/ui/ApplicationShell__Updates.cxx src/ui/UpdatePrompt.cxx src/ui/CountryFlag.cxx src/ui/CountryPicker.cxx src/ui/NameMarks.cxx
     src/ui/LevelMark.cxx src/ui/RoomPoints.cxx src/ui/FriendsPanel.cxx src/ui/FriendsBoard.cxx src/ui/RankingsDetail.cxx src/ui/RankingsBoard.cxx src/ui/ModerationGate.cxx src/ui/ModerationNotice.cxx src/ui/ApplicationShell__Report.cxx
-    src/ui/V2.cxx src/ui/LineIcons.cxx src/ui/GameMenuDraw.cxx src/ui/MenuWalk.cxx src/ui/WatchedPicture.cxx src/ui/ApplicationShell__Settings.cxx src/ui/ApplicationShell__ShellScreens.cxx src/ui/ApplicationShell__Values.cxx src/ui/ApplicationShell__Accessibility.cxx src/ui/ApplicationShell__Toasts.cxx src/ui/ApplicationShell__FirstRun.cxx src/ui/ApplicationShell__Awards.cxx src/ui/CardEditRows.cxx src/platform/Speech.cxx)
+    src/ui/V2.cxx src/ui/VulkanRows.cxx src/ui/ApplicationShell__Vulkan.cxx src/ui/LineIcons.cxx src/ui/GameMenuDraw.cxx src/ui/MenuWalk.cxx src/ui/WatchedPicture.cxx src/ui/ApplicationShell__Settings.cxx src/ui/ApplicationShell__ShellScreens.cxx src/ui/ApplicationShell__Values.cxx src/ui/ApplicationShell__Accessibility.cxx src/ui/ApplicationShell__Toasts.cxx src/ui/ApplicationShell__FirstRun.cxx src/ui/ApplicationShell__Awards.cxx src/ui/CardEditRows.cxx src/platform/Speech.cxx)
 install(DIRECTORY "assets/brand" DESTINATION "assets" FILES_MATCHING PATTERN "*.png")
 install(DIRECTORY "assets/input" DESTINATION "assets" FILES_MATCHING PATTERN "*.png" PATTERN "*.txt")
 install(DIRECTORY "assets/flags" DESTINATION "assets" FILES_MATCHING PATTERN "flags.png" PATTERN "flags.json" PATTERN "LICENSE" PATTERN "README.md")
@@ -207,6 +208,7 @@ target_link_libraries(sf4e_common PUBLIC "iphlpapi" "ws2_32" "winhttp")
 include("${CMAKE_SOURCE_DIR}/cmake/sf4e_replays.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/sf4e_video.cmake")
 include("${CMAKE_SOURCE_DIR}/cmake/sf4e_menu_backdrop.cmake")
+include("${CMAKE_SOURCE_DIR}/cmake/sf4e_system_media.cmake")
 
 add_library(sf4e STATIC
     "src/sf4e/sf4e__Gamepads.cxx"
@@ -249,6 +251,7 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__Overlay.hxx"
     "src/sf4e/sf4e__Overlay.cxx"
     "src/training/TrainingRuntime.cxx"
+    "src/training/TrainingReplyStep.cxx"
     "src/training/CameraHook.cxx"
     "src/training/RemoteServer.cxx"
     "src/training/RemoteMdns.cxx"
@@ -263,8 +266,11 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__OverlayRandomFighter.cxx"
     "src/sf4e/sf4e__WatchedPicture.hxx"
     "src/sf4e/sf4e__WatchedPicture.cxx"
+    "src/sf4e/sf4e__MusicPanelView.cxx"
     "src/sf4e/sf4e__Pad.hxx"
     "src/sf4e/sf4e__Pad.cxx"
+    "src/sf4e/sf4e__StartFight.hxx"
+    "src/sf4e/sf4e__StartFight.cxx"
     "src/sf4e/sf4e__BackgroundPlay.hxx"
     "src/sf4e/sf4e__BackgroundPlay.cxx"
     "src/sf4e/sf4e__ExportSound.hxx"
@@ -287,6 +293,10 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__MenuBackdrop.cxx"
     "src/sf4e/sf4e__Borderless.hxx"
     "src/sf4e/sf4e__Borderless.cxx"
+    "src/sf4e/sf4e__FullscreenFit.hxx"
+    "src/sf4e/sf4e__FullscreenFit.cxx"
+    "src/sf4e/sf4e__Dxvk.hxx"
+    "src/sf4e/sf4e__Dxvk.cxx"
     "src/sf4e/sf4e__StartupLog.hxx"
     "src/sf4e/sf4e__StartupLog.cxx"
     "src/sf4e/sf4e__AwayAlert.hxx"
@@ -318,6 +328,7 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__NetplayRuntime__Input.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Match.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Room.cxx"
+    "src/sf4e/sf4e__NetplayRuntime__CreatedRules.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Replays.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Tournament.cxx"
     "src/sf4e/sf4e__NetplayRuntime__PublicRooms.cxx"
@@ -343,10 +354,10 @@ endif()
 # The in-game self-test (docs/development/IN_GAME_SELFTEST.md). Without it
 # selftest::Running is false and nothing of the test is built.
 if(SF4E_SELFTEST)
-    target_sources(sf4e PRIVATE "src/sf4e/sf4e__SelfTest.cxx" "src/sf4e/sf4e__SelfTest__Training.cxx" "src/sf4e/sf4e__SelfTest__Room.cxx" "src/sf4e/sf4e__SelfTest__RoomChat.cxx" "src/sf4e/sf4e__SelfTest__RoomLayout.cxx" "src/sf4e/sf4e__SelfTest__Replay.cxx" "src/sf4e/sf4e__SelfTest__Export.cxx" "src/sf4e/sf4e__SelfTest__Online.cxx" "src/sf4e/sf4e__SelfTest__Tournament.cxx" "src/sf4e/sf4e__SelfTest__Menu.cxx" "src/sf4e/sf4e__SelfTest__ComboCheck.cxx" "src/sf4e/sf4e__SelfTest__Takeover.cxx" "src/sf4e/sf4e__SelfTest__Steam.cxx")
+    target_sources(sf4e PRIVATE "src/sf4e/sf4e__SelfTest.cxx" "src/sf4e/sf4e__SelfTest__Training.cxx" "src/sf4e/sf4e__SelfTest__Room.cxx" "src/sf4e/sf4e__SelfTest__RoomChat.cxx" "src/sf4e/sf4e__SelfTest__RoomLayout.cxx" "src/sf4e/sf4e__SelfTest__Replay.cxx" "src/sf4e/sf4e__SelfTest__Export.cxx" "src/sf4e/sf4e__SelfTest__Online.cxx" "src/sf4e/sf4e__SelfTest__Tournament.cxx" "src/sf4e/sf4e__SelfTest__Menu.cxx" "src/sf4e/sf4e__SelfTest__ComboCheck.cxx" "src/sf4e/sf4e__SelfTest__Takeover.cxx" "src/sf4e/sf4e__SelfTest__Steam.cxx" "src/sf4e/sf4e__SelfTest__Picture.cxx")
     target_compile_definitions(sf4e PRIVATE SF4E_SELFTEST=1)
 endif()
-target_link_libraries(sf4e PRIVATE sf4e_steam sf4e_custom_content_files sf4e_game_themes sf4e_game_theme_guard sf4e_hud_bundle_check sf4e_hud_layout sf4e_replay_files sf4e_video_capture sf4e_netplay_core sf4e_helper_platform sf4e_settings sf4e_ui sf4e_localization sf4e_menu_backdrop_rules)
+target_link_libraries(sf4e PRIVATE sf4e_steam sf4e_custom_content_files sf4e_game_themes sf4e_game_theme_guard sf4e_hud_bundle_check sf4e_hud_layout sf4e_replay_files sf4e_video_capture sf4e_netplay_core sf4e_helper_platform sf4e_settings sf4e_ui sf4e_localization sf4e_menu_backdrop_rules sf4e_system_media)
 target_link_libraries(
     sf4e
     PRIVATE ${LIB_DETOURS} Session sf4e_common "Kernel32" "ws2_32" "Mswsock" "AdvApi32" "Shlwapi" "pathcch" "shell32" "Bcrypt" "Xinput9_1_0" "iphlpapi" "Dbghelp" "Winmm"
@@ -361,10 +372,15 @@ target_compile_features(sf4e_session_server PUBLIC cxx_std_17)
 target_compile_definitions(sf4e_session_server PRIVATE NOMINMAX)
 target_link_libraries(sf4e_session_server PUBLIC
     nlohmann_json::nlohmann_json spdlog::spdlog sf4e_selection sf4e_room_model sf4e_common "bcrypt")
+# Compile the decoders once, with no dependency on the game or the network runtime.
+add_library(sf4e_answers STATIC ${SF4E_ROOMHOST_answers})
+target_link_libraries(sf4e_answers PUBLIC sf4e_watch_play nlohmann_json::nlohmann_json)
+add_library(sf4e_player_answers STATIC "src/session/LevelsAnswers.cxx" "src/session/ArchiveAnswers.cxx")
+target_link_libraries(sf4e_player_answers PUBLIC sf4e_answers)
 # The Iroh room over the session server, shared by Session and the room host.
 # It talks to the helper and still has no game dependency.
 add_library(sf4e_iroh_room STATIC ${SF4E_ROOMHOST_iroh_room})
-target_link_libraries(sf4e_iroh_room PUBLIC sf4e_session_server sf4e_helper_platform)
+target_link_libraries(sf4e_iroh_room PUBLIC sf4e_session_server sf4e_helper_platform sf4e_answers)
 add_library(Session STATIC
     "src/session/sf4e__SessionClient.hxx"
     "src/session/sf4e__SessionClient.cxx"
@@ -375,16 +391,12 @@ add_library(Session STATIC
     "src/session/IrohMatchSession.cxx"
     "src/session/IrohRoom.hxx"
     "src/session/SessionTransport.hxx"
-    # The game's own answer decoders beside TournamentAnswers.cxx (in sf4e_iroh_room): the room host reads none of these.
-    "src/session/AnswerReading.hxx"
-    "src/session/LevelsAnswers.cxx"
-    "src/session/ArchiveAnswers.cxx"
 )
 target_compile_features(Session PUBLIC cxx_std_17)
 target_link_libraries(
     Session
     PRIVATE Dimps sf4e_common sf4e_helper_platform sf4e_room_model
-    PUBLIC sf4e_iroh_room nlohmann_json::nlohmann_json spdlog::spdlog  "ws2_32" sf4e_tournament_play sf4e_watch_play
+    PUBLIC sf4e_iroh_room sf4e_player_answers nlohmann_json::nlohmann_json spdlog::spdlog "ws2_32"
 )
 
 # The public room host: the room authority with no game. It links the session
@@ -453,6 +465,7 @@ add_library(Sidecar SHARED src/sidecar/sidecar.cxx)
 target_link_libraries(Sidecar PRIVATE ${LIB_DETOURS} Dimps sf4e)
 sf4e_configure_windows_version(Sidecar "SF4 Ember Netplay Sidecar" "Sidecar.dll" "VFT_DLL")
 sf4e_embed_manifest(Sidecar "Sidecar.dll.manifest")
+include("${CMAKE_SOURCE_DIR}/cmake/sf4e_dxvk.cmake")
 
 target_compile_definitions(Launcher PRIVATE -D_UNICODE -DUNICODE)
 set_target_properties(Launcher PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)

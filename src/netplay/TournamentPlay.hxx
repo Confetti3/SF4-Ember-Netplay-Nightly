@@ -33,7 +33,8 @@ constexpr std::uint64_t RetryMs = 5000;
 // How often a fighter waiting for a permit asks the bridge, at most.
 constexpr std::uint64_t PrepareIntervalMs = 2000;
 // How long a host or join may take before it is given up (the room closed)
-// and tried again.
+// and tried again, which is also how long one still opening counts as the
+// match's.
 constexpr std::uint64_t OpenTimeoutMs = 30000;
 // Hosts and joins in a row that do not land in a room before the match stops
 // as Failed with RoomNotOpenedReason; the player may start it again. It leaves
@@ -241,7 +242,7 @@ private:
 	std::string publishedInvitation_, publishingInvitation_;
 	// The room the bridge names for the match, hosting or joining it, and
 	// leaving: at once, or after the last battle of a finished match.
-	MatchRoomFollower room_{OpenTimeoutMs, OpenTimeoutMs};
+	MatchRoomFollower room_{OpenTimings{OpenTimeoutMs, OpenTimeoutMs, OpenTimeoutMs}};
 	// When the binding was last handed to the room. The room can refuse it for
 	// a moment (a quorum round in progress), so it is offered again, at most
 	// once a second, until the room shows it.
