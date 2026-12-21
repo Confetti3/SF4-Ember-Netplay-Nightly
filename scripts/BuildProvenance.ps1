@@ -194,8 +194,10 @@ function Assert-ReceiptSymbols([object]$Receipt) {
 # the self-test flags, the staged binary hashes and the dependency checks all still run. A caller uses it only
 # when it re-establishes freshness itself shortly after (Invoke-NightlyPublish does, with Assert-NightlySource).
 # -EmberService is the origin the channel's builds use (Get-EmberBuildTarget's emberService): empty, production, for
-# Stable and for any caller that names none.
-function Assert-BuildReceipt([string]$SourceRoot, [string]$BuildRoot, [string]$StageRoot, [switch]$SkipFingerprint, [string]$EmberService = '') {
+# Stable and for any caller that names none. -TournamentService the same for its tournamentService (empty: the same
+# as Ember's own service).
+function Assert-BuildReceipt([string]$SourceRoot, [string]$BuildRoot, [string]$StageRoot, [switch]$SkipFingerprint, [string]$EmberService = '',
+                             [string]$TournamentService = '') {
     Assert-CMakeSource $SourceRoot $BuildRoot
     $receipt = Get-Content -LiteralPath (Join-Path $BuildRoot 'build-provenance.json') -Raw | ConvertFrom-Json
     if ($receipt.sourceRoot -ne $SourceRoot -or $receipt.buildRoot -ne $BuildRoot -or $receipt.stageRoot -ne $StageRoot) { throw 'Build receipt path mismatch' }
@@ -216,6 +218,12 @@ function Assert-BuildReceipt([string]$SourceRoot, [string]$BuildRoot, [string]$S
     if (!$receipt.PSObject.Properties['emberService'] -or [string]$receipt.emberService -cne $EmberService -or $cached -cne $EmberService) {
         $expected = if ($EmberService) { $EmberService } else { 'production' }
         throw "The build points at another Ember service than its channel's ($expected) (SF4E_EMBER_SERVICE); rebuild with scripts/build-current.ps1"
+    }
+    # SF4E_TOURNAMENT_SERVICE moves the Tournaments area to another bridge: the same rule.
+    $cached = "$(Get-Content -LiteralPath (Join-Path $BuildRoot 'CMakeCache.txt') | ForEach-Object { if ($_ -match '^SF4E_TOURNAMENT_SERVICE:[A-Z]+=(.*)$') { $Matches[1] } } | Select-Object -First 1)"
+    if (!$receipt.PSObject.Properties['tournamentService'] -or [string]$receipt.tournamentService -cne $TournamentService -or $cached -cne $TournamentService) {
+        $expected = if ($TournamentService) { $TournamentService } else { 'its Ember service' }
+        throw "The build points at another tournament service than its channel's ($expected) (SF4E_TOURNAMENT_SERVICE); rebuild with scripts/build-current.ps1"
     }
     if (!$SkipFingerprint -and $receipt.sourceFingerprint -ne (Get-SourceFingerprint $SourceRoot)) { throw 'Source changed since verified build; rebuild with scripts/build-current.ps1' }
     foreach ($binary in $receipt.binaries) {

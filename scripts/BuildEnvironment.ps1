@@ -27,8 +27,13 @@ function Get-EmberBuildTarget([string]$SourceRoot) {
     # emberService is the origin of Ember's own service (Linked accounts, public rooms, points, friends) that a
     # channel's builds and packages use; build-current.ps1 builds with it and packaging requires it. Stable stays on
     # production (an empty origin), so only a channel entry may name one.
-    if ($target.PSObject.Properties['emberService']) {
-        throw "The top-level (stable) entry of $targetPath must not name an emberService: Stable uses production."
+    # tournamentService is the bridge the Tournaments area (desk, hub, bracket, My matches) uses, empty for the
+    # channel's emberService. Nightly's is the tournament bridge unless its entry names another, so a publisher's
+    # build-target.json needs no setting for it.
+    foreach ($name in 'emberService', 'tournamentService') {
+        if ($target.PSObject.Properties[$name]) {
+            throw "The top-level (stable) entry of $targetPath must not name ${name}: Stable uses production."
+        }
     }
     $target = $matching[0].target
     $service = if ($matching[0].channel -cne 'stable' -and $target.PSObject.Properties['emberService']) { [string]$target.emberService } else { '' }
@@ -36,7 +41,14 @@ function Get-EmberBuildTarget([string]$SourceRoot) {
         throw "channels.$($matching[0].channel).emberService in $targetPath must be an https origin, not '$service'."
     }
     $target | Add-Member -NotePropertyName channel -NotePropertyValue $matching[0].channel -Force
+    $tournaments = if ($matching[0].channel -ceq 'stable') { '' }
+        elseif ($target.PSObject.Properties['tournamentService']) { [string]$target.tournamentService }
+        elseif ($matching[0].channel -ceq 'nightly') { 'https://ember-bridge.fraccie.be' } else { '' }
+    if ($tournaments -and $tournaments -cnotmatch '^https://[a-z0-9.-]+(:[0-9]{1,5})?$') {
+        throw "channels.$($matching[0].channel).tournamentService in $targetPath must be an https origin, not '$tournaments'."
+    }
     $target | Add-Member -NotePropertyName emberService -NotePropertyValue $service -Force
+    $target | Add-Member -NotePropertyName tournamentService -NotePropertyValue $tournaments -Force
     foreach ($relative in @($target.buildDirectory, $target.installDirectory)) {
         $resolved = [IO.Path]::GetFullPath((Join-Path $SourceRoot $relative))
         if (!$resolved.StartsWith($SourceRoot.TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {

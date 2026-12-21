@@ -124,7 +124,8 @@ try {
         New-Item -ItemType Directory -Path $dist | Out-Null
     }
     function Get-SourceFingerprint([string]$SourceRoot) { $script:fingerprintCalls++; return $script:fingerprint }
-    function Assert-BuildReceipt([string]$SourceRoot, [string]$BuildRoot, [string]$StageRoot, [switch]$SkipFingerprint, [string]$EmberService = '') {
+    function Assert-BuildReceipt([string]$SourceRoot, [string]$BuildRoot, [string]$StageRoot, [switch]$SkipFingerprint, [string]$EmberService = '',
+                                 [string]$TournamentService = '') {
         $script:receiptSkips += ,[bool]$SkipFingerprint
         $script:receiptServices += ,$EmberService
         return $script:receipt

@@ -120,7 +120,7 @@ std::uint64_t DaysLater(std::uint64_t at, int days) {
 }
 
 bool IdentityPanel::DeskOffered(const ShellView& v) const {
-    const auto* ember = EmberBridge(v);
+    const auto* ember = TournamentBridge(v);
     return ember && deskBridge_ == ember->id;
 }
 
@@ -178,7 +178,7 @@ std::string IdentityPanel::TournamentsEntry(const ShellView& v) const {
 
 std::string IdentityPanel::SetupNext(const ShellView& v) const {
     if (v.identity.state != "ready") return "tm-id";
-    const auto* ember = EmberBridge(v);
+    const auto* ember = TournamentBridge(v);
     if (!ember) return "tm-service";
     // A Discord account not read yet is not asked for.
     const auto* discord = FindAccount(SignInTarget::Discord(), ember->id);
@@ -199,7 +199,7 @@ void IdentityPanel::SetupRows(const ShellView& v, std::vector<MenuEntry>& rows) 
     const bool ready = id.state == "ready";
     check("tm-id", loc::T("screen.identity"), ready,
         loc::T(ready ? "tm.setup.id_done" : id.state == "locked" ? "identity.state.locked_detail" : "tm.setup.id_detail"));
-    check("tm-service", loc::T("identity.service"), EmberBridge(v) != nullptr, loc::T("tm.setup.service_detail"));
+    check("tm-service", loc::T("identity.service"), TournamentBridge(v) != nullptr, loc::T("tm.setup.service_detail"));
     rows.push_back(DiscordIdentityRow(v));
     rows.push_back(InfoRow("tm-network", loc::T("network.status"), DescribeNat(v.netReport.nat), DescribeNatDetail(v.netReport)));
     rows.push_back(Row("linked-accounts", loc::T("screen.linked_accounts"), loc::T("tm.setup.linked_detail"), ready));
@@ -285,7 +285,7 @@ void IdentityPanel::SetRows(const ShellView& v, const std::string& screen, std::
 }
 
 void IdentityPanel::DeskSend(const ShellView& v, const std::string& path, const nlohmann::json& command, DeskActKind kind) {
-    const auto* ember = EmberBridge(v);
+    const auto* ember = TournamentBridge(v);
     if (!ember) return;
     IdentityRequest r; r.op = IdentityOp::DeskAct; r.bridge = ember->id; r.target = path; r.command = DumpJson(command);
     message_.clear(); Queue(std::move(r), false, std::string(), AccountReads{}, kind);
@@ -302,7 +302,7 @@ void IdentityPanel::DeskPoll(const ShellView& v, const std::string& screen) {
     // An organizer's hub reads the desk of its event too.
     const bool hub = screen == HubScreenId && v.identity.hub.role == "organizer" && v.identity.hub.event == hubEvent_;
     if ((!DeskScreen(screen) && !hub) || now_ < deskReadAt_ || sent_ || !queue_.empty()) return;
-    const auto* ember = EmberBridge(v);
+    const auto* ember = TournamentBridge(v);
     if (!ember) return;
     deskReadAt_ = now_ + DeskReadSeconds;
     IdentityRequest read; read.op = IdentityOp::DeskRead; read.bridge = ember->id;
@@ -513,7 +513,7 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
         if (nav.Parent() == "desk-event") nav.Return(); else nav.Replace("desk-event");
         deskReadAt_ = 0; return true;
     }
-    const auto* ember = EmberBridge(v);
+    const auto* ember = TournamentBridge(v);
     if (a.id == "dk-d-delete" && ember) {
         IdentityRequest stop; stop.op = IdentityOp::DeskStop; stop.bridge = ember->id; stop.target = deskEvent_;
         message_.clear(); Queue(std::move(stop));
@@ -599,7 +599,7 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
 
 bool IdentityPanel::DeskAccept(const MenuAction& a, const ShellView& v) {
     if (a.kind == MenuAction::TextAccepted && a.id == "dk-invite") {
-        const auto* ember = EmberBridge(v);
+        const auto* ember = TournamentBridge(v);
         if (!ember || a.text.empty()) return true;
         IdentityRequest redeem; redeem.op = IdentityOp::DeskRedeem; redeem.bridge = ember->id; redeem.command = a.text;
         message_.clear(); Queue(std::move(redeem));

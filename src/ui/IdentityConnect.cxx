@@ -46,6 +46,7 @@ void IdentityPanel::OpenDiscordAccount(const ShellView& v, MenuNavigation& navig
 }
 
 const netplay::IdentityBridge* IdentityPanel::EmberBridge(const ShellView& v) const { return FindOrigin(v, EmberService); }
+const netplay::IdentityBridge* IdentityPanel::TournamentBridge(const ShellView& v) const { return FindOrigin(v, TournamentService); }
 
 const netplay::IdentityBridge* IdentityPanel::ConnectTarget(const ShellView& v) const {
     return connectBridge_.empty() ? EmberBridge(v) : FindBridge(v, connectBridge_);

@@ -20,6 +20,11 @@ set(SF4E_EMBER_SERVICE "" CACHE STRING "Origin of Ember's own service, empty for
 if(SF4E_EMBER_SERVICE)
     add_compile_definitions(SF4E_EMBER_SERVICE="${SF4E_EMBER_SERVICE}")
 endif()
+# The Tournaments area (desk, hub, bracket, My matches) may talk to another bridge than Ember's own service.
+set(SF4E_TOURNAMENT_SERVICE "" CACHE STRING "Origin of the tournament service, empty for SF4E_EMBER_SERVICE")
+if(SF4E_TOURNAMENT_SERVICE)
+    add_compile_definitions(SF4E_TOURNAMENT_SERVICE="${SF4E_TOURNAMENT_SERVICE}")
+endif()
 if(WIN32)
     add_library(sf4e_helper_platform STATIC
         "${CMAKE_SOURCE_DIR}/src/platform/HelperProcess.cxx"

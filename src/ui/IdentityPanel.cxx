@@ -479,12 +479,13 @@ void IdentityPanel::Finish(const ShellView& v) {
         }
         servicesKnown_ = true;
         if (lastScreen_ == DiscordConnectScreen) { ConnectNext(v); break; }
-        // Away from these screens only the service is chosen: Ember's own, or the first.
+        // Away from these screens only the service is chosen: Ember's own for an account screen, else
+        // the tournament service (My matches), or the first.
         if (!Owns(lastScreen_)) {
             if (!FindBridge(v, bridge_)) {
-                const auto* ember = EmberBridge(v);
+                const auto* preferred = AccountScreen(lastScreen_) ? EmberBridge(v) : TournamentBridge(v);
                 const auto* first = FirstService(v);
-                bridge_ = ember ? ember->id : first ? first->id : std::string();
+                bridge_ = preferred ? preferred->id : first ? first->id : std::string();
             }
             // Settings > Discord shows the Discord account on the one selected.
             if (const auto* selected = FindBridge(v, bridge_); selected && AccountScreen(lastScreen_) && id.state == "ready")

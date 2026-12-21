@@ -524,5 +524,29 @@ void OrganizeReadsService(){
   Check(h.row("dk-empty")&&h.row("dk-empty")->label==loc::T("desk.not_started"),"Bracket does not say a tournament in sign-ups has no bracket until Start");
  }
 }
-int main(){try{IdentityJourneys();OrganizeReadsService();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
+// The Tournaments area uses the tournament service (a Nightly build's
+// tournament bridge) and Settings' Discord account stays on Ember's own. A
+// build naming no SF4E_TOURNAMENT_SERVICE has one service for both, so there
+// this checks only that both still read it.
+void TournamentServiceSplit(){
+ using namespace sf4e;using netplay::IdentityOp;
+ const std::string ember=SF4E_EMBER_SERVICE,tournaments=SF4E_TOURNAMENT_SERVICE;
+ Check(IdentityPanel::TournamentService==tournaments&&IdentityPanel::EmberService==ember,"The panel's services are not the build's");
+ const bool split=tournaments!=ember;
+ const std::string tid=split?"brg_t":"brg_1";
+ const auto bridges=[&](netplay::IdentityView& id){id.bridges={{"brg_1",ember,"Ember"}};if(split)id.bridges.push_back({tid,tournaments,"Ember tournaments",true,false});};
+ {
+  Journey h;auto& id=h.view.identity;id.known=true;h.ready();bridges(id);
+  h.Screen("tournament-desk");
+  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==tournaments,"Organize did not read the tournament service");
+  id.inspected=id.bridges.back();id.inspectedDesk="https://brackets.example";h.answer();
+  Check(h.until(IdentityOp::DeskRead)&&h.sent().back()->bridge==tid,"Organize read the bracket site of another service");
+ }
+ Journey h;auto& id=h.view.identity;id.known=true;h.ready();bridges(id);
+ h.Screen("tab-account/connections");
+ Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"Settings > Discord did not read Ember's own service");
+ id.inspected=id.bridges[0];id.inspectedDiscord=true;h.answer();
+ Check(h.until(IdentityOp::DiscordStatus)&&h.sent().back()->bridge=="brg_1","Settings > Discord read the account on the tournament service");
+}
+int main(){try{IdentityJourneys();OrganizeReadsService();TournamentServiceSplit();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

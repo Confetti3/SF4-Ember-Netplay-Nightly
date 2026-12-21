@@ -88,7 +88,7 @@ void IdentityPanel::SeatTick(const ShellView& v, MenuNavigation& nav) {
     const bool theirs = mine && (h.role == "streamer" || h.myStream > 0 || (!v.identity.discordUser.empty() && mine->streamerDiscord == v.identity.discordUser));
     if (!seatWait_ && read && theirs && !h.meMatch.empty() && h.meSeat.state == HubSeat::State::Wait && h.meSeat.n == h.myStream)
         if (const auto* t = mine; t->streamerPlays)
-            if (const auto* ember = EmberBridge(v)) seatWait_ = SeatWait{ember->id, h.meMatch, h.event, true, 0, 0, true};
+            if (const auto* ember = TournamentBridge(v)) seatWait_ = SeatWait{ember->id, h.meMatch, h.event, true, 0, 0, true};
     if (!seatWait_) return;
     // Another event opened ends the wait; until its own hub is read it goes on.
     if (hubEvent_ != seatWait_->event) { seatWait_.reset(); return; }

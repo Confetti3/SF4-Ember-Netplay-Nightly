@@ -40,6 +40,14 @@ a `channels.nightly` without one, and packaging accepts only a build made for
 exactly it. Only a channel may name one: the top-level (Stable) entry is
 refused if it does, so Stable stays on production.
 
+`tournamentService` is the bridge the Tournaments area (desk, hub, bracket,
+My matches) uses; accounts, public rooms, points and friends stay on
+`emberService`. A `channels.nightly` entry without one uses the tournament
+bridge `https://ember-bridge.fraccie.be`; another channel without one, and
+Stable, use their `emberService`. `build-current.ps1` builds with it unless
+`-TournamentService` names another, the receipt records it, and packaging
+accepts only a build made for exactly the channel's.
+
 Use the channel-aware `Get-EmberBuildTarget` on `nightly` for the existing
 build/package scripts. The publisher requires its returned `.channel` to be
 `nightly`; merge the channel-aware `BuildEnvironment.ps1` change before running.

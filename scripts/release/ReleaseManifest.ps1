@@ -27,13 +27,13 @@ function Assert-NightlyPendingSource([object]$Pending, [object]$Snapshot) {
 
 function Assert-NightlyBuildSnapshot([string]$SourceRoot, [string]$BuildRoot, [string]$StageRoot,
                                     [object]$Snapshot, [string]$PackageDirectory, [switch]$SkipFingerprint,
-                                    [string]$EmberService = '') {
+                                    [string]$EmberService = '', [string]$TournamentService = '') {
     # The receipt check fingerprints the tree itself; tying the receipt to the snapshot
     # covers the content, so only HEAD is left to compare here. Returns the receipt.
     # -SkipFingerprint drops that fresh fingerprint and keeps every other check: the receipt must still
     # equal the snapshot, the packaged receipt too, the staged binaries must hash as recorded and HEAD
     # must be clean and unmoved. Assert-NightlySource fingerprints again before the pending record.
-    $receipt = Assert-BuildReceipt $SourceRoot $BuildRoot $StageRoot -SkipFingerprint:$SkipFingerprint -EmberService $EmberService
+    $receipt = Assert-BuildReceipt $SourceRoot $BuildRoot $StageRoot -SkipFingerprint:$SkipFingerprint -EmberService $EmberService -TournamentService $TournamentService
     if ($receipt.sourceFingerprint -cne $Snapshot.fingerprint -or $receipt.baseRevision -cne $Snapshot.revision) {
         throw 'Build receipt does not match the clean Nightly snapshot.'
     }

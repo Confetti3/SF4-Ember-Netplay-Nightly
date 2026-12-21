@@ -42,6 +42,7 @@ function New-NightlyRelease([string]$CheckoutRoot, [string]$OutDirectory, [hasht
     # build-target.json without it stops here, before git, gh or a build step.
     $emberService = [string]$nightlyTarget.emberService
     if (!$emberService) { throw 'channels.nightly.emberService must name the Ember service Nightly builds use, such as https://bridge-staging.embernetplay.link.' }
+    $tournamentService = [string]$nightlyTarget.tournamentService
     $branch = Invoke-NightlyCommand git @('-C', $CheckoutRoot, 'branch', '--show-current') 'Could not read the current branch.'
     if ($branch -ne $nightlyBranch) { throw "Checkout must be on $nightlyBranch, currently: $branch" }
     if (& $Operations.GameRunning) {
@@ -128,14 +129,14 @@ function New-NightlyRelease([string]$CheckoutRoot, [string]$OutDirectory, [hasht
     & $Operations.Build $sourceRevision $emberService $OutDirectory $SkipRoomHosts | Out-Host
     $buildDirectory = Join-Path $CheckoutRoot $nightlyTarget.buildDirectory
     $stageDirectory = Join-Path $CheckoutRoot $nightlyTarget.installDirectory
-    $receipt = Assert-NightlyBuildSnapshot $CheckoutRoot $buildDirectory $stageDirectory $snapshot -EmberService $emberService
+    $receipt = Assert-NightlyBuildSnapshot $CheckoutRoot $buildDirectory $stageDirectory $snapshot -EmberService $emberService -TournamentService $tournamentService
     # A publication carries its symbols: a build without them stops here, before anything is packaged.
     Assert-ReceiptSymbols $receipt | Out-Null
     $artifacts = New-EmberArtifacts $Operations $OutDirectory $nightlyLabel $sourceRevision
     $package = $artifacts.package
     $releaseAssets = $artifacts.paths
     # Packaging fingerprinted the tree seconds ago and Assert-NightlySource does again before the pending record.
-    Assert-NightlyBuildSnapshot $CheckoutRoot $buildDirectory $stageDirectory $snapshot $package.folderPath -SkipFingerprint -EmberService $emberService | Out-Null
+    Assert-NightlyBuildSnapshot $CheckoutRoot $buildDirectory $stageDirectory $snapshot $package.folderPath -SkipFingerprint -EmberService $emberService -TournamentService $tournamentService | Out-Null
     $symbolArchive = Save-EmberSymbolArchive $CheckoutRoot $receipt 'nightly' $nightlyLabel $OutDirectory
     # GetHash reads every on-disk byte through BCrypt SHA256, formatting each
     # digest byte with %02hhx: 64 lowercase hex characters, no prefix or separators.

@@ -225,7 +225,7 @@ if ($failed) { throw "windows_host tests did not pass here: $(($failed | ForEach
 
 # The same checks as for a local build: paths, cache entries, fingerprint, every staged binary's hash, the
 # dependency artifacts and the staged GGPO.dll; then the channel and the symbol store.
-$checked = Assert-BuildReceipt $repo $build $stage -EmberService $target.emberService
+$checked = Assert-BuildReceipt $repo $build $stage -EmberService $target.emberService -TournamentService $target.tournamentService
 Assert-ReceiptChannel $checked $target.channel
 if ($checked.symbols) { Assert-ReceiptSymbols $checked | Out-Null }
 Write-Host "Imported $($checked.binaries.Count) staged binaries built on $BuildHost ($($checked.toolchain.compiler); CRT $($checked.toolchain.crt)) at $revision into $build."

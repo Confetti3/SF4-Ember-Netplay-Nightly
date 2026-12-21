@@ -96,7 +96,7 @@ void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
     const bool held = played.heldForStream && !played.matchId.empty();
     if (!held || (!heldSeat_.empty() && heldSeat_ != played.matchId)) { heldSeat_.clear(); heldSeatAt_ = 0; }
     if (sent_ || !queue_.empty()) return;
-    const auto* ember = EmberBridge(v);
+    const auto* ember = TournamentBridge(v);
     if (!ember || v.identity.state != "ready") return;
     IdentityRequest read; read.op = IdentityOp::HubRead; read.bridge = ember->id;
     // Every set queued on a stream table is held, so the site is asked which
@@ -277,7 +277,7 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
 }
 
 void IdentityPanel::HubWatch(const ShellView& v, const std::string& event, const std::string& set, const std::string& match, int stream) {
-    const auto* ember = EmberBridge(v);
+    const auto* ember = TournamentBridge(v);
     if (!ember || match.empty() || v.session.room != netplay::RoomState::Idle || v.tournament.MatchRoomActive()) return;
     // The site lets this Ember ID into the set's room; the watch starts when it says so.
     deskWatch_ = match; deskWatchBridge_ = ember->id; deskWatchEvent_ = event; deskWatchStream_ = stream;
@@ -297,12 +297,12 @@ bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNav
         if (h.meMatch.empty()) return true;
         // Waiting in a table's queue: the hub keeps them and takes them in when it is their turn.
         if (h.meSeat.state == netplay::HubSeat::State::Wait && h.meSeat.table > 0) {
-            if (const auto* ember = EmberBridge(v)) seatWait_ = SeatWait{ember->id, h.meMatch, h.event, true, 0, 0, true};
+            if (const auto* ember = TournamentBridge(v)) seatWait_ = SeatWait{ember->id, h.meMatch, h.event, true, 0, 0, true};
             Say(loc::T("hub.seat_waiting_detail"), Tone::Pending, 6);
             return true;
         }
         if (v.session.room != netplay::RoomState::Idle && v.room.tournament.matchId == h.meMatch) { nav.Home(); nav.Push("room"); return true; }
-        if (const auto* ember = EmberBridge(v)) OpenMatch(ember->id, h.meMatch, true);
+        if (const auto* ember = TournamentBridge(v)) OpenMatch(ember->id, h.meMatch, true);
         if (nav.Parent() == "tournament-matches") nav.Return(); else nav.Push("tournament-matches");
         nav.Prefer("tm-play:" + h.meMatch);
         return true;

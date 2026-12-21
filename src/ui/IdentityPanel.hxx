@@ -2,6 +2,9 @@
 #ifndef SF4E_EMBER_SERVICE
 #define SF4E_EMBER_SERVICE "https://bridge.embernetplay.link"
 #endif
+#ifndef SF4E_TOURNAMENT_SERVICE
+#define SF4E_TOURNAMENT_SERVICE SF4E_EMBER_SERVICE
+#endif
 #include "ShellAction.hxx"
 #include "MenuNavigation.hxx"
 #include "MatchAnnouncements.hxx"
@@ -43,6 +46,11 @@ public:
     // build may name another (CMake SF4E_EMBER_SERVICE), such as the
     // tournament desk's nightly bridge.
     static constexpr const char* EmberService = SF4E_EMBER_SERVICE;
+    // The service the Tournaments area (desk, hub, bracket, My matches)
+    // uses; Ember's own unless the build names another (CMake
+    // SF4E_TOURNAMENT_SERVICE). Accounts, public rooms, points and friends
+    // stay on EmberService.
+    static constexpr const char* TournamentService = SF4E_TOURNAMENT_SERVICE;
     static bool Owns(const std::string& screen);
     // The Tournaments area's screens (ApplicationShell__Tournaments.cxx): its
     // tabs and the organizer's pages under Organize. This panel builds their
@@ -385,6 +393,8 @@ private:
     std::optional<MenuEntry> DiscordRow(const ShellView& view, bool busy) const;
     // Ember's own service, once trusted; null before.
     const netplay::IdentityBridge* EmberBridge(const ShellView& view) const;
+    // The tournament service, once trusted; null before.
+    const netplay::IdentityBridge* TournamentBridge(const ShellView& view) const;
     // The trusted service the Connect Discord screen is for: the one its link
     // named, or Ember's own; null until the player trusts it.
     const netplay::IdentityBridge* ConnectTarget(const ShellView& view) const;

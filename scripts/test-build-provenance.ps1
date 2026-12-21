@@ -21,7 +21,7 @@ $originalCulture = [cultureinfo]::CurrentCulture
 try {
     [cultureinfo]::CurrentCulture = 'en-US'
     $fingerprint = Get-SourceFingerprint $source
-    $record = @{sourceRoot=$source;buildRoot=$build;stageRoot=$stage;sourceFingerprint=$fingerprint;selfTest=$false;tournamentTest=$false;emberService='';binaries=@(@{path='Sidecar.dll';sha256=(Get-FileHash (Join-Path $stage 'Sidecar.dll')).Hash})}
+    $record = @{sourceRoot=$source;buildRoot=$build;stageRoot=$stage;sourceFingerprint=$fingerprint;selfTest=$false;tournamentTest=$false;emberService='';tournamentService='';binaries=@(@{path='Sidecar.dll';sha256=(Get-FileHash (Join-Path $stage 'Sidecar.dll')).Hash})}
     $record | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $build 'build-provenance.json')
     foreach ($culture in @('en-US','th-TH','tr-TR','sv-SE','nl-BE')) {
         [cultureinfo]::CurrentCulture = $culture
@@ -133,6 +133,29 @@ Expect-ServiceRejection $channelService
 Set-Content (Join-Path $build 'build-provenance.json') $goodReceipt
 Expect-ServiceRejection $channelService
 Assert-BuildReceipt $source $build $stage | Out-Null
+# The tournament service the same way: refused when the receipt records another, omits the field or the cache
+# holds another; a channel with one (Nightly's tournament bridge) packages only a build made for exactly it.
+foreach ($service in @('https://ember-bridge.example', $null)) {
+    $tampered = $goodReceipt | ConvertFrom-Json
+    if ($null -eq $service) { $tampered.PSObject.Properties.Remove('tournamentService') } else { $tampered.tournamentService = $service }
+    $tampered | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $build 'build-provenance.json')
+    Expect-Rejection 'The build points at another tournament service*'
+}
+Set-Content (Join-Path $build 'build-provenance.json') $goodReceipt
+[IO.File]::WriteAllText((Join-Path $build 'CMakeCache.txt'), "CMAKE_HOME_DIRECTORY:INTERNAL=$source`nSF4E_TOURNAMENT_SERVICE:STRING=https://ember-bridge.example")
+Expect-Rejection 'The build points at another tournament service*'
+$tournamentReceipt = $goodReceipt | ConvertFrom-Json
+$tournamentReceipt.tournamentService = 'https://ember-bridge.example'
+$tournamentReceipt | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $build 'build-provenance.json')
+Assert-BuildReceipt $source $build $stage -TournamentService 'https://ember-bridge.example' | Out-Null
+foreach ($wanted in @('', 'https://ember-bridge.example.org')) {
+    try { Assert-BuildReceipt $source $build $stage -TournamentService $wanted | Out-Null; throw 'Unexpected acceptance' }
+    catch { if ($_.Exception.Message -notlike 'The build points at another tournament service*') { throw } }
+}
+Set-Content (Join-Path $build 'build-provenance.json') $goodReceipt
+[IO.File]::WriteAllText((Join-Path $build 'CMakeCache.txt'), "CMAKE_HOME_DIRECTORY:INTERNAL=$source")
+Assert-BuildReceipt $source $build $stage | Out-Null
+Write-Output 'PASS tournament service refused by receipt, missing field and cache unless the channel''s own'
 Write-Output "PASS a channel's own Ember service is required in the receipt and the cache, exactly"
 # -SkipFingerprint drops only the fresh fingerprint of the tree: a changed tree passes, every other check still rejects.
 [IO.File]::WriteAllText((Join-Path $source 'feature.cxx'), 'newer feature')
@@ -300,11 +323,30 @@ $designation.emberService = 'https://bridge-staging.example'
 $designation | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $fixture 'build-target.json')
 foreach ($checkout in @($standalone, $nightly)) {
     try { Get-EmberBuildTarget $checkout | Out-Null; throw 'Unexpected acceptance' }
-    catch { if ($_.Exception.Message -notlike 'The top-level (stable) entry of*must not name an emberService*') { throw } }
+    catch { if ($_.Exception.Message -notlike 'The top-level (stable) entry of*must not name emberService*') { throw } }
 }
 $designation.Remove('emberService')
 $designation | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $fixture 'build-target.json')
 Write-Output 'PASS a channel names its own https Ember service; Stable never does, and a channel without one is production'
+# tournamentService: Nightly's defaults to the tournament bridge, an entry may name another (an https origin),
+# another channel without one and Stable follow their Ember service (''), and the top-level entry never names one.
+if ((Get-EmberBuildTarget $nightly).tournamentService -cne 'https://ember-bridge.fraccie.be') { throw 'Nightly did not default to the tournament bridge' }
+if ((Get-EmberBuildTarget $standalone).tournamentService -cne '') { throw 'Stable read a tournament service' }
+$designation.channels.nightly.tournamentService = 'https://ember-bridge.example'
+$designation | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $fixture 'build-target.json')
+if ((Get-EmberBuildTarget $nightly).tournamentService -cne 'https://ember-bridge.example') { throw 'Channel tournamentService failed' }
+$designation.channels.nightly.tournamentService = 'http://ember-bridge.example'
+$designation | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $fixture 'build-target.json')
+try { Get-EmberBuildTarget $nightly | Out-Null; throw 'Unexpected acceptance' }
+catch { if ($_.Exception.Message -notlike 'channels.nightly.tournamentService in*must be an https origin*') { throw } }
+$designation.channels.nightly.Remove('tournamentService')
+$designation.tournamentService = 'https://ember-bridge.example'
+$designation | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $fixture 'build-target.json')
+try { Get-EmberBuildTarget $standalone | Out-Null; throw 'Unexpected acceptance' }
+catch { if ($_.Exception.Message -notlike 'The top-level (stable) entry of*must not name tournamentService*') { throw } }
+$designation.Remove('tournamentService')
+$designation | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $fixture 'build-target.json')
+Write-Output 'PASS Nightly defaults to the tournament bridge; a channel may name another; Stable never does'
 if ((Get-EmberBuildTarget $standalone).channel -ne 'stable') { throw 'Stable target failed' }
 Write-Output 'PASS top-level target remains stable'
 try { Get-EmberBuildTarget $source | Out-Null; throw 'Unexpected acceptance' }
