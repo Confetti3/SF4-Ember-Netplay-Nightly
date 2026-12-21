@@ -480,16 +480,17 @@ void IdentityPanel::Finish(const ShellView& v) {
             opened_.reset();
         }
         servicesKnown_ = true;
+        // My matches' service, on whichever screen the list is read: Home
+        // counts its matches, and the organizer's screens lead to them.
+        if (!FindBridge(v, matchesBridge_)) matchesBridge_ = DefaultMatchesBridge(v);
         if (lastScreen_ == DiscordConnectScreen) { ConnectNext(v); break; }
-        // Away from these screens only the services are chosen: Ember's own, or the first, and
-        // My matches' own (Home counts its matches).
+        // Away from these screens only the service is chosen: Ember's own, or the first.
         if (!Owns(lastScreen_)) {
             if (!FindBridge(v, bridge_)) {
                 const auto* ember = EmberBridge(v);
                 const auto* first = FirstService(v);
                 bridge_ = ember ? ember->id : first ? first->id : std::string();
             }
-            if (!FindBridge(v, matchesBridge_)) matchesBridge_ = DefaultMatchesBridge(v);
             // Settings > Discord shows the Discord account on the one selected.
             if (const auto* selected = FindBridge(v, bridge_); selected && AccountScreen(lastScreen_) && id.state == "ready")
                 ReadAccount(*selected, AccountReads::Discord());
@@ -505,7 +506,6 @@ void IdentityPanel::Finish(const ShellView& v) {
         }
         // My matches reads its own service's profile and links.
         if (lastScreen_ == "tournament-matches") {
-            if (!FindBridge(v, matchesBridge_)) matchesBridge_ = DefaultMatchesBridge(v);
             if (const auto* matches = FindBridge(v, matchesBridge_)) {
                 ReadAccount(*matches, AccountReads::Discord());
                 IdentityRequest list; list.op = IdentityOp::LinkList; list.bridge = matches->id; Queue(std::move(list));
