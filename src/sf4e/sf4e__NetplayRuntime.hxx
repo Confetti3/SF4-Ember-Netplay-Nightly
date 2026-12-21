@@ -271,8 +271,6 @@ struct Runtime {
     // Which Play and which Watch this is: the requests of each go as flights,
     // and an answer sent for an earlier one is not this one's.
     std::uint64_t playRun = 0, watchRun = 0;
-    // The helper's watch_next flight in progress, for a watch that follows the stream.
-    std::uint64_t watchNextRequest=0;
     std::uint64_t assignmentRequest=0;
     netplay::tournament::AssignmentList assignmentList;
     // The replay being sent to a bridge or the replay archive (SendSetReplays).

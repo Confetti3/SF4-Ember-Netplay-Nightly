@@ -161,7 +161,6 @@ void TakeWatchAnswer(const session::TournamentAnswer& answer, std::uint64_t nowM
 
 // The helper's answer to a watch_next ask: the next set to watch, or none.
 void TakeWatchNext(const session::TournamentAnswer& answer, std::uint64_t nowMs) {
-	runtime->watchNextRequest = 0;
 	// The next set is the asker's own (a streamer who plays too): no next set to watch; the hub takes them into it.
 	const bool mine = answer.ok && answer.data.is_object() && answer.data.value("mine", json()) == true;
 	const auto next = !mine && answer.ok && answer.data.is_object() && answer.data.value("match_id", json()).is_string()
@@ -518,7 +517,6 @@ void DispatchTournament(const netplay::tournament::Command& command, bool helper
 		}
 		spdlog::info("Watch: watching match {}", command.matchId);
 		++runtime->watchRun;
-		runtime->watchNextRequest = 0;
 		runtime->watch.Start(command.bridgeId, command.matchId, now, command.event, command.stream);
 		return;
 	}
@@ -607,15 +605,16 @@ void TickTournament(bool helperReady) {
 			static_cast<int>(runtime->room->Stage()), runtime->room->FailureReason().empty() ? "-" : runtime->room->FailureReason());
 	for (const auto& output : runtime->watch.Tick(now, view)) ExecuteWatch(output, helperReady);
 	// A watch that follows the stream asks for the next set once its finished
-	// match's room is left; a failed ask sends the organizer back to the desk.
-	if (runtime->watch.WantsNext() && !runtime->watchNextRequest &&
+	// match's room is left, once (WatchPlay::NextAsked); a failed ask sends the
+	// organizer back to the desk, and an answer for an earlier watch is dropped.
+	if (runtime->watch.WantsNext() &&
 		runtime->controller.GetSnapshot().room == netplay::RoomState::Idle) {
 		runtime->watch.NextAsked();
 		json request = {{"op", "watch_next"}, {"bridge_id", runtime->watch.BridgeId()},
 			{"event", runtime->watch.FollowEvent()}, {"after", runtime->watch.MatchId()}};
 		// The second stream is named; the first goes without, as a helper before streams sends it.
 		if (runtime->watch.FollowStream() != 0) request["stream"] = runtime->watch.FollowStream();
-		runtime->watchNextRequest = SendFlight(request, helperReady, [run = runtime->watchRun](const session::TournamentAnswer& answer) {
+		SendFlight(request, helperReady, [run = runtime->watchRun](const session::TournamentAnswer& answer) {
 			if (run == runtime->watchRun) TakeWatchNext(answer, GetTickCount64());
 		});
 	}
