@@ -46,6 +46,9 @@ $dxvkReceipt = New-DxvkReceipt $repo $DxvkDll
 # for -SelfTest, and every other configure says OFF for the same reason. Their
 # receipt says selfTest, and Assert-BuildReceipt refuses it for a package.
 $selfTestOption = if ($SelfTest) { 'ON' } else { 'OFF' }
+# Ember Tournament Test (cmake/sf4e_helper.cmake: its own data folders, no update check, the ember-test: scheme and
+# test page host) is a cached option a build folder keeps once set by hand. This script never builds it, and every
+# configure says OFF so such a folder cannot reach a package; the receipt says tournamentTest.
 # -CompilerCache compiles through ccache, which serves compiles whose inputs it
 # has seen before, as after switching branches. It cannot cache /Zi, so the
 # objects then carry their debug information (/Z7). Every other configure clears
@@ -93,13 +96,14 @@ if ($cross) {
     $platformOptions = @('-G', 'Ninja', "-DCMAKE_MAKE_PROGRAM=$vs/Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe",
         "-DCMAKE_TOOLCHAIN_FILE=$($tools.VcpkgRoot)/scripts/buildsystems/vcpkg.cmake")
 }
-& $cmake -S $repo -B $build @platformOptions '-U*_DIR' '-UZLIB_*' '-ULIB_DETOURS' '-USF4E_JSON_INCLUDE' '-UFIND_PACKAGE_MESSAGE_DETAILS_*' -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSF4E_DEVELOPER_UI=OFF -DVCPKG_TARGET_TRIPLET=x86-windows-wchar-filenames "-DVCPKG_INSTALLED_DIR=$dependencies" -DVCPKG_MANIFEST_INSTALL=OFF -DSF4E_BUILD_IROH_HELPER=ON -DSF4E_NETWORK_TESTS=OFF "-DSF4E_STAGING_BRIDGE=$stagingBridge" "-DSF4E_SELFTEST=$selfTestOption" "-DSF4E_EMBER_SERVICE=$EmberService" -DSF4E_BUILD_DISCORD=ON "-DSF4E_DISCORD_SDK_ARCHIVE=$DiscordSdkArchive" "-DSF4E_DXVK_DLL=$DxvkDll" "-DCMAKE_INSTALL_PREFIX=$stage" @compilerCacheOptions
+& $cmake -S $repo -B $build @platformOptions '-U*_DIR' '-UZLIB_*' '-ULIB_DETOURS' '-USF4E_JSON_INCLUDE' '-UFIND_PACKAGE_MESSAGE_DETAILS_*' -DCMAKE_BUILD_TYPE=RelWithDebInfo -DSF4E_DEVELOPER_UI=OFF -DVCPKG_TARGET_TRIPLET=x86-windows-wchar-filenames "-DVCPKG_INSTALLED_DIR=$dependencies" -DVCPKG_MANIFEST_INSTALL=OFF -DSF4E_BUILD_IROH_HELPER=ON -DSF4E_NETWORK_TESTS=OFF "-DSF4E_STAGING_BRIDGE=$stagingBridge" "-DSF4E_SELFTEST=$selfTestOption" -DSF4E_TOURNAMENT_TEST=OFF "-DSF4E_EMBER_SERVICE=$EmberService" -DSF4E_BUILD_DISCORD=ON "-DSF4E_DISCORD_SDK_ARCHIVE=$DiscordSdkArchive" "-DSF4E_DXVK_DLL=$DxvkDll" "-DCMAKE_INSTALL_PREFIX=$stage" @compilerCacheOptions
 if ($LASTEXITCODE) { throw 'Configure failed' }
 Assert-CMakeSource $repo $build
 # SF4E_EMBER_SERVICE (cmake/sf4e_helper.cmake) points Linked accounts and public-room tickets at another bridge. Every
 # configure sets it (above) to the channel's origin or -EmberService, so a cache set by hand for a test build never reaches a package; the receipt
 # records what the cache holds, and Assert-BuildReceipt refuses anything but the channel's own (empty for Stable).
 $emberService = [string](Get-Content -LiteralPath (Join-Path $build 'CMakeCache.txt') | ForEach-Object { if ($_ -match '^SF4E_EMBER_SERVICE:[A-Z]+=(.*)$') { $Matches[1] } } | Select-Object -First 1)
+$tournamentTest = [bool](Select-String -LiteralPath (Join-Path $build 'CMakeCache.txt') -Pattern '^SF4E_TOURNAMENT_TEST:BOOL=ON' -Quiet)
 if (Get-Content -LiteralPath (Join-Path $build 'CMakeCache.txt') | Where-Object { $_ -match '^([^#/:]+):[^=]+=.*sf4-display-dxvk' }) {
     throw 'Stale dependency cache references a different checkout'
 }
@@ -140,4 +144,4 @@ $components = @(
     [ordered]@{name='Supplemental service, lint and Linux checks (scripts/test-full-quality.ps1)';platform='windows/linux';status='unexecuted'},
     [ordered]@{name='Public network matrix (scripts/test-current-network.ps1)';platform=$buildPlatform;status='unexecuted'},
     [ordered]@{name='Live Discord and gameplay acceptance';platform='live';status='unexecuted'})
-[ordered]@{sourceRoot=$repo;buildRoot=$build;stageRoot=$stage;branch=(& git -C $repo branch --show-current);baseRevision=(& git -C $repo rev-parse HEAD);sourceFingerprint=$after;features=$target.features;stagingBridge=($stagingBridge -eq 'ON');selfTest=($selfTestOption -eq 'ON');emberService=$emberService;dxvk=$dxvkReceipt;compilerCache=$ccacheVersion;testsPassed=(!$SkipTests);testsPassedOnRerun=$passedOnRerun;testsExcluded=$excludedTests;components=$components;builtUtc=[DateTime]::UtcNow.ToString('o');binaries=@($binaries);dependencies=$dependencyReceipt;symbols=$symbolStore;windowsHostTests=$(if ($cross) { [ordered]@{status='pending';list=$windowsHostTests;sha256=(Get-FileHash -LiteralPath $windowsHostTests).Hash} } else { $null });toolchain=$(if ($cross) { $tools.Toolchain } else { [ordered]@{compiler='MSVC';msvc=$env:VCToolsVersion;sdk=$env:WindowsSDKVersion} })} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $build 'build-provenance.json')
+[ordered]@{sourceRoot=$repo;buildRoot=$build;stageRoot=$stage;branch=(& git -C $repo branch --show-current);baseRevision=(& git -C $repo rev-parse HEAD);sourceFingerprint=$after;features=$target.features;stagingBridge=($stagingBridge -eq 'ON');selfTest=($selfTestOption -eq 'ON');tournamentTest=$tournamentTest;emberService=$emberService;dxvk=$dxvkReceipt;compilerCache=$ccacheVersion;testsPassed=(!$SkipTests);testsPassedOnRerun=$passedOnRerun;testsExcluded=$excludedTests;components=$components;builtUtc=[DateTime]::UtcNow.ToString('o');binaries=@($binaries);dependencies=$dependencyReceipt;symbols=$symbolStore;windowsHostTests=$(if ($cross) { [ordered]@{status='pending';list=$windowsHostTests;sha256=(Get-FileHash -LiteralPath $windowsHostTests).Hash} } else { $null });toolchain=$(if ($cross) { $tools.Toolchain } else { [ordered]@{compiler='MSVC';msvc=$env:VCToolsVersion;sdk=$env:WindowsSDKVersion} })} | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $build 'build-provenance.json')

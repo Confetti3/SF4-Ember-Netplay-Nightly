@@ -21,7 +21,7 @@ $originalCulture = [cultureinfo]::CurrentCulture
 try {
     [cultureinfo]::CurrentCulture = 'en-US'
     $fingerprint = Get-SourceFingerprint $source
-    $record = @{sourceRoot=$source;buildRoot=$build;stageRoot=$stage;sourceFingerprint=$fingerprint;selfTest=$false;emberService='';binaries=@(@{path='Sidecar.dll';sha256=(Get-FileHash (Join-Path $stage 'Sidecar.dll')).Hash})}
+    $record = @{sourceRoot=$source;buildRoot=$build;stageRoot=$stage;sourceFingerprint=$fingerprint;selfTest=$false;tournamentTest=$false;emberService='';binaries=@(@{path='Sidecar.dll';sha256=(Get-FileHash (Join-Path $stage 'Sidecar.dll')).Hash})}
     $record | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $build 'build-provenance.json')
     foreach ($culture in @('en-US','th-TH','tr-TR','sv-SE','nl-BE')) {
         [cultureinfo]::CurrentCulture = $culture
@@ -86,6 +86,19 @@ Expect-Rejection 'The build has the in-game self-test*'
 [IO.File]::WriteAllText((Join-Path $build 'CMakeCache.txt'), "CMAKE_HOME_DIRECTORY:INTERNAL=$source")
 Assert-BuildReceipt $source $build $stage | Out-Null
 Write-Output 'PASS self-test build refused by receipt, missing field and cache'
+# So is a tournament test build.
+foreach ($tournamentTest in @($true, $null)) {
+    $tampered = $goodReceipt | ConvertFrom-Json
+    if ($null -eq $tournamentTest) { $tampered.PSObject.Properties.Remove('tournamentTest') } else { $tampered.tournamentTest = $tournamentTest }
+    $tampered | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $build 'build-provenance.json')
+    Expect-Rejection 'The build is Ember Tournament Test*'
+}
+Set-Content (Join-Path $build 'build-provenance.json') $goodReceipt
+[IO.File]::WriteAllText((Join-Path $build 'CMakeCache.txt'), "CMAKE_HOME_DIRECTORY:INTERNAL=$source`nSF4E_TOURNAMENT_TEST:BOOL=ON")
+Expect-Rejection 'The build is Ember Tournament Test*'
+[IO.File]::WriteAllText((Join-Path $build 'CMakeCache.txt'), "CMAKE_HOME_DIRECTORY:INTERNAL=$source")
+Assert-BuildReceipt $source $build $stage | Out-Null
+Write-Output 'PASS tournament test build refused by receipt, missing field and cache'
 # A build aimed at another Ember service is refused whether the receipt records it, omits the field, or the cache holds it.
 foreach ($service in @('https://bridge-staging.example', $null)) {
     $tampered = $goodReceipt | ConvertFrom-Json

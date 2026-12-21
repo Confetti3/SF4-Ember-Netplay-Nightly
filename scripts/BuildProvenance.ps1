@@ -204,6 +204,11 @@ function Assert-BuildReceipt([string]$SourceRoot, [string]$BuildRoot, [string]$S
     if ($receipt.selfTest -ne $false -or (Select-String -LiteralPath (Join-Path $BuildRoot 'CMakeCache.txt') -Pattern '^SF4E_SELFTEST:BOOL=ON' -Quiet)) {
         throw 'The build has the in-game self-test; rebuild with scripts/build-current.ps1 without -SelfTest'
     }
+    # Ember Tournament Test has its own data folders, no update check and its own link scheme and page host. The
+    # same rule: the field must say false, and the cache must not hold it ON.
+    if ($receipt.tournamentTest -ne $false -or (Select-String -LiteralPath (Join-Path $BuildRoot 'CMakeCache.txt') -Pattern '^SF4E_TOURNAMENT_TEST:BOOL=ON' -Quiet)) {
+        throw 'The build is Ember Tournament Test (SF4E_TOURNAMENT_TEST); rebuild with scripts/build-current.ps1'
+    }
     # SF4E_EMBER_SERVICE moves Linked accounts and public-room tickets to another bridge; a package carries only its
     # channel's. The field must exist (an older receipt predates the check) and equal it, and so must the cache.
     # A cache without the entry reads as empty (an empty pipeline cast to [string] would be $null).
