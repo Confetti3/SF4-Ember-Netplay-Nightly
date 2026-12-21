@@ -430,11 +430,17 @@ fn settles_early(current: &Match, reports: &[(String, GameReport)]) -> Result<bo
 /// The permitted games whose reports are late, read off migration 073's
 /// index of permitted games alone (the few open now) rather than every game
 /// ever played: the maintenance pass runs it every 10 s holding the database.
-const LATE: &str = "SELECT match_id, id, first_report_at, CASE WHEN first_report_at IS NULL THEN 'no_reports' ELSE 'report_missing' END
+const LATE: &str = "SELECT match_id, id, first_report_at, CASE WHEN first_report_at IS NULL THEN 'no_reports' ELSE 'report_missing' END,
+            left_check_at IS NOT NULL
        FROM attempts INDEXED BY attempts_permitted
       WHERE state = 'permitted'
         AND ((first_report_at IS NOT NULL AND first_report_at <= ?1)
           OR (first_report_at IS NULL AND start_by <= ?2))";
+
+/// The permitted games whose left check is due (`decide_left`), off the same
+/// index as `LATE`, for the same reason.
+const LEFT_DUE: &str = "SELECT match_id, id FROM attempts INDEXED BY attempts_permitted
+      WHERE state = 'permitted' AND left_check_at <= ?1";
 
 /// Holds attempts whose second report never came, and permitted games that
 /// nobody reported at all. Runs with the bridge's other maintenance.
@@ -454,14 +460,13 @@ pub fn expire(tx: &Transaction<'_>, ctx: &Ctx) -> Result<()> {
                     row.get::<_, String>(1)?,
                     row.get::<_, Option<u64>>(2)?,
                     row.get::<_, String>(3)?,
+                    row.get::<_, bool>(4)?,
                 ))
             },
         )?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let left_due = tx
-        .prepare(
-            "SELECT match_id, id FROM attempts WHERE state = 'permitted' AND left_check_at <= ?1",
-        )?
+        .prepare(LEFT_DUE)?
         .query_map([ctx.now], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
         })?
@@ -471,8 +476,9 @@ pub fn expire(tx: &Transaction<'_>, ctx: &Ctx) -> Result<()> {
             decide_left(tx, ctx, &current, &attempt_id)?;
         }
     }
-    for (match_id, attempt_id, first_report_at, reason) in due {
-        if left_check_pending(tx, &attempt_id)? {
+    for (match_id, attempt_id, first_report_at, reason, left_check) in due {
+        // A game waiting for its left check is decided by it (LEFT_DUE).
+        if left_check {
             continue;
         }
         // A game called off before it started (a lone cancel) counts for
@@ -525,17 +531,6 @@ fn broke_in_battle(report: &GameReport) -> bool {
         && report
             .capture_frame
             .is_some_and(|frame| frame.is_positive())
-}
-
-fn left_check_pending(tx: &Transaction<'_>, attempt_id: &str) -> Result<bool> {
-    Ok(tx
-        .query_row(
-            "SELECT left_check_at IS NOT NULL FROM attempts WHERE id = ?1",
-            [attempt_id],
-            |row| row.get(0),
-        )
-        .optional()?
-        .unwrap_or(false))
 }
 
 /// A game that broke during the battle: a fighter who left during it loses
@@ -618,6 +613,20 @@ mod tests {
         let db = Db::open(std::path::Path::new(":memory:")).unwrap();
         let plan = db
             .read(|tx| Ok(crate::db::query_plan(tx, LATE)?))
+            .await
+            .unwrap();
+        assert_eq!(
+            plan,
+            ["SCAN attempts USING INDEX attempts_permitted"],
+            "{plan:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn due_left_checks_read_only_permitted_games() {
+        let db = Db::open(std::path::Path::new(":memory:")).unwrap();
+        let plan = db
+            .read(|tx| Ok(crate::db::query_plan(tx, LEFT_DUE)?))
             .await
             .unwrap();
         assert_eq!(
