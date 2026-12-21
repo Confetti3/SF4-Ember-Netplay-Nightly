@@ -9,6 +9,7 @@ pub mod discord;
 pub mod friends;
 pub mod http;
 pub mod league;
+pub mod matches;
 pub mod moderation;
 pub mod play;
 pub mod points;
