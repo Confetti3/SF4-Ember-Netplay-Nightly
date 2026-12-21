@@ -69,12 +69,14 @@ void IdentityJourneys() {
  id.claimFingerprint="j25zrhe6-pmdhvlja";answer();
  Check(h.status==loc::Tf("identity.done.claimed",id.claimFingerprint)&&h.sent().back()->op==IdentityOp::LinkList,
   "A claim did not show the fingerprint to check, or did not refresh the links");
- // Tournament matches: the list is asked for from the selected service, a
+ // Tournament matches: the list is asked for from the matches' own service
+ // (the first trusted one here) once the screen has read the services, a
  // playable match sends Play with its service, one the organizer enters cannot
  // be played, and a match that stops says why wherever the player is.
  using netplay::tournament::Command;
- answer();h.Screen("tournament-matches");
- Check(!h.played().empty()&&h.played().back()->op==Command::Op::Refresh&&h.played().back()->bridgeId=="brg_1",
+ answer();const auto listed=h.played().size();h.Screen("tournament-matches");
+ for(int i=0;i<6&&h.played().size()==listed;++i)answer();
+ Check(h.played().size()>listed&&h.played().back()->op==Command::Op::Refresh&&h.played().back()->bridgeId=="brg_1",
   "The matches screen did not ask the selected service for the list");
  for(int i=0;i<4;++i)answer();
  auto& t=h.view.tournament;t.list.bridge="brg_1";
