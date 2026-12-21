@@ -126,10 +126,10 @@ void IdentityPanel::SiteReadFailed() {
     if (signIn_ && signIn_->target == target && signIn_->bridge == sentBridge_) signIn_->paused = true;
 }
 
-MenuEntry IdentityPanel::DiscordIdentityRow(const ShellView& v) const {
+MenuEntry IdentityPanel::DiscordIdentityRow(const netplay::IdentityBridge* service) const {
     const auto discord = SignInTarget::Discord();
     auto row = Row(DiscordConnectScreen, loc::T("identity.discord"), loc::T(Site(SignInSource::Discord).words.rowDetail));
-    if (const auto* ember = EmberBridge(v)) ShowAccount(row, discord, ember->id);
+    if (service) ShowAccount(row, discord, service->id);
     else row.value = loc::T("identity.discord_none");
     return row;
 }

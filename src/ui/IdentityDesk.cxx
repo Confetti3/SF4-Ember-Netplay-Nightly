@@ -200,7 +200,7 @@ void IdentityPanel::SetupRows(const ShellView& v, std::vector<MenuEntry>& rows) 
     check("tm-id", loc::T("screen.identity"), ready,
         loc::T(ready ? "tm.setup.id_done" : id.state == "locked" ? "identity.state.locked_detail" : "tm.setup.id_detail"));
     check("tm-service", loc::T("identity.service"), TournamentBridge(v) != nullptr, loc::T("tm.setup.service_detail"));
-    rows.push_back(DiscordIdentityRow(v));
+    rows.push_back(DiscordIdentityRow(TournamentBridge(v)));
     rows.push_back(InfoRow("tm-network", loc::T("network.status"), DescribeNat(v.netReport.nat), DescribeNatDetail(v.netReport)));
     rows.push_back(Row("linked-accounts", loc::T("screen.linked_accounts"), loc::T("tm.setup.linked_detail"), ready));
 }

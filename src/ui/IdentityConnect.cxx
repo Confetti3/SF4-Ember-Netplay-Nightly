@@ -23,6 +23,7 @@ void IdentityPanel::OpenDiscord(const std::string& bridge, bool automatic) {
     // another site's sign-in); one that waited for a room asks first.
     NewJourney();
     connectBridge_ = bridge;
+    connectReturn_.reset();
     if (automatic) StartSteps();
     // The screen reads everything again, as if newly opened.
     lastScreen_.clear();

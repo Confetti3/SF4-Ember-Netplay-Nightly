@@ -351,7 +351,8 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
     const auto* bridge = FindBridge(v, matchesBridge_);
     if (!bridge) {
         rows.push_back(InfoRow("tm-no-service", loc::T("tournament.needs_service"), {}, loc::T("tournament.needs_discord_detail")));
-        // Connect Discord sets up Ember's own service; Linked accounts any other.
+        // Connect Discord sets up the tournament service (Ember's own unless the
+        // build names another); Linked accounts any other.
         rows.push_back(Row(DiscordConnectScreen, loc::T("screen.connect_discord"), loc::T("identity.connect_discord_detail")));
         rows.push_back(Row("linked-accounts", loc::T("screen.linked_accounts"), loc::T("identity.linked_detail")));
         // A match link to a service that is not trusted yet cannot be watched until it is.

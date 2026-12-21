@@ -566,6 +566,20 @@ void TournamentServiceSplit(){
   Check(h.row("id-bridge")&&h.row("id-bridge")->chosen=="brg_t","My matches does not show the tournament service");
   settings();
  }
+ // Tournaments > Setup asks for Discord on the tournament service, and its
+ // Connect links it there; leaving it, Settings still reads Ember's own.
+ Journey h;SplitServices(h);auto& id=h.view.identity;
+ h.Screen("tm-setup");
+ Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==TournamentsOrigin,"Setup did not read the tournament service");
+ id.inspected=id.bridges[1];id.inspectedDiscord=true;h.answer();
+ Check(h.until(IdentityOp::DiscordStatus)&&h.sent().back()->bridge=="brg_t","Setup did not read the Discord account on the tournament service");
+ id.discordUser.clear();id.discordName.clear();h.answer();
+ Check(h.row("discord-connect")&&h.row("discord-connect")->value==loc::T("identity.discord_none"),"Setup does not show the tournament service's Discord account");
+ h.Choose("discord-connect");
+ Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==TournamentsOrigin,"Connect from Setup is not for the tournament service");
+ h.answer();h.Press(MenuInput::Back);
+ h.Screen("tab-account/connections");
+ Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"A Connect for the tournament service moved Settings > Discord");
 }
 int main(){try{IdentityJourneys();OrganizeReadsService();TournamentServiceSplit();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

@@ -445,8 +445,9 @@ private:
     // The Discord account read in flight failed: it is not trusted,
     // and a sign-in waiting on it pauses its polls.
     void SiteReadFailed();
-    // The Ember ID screen's Discord row, on Ember's own service.
-    MenuEntry DiscordIdentityRow(const ShellView& view) const;
+    // The Discord row of the Ember ID screen (on Ember's own service) or of
+    // Tournaments > Setup (on the tournament service); `service` is null until trusted.
+    MenuEntry DiscordIdentityRow(const netplay::IdentityBridge* service) const;
     // The site on `target`: waiting for the browser, connected, off, or Connect.
     void SignInRows(const ShellView& view, const SignInTarget& site, const netplay::IdentityBridge& target, std::vector<MenuEntry>& rows, bool busy) const;
     // Connect, Unlink, Cancel and Try again for Discord: true when `a` was one of them.
@@ -575,6 +576,9 @@ private:
     // already looked Ember's own service up.
     std::string connectBridge_, discordService_;
     bool connectLookedUp_ = false;
+    // A Connect opened from the Tournaments area for the tournament service
+    // selects it while it runs; leaving it puts back the selection it found.
+    std::optional<std::string> connectReturn_;
     // The sign-in under way, one at a time (IdentitySignIn.cxx): the
     // sign-in and service it is for, the account
     // connected when its page was opened (only a connection since then

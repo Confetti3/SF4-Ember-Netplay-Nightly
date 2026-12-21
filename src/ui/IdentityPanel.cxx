@@ -290,6 +290,7 @@ void IdentityPanel::Update(const ShellView& v, const std::string& screen, const 
     // Leaving the Connect screen while it sets up stops it: nothing opens a
     // browser page behind the player's back.
     if (Starting() && AtScreenOf(signIn_->target, lastScreen_) && !AtScreenOf(signIn_->target, screen)) CancelAttempt();
+    if (lastScreen_ == DiscordConnectScreen && screen != lastScreen_ && connectReturn_) bridge_ = *connectReturn_;
     onScreens_ = owned; lastScreen_ = screen;
     if (screen != "public-rooms") setup_.Unseen();
     if (entered) Refresh(v, screen);
@@ -671,7 +672,7 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
         }
         if (ready) {
             // Tournament matches and the desk are the Tournaments area's.
-            rows.push_back(DiscordIdentityRow(v));
+            rows.push_back(DiscordIdentityRow(EmberBridge(v)));
             rows.push_back(Row("linked-accounts", loc::T("screen.linked_accounts"), loc::T("identity.linked_detail")));
             rows.push_back(Row("id-copy", loc::T("identity.copy"), loc::T("identity.copy_detail")));
         }
@@ -821,7 +822,15 @@ void IdentityPanel::Activate(const MenuAction& a, const ShellView& v, MenuNaviga
     // Connect Discord opened from the menu is for Ember's own service, unless
     // the player came to the Ember ID screen from a journey: it goes on.
     if (a.id == DiscordConnectScreen && nav.Parent() == DiscordConnectScreen) { nav.Return(); return; }
-    if (a.id == DiscordConnectScreen) { NewJourney(); connectBridge_.clear(); }
+    if (a.id == DiscordConnectScreen) {
+        NewJourney(); connectBridge_.clear(); connectReturn_.reset();
+        // From the Tournaments area it links Discord on the tournament
+        // service, which the bracket site signs players up by.
+        const auto* tournaments = TournamentBridge(v);
+        if (TournamentScreen(nav.Screen()) && tournamentService_ != EmberService && tournaments) {
+            connectBridge_ = tournaments->id; connectReturn_ = bridge_;
+        }
+    }
     if (a.id == "identity" || a.id == "linked-accounts" || a.id == "identity-backup" || a.id == DiscordConnectScreen) { nav.Push(a.id); return; }
     // Back to the set: the room screen of the match's room this PC is in.
     if (a.id == "tm-room") { nav.Home(); nav.Push("room"); return; }
