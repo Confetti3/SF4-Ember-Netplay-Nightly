@@ -284,11 +284,11 @@ void IdentityPanel::SetRows(const ShellView& v, const std::string& screen, std::
     for (const auto& p : placed) rows.push_back(setRow(*p.set));
 }
 
-void IdentityPanel::DeskSend(const ShellView& v, const std::string& path, const nlohmann::json& command) {
+void IdentityPanel::DeskSend(const ShellView& v, const std::string& path, const nlohmann::json& command, DeskActKind kind) {
     const auto* ember = EmberBridge(v);
     if (!ember) return;
     IdentityRequest r; r.op = IdentityOp::DeskAct; r.bridge = ember->id; r.target = path; r.command = DumpJson(command);
-    message_.clear(); Queue(std::move(r));
+    message_.clear(); Queue(std::move(r), false, std::string(), AccountReads{}, kind);
 }
 
 const netplay::DeskSet* IdentityPanel::DeskSelected(const ShellView& v) const {
@@ -578,7 +578,7 @@ bool IdentityPanel::DeskActivate(const MenuAction& a, const ShellView& v, MenuNa
         // watch itself starts when it says so.
         if (v.session.room != netplay::RoomState::Idle || v.tournament.MatchRoomActive()) return true;
         deskWatch_ = s->matchId; deskWatchBridge_ = ember->id;
-        DeskSend(v, set + "/watch", nlohmann::json::object());
+        DeskSend(v, set + "/watch", nlohmann::json::object(), DeskActKind::Watch);
         return true;
     }
     if (a.id.compare(0, 7, "dk-win:") != 0 && a.id.compare(0, 8, "dk-void:") != 0 && a.id.compare(0, 7, "dk-add:") != 0 &&

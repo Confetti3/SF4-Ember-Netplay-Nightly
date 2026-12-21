@@ -281,7 +281,7 @@ void IdentityPanel::HubWatch(const ShellView& v, const std::string& event, const
     if (!ember || match.empty() || v.session.room != netplay::RoomState::Idle || v.tournament.MatchRoomActive()) return;
     // The site lets this Ember ID into the set's room; the watch starts when it says so.
     deskWatch_ = match; deskWatchBridge_ = ember->id; deskWatchEvent_ = event; deskWatchStream_ = stream;
-    DeskSend(v, TournamentsPath + event + "/sets/" + set + "/watch", nlohmann::json::object());
+    DeskSend(v, TournamentsPath + event + "/sets/" + set + "/watch", nlohmann::json::object(), DeskActKind::Watch);
 }
 
 bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNavigation& nav) {
@@ -371,7 +371,7 @@ bool IdentityPanel::HubAccept(const MenuAction& a, const ShellView& v) {
     if (text.empty() || h.event.empty()) return true;
     if (Utf8Head(text, ChatMost) != text) { chatNote_ = loc::T("hub.chat_too_long"); chatNoteUntil_ = now_ + 6; return true; }
     chatNoteUntil_ = 0;
-    DeskSend(v, TournamentsPath + h.event + "/chat", {{"text", text}});
+    DeskSend(v, TournamentsPath + h.event + "/chat", {{"text", text}}, DeskActKind::Chat);
     hubReadAt_ = 0;
     return true;
 }

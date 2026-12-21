@@ -247,6 +247,10 @@ private:
     // Connect) is retired without effect, and an earlier change still
     // finishes but leaves the new journey's requests. For the setup, its own
     // run, which a restart or hiding Ember retires.
+    // What a desk action is for, where its answer does more than say done:
+    // a Watch starts watching once the site lets this Ember ID in, and a
+    // refused chat message says why in the chat's words.
+    enum class DeskActKind { Other, Watch, Chat };
     struct Queued {
         netplay::IdentityRequest request;
         bool lookUp = false;
@@ -256,18 +260,23 @@ private:
         std::string account;
         AccountReads reads;
         Owner owner = Owner::Screens;
+        DeskActKind deskAct = DeskActKind::Other;
     };
     bool Busy(const ShellView& view) const;
     bool Answered(const ShellView& view) const;
     void Finish(const ShellView& view);
     // The answer to the setup's own request in flight.
     void SetupFinish(const ShellView& view);
-    void Queue(netplay::IdentityRequest request, bool lookUp, std::string account, AccountReads reads);
+    void Queue(netplay::IdentityRequest request, bool lookUp, std::string account, AccountReads reads,
+        DeskActKind deskAct);
     // Overloads instead of default arguments: clang (the laptop's cross build) rejects a default argument of a
     // nested type with default member initializers inside the enclosing class.
-    void Queue(netplay::IdentityRequest request) { Queue(std::move(request), false, std::string(), AccountReads{}); }
-    void Queue(netplay::IdentityRequest request, bool lookUp) { Queue(std::move(request), lookUp, std::string(), AccountReads{}); }
-    void Queue(netplay::IdentityRequest request, bool lookUp, std::string account) { Queue(std::move(request), lookUp, std::move(account), AccountReads{}); }
+    void Queue(netplay::IdentityRequest request) { Queue(std::move(request), false, std::string(), AccountReads{}, DeskActKind::Other); }
+    void Queue(netplay::IdentityRequest request, bool lookUp) { Queue(std::move(request), lookUp, std::string(), AccountReads{}, DeskActKind::Other); }
+    void Queue(netplay::IdentityRequest request, bool lookUp, std::string account) { Queue(std::move(request), lookUp, std::move(account), AccountReads{}, DeskActKind::Other); }
+    void Queue(netplay::IdentityRequest request, bool lookUp, std::string account, AccountReads reads) {
+        Queue(std::move(request), lookUp, std::move(account), std::move(reads), DeskActKind::Other);
+    }
     void QueueSetup(netplay::IdentityRequest request);
     // A request of the setup's is waiting or out.
     bool SetupPending() const;
@@ -362,8 +371,11 @@ private:
     bool CardActivate(const MenuAction& a, const ShellView& view, MenuNavigation& navigation);
     bool FixAdjust(const MenuAction& a);
     void StartFix(const netplay::DeskSet& set, int gamesToWin);
-    // A desk action at `path` with `command` as its body.
-    void DeskSend(const ShellView& view, const std::string& path, const nlohmann::json& command);
+    // A desk action at `path` with `command` as its body, for `kind`.
+    void DeskSend(const ShellView& view, const std::string& path, const nlohmann::json& command, DeskActKind kind);
+    void DeskSend(const ShellView& view, const std::string& path, const nlohmann::json& command) {
+        DeskSend(view, path, command, DeskActKind::Other);
+    }
     // Says so when the list a link's refresh brought back lacks its match.
     void CheckOpenedMatch(const netplay::tournament::AssignmentList& list);
     // Reads the service list again after the helper answered for a dormant
@@ -478,7 +490,7 @@ private:
     // The match a desk Watch asked the site to let this organizer watch, and
     // its service: watched once the site says yes.
     std::string deskWatch_, deskWatchBridge_;
-    bool sentDeskWatch_ = false;
+    DeskActKind sentDeskAct_ = DeskActKind::Other;
     // A watch from the hub follows its event's stream `deskWatchStream_`
     // (deskWatchEvent_, empty for the desk's own event and stream 0).
     std::string deskWatchEvent_;

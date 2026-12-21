@@ -109,7 +109,7 @@ bool IdentityPanel::Superseded() const {
 }
 
 void IdentityPanel::ReadFailed() {
-    if (sentDeskWatch_) { deskWatch_.clear(); deskWatchEvent_.clear(); deskWatchStream_ = 0; }
+    if (sentDeskAct_ == DeskActKind::Watch) { deskWatch_.clear(); deskWatchEvent_.clear(); deskWatchStream_ = 0; }
     // The hub tries again a little later, and says so on its page.
     if (sentOp_ == IdentityOp::HubRead && !sentTarget_.empty()) { hubFailed_ = true; hubReadAt_ = now_ + 10; }
     // A link's seat that could not be read opens the match as before, at once.
@@ -234,7 +234,7 @@ void IdentityPanel::Say(std::string text, Tone tone, double seconds) {
     message_ = std::move(text); messageTone_ = tone; messageUntil_ = now_ + seconds;
 }
 
-void IdentityPanel::Queue(IdentityRequest request, bool lookUp, std::string account, AccountReads reads) {
+void IdentityPanel::Queue(IdentityRequest request, bool lookUp, std::string account, AccountReads reads, DeskActKind deskAct) {
     const auto owner = finishing_ && sentOwner_ == Owner::Screens ? sentJourney_ : journey_;
     // The new journey reads everything again itself.
     if (owner != journey_ && Retirable(request.op)) return;
@@ -251,7 +251,7 @@ void IdentityPanel::Queue(IdentityRequest request, bool lookUp, std::string acco
         });
         if (waiting) return;
     }
-    if (queue_.size() < MaxQueued) queue_.push_back(Queued{std::move(request), lookUp, owner, std::move(account), std::move(reads)});
+    if (queue_.size() < MaxQueued) queue_.push_back(Queued{std::move(request), lookUp, owner, std::move(account), std::move(reads), Owner::Screens, deskAct});
 }
 
 void IdentityPanel::Wipe() {
@@ -363,14 +363,12 @@ void IdentityPanel::Send(const ShellView& v, const Submit& submit, double now) {
     if (queue_.empty()) return;
     commands::Identity action;
     sentLookUp_ = queue_.front().lookUp; sentJourney_ = queue_.front().journey; sentAccount_ = queue_.front().account;
-    sentOwner_ = queue_.front().owner; sentReads_ = queue_.front().reads;
+    sentOwner_ = queue_.front().owner; sentReads_ = queue_.front().reads; sentDeskAct_ = queue_.front().deskAct;
     action.identity = std::move(queue_.front().request); queue_.pop_front();
     action.identity.ticket = ++nextTicket_;
     const auto ticket = action.identity.ticket;
     sentOp_ = action.identity.op; sentBridge_ = action.identity.bridge; sentOrigin_ = action.identity.origin;
     sentTarget_ = action.identity.target; sentCommand_ = action.identity.command;
-    const auto& target = action.identity.target;
-    sentDeskWatch_ = sentOp_ == IdentityOp::DeskAct && target.size() > 6 && target.compare(target.size() - 6, 6, "/watch") == 0;
     if (submit(std::move(action))) { sent_ = ticket; sentAt_ = now; }
     else if (sentOwner_ == Owner::PublicSetup) setup_.Fail(loc::T("error.queue_failed"));
     else if (!IsCleanup(sentOp_)) { Say(loc::T("error.queue_failed"), Tone::Error); ReadFailed(); DropQueue(); }
@@ -430,7 +428,7 @@ void IdentityPanel::Finish(const ShellView& v) {
         // The hub's reads fail on its page, which says so with a retry; a chat
         // message the site refused says why in the chat's words.
         if (sentOp_ == IdentityOp::HubRead) return;
-        if (sentOp_ == IdentityOp::DeskAct && sentTarget_.size() > 5 && sentTarget_.compare(sentTarget_.size() - 5, 5, "/chat") == 0) {
+        if (sentOp_ == IdentityOp::DeskAct && sentDeskAct_ == DeskActKind::Chat) {
             const bool fast = id.failure == "http_429" || id.failure == "rate_limited";
             const bool bad = id.failure == "http_400" || id.failure == "invalid_request";
             if (fast || bad) { chatNote_ = loc::T(fast ? "hub.chat_too_fast" : "hub.chat_too_long"); chatNoteUntil_ = now_ + 6; DropQueue(); return; }
@@ -540,7 +538,7 @@ void IdentityPanel::Finish(const ShellView& v) {
         // opens on its screen.
         Say(loc::T("desk.done"), Tone::Success, 4); deskReadAt_ = 0;
         if (!id.deskMade.empty()) deskEvent_ = id.deskMade;
-        if (sentDeskWatch_ && !deskWatch_.empty()) {
+        if (sentDeskAct_ == DeskActKind::Watch && !deskWatch_.empty()) {
             // A watch from the desk follows its event's stream on to the next set when this one ends.
             // One from the hub follows the stream it was shown on.
             netplay::tournament::Command watch{netplay::tournament::Command::Op::Watch, deskWatchBridge_, deskWatch_};
