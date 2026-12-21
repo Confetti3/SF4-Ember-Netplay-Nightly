@@ -1,6 +1,6 @@
-// IrohRoom: what the room writes to the log. A room that never opens, a
-// connection check and the desk's answers leave a line each, so a field log
-// says how far a room got without a debugger.
+// IrohRoom: how far a room got opening, in the log. Each coordination change
+// while it opens, the helper's hosted event and each connection check leave
+// a line, so a field log of a room that never opened says where it stopped.
 #include "IrohRoom.hxx"
 #include <spdlog/spdlog.h>
 #include <nlohmann/json.hpp>
@@ -27,18 +27,15 @@ void IrohRoom::LogOpeningCoordination(const nlohmann::json& event, std::uint64_t
 		event.at("leader_local").get<bool>(), room_.coordination.rebound);
 }
 
-// The desk's answers: the screens say a failure, the log keeps it.
-void IrohRoom::LogDeskAnswer() const {
-	if (identity_.op.compare(0, 5, "desk_") != 0) return;
-	spdlog::info("Desk: {} {} events={} sets={}{}", identity_.op, identity_.ok ? "ok" : "failed: " + identity_.failure,
-		identity_.deskEvents.size(), identity_.deskSets.size(), identity_.deskEvent.empty() ? "" : " event=" + identity_.deskEvent);
+// The helper hosted the room this PC was opening.
+void IrohRoom::LogHosted() const {
+	spdlog::info("Room: hosted, coordination writable={} rebound={}", room_.coordination.writable, room_.coordination.rebound);
 }
 
-// The helper's "hosted" event, `taken` when this PC was opening a hosted room;
-// an ignored one is how a host that never opens shows in the log.
-void IrohRoom::LogHosted(bool taken) const {
-	if (taken) spdlog::info("Room: hosted, coordination writable={} rebound={}", room_.coordination.writable, room_.coordination.rebound);
-	else spdlog::warn("Room: hosted event ignored (state={} hosting={})", static_cast<int>(room_.state), room_.hosting);
+// A hosted event while this PC was not opening a hosted room: how a host that
+// never opens shows in the log.
+void IrohRoom::LogHostedIgnored() const {
+	spdlog::warn("Room: hosted event ignored (state={} hosting={})", static_cast<int>(room_.state), room_.hosting);
 }
 
 } }

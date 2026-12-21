@@ -5,6 +5,7 @@
 #include "Theme.hxx"
 #include "../common/Localization.hxx"
 #include <imgui.h>
+#include <spdlog/spdlog.h>
 #include <algorithm>
 #include <cstring>
 
@@ -413,6 +414,10 @@ void IdentityPanel::Finish(const ShellView& v) {
         if (Owns(lastScreen_) || !Retirable(sentOp_)) Say(refusal, Tone::Error);
         ReadFailed(); DropQueue(); return;
     }
+    // The desk's answers: the screens say a failure, the log keeps it.
+    if (id.op.compare(0, 5, "desk_") == 0)
+        spdlog::info("Desk: {} {} events={} sets={}{}", id.op, id.ok ? "ok" : "failed: " + id.failure, id.deskEvents.size(),
+            id.deskSets.size(), id.deskEvent.empty() ? "" : " event=" + id.deskEvent);
     if (!id.ok) {
         // A link list on a service the helper no longer trusts just ends the selection.
         if (sentOp_ == IdentityOp::LinkList && id.failure == "bridge_not_approved") { bridge_.clear(); listedBridge_.clear(); return; }

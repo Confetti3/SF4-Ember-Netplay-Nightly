@@ -916,7 +916,6 @@ void IrohRoom::Poll() {
 					continue;
 				}
 				ApplyTournamentEvent(event, identity_);
-				LogDeskAnswer();
 				continue;
 			}
 			if (event.value("epoch", std::uint64_t(0)) != epoch_) continue;
@@ -967,7 +966,7 @@ void IrohRoom::Poll() {
 				else ++shortFailures_;
 				spdlog::info("Room: short link {}", ready ? "ready" : "unavailable");
             } else if (type == "hosted" && !(room_.hosting && room_.state == State::Hosting)) {
-				LogHosted(false);
+				LogHostedIgnored();
             } else if (type == "hosted") {
 				const auto room = event.at("room").get<std::array<std::uint8_t, 16>>();
 				if (room != room_.id) room_.localLatency = {};
@@ -975,7 +974,7 @@ void IrohRoom::Poll() {
 				ReadLocalLatency(event);
 				room_.invitation = event.at("invitation").get<std::string>();
 				ReadyIfRebound();
-				LogHosted(true);
+				LogHosted();
 			} else if (type == "connected") {
 				if (!HandleConnected(event)) return;
 			} else if (type == "member_latency") {
