@@ -4,9 +4,16 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
 
-const SOURCE = readFileSync(new URL("../../ember-short/deploy/site/assets/open.js", import.meta.url), "utf8");
+const ASSETS = new URL("../../ember-short/deploy/site/assets/", import.meta.url);
+// open.js reads each game's words and scheme from game.js (window.EmberGame), which the page loads first.
+const GAME = readFileSync(new URL("game.js", ASSETS), "utf8");
+const SOURCE = readFileSync(new URL("open.js", ASSETS), "utf8");
 const BRIDGE = "brg_0dbc0598-2312-4ce3-9df8-e160330565e6";
 const MATCH = "emt_1195478b-ac7e-4bc9-90af-c74eac5c747b";
+
+/** A promise's `then` that runs at once, so the page draws before `run` returns. */
+type Settled = { then: (next: (value: any) => unknown) => Settled };
+const settled = (value: unknown): Settled => ({ then: (next) => settled(next(value)) });
 
 /** What the page did on `url`: the Open in Ember button's href, where it sent the browser by itself, and its address rewrites. */
 function run(url: string, stored: Record<string, string> = {}) {
@@ -19,19 +26,27 @@ function run(url: string, stored: Record<string, string> = {}) {
   };
   const replaced: string[] = [];
   const copied: string[] = [];
-  const window: Record<string, unknown> = { EmberSite: { STABLE_VERSION: "1.6.5", copy: (_: unknown, text: string) => copied.push(text) }, addEventListener() {} };
+  const window: Record<string, unknown> = { EmberSite: { STABLE_VERSION: "1.6.5", copy: (_: unknown, text: string) => copied.push(text) }, addEventListener() {}, dispatchEvent() {} };
   const location = { origin: where.origin, search: where.search, hash: where.hash, pathname: where.pathname, href: where.href };
   const context = {
     window,
     location,
-    document: { getElementById: element, title: "", hidden: false, hasFocus: () => false, addEventListener() {} },
+    document: { getElementById: element, title: "", hidden: false, hasFocus: () => false, addEventListener() {},
+      readyState: "complete", documentElement: { setAttribute() {} }, querySelectorAll: () => [] },
     navigator: { userAgent: "Windows", maxTouchPoints: 0 },
     history: { replaceState: (_: unknown, __: string, address: string) => replaced.push(address) },
     localStorage: { getItem: (key: string) => stored[key] ?? null, setItem() {}, removeItem() {} },
     setTimeout: () => 0,
     clearTimeout() {},
+    URLSearchParams,
+    Event,
+    // A match page asks its bridge whether the match is over; this one answers
+    // nothing at once, so the page draws as it would after its wait.
+    fetch: () => settled({ ok: false }),
   };
-  vm.runInNewContext(SOURCE, Object.assign(context, { self: window }));
+  const sandbox = vm.createContext(Object.assign(context, { self: window }));
+  vm.runInContext(GAME, sandbox);
+  vm.runInContext(SOURCE, sandbox);
   clicks.get("copy-link")?.();
   return { button: String(element("open").href), copied, sent: location.href === where.href ? null : location.href, replaced };
 }
