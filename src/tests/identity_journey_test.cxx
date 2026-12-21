@@ -553,7 +553,12 @@ void TournamentServiceSplit(){
   h.Screen("home");h.Frame(0,2);
   Check(h.until(IdentityOp::BridgeList),"Home did not learn the services");
   h.answer();h.Frame(0,300);
-  for(const auto* played:h.played())Check(played->bridgeId=="brg_t","Home read the matches of another service than the tournament service");
+  // The matches come from the tournament service; the points, rankings and
+  // other records of the player's own from Ember's own.
+  using netplay::tournament::Command;
+  for(const auto* played:h.played())
+   Check(played->bridgeId==(played->op==Command::Op::Refresh?"brg_t":"brg_1"),"Home read the matches or the player's own records from the wrong service");
+  const auto refreshes=[&]{std::vector<std::string> out;for(const auto* p:h.played())if(p->op==Command::Op::Refresh)out.push_back(p->bridgeId);return out;};
   const auto settings=[&]{
    h.Screen("tab-account/connections");
    Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"Settings > Discord did not read Ember's own service");
@@ -562,9 +567,9 @@ void TournamentServiceSplit(){
    h.answer();
   };
   settings();
-  const auto before=h.played().size();
+  const auto before=refreshes().size();
   h.Screen("tournament-matches");for(int i=0;i<6;++i)h.answer();
-  Check(h.played().size()>before&&h.played().back()->bridgeId=="brg_t","My matches did not read the tournament service");
+  Check(refreshes().size()>before&&refreshes().back()=="brg_t","My matches did not read the tournament service");
   Check(h.row("id-bridge")&&h.row("id-bridge")->chosen=="brg_t","My matches does not show the tournament service");
   settings();
  }
