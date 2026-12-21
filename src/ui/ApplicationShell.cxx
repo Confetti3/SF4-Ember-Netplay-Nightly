@@ -773,11 +773,12 @@ void ApplicationShell::Draw(const ShellView& v,bool* open,const Submit& submit,c
  // A match ready to play is told on any screen and waits behind the bell with
  // its Play until it is played, so the player never has to go looking for it
  // (IdentityPanel::PublishReady). In a room they must leave first, it says that
- // step (IdentityPanel::RoomForPlayOf). While a match is played it waits, as
- // its room is not one to leave; it is told once that match ends, as Ember
- // leaves that room by itself. Over a battle the card is not drawn (Toasts).
+ // step (IdentityPanel::RoomForPlayOf). While a match is played a new one
+ // waits, as its room is not one to leave, and the played one is no longer
+ // listed; the new one is told once that match ends, as Ember leaves that
+ // room by itself (PublishReady). Over a battle the card is not drawn (Toasts).
  // The status line says it too for a while; as the card's own words, it is not a second toast.
- if(!netplay::tournament::PlayUnderWay(v.tournament.phase)&&identity_.PublishReady(v,nav.Screen(),notices_,now)){
+ if(identity_.PublishReady(v,nav.Screen(),notices_,now)){
   notice_=loc::T(IdentityPanel::RoomForPlayOf(v)==IdentityPanel::RoomForPlay::LeaveFirst?"tournament.assigned_in_room":"tournament.assigned_notice");
   noticeTone_=Tone::Success;noticeUntil_=now+15;noticeSeen_=notice_;
  }

@@ -148,7 +148,15 @@ int IdentityPanel::ReadyMatches(const ShellView& v) const {
 bool IdentityPanel::PublishReady(const ShellView& v, const std::string& screen, Notifications& notices, double now) {
     const auto& t = v.tournament;
     const auto& list = t.list;
-    const bool fresh = announced_.Take(list, v.unixNow);
+    // While a match is played its room is not one to leave: only what was
+    // told already stays listed (less the match played), and a match ready
+    // meanwhile is told once that one ends.
+    const bool playing = Playing(t);
+    const bool fresh = !playing && announced_.Take(list, v.unixNow);
+    const auto listed = notices.Listed();
+    const auto told = [&](const std::string& key) {
+        return std::any_of(listed.begin(), listed.end(), [&](const Notifications::Item* item) { return item->Sourced() && item->key == key; });
+    };
     // Only an answered list says what waits: while one loads or failed, the notices stay as they were.
     if (list.loading || !list.error.empty()) return false;
     std::vector<Notifications::Item> items;
@@ -159,6 +167,7 @@ bool IdentityPanel::PublishReady(const ShellView& v, const std::string& screen, 
             const auto& match = list.items[i];
             Notifications::Item item;
             item.key = std::string(MatchNoticeSource) + ":" + list.bridge + ":" + match.matchId;
+            if (playing && !told(item.key)) continue;
             // Which match, against whom, in which event and whose: the player need not look it up.
             item.text = std::string(loc::T(leaveFirst ? "tournament.assigned_in_room" : "tournament.assigned_notice")) + "\n" +
                 tournament_matches::VersusLine(match);
@@ -170,7 +179,7 @@ bool IdentityPanel::PublishReady(const ShellView& v, const std::string& screen, 
         }
     }
     // A player waiting for the match set up again is told on the matches screen too.
-    const bool quiet = !fresh || (screen == "tournament-matches" && now_ >= restartWatchUntil_);
+    const bool quiet = !fresh || playing || (screen == "tournament-matches" && now_ >= restartWatchUntil_);
     const bool carded = !quiet && !items.empty();
     notices.Publish(MatchNoticeSource, std::move(items), now, quiet);
     return carded;
