@@ -541,8 +541,14 @@ fn broke_in_battle(report: &GameReport) -> bool {
 /// loses; with none (the link failed and both stayed) or both, the game counts
 /// for nobody and is played again, as before.
 fn decide_left(tx: &Transaction<'_>, ctx: &Ctx, current: &Match, attempt_id: &str) -> Result<()> {
+    tx.execute(
+        "UPDATE attempts SET left_check_at = NULL WHERE id = ?1",
+        [attempt_id],
+    )?;
+    // A match already in review or over is no longer decided by who left: the
+    // game is held like any other late one, or it would stay permitted.
     if current.state.is_terminal() || current.state == MatchState::NeedsReview {
-        return Ok(());
+        return hold(tx, ctx, &current.id, attempt_id, "report_missing");
     }
     let roster = participants(tx, &current.id, current.generation)?;
     let instances: Option<String> = tx.query_row(
@@ -578,10 +584,6 @@ fn decide_left(tx: &Transaction<'_>, ctx: &Ctx, current: &Match, attempt_id: &st
         .into_iter()
         .map(|(id, _)| id)
         .collect::<Vec<_>>();
-    tx.execute(
-        "UPDATE attempts SET left_check_at = NULL WHERE id = ?1",
-        [attempt_id],
-    )?;
     let leaver = match left {
         [true, false] => 0,
         [false, true] => 1,

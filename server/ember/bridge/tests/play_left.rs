@@ -122,3 +122,46 @@ async fn leaving_before_the_battle_costs_nothing() {
     assert_eq!(after["scores"][1]["wins"], 0);
     assert_eq!(after["scores"][0]["wins"], 0);
 }
+
+#[tokio::test]
+async fn a_left_check_on_a_match_sent_to_review_holds_the_game() {
+    let f = fixture().await;
+    let id = create(&f, "left-5", "ember-room-v1", 2).await;
+    let binding = bound(&f, &id).await;
+    let game = permit(&f, &id, &binding, 11).await;
+    report_broke(&f, &f.a, &id, &game, 1).await;
+    // The match goes to review (an unlinked identity does this) while the
+    // left check waits.
+    let match_id = id.clone();
+    f.bridge
+        .state()
+        .db
+        .write(move |tx| {
+            tx.execute(
+                "UPDATE matches SET state = 'needs_review' WHERE id = ?1",
+                [&match_id],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    wait(&f, &id, 60, false).await;
+    let after = state(&f, &id).await;
+    assert_eq!(after["state"], "needs_review", "{after}");
+    assert_eq!(after["attempts"][0]["state"], "review", "{after}");
+    let match_id = id.clone();
+    let pending: i64 = f
+        .bridge
+        .state()
+        .db
+        .read(move |tx| {
+            Ok(tx.query_row(
+                "SELECT COUNT(*) FROM attempts WHERE match_id = ?1 AND left_check_at IS NOT NULL",
+                [&match_id],
+                |row| row.get(0),
+            )?)
+        })
+        .await
+        .unwrap();
+    assert_eq!(pending, 0, "the left check stayed due");
+}
