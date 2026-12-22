@@ -3,6 +3,7 @@
 // entry point for passive UI and alerts.
 #include "ui_render_support.hxx"
 #include "ui_render_match_hud.hxx"
+#include "../common/FighterCatalog.hxx"
 #include "../common/Localization.hxx"
 #include "../ui/ApplicationShell.hxx"
 #include "../ui/TrainingPanel.hxx"
@@ -60,6 +61,11 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
     using namespace sf4e;using namespace ui;
     // The keyboard's prompts until the pad's own shots below.
     SetMenuGlyphs(input::PadKeyboard,0,0);
+    // The phone remote as the live overlay offers it, with a made-up address and PIN, off at first.
+    static bool remoteOn=false;remoteOn=false;
+    SetTrainingRemote({[]{remoteOn=true;return true;},[]{remoteOn=false;},
+        []{return remoteOn?std::string("http://192.168.1.20:47321"):std::string();},[]{return remoteOn?std::string("4821"):std::string();},
+        []{return remoteOn?std::string("http://192.168.1.20:47321/?pin=4821"):std::string();},[]{return true;},[]{return true;},[](bool){}});
     mode=1;draw();TrainingNavigation().Home();TrainingNavigation().Push("basic");draw("training-open");
     // Start held towards the game's pause: no bar before 0.12 s, then one at
     // the bottom centre that fills to the half second, never off the screen.
@@ -106,7 +112,8 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
     std::vector<MenuEntry> trainingRows;
     SetMenuEntriesProbe([&](const std::vector<MenuEntry>& rows){trainingRows=rows;});
     // A tab, or a page under it, as the menu opens them (the root is no page of its own).
-    const auto open=[&](const char* tab,const char* page=nullptr){TrainingNavigation().Home();TrainingNavigation().Push(tab);if(page)TrainingNavigation().Push(page);};
+    // A page under a tab is reached through the tab, which the strip then shows as the current one.
+    const auto open=[&](const char* tab,const char* page=nullptr){TrainingNavigation().Home();TrainingNavigation().Push(tab);if(page){draw(nullptr,0,1);TrainingNavigation().Push(page);}};
     const std::pair<const char*,const char*> pages[]={{"basic",nullptr},{"dummy",nullptr},{"recording",nullptr},{"reply",nullptr},{"display",nullptr},{"check",nullptr},
         {"basic","shortcuts"},{"reply","reply-slots"},{"display","classic"},{"display","hitboxes"},{"display","data"},{"display","parts"},{"display","input-history"},
         {"display","last-move"},{"check","check-fighters"}};
@@ -136,6 +143,24 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
                 trainingRows[1].value.find("120")!=std::string::npos&&trainingRows[2].value==loc::T("training.slot.empty")&&
                 trainingRows[3].value.find(loc::T("common.off"))==0,"The recording page did not show each slot on, off or empty");
         }
+    }
+    // The phone remote turned on: its address and PIN, then Select on Scan to connect shows the code.
+    {
+        remoteOn=true;open("basic","remote");draw();
+        Require(trainingRows.size()==6&&trainingRows[3].value=="4821","The phone remote page lost its address, PIN or a row");
+        draw("training-remote");
+        for(int i=0;i<10&&TrainingNavigation().Focus()!="remote-qr";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
+        Require(TrainingNavigation().Focus()=="remote-qr","Scan to connect is unreachable");
+        draw(nullptr,MenuInput::Select,1);draw("training-remote-qr");
+        draw(nullptr,MenuInput::Select,1);draw();remoteOn=false;
+    }
+    // Combo check part way through a check: the recorded combo and the runs so far.
+    {
+        const auto& order=selection::RosterDisplayOrder;
+        training.check.hits=5;training.check.frames=48;training.check.running=true;
+        training.check.runs={{order[0],false,true,5},{order[0],true,true,5},{order[1],false,true,3},{order[1],true,false,0}};
+        open("check");draw();draw("training-check-results");
+        training.check=training::combo_check::FightView{};
     }
     SetMenuEntriesProbe({});
     // The meter's rows on Screen Display: Angled and Off at first; Right on
