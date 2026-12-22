@@ -7,6 +7,7 @@ from pathlib import Path
 import build
 import check
 import coverage
+import labels
 import pictures
 import stale
 import publish
@@ -266,5 +267,20 @@ assert {"home", "online", "training"} <= kinds and any(k.startswith("tab-") for 
 # The README still has both headings the wiki takes its install part between.
 readme = (build.ROOT / "README.md").read_text(encoding="utf-8").splitlines()
 assert all(h in readme for h in build.README_PART), [h for h in build.README_PART if h not in readme]
+
+# The guides name every Training tab, Settings tab and panel, and the labels labels.FEATURES lists.
+problems = labels.missing()
+assert not problems, "\n".join(problems)
+# A new Settings panel, a guide that drops a label and a renamed key each fail.
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    (root / "locales").mkdir()
+    (root / "docs/guides").mkdir(parents=True)
+    (root / "locales/en.po").write_text('msgid "settings.group.new"\nmsgstr "New panel"\n\nmsgid "training.hitboxes"\nmsgstr "Hitboxes"\n', encoding="utf-8")
+    (root / "docs/guides/TRAINING_LAB.md").write_text("# Training lab\n\nNo boxes here.\n", encoding="utf-8")
+    found = labels.missing(root)
+    assert any("settings.group.new" in line for line in found), found
+    assert any("does not name training.hitboxes" in line for line in found), found
+    assert any("training.data is not in locales/en.po" in line for line in found), found
 
 print("wiki checks passed")
