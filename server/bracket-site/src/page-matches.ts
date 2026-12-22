@@ -52,12 +52,12 @@ export interface Linking {
 
 const esc = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** The button for one played set: Join for its own player, Watch for others when watching is open, else none. */
+/** The button for one played set (never orange: the side panel holds the page's one): Join for its own player, Watch for others when watching is open, else none. */
 function button(set: BracketSet, link: Linking, small: boolean): string {
   const url = playable(set) ? playUrl(link.bridgeId, set.ember_match) : null;
   if (!url) return "";
   const size = small ? " small" : "";
-  if (link.me && set.entries.includes(link.me)) return `<a class="button primary play${size}" href="${esc(url)}">Join your match</a>`;
+  if (link.me && set.entries.includes(link.me)) return `<a class="button play${size}" href="${esc(url)}">Join your match</a>`;
   return link.watch ? `<a class="button ghost play${size}" href="${esc(url)}">Watch</a>` : "";
 }
 
@@ -94,6 +94,7 @@ export const MATCHES_CSS = `
 .rounds tr.go td { padding: 6px; max-width: none; }
 .rounds tr.go .play { display: flex; width: 100%; }
 .button.small { min-height: 36px; padding: 4px 10px; font-size: 13px; }
+@media (pointer: coarse), (max-width: 640px) { .button.small { min-height: 44px; } }
 .next { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .next li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .next li.me { box-shadow: inset 3px 0 0 var(--ember); padding-left: 14px; }

@@ -10,7 +10,9 @@ import { after, before, test } from "node:test";
 
 import { adminPage } from "../src/admin-page.ts";
 import { deskPage } from "../src/desk.ts";
+import { errorPage } from "../src/error-page.ts";
 import { home, page } from "../src/page.ts";
+import { nextSteps } from "../src/public-data.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
 
@@ -111,13 +113,13 @@ test("a full event is shown as full and offers no sign-up, until a player leaves
   for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", "/tournaments/capped/state", { action });
   const cardOf = async () => /<a class="tcard" href="\/t\/capped">.*?<\/a>/.exec(await get("/"))![0];
   await call("p2", "POST", "/tournaments/capped/entrants", {});
-  assert.match(await cardOf(), /<span>1 spot left<\/span><span class="go">Sign up →<\/span>/);
+  assert.match(await cardOf(), /<span>1 spot left<\/span><span class="go">Sign up<\/span>/);
   await call("p3", "POST", "/tournaments/capped/entrants", {});
   // The server's rule: no waiting list, the next sign-up is refused.
   const refused = await fetch(`${base}/tournaments/capped/entrants`, { method: "POST", headers: { authorization: "Bearer p4" }, body: "{}" });
   assert.deepEqual([refused.status, await refused.json()], [409, { error: "the tournament is full" }]);
   const card = await cardOf();
-  assert.match(card, /<span>Full: all 2 spots are taken<\/span><span class="go">Details →<\/span>/);
+  assert.match(card, /<span>Full: all 2 spots are taken<\/span><span class="go">Details<\/span>/);
   assert.doesNotMatch(card, /Sign up|spots left/);
   assert.doesNotMatch(await get("/"), /Join Capped Cup/, "the home page's big button never leads to a full event");
   const signedOut = await get("/t/capped");
@@ -132,9 +134,18 @@ test("a full event is shown as full and offers no sign-up, until a player leaves
   assert.doesNotMatch(page(store.get("capped")!, discordId(4), true, "Player 4"), />Sign up</);
   assert.match(page(store.get("capped")!, discordId(2), true, "Player 2"), /You are signed up/, "a player who is in sees their spot");
   await call("p3", "DELETE", `/tournaments/capped/entrants/${discordId(3)}`);
-  assert.match(await cardOf(), /<span>1 spot left<\/span><span class="go">Sign up →<\/span>/);
+  assert.match(await cardOf(), /<span>1 spot left<\/span><span class="go">Sign up<\/span>/);
   assert.match(await get("/t/capped"), /<h2>Sign-ups are open<\/h2>/);
   assert.match(page(store.get("capped")!, discordId(4), true, "Player 4"), />Sign up</);
+});
+
+test("an event's page puts the reader's button right after the title, before the numbers and the rules", async () => {
+  await call("org", "POST", "/tournaments", { id: "order", title: "Order Cup", description: "Rule one.\nRule two." });
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", "/tournaments/order/state", { action });
+  const html = page(store.get("order")!, discordId(4), true, "Player 4");
+  assert.match(html, /aria-label="Your spot".*>Sign up<\/button>/);
+  const at = ["<h1>Order Cup", 'aria-label="Your spot"', '<dl class="facts"', "<h2>Rules</h2>", "<h2>Players</h2>"].map((part) => html.indexOf(part));
+  assert.ok(at.every((each, i) => each > (at[i - 1] ?? 0)), String(at));
 });
 
 test("an event in check-in asks only its own players to check in, and Join never leads to one", async () => {
@@ -148,6 +159,56 @@ test("an event in check-in asks only its own players to check in, and Join never
   await call("p2", "POST", "/tournaments/tonight/check-in", {});
   assert.match(card(discordId(2)), /You are checked in<\/span><span class="go">View</);
   assert.doesNotMatch(home([store.get("tonight")!], null, true), />Join Tonight</);
+});
+
+test("the home page puts a player's next step first, with the one orange button", () => {
+  const all = store.all();
+  const draw = (me: string | null) => home(all, me && "P", true, false, me, me ? { steps: nextSteps(store, all, me) } : {});
+  const section = (html: string) => /<section class="group" aria-labelledby="next">.*?<\/section>/.exec(html)?.[0] ?? "";
+  assert.doesNotMatch(draw(null), /Your next step/);
+  assert.match(draw(null), /class="button primary big"[^>]*>Join /);
+
+  // "tonight" is in check-in again for Player 3, who signed up for it here.
+  const tonight = structuredClone(store.get("tonight")!);
+  tonight.entrants = [{ ...tonight.entrants[0]!, discord: discordId(3), checked_in: false }];
+  const steps = nextSteps(store, [tonight], discordId(3));
+  const mine = home(all, "P", true, false, discordId(3), { steps });
+  assert.ok(mine.indexOf("Your next step") < mine.indexOf('<div class="intro">'), "above the intro");
+  assert.match(section(mine), /<b>Tonight<\/b>.*?<a class="button primary play" href="\/t\/tonight">Check in<\/a>/);
+  assert.equal(mine.match(/class="button primary/g)!.length, 1, "the only orange button on the page");
+  assert.doesNotMatch(mine, /class="steps"/);
+  assert.doesNotMatch(section(draw(discordId(2))), /href="\/t\/tonight">Check in/, "checked in, so Player 2 has no such row");
+
+  const rows = home([], "P", true, false, "P", {
+    steps: [
+      { kind: "match", id: "a", title: "A", round: "Final", opponent: "<Bo>", held: false, join: "https://example.test/m" },
+      { kind: "match", id: "b", title: "B", round: "Final", opponent: "Cy", held: true, join: "https://example.test/n" },
+      { kind: "team_request", id: "duo", title: "Duos", team: "Red", captain: "Di" },
+      { kind: "team_invite", id: "emb", title: "Ember Squad" },
+      { kind: "signed_up", id: "duo", title: "Duos", starts_at: null, check_in: false, linked: true },
+      ...["s1", "s2", "s3", "s4"].map((id) => ({ kind: "signed_up" as const, id, title: id, starts_at: null, check_in: true, linked: false })),
+    ],
+  });
+  assert.match(rows, /Final vs &#60;Bo&#62;<\/span><\/span><a class="button primary play" href="https:\/\/example\.test\/m">Join your match/);
+  assert.match(rows, /The organizers are holding this set\.<\/span><\/span><a class="button play" href="\/t\/b">Open match/);
+  assert.match(rows, /Di asks you to join Red for Duos<\/span><\/span><a class="button play" href="\/t\/duo#team-box">Answer/);
+  assert.match(rows, /href="\/team\/emb">Answer/);
+  assert.equal(rows.match(/>Signed up</g)!.length, 3, "three at most, and none beside its own team request");
+  assert.match(rows, /Check in when it opens\. Connect Discord in Ember first[^<]*<\/span><\/span><a class="button ghost play" href="\/t\/s1">Open/);
+  assert.equal(section(rows).match(/button primary/g)!.length, 1);
+});
+
+test("the home page shows three leagues and series at most, and a live card leads to its bracket", async () => {
+  const html = await get("/");
+  assert.match(html, /<h2>Leagues and series<\/h2>.*?href="\/l\/ember\/winter".*?href="\/s\/fri".*?<a class="button ghost" href="\/l">All leagues and series<\/a>/s);
+  assert.doesNotMatch(home([], null, true), /<h2>Leagues and series<\/h2>/);
+  assert.match(html, /of \d+ sets<\/span><span class="go">Watch bracket<\/span>/);
+});
+
+test("the error page offers the desk only to a reader who is signed in", () => {
+  const nav = { name: "P", signIn: true, here: "/x" };
+  assert.match(errorPage(404, "no such thing", nav), /<a class="button ghost" href="\/desk">Desk<\/a>/);
+  assert.doesNotMatch(errorPage(404, "no such thing", { ...nav, name: null }), /class="button ghost" href="\/desk"/);
 });
 
 test("an event leads to its series and its season's table", async () => {

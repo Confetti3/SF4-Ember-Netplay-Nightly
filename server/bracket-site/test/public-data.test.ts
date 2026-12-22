@@ -117,6 +117,10 @@ test("leagues and series are found from every page's menu, and a season names it
   assert.deepEqual(seriesCards(store, all).map((each) => [each.id, each.league]), [["fri", "The League"]]);
   const links = seasonLinks(store, all, league, league.seasons[0]!);
   assert.deepEqual([links.events.map((each) => each.id), links.series.map((each) => each.id)], [["in", "past"], ["fri"]]);
+  // The finals event leads from the season's page, also when it is not one of the season's own; a draft does not.
+  const finals = (id: string) => seasonLinks(store, store.all(), league, { ...league.seasons[0]!, finals: { tournament: id, qualify: 4 } }).finals?.id;
+  event("grand", "planned");
+  assert.deepEqual([links.finals, finals("grand"), finals("secret")], [null, "grand", undefined]);
 
   const index = await call("GET", "/l");
   assert.equal(index.status, 200);

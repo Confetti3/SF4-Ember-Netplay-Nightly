@@ -76,6 +76,8 @@ export function seriesCards(store: Store, all: Tournament[], league?: string): S
 /** Where a season's page leads: its events (those to come first, then the past ones, newest first), its league's series and its other seasons. */
 export interface SeasonLinks {
   events: Tournament[];
+  /** Its finals event, which need not be one of its own; null without one or while that is a draft. */
+  finals: Tournament | null;
   series: SeriesCard[];
   seasons: { id: string; title: string }[];
 }
@@ -85,6 +87,7 @@ export function seasonLinks(store: Store, all: Tournament[], league: League, sea
   const coming = (each: Tournament) => UPCOMING.includes(each.state);
   return {
     events: [...events.filter(coming), ...events.filter((each) => !coming(each)).reverse()],
+    finals: all.find((each) => each.id === season.finals?.tournament && each.state !== "draft") ?? null,
     series: seriesCards(store, all, league.id),
     seasons: league.seasons.filter((each) => each !== season).map(({ id, title }) => ({ id, title })),
   };
