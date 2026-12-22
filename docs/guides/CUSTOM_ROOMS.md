@@ -350,13 +350,21 @@ Watching and In the room, each with a ping such as Direct 46 ms or Relay
 - **Layout:** drag the grip on the line between the tables and the right
   column to change the column's width, and the grip between members and chat
   to share the column. With a pad or the keyboard, use Settings > Interface >
-  Room layout: Column width, Members and chat, Ready-made layout, Tables,
-  Pictures (each player's fighter in their costume, or the game's
-  portraits), Results in chat, Picture and Restore defaults. These, each panel's Hide and
-  Show, and the watched game's picture (Picture here or in More…, and its
-  corner and size under Settings > Interface > Watched game) are saved while you are in the
+  Room layout: Column width, Members and chat, Ready-made layout, Members,
+  Chat, Tables, Pictures (each player's fighter in their costume, or the
+  game's portraits), the chat rows below and Restore defaults. These, each
+  panel's Hide and Show, and the watched game's picture (Settings > Interface >
+  Watched game, or Picture in More…) are saved while you are in the
   room and not fighting, watching a game included; the rest of Settings is
   locked until you leave.
+- **Chat settings:** Settings > Interface > Room layout also holds **Chat
+  filter** (swearing and slurs in room chat hidden behind stars, on your
+  screen only; messages are still sent as written), **Results in chat** (the
+  lines for games and sets won) and **Chat in matches**: room chat shown for
+  a few seconds over a match you play or watch, from **My table**, from
+  **Everyone** in the room, or Off. **Message key** picks the key that opens
+  the message box in a match; pick another if Enter is one of your game
+  buttons, or Off to keep the chat showing with no box to write in.
 - **Watching:** with the watched game's picture on, the board shows it large
   over one row of table cards. The column grip makes it bigger.
 
