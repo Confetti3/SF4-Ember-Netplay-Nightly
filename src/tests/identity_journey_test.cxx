@@ -637,5 +637,26 @@ void TournamentsNeedDiscord(){
  h.answer(false,"bridge_unreachable");
  Check(h.has("dk-retry")&&!h.has("discord-connect"),"A site that cannot be reached lost its retry");
 }
-int main(){try{IdentityJourneys();OrganizeReadsService();TournamentServiceSplit();TournamentsNeedDiscord();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
+// A match that arrives while My matches is open leaves the focus where the
+// player had it, in the right column; Left from there reaches the large card's
+// Play, which stands higher up, past any finished match beside the column.
+void LeftReachesPlay(){
+ using namespace sf4e;using netplay::tournament::Assignment;
+ Journey h;SplitServices(h);
+ h.view.tournament.list.bridge="brg_t";
+ h.Screen("tournament-matches");for(int i=0;i<6;++i)h.answer();
+ h.FocusOn("id-bridge");
+ Assignment playable;playable.matchId="emt_1";playable.state="ready";playable.profile="ember-room-v1";playable.gamesToWin=2;
+ playable.roundLabel="Winners R1";playable.eventName="Weekly";playable.organizerName="Ember";
+ auto done=playable;done.matchId="emt_0";done.state="completed";
+ for(const bool finished:{false,true}){
+  h.view.tournament.list.items={playable};if(finished)h.view.tournament.list.items.push_back(done);
+  h.Frame(0,3);
+  Check(h.shell.Navigation().Focus()=="id-bridge","An arriving match moved the player's focus");
+  h.Press(MenuInput::Left);
+  Check(h.shell.Navigation().Focus()=="tm-play:emt_1","Left from the right column did not reach Play");
+  h.shell.Navigation().Prefer("id-bridge");h.Frame(0,2);
+ }
+}
+int main(){try{IdentityJourneys();OrganizeReadsService();TournamentServiceSplit();TournamentsNeedDiscord();LeftReachesPlay();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

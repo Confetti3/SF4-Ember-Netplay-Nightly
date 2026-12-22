@@ -1,5 +1,6 @@
 #include "IdentityPanel.hxx"
 #include "IdentityRows.hxx"
+#include "TournamentMatchesScreen.hxx"
 #include "ApplicationShell.hxx"
 #include "MenuRows.hxx"
 #include "Theme.hxx"
@@ -807,6 +808,7 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
         title = loc::T("screen.tournament_matches");
         MatchesRows(v, rows);
         HubEventRows(v, rows);
+        LinkMyMatches(rows);
     } else if (screen == "tm-setup") {
         title = loc::T("tm.setup.title");
         SetupRows(v, rows);
