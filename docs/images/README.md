@@ -37,20 +37,23 @@ picture changed). The newest such commit dates every picture from before it,
 and a rebase keeps it, so the pictures keep the date of their capture. A picture
 changed after it dates from its own last commit.
 
-The training pages, the match HUD, the replay strip and the updater are scenes
-of the same sweep. The three pictures the manifest marks `uilab` are screens the
-sweep has no scene for: the training panel over the menu, the room board with a
-guest and the post-match prompt. The same run takes them from `UiLab.exe`
-(src/ui/lab), the shell in a window with made-up data, at 1280 x 720.
+The training pages, the match HUD, the replay strip, the updater, the stage page,
+the color gallery and the tournament screens are scenes of the same sweep. A
+manifest row may end with `crop=x0,y0,x1,y1`: the picture is that part of the
+1280 x 720 render. The match HUD, the replay strip and the training HUD are thin
+strips at the bottom of an empty screen, so their rows crop to the strip. The
+three pictures the manifest marks `uilab` are screens the sweep has no scene for:
+the training panel over the menu, the room board with a guest and the post-match
+prompt. The same run takes them from `UiLab.exe` (src/ui/lab), the shell in a
+window with made-up data, at 1280 x 720.
 
-The pictures it marks `game` are screenshots of Ember 1.4.0-nightly20261018
-running in the game on a Steam Deck: the frame meter, frame data and dummy
-recording over a fight, the game's own Graphics settings and the stage previews.
-Each is cropped to the game's 1280 x 720 picture and written with the same
-`cwebp -q 85`. Retake them by hand when those screens change.
+The one picture marked `game`, `guides/input_lag/game-options.webp`, is the
+game's own Graphics settings, taken by hand in the game. No render can show it.
 
-`guides/controller_menus/colors.webp` is marked `still`: the sweep has no scene of
-the stock color gallery, so it keeps the picture it had until one is added.
+`scripts/wiki/coverage.py` (also in the wiki build's summary) lists the parts of
+the interface no guide names and no manifest row shows, the guides without a
+picture and the pictures guides use that no row makes, so a new screen shows up
+there until it has a guide line and a picture.
 
 ## In-game frame meter
 
