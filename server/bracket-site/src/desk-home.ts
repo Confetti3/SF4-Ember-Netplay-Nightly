@@ -24,10 +24,11 @@ async function home() {
   // What needs them: each running event's attention list, and seasons past their end that are still open.
   const running = tournaments.filter((t) => t.state === "live" || t.state === "check_in");
   const attention = await Promise.all(running.map((t) => api("GET", "/tournaments/" + encodeURIComponent(t.id) + "/attention").then((a) => [t, a]).catch(() => [t, null])));
-  const WHY = { review: ["bad", "Needs review", "a game waits for your decision", "Open games"], waiting: ["planned", "Not started", "", "Open sets"], held: ["", "Held", "you are holding it", "Open sets"] };
+  const WHY = { review: ["bad", "Needs review", "a game waits for your decision", "Open games"], waiting: ["planned", "Not started", "", "Open sets"], held: ["", "Held", "you are holding it", "Open sets"], not_reached: ["planned", "Not messaged", "the bot could not send the match link privately", "Open sets"] };
   const needs = [];
   for (const [t, a] of attention) {
     if (!a) continue;
+    for (const p of a.problems) needs.push(["bad", "Problem reported", esc(t.title), esc(p.round_label) + ", " + esc(p.from) + ": " + esc(p.text), "#" + encodeURIComponent(t.id) + "?tab=sets", "Open sets"]);
     for (const s of a.sets) needs.push([WHY[s.reason][0], WHY[s.reason][1], esc(t.title), esc(s.round_label) + ": " + esc(s.players.join(" vs ")) + (s.reason === "waiting" && s.since ? ", waiting " + ago(s.since) : WHY[s.reason][2] ? ", " + WHY[s.reason][2] : ""), "#" + encodeURIComponent(t.id) + "?tab=sets", WHY[s.reason][3]]);
     if (a.not_checked_in.length) needs.push(["planned", "Not checked in", esc(t.title), a.not_checked_in.length + " of " + t.entrants.length + " players", "#" + encodeURIComponent(t.id) + "?tab=entrants", "Entrants"]);
     if (a.no_team?.length) needs.push(["planned", "No team", esc(t.title), a.no_team.length + " players without a team", "#" + encodeURIComponent(t.id) + "?tab=entrants", "Teams"]);

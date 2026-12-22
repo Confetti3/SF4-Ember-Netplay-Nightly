@@ -86,7 +86,7 @@ const SET_STATUS = { open: "Ready to play", pending: "Waiting for players", deci
 const isHeld = (s) => !!s.held || (!!s.start_held && !s.stream_hold);
 /** Sets to act on first (\`need\`: the set's row in the attention list), then those still to come, then those done, each in bracket order. */
 const RANK = { review: 0, waiting: 1, not_reached: 1, held: 2, open: 3, pending: 4, decided: 5 };
-const rank = (s) => RANK[s.status !== "open" ? s.status : s.need?.reason ?? (isHeld(s) ? "held" : "open")];
+const rank = (s) => s.status === "open" && s.problems?.length ? 0 : RANK[s.status !== "open" ? s.status : s.need?.reason ?? (isHeld(s) ? "held" : "open")];
 const bySet = (a, b) => rank(a) - rank(b) || (a.round < 0 ? 100 - a.round : a.round) - (b.round < 0 ? 100 - b.round : b.round) || a.position - b.position;
 const T = (id) => "/tournaments/" + encodeURIComponent(id);
 const tag = (state) => '<span class="tag ' + esc(state) + '">' + esc(STATES[state] ?? state) + '</span>';
@@ -122,7 +122,7 @@ async function show(id) {
   const t = await api("GET", T(id));
   // The review state of a set is only in the attention list.
   if (t.state === "live") t.attention = await api("GET", T(id) + "/attention").catch(() => null);
-  for (const s of t.sets) s.need = t.attention?.sets.find((each) => each.set === s.id);
+  for (const s of t.sets) { s.need = t.attention?.sets.find((each) => each.set === s.id); s.problems = t.attention?.problems.filter((each) => each.set === s.id); }
   if (current?.id !== t.id) { setView = null; setFind = ""; }
   current = t;
   const before = EDITABLE.includes(t.state);
@@ -281,8 +281,10 @@ function setStatus(t, s) {
   const need = why && why !== "held" ? '<span class="tag ' + WHY[why][0] + '">' + WHY[why][1] + '</span>' + (why === "waiting" ? (s.need.since ? " for " + ago(s.need.since) : "")
     : ' <span class="note">' + (why === "review" ? "A game ended in a disconnect or the two games disagreed." : "The bot could not message " + esc(s.need.not_reached.join(", ")) + ".") + '</span>') : "";
   const now = [need, s.status === "open" && isHeld(s) ? '<span class="tag">Held</span>' : "", s.status === "open" && s.stream_hold ? '<span class="tag">Held for the stream</span>' : "", s.underway && s.status === "open" && why !== "review" ? '<span class="tag live">Playing</span>' : ""].filter(Boolean).join(" ");
-  return (now || esc(SET_STATUS[s.status] ?? s.status)) + (s.status !== "decided" && t.stream?.set === s.id ? ' <span class="tag live">On stream</span>' : "") + readyTag(s);
+  const said = s.status === "open" ? (s.problems || []).map((p) => ' <span class="tag bad">Problem reported</span> <span class="note">' + esc(p.from) + ': ' + esc(p.text) + '</span>').join("") : "";
+  return (now || esc(SET_STATUS[s.status] ?? s.status)) + said + (s.status !== "decided" && t.stream?.set === s.id ? ' <span class="tag live">On stream</span>' : "") + readyTag(s);
 }
+const handledButton = (p) => '<button data-handled="' + esc(p.id) + '" aria-label="Problem from ' + esc(p.from) + ' handled">Problem handled</button>';
 /** The set's buttons, in More's order; the one its state asks for stands in the row. */
 function setButtonsOf(t, s, who) {
   const id = esc(s.id), open = s.status === "open", live = t.state === "live", why = open ? s.need?.reason : null;
@@ -295,6 +297,7 @@ function setButtonsOf(t, s, who) {
     ["stream", s.status !== "decided" && t.stream?.set !== s.id, '<button data-stream-on="' + id + '">Put on stream</button>'],
     ["games", s.ember_match, '<button data-games="' + id + '" aria-expanded="false" aria-controls="games-' + id + '">' + (why === "review" ? "Open games" : "Games") + '</button>'],
     ["ember", s.play_url, '<a class="button" href="' + esc(s.play_url) + '" title="Opens the match in Ember: you watch it when the match is open to watchers or you are staff; it never takes a seat">Open in Ember</a>'],
+    ...(open ? s.problems || [] : []).map((p) => ["handled", true, handledButton(p)]),
     ["correct", s.status === "decided" && (live || t.state === "finished"), '<button data-correct="' + id + '">Correct score</button>'],
   ].filter(([, on]) => on);
   const first = all.find(([key]) => key === main) ?? all[0];
@@ -339,6 +342,7 @@ function setButtons(t, name) {
   for (const b of document.querySelectorAll("[data-result]")) b.onclick = () => result(t, set(b.dataset.result), name).catch(() => {});
   for (const b of document.querySelectorAll("[data-noshow]")) b.onclick = () => noshow(t, set(b.dataset.noshow), name).catch(() => {});
   for (const b of document.querySelectorAll("[data-release]")) b.onclick = async () => { await act("POST", T(t.id) + "/sets/" + b.dataset.release + "/hold", { held: false }); show(t.id); };
+  for (const b of document.querySelectorAll("[data-handled]")) b.onclick = async () => { await act("POST", T(t.id) + "/problems/" + encodeURIComponent(b.dataset.handled) + "/handled"); show(t.id); };
   for (const b of document.querySelectorAll("[data-goto]")) b.onclick = async () => {
     tab = "sets"; setView = null; setFind = "";
     await show(t.id);
@@ -363,6 +367,7 @@ async function attention(t, name) {
   const firstReview = a.sets.find((s) => s.reason === "review" && !s.leg);
   const rows = a.sets.map((s) => line(WHY[s.reason][0], WHY[s.reason][1], esc(s.round_label) + ': ' + esc(s.players.join(" vs ")), WHY[s.reason][2] + (s.reason === "waiting" && s.since ? " for " + ago(s.since) : "") + (s.reason === "not_reached" ? " " + esc(s.not_reached.join(", ")) + "; they still see it in Ember under Tournaments, My matches" : ""),
     s.leg ? "" : s.reason === "held" ? '<button data-release="' + esc(s.set) + '">Let go</button>' : s.reason === "review" ? '<button class="' + (s === firstReview ? "primary" : "") + '" data-goto="' + esc(s.set) + '">Open games</button>' : '<button data-call="' + esc(s.set) + '">Call again</button><button data-noshow="' + esc(s.set) + '">No-show…</button>'));
+  rows.unshift(...a.problems.map((p) => line("bad", "Problem reported", esc(p.round_label) + ': ' + esc(p.players.join(" vs ")), esc(p.from) + " wrote " + ago(p.since) + " ago: " + esc(p.text), handledButton(p))));
   if (a.discord_problem) rows.push(line("bad", "Discord", "Ember bot can't post in this channel", esc(a.discord_problem) + "; give the bot Send Messages and Embed Links there (Channel settings, Permissions)", ""));
   for (const g of a.gave_up || []) rows.push(g.reason === "left"
     ? line("", "Left", esc(g.name) + " left the tournament", "on the site, " + ago(g.since) + " ago; every set left to them went to their opponent", "")
@@ -371,7 +376,7 @@ async function attention(t, name) {
     : line("bad", "No Ember ID", esc(a.unlinked.join(", ")), "left out of the bracket unless they connect this Discord account in Ember (Online play, Tournaments, Setup, Discord) before you start", ""));
   if (a.not_checked_in.length) rows.push(line("planned", "Not checked in", esc(a.not_checked_in.join(", ")), "left out when you start; check them in under Entrants", ""));
   if (a.no_team && a.no_team.length) rows.push(line("planned", "No team", esc(a.no_team.length + (a.no_team.length === 1 ? " player" : " players") + " without a team: " + a.no_team.join(", ")), "left out when you start unless they join a team; put them in one under Teams", ""));
-  box.innerHTML = rows.length ? '<section class="panel needs"><h2>Needs you <span class="tag ember">' + rows.length + '</span></h2><ul>' + rows.join("") + '</ul></section>' : t.state === "live" ? '<section class="panel"><h2>Needs you</h2><p class="note">Nothing right now. Games to decide and sets not started after ' + a.waiting_minutes + ' minutes show up here.</p></section>' : "";
+  box.innerHTML = rows.length ? '<section class="panel needs"><h2>Needs you <span class="tag ember">' + rows.length + '</span></h2><ul>' + rows.join("") + '</ul></section>' : t.state === "live" ? '<section class="panel"><h2>Needs you</h2><p class="note">Nothing right now. Games to decide, problems players report and sets not started after ' + a.waiting_minutes + ' minutes show up here.</p></section>' : "";
   setButtons(t, name);
 }
 const levelScores = () => Number($("score-0").value) === Number($("score-1").value) ? "A set needs a winner: the scores cannot be equal." : "";

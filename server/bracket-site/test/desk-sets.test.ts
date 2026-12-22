@@ -62,3 +62,13 @@ test("Start says how many it leaves out and why", () => {
   assert.equal(desk.startAsks({ ...t, entrants: t.entrants.slice(0, 1) }), "Start Cup now?");
   assert.equal(desk.startAsks({ ...t, check_in: false, test_players: true }), "Start Cup now?", "test players play");
 });
+
+test("a set a player reported says so in their words, comes first and can be marked handled", () => {
+  const problems = [{ id: "problem-b-1", set: "b", from: "<Ann>", text: "wrong <score>" }];
+  const shown = rows("live", [set("a"), set("b", { position: 1, problems }), set("c", { position: 2, status: "decided", scores: [2, 0], problems })]);
+  assert.deepEqual([...shown.keys()], ["b", "a", "c"]);
+  assert.match(shown.get("b")!.row, />Problem reported<\/span> <span class="note">&#60;Ann&#62;: wrong &#60;score&#62;</);
+  assert.deepEqual(shown.get("b")!.main, ["Enter result"]);
+  assert.ok(shown.get("b")!.more.includes("Problem handled"));
+  assert.doesNotMatch(shown.get("c")!.row, /Problem/, "a set that is over is done with");
+});

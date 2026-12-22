@@ -320,7 +320,7 @@ export const guide: Guide = {
         "Read the private message **Needs an organizer** and press **Handled**.",
         "Take away the bot's permission to post and look at the desk.",
       ],
-      pass: "the panels and the board edit in place, the player message has **Join in Ember**, **I'm ready** and **Problem**, your private message has **Call again**, **Hold**, **Handled** and **Open desk**, the other organizers' messages say who handled it (the report comes as that message only: the desk does not list it), and the desk shows **Ember bot can't post in this channel** when permission is removed.",
+      pass: "the panels and the board edit in place, the player message has **Join in Ember**, **I'm ready** and **Problem**, your private message has **Call again**, **Hold**, **Handled** and **Open desk**, the other organizers' messages say who handled it, the report is on the web desk under **Needs you** and on the set's row until you press **Problem handled** there or the set ends (**Handled** in Discord does not clear it), and the desk shows **Ember bot can't post in this channel** when permission is removed.",
       tags: ["Web", "Discord", "Pair"],
     },
     {
