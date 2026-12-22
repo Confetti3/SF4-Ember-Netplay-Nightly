@@ -47,7 +47,7 @@ SUMMARIES = {
     "docs/guides/GAME_THEMES.md": "Replacing the look and sound of the game's menus and battle HUD with theme folders.",
     "docs/guides/LINUX.md": "Installing Ember by hand under Proton on Linux.",
     "docs/guides/STEAM_DECK.md": "Installing Ember on a Steam Deck, with its own tile in the library.",
-    "docs/guides/TOURNAMENT_MODE.md": "Running an online event on Challonge or start.gg from the tournament desk.",
+    "docs/guides/TOURNAMENT_MODE.md": "Signing up, playing called sets, and running an event from the game and Ember's bracket site.",
     "docs/guides/TOURNAMENT_NIGHTLY.md": "Testing tournament mode on Nightly: installing, setting up, and the old test app.",
     "docs/guides/V2_MENUS.md": "A tour of Ember's menus, screen by screen.",
 }

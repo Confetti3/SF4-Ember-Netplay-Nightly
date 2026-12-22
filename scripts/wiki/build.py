@@ -65,6 +65,8 @@ PAGES = [
     Page("docs/guides/CODE_OF_CONDUCT.md", "Code of Conduct", "Playing online", "The rules for public rooms and what you write in them"),
     Page("docs/guides/TRAINING_LAB.md", "Training Lab", "Training",
          "Frame meter, hitboxes, the Data panel, dummy recording and replies, Combo check and the phone remote"),
+    Page("docs/guides/TOURNAMENT_MODE.md", "Tournament Mode", "Tournaments",
+         "Signing up, playing called sets and running an event in the game and on the bracket site"),
     Page("docs/guides/TOURNAMENT_NIGHTLY.md", "Testing Tournaments on Nightly", "Tournaments",
          "Installing Nightly, setting up tournaments and the old test app"),
     Page("docs/guides/INTEGRATIONS.md", "Integrations", "Integrations",
