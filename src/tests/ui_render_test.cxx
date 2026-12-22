@@ -932,6 +932,9 @@ int main(int argc, char** argv) {
                         // The costume grid's cards show each costume in its gallery colour, at either size.
                         if(selector.Navigation().Screen()=="costumes")for(int costume:selection::AllowedCostumes(pick.fighter,availability(pick.fighter)))
                             for(bool large:{false,true}){const auto img=art->Character(pick.fighter,costume,GalleryColor(selection::AllowedColors(pick.fighter,costume,availability(pick.fighter)),pick.color),large);loaded=loaded&&(img.missing||img.texture!=0);}
+                        // The color gallery's cards show each color of the costume, at either size.
+                        if(shot=="look-color-grid")for(int color:selection::AllowedColors(pick.fighter,pick.costume,availability(pick.fighter)))
+                            for(bool large:{false,true}){const auto img=art->Character(pick.fighter,pick.costume,color,large);loaded=loaded&&(img.missing||img.texture!=0);}
                         if(!loaded)std::this_thread::sleep_for(std::chrono::milliseconds(5));
                     }while(!loaded&&std::chrono::steady_clock::now()<deadline);
                     if(!loaded)throw std::runtime_error("Appearance preview loading timed out: "+shot);
