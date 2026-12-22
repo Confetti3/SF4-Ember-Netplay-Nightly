@@ -16,7 +16,10 @@ namespace {
 using namespace training;
 bool showQr=false; std::optional<TrainingRemote> s_remote_; const TrainingRemote* s_remote=nullptr;
 }
-void SetTrainingRemote(TrainingRemote remote) { s_remote_=std::move(remote); s_remote=&*s_remote_; }
+void SetTrainingRemote(TrainingRemote remote) {
+ if(!remote.start){s_remote_.reset();s_remote=nullptr;return;}
+ s_remote_=std::move(remote); s_remote=&*s_remote_;
+}
 bool TrainingRemoteOffered() { return s_remote!=nullptr; }
 std::vector<MenuEntry> TrainingRemoteRows() {
  std::vector<MenuEntry> rows;

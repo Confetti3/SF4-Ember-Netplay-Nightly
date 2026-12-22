@@ -7,6 +7,7 @@
 #include "../common/Localization.hxx"
 #include "../ui/ApplicationShell.hxx"
 #include "../ui/TrainingPanel.hxx"
+#include "../ui/TrainingRemote.hxx"
 #include "../training/PracticeSettings.hxx"
 #include <imgui.h>
 #include <algorithm>
@@ -147,7 +148,9 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
     // The phone remote turned on: its address and PIN, then Select on Scan to connect shows the code.
     {
         remoteOn=true;open("basic","remote");draw();
-        Require(trainingRows.size()==6&&trainingRows[3].value=="4821","The phone remote page lost its address, PIN or a row");
+        const auto remoteRow=[&](const char* id){return std::find_if(trainingRows.begin(),trainingRows.end(),[&](const MenuEntry& e){return e.id==id;});};
+        Require(remoteRow("remote-url")!=trainingRows.end()&&remoteRow("remote-url")->value=="http://192.168.1.20:47321"&&
+            remoteRow("remote-pin")!=trainingRows.end()&&remoteRow("remote-pin")->value=="4821","The phone remote page lost its address or PIN");
         draw("training-remote");
         for(int i=0;i<10&&TrainingNavigation().Focus()!="remote-qr";++i){draw(nullptr,MenuInput::Down,1);draw(nullptr,0,1);}
         Require(TrainingNavigation().Focus()=="remote-qr","Scan to connect is unreachable");
@@ -728,6 +731,9 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
         ApplyTrainingPadEvent(training,[](training::Command){return true;},controls,press,false);
         SetTrainingMeterOptions({});draw();
     }
+    // The scenes after this pass draw without a remote offered.
+    SetTrainingRemote({});
+    Require(!TrainingRemoteOffered(),"The phone remote stayed offered after the Training shots");
     SetMenuGlyphs(3,0x40000,0x20000);
 }
 }

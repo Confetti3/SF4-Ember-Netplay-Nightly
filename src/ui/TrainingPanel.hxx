@@ -16,6 +16,7 @@ namespace sf4e { namespace ui {
 using TrainingSubmit = std::function<bool(training::Command)>;
 // The phone remote the live overlay offers (training::remote); unset in the UI lab, which hides its page.
 struct TrainingRemote { std::function<bool()> start; std::function<void()> stop; std::function<std::string()> url, pin, link; std::function<bool()> open; std::function<bool()> hudAllowed; std::function<void(bool)> allowHud; };  // link: the address with the PIN, what the QR code holds
+// An empty remote (no start) withdraws the offer, as the UI lab has none.
 void SetTrainingRemote(TrainingRemote remote);
 // room: where the member waits in their room's Training; the panel then has a
 // row that goes back to it (TrainingBackToRoomPress).
