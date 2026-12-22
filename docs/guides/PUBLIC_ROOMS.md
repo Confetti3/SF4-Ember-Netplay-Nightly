@@ -14,6 +14,8 @@ A locked Ember ID has to be unlocked first: the screen says **Unlock your Ember 
 
 **Public rooms** lists the open rooms, each with its host, area, seats taken, the classes of its players, and whether a match is on, it is locked or it is full.
 
+![Public rooms: Quick join, Create room and Paste room link over the list of rooms](../images/guides/user_netplay/public-rooms.webp)
+
 - **Quick join** joins an open room near you, with players near your class first. When nobody near your class has a free seat, it picks the best room for your area, and when none has a free seat it says so.
 - **Create room** opens a public room with you as host. Next, choose its name, size and table rules; change them later under Table options. You can have one public room open at a time.
 - **Paste room link** joins the room of a link copied from a bot or a site. **Copy room link** in a room copies its link, so friends can join from a browser or Discord.
@@ -45,6 +47,8 @@ Each player's class shows beside their name in public rooms. **Class emblems** i
 ## Friends
 
 **Friends** is on Home and in Online play. It lists your requests, the friends in a room (**Playing at table N**, **Watching table N**, **In Training**), those online and those offline. Select a friend for **Join**, **Watch** or **Invite to my room**; joining asks first, because your current room or game ends when you go.
+
+![Friends: requests, then friends in a room with Join or Invite, and a friend's card](../images/guides/user_netplay/friends.webp)
 
 - **Add a friend** from a public room: open a member's Player card and choose **Add friend**. Or give a player your **Friend code**, and they send a request to it with **Send request**.
 - **Accept** or **Decline** a request, or **Decline and block**. A friend's choices include **Remove friend** and **Block**. Undo a block in Profile, Friends, Blocked.

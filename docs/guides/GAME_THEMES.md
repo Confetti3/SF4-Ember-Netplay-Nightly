@@ -120,6 +120,9 @@ A menu whose bundle the game cannot read stays empty or stops responding. Take t
 
 1. Put the theme folder in `ember\themes`, then start the game. Ember looks for themes when the game starts, so a theme added while it runs shows after a restart.
 2. On the main menu, open **Settings > Interface > In-game themes**. Each row lists **The game's own** and every theme with that part's folder: **Main menu** the themes with `ui\main_menu`, **Battle HUD** those with `battle\hud`, and so on. Left and Right step through them; Select opens the list. Settings can change it only on the main menu, outside rooms and matches.
+
+   ![Settings > Interface > In-game themes, every part on The game's own](../images/guides/game_themes/settings.webp)
+
 3. A new main menu shows at once: the main menu fades and opens again. Other screens show their pick the next time they open.
 
 Ember remembers your pick. If the theme is gone the next time the game starts, Ember goes back to the game's own menus.

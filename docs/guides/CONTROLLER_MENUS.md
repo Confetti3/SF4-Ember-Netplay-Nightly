@@ -60,6 +60,8 @@ Settings > Controls > Controller lists **Controllers**: every connected controll
 
 **Set up a controller.** A controller Ember does not know yet asks "Ember does not know the buttons of ... yet" the first time you press it; press any button on it to start, or choose **Not now**. **Set up buttons** starts the same steps by hand. The **SET UP CONTROLLER** screen asks for each direction and button in turn: push the stick or press the button, then let go. The four directions, the six attacks and Start are needed; the rest (all three punches, all three kicks, the stick clicks, the sticks and Select) can be skipped with **Skip**. A button already used for another step is refused with the name of that step. **Back a step** redoes the last one, and holding any button for three seconds, or Esc, cancels. The summary at the end shows each step; press any button to see which step it is, select a step to press it again, then **Save** (or **Start over**, or **Cancel setup**). On that screen Light kick selects and Medium kick goes back, as they will in every menu.
 
+![SET UP CONTROLLER on its first step, Up, with every step Not set](../images/guides/controller_menus/pad-setup.webp)
+
 **Button layout.** Settings > Controls > Buttons > **Button layout** (or the controller's own Button layout) opens **BUTTON LAYOUT**, which says what each button does in fights for that controller. It changes nothing for your opponent, and can be changed only from the main menu, not during a game.
 
 - **Try your buttons**: press buttons to see which attacks they do.
@@ -74,6 +76,8 @@ Settings > Controls > Controller lists **Controllers**: every connected controll
 ![Button layout for an Xbox controller](../images/guides/controller_menus/button-layout.webp)
 
 **Layout and profiles.** The **Layout** row opens the **LAYOUT** list. **Ready-made** layouts are **Default** (the game's own), **Triggers for all three** (for six-button pads: all three punches on the left trigger, all three kicks on the right) and **Focus and throw** (the left shoulder does Focus attack and the left trigger throws). Below them are eight profile slots. Select on an empty slot saves your current layout there, with its Training buttons and extra button copies; on a saved profile, **Use** applies it, **Overwrite** replaces it with your current layout and **Delete** empties it, each after a question. **Save as profile** saves in the first free slot. A profile with a button this pad does not have says which ones are missing.
+
+![The LAYOUT list: the ready-made layouts, then the profile slots and what Profile 1 holds](../images/guides/controller_menus/button-profiles.webp)
 
 Settings' panels (Controls, Gameplay defaults, Interface, Account > Connections and the rest) use named value rows. Valid personal changes are coalesced and saved asynchronously. Saving/Saved/Error feedback is quiet; Retry saving resubmits after failure. Room rules still require Apply and host authority.
 
