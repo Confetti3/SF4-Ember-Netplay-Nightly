@@ -14,7 +14,7 @@ Press F10, or Start at the game's main menu.
 
 ## Home
 
-![Home](v2/home.png)
+![Home](../images/guides/v2_menus/home.png)
 
 Home lists Online play, Profile, Settings, Training, Play
 offline, Replays and News. On the right are your player card
@@ -38,7 +38,7 @@ Back at Home hides Ember and returns to the game.
 
 ## The header, Back and tabs
 
-![Settings with tabs and panels](v2/settings-tabs.png)
+![Settings with tabs and panels](../images/guides/v2_menus/settings-tabs.png)
 
 Each screen has a header: a Back button on the left, the screen's name, and
 above it a line that says where you are, such as Settings · Accessibility ·
@@ -110,7 +110,7 @@ Changes save by themselves. The hint bar shows Saved on the right.
 
 ## Values
 
-![A value's choices](v2/choices.png)
+![A value's choices](../images/guides/v2_menus/choices.png)
 
 Rows that hold a value come in three kinds.
 
@@ -132,7 +132,7 @@ Rows that hold a value come in three kinds.
 
 ## Popouts
 
-![A member's popout](v2/member-popout.png)
+![A member's popout](../images/guides/v2_menus/member-popout.png)
 
 Some rows hold a short list of actions. They open as a small popout: beside
 the row with a pad or the keyboard, or where you clicked with the mouse.
@@ -148,7 +148,7 @@ to close the popout.
 
 ## The room board
 
-![The room board](v2/room-board.png)
+![The room board](../images/guides/v2_menus/room-board.png)
 
 The room is one board. The tables are on the left, each a card with its
 state, players, score and ping. Members and chat share the column on the
@@ -207,7 +207,7 @@ Restore defaults. The panel shows a preview.
 
 ### The cinema picture
 
-![Watching with the cinema picture](v2/cinema.png)
+![Watching with the cinema picture](../images/guides/v2_menus/cinema.png)
 
 When you watch a game with its picture on, the board shows the picture
 large, over one row of table cards, instead of in a corner. Widen the tables
@@ -218,7 +218,7 @@ and keys.
 
 ## Toasts and Notifications
 
-![Toasts](v2/toasts.png)
+![Toasts](../images/guides/v2_menus/toasts.png)
 
 Ember's notices, such as a room left or an invitation, show as toasts at the
 bottom right. Each has a kind (Invitation, Room, Update, Match, System), its
@@ -240,7 +240,7 @@ notice as a row, with the same buttons. Select one to act on it.
 
 ## First run
 
-![The welcome](v2/welcome.png)
+![The welcome](../images/guides/v2_menus/welcome.png)
 
 A fresh install opens on a short welcome, three steps: speech, language and
 controller. Each answer is a row: move to it and press A, or click it. Next goes on, Back returns to the previous step, and Skip goes straight
@@ -248,7 +248,7 @@ to Home. Everything here is also in Settings.
 
 ## The on-screen keyboard
 
-![The on-screen keyboard](v2/keyboard.png)
+![The on-screen keyboard](../images/guides/v2_menus/keyboard.png)
 
 When you edit a text row with a pad, such as your player name, a keyboard
 opens under the field.
@@ -289,7 +289,7 @@ Speech. See [Accessibility](ACCESSIBILITY.md).
 
 ## Training
 
-![Training controls](v2/training.png)
+![Training controls](../images/guides/v2_menus/training.png)
 
 The Training menu's pages are tabs: Basic Settings, Dummy Settings,
 Recording Settings, Reversal Settings, Screen Display and Combo check. LB and
