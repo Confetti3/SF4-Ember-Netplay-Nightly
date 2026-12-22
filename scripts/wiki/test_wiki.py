@@ -6,6 +6,7 @@ from pathlib import Path
 
 import build
 import check
+import coverage
 import pictures
 import stale
 import publish
@@ -218,6 +219,44 @@ with tempfile.TemporaryDirectory() as folder:
     assert rebuild({name: b"docs changed" for name in ("a.webp", "b.webp", "e.webp", "g.webp")}) == ({}, []) \
         and not (wiki / pictures.RECORD).exists()
 assert pictures.blob(b"x\n") == "587be6b4c3f93f93c489c0111bba5596147a26cb"  # git hash-object
+
+# Coverage: a part of the interface the source has and no guide names, or no picture shows, is a warning; a
+# guide's picture that is not there is the one error. A crop keeps a part inside the 1280x720 render.
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    files = {
+        "locales/en.po": 'msgid "home.replays"\nmsgstr "Replays"\n\nmsgid "training.menu.tab.basic"\nmsgstr "Basic Settings"\n\n'
+                         'msgid "training.hitboxes"\nmsgstr "Hitboxes"\n\nmsgid "settings.tab.audio"\nmsgstr "Audio"\n\n'
+                         'msgid "settings.group.sounds"\nmsgstr "Sounds"\n',
+        "src/ui/ApplicationShell.cxx": 'rows={Row("replays",loc::T("home.replays"),loc::T("home.replays_detail"))};',
+        "src/ui/ApplicationShell__ShellScreens.cxx": 'title = loc::T("online.title"); return rows;',
+        "src/ui/ApplicationShell__Settings.cxx": 'static const SettingsPanel sounds{"sounds", "settings.group.sounds", I::Volume, &Sounds};\n'
+                                                 '{"tab-audio", "settings.tab.audio", {&sounds}}};',
+        "src/ui/TrainingPanel.cxx": 'return {{"basic",loc::T("training.menu.tab.basic")}};',
+        "src/ui/TrainingPageDisplay.cxx": 'auto hitboxes = Field("disp.hitboxes", "display", "training.hitboxes", "d", OffOn, &M::h, "hitboxes");\n'
+                                          'hitboxes.opens = "hitboxes";',
+        "README.md": "# Ember\n",
+        "docs/guides/A.md": "Open Replays, then Basic Settings.\n\n![Sounds](../images/sounds.webp)\n![Gone](../images/gone.webp)\n"
+                            "![Hand](images/hand.webp)\n",
+        "docs/guides/images/hand.webp": "",
+        "docs/images/sounds.webp": "",
+        "docs/images/manifest.tsv": "picture\tsource\nsounds.webp\trender tab-audio-sounds crop=0,600,1280,720\n",
+    }
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+    warnings, errors = coverage.report(root)
+    found = "\n".join(warnings)
+    assert 'home/replays "Replays": no picture (scene replays)' in found, found
+    assert 'training/display/hitboxes "Hitboxes": in no guide, no picture (scene training-hitboxes)' in found, found
+    assert "tab-audio/sounds" not in found and "training/basic" in found and "docs/guides/images/hand.webp (in" in found, found
+    assert errors == ["docs/guides/A.md shows docs/images/gone.webp, which is not there"], errors
+assert stale.cropped("render x crop=0,600,1280,720") == (0, 600, 1280, 720) and stale.cropped("render x") is None
+assert not stale.usable({"picture": "a.webp", "source": "render x crop=0,600,1300,720"})
+assert not stale.usable({"picture": "a.webp", "source": "render x crop=1,2"})
+# The real source still yields every kind of part, so a renamed file or pattern does not silently check nothing.
+kinds = {part.where.split("/")[0] for part in coverage.parts(build.ROOT)}
+assert {"home", "online", "training"} <= kinds and any(k.startswith("tab-") for k in kinds), kinds
 
 # The README still has both headings the wiki takes its install part between.
 readme = (build.ROOT / "README.md").read_text(encoding="utf-8").splitlines()

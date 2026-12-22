@@ -506,6 +506,10 @@ def main():
                                   not args.no_prs, args.framedata)
     print(f"docs at {sha[:9]}, coming soon from {', '.join(f'#{n}' for n in sorted(included)) or 'no pull requests'}")
     print("\n".join(report))
+    # What the guides leave out, for the run's summary; a guide's missing picture fails check.py.
+    import coverage
+    warnings, errors = coverage.report(ROOT, src)
+    print("\n".join(f"coverage: {line}" for line in warnings + errors))
 
 
 if __name__ == "__main__":
