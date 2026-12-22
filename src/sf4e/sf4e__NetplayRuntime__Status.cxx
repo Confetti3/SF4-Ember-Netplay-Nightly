@@ -6,6 +6,7 @@
 #include "sf4e__Music.hxx"
 #include "../netplay/PublishCadence.hxx"
 #include "../netplay/LatencyBoard.hxx"
+#include "../platform/ObsLinkFile.hxx"
 #include "../common/StartRefusal.hxx"
 #include "sf4e__CustomContent.hxx"
 
@@ -271,6 +272,16 @@ static void PublishDiscordPresence(const RuntimeSnapshot& snapshot) {
             runtime->discordPresenceKey=key;runtime->discordPresenceKeyValid=true;
         }
     }
+}
+
+// The overlay link of the table this player streams, for the Stream Host's Set up OBS.
+static void PublishObsLink(const netplay::IdentityView& identity) {
+    const auto link = platform::obs_link::For(identity.hub, identity.discordUser);
+    if (!link) return;
+    static platform::obs_link::File file(platform::obs_link::DefaultPath());
+    const auto kept = file.Keep(*link);
+    if (kept == platform::obs_link::Kept::Written) spdlog::info("Stream host: OBS link for table {} written", link->table);
+    else if (kept == platform::obs_link::Kept::Failed) spdlog::warn("Stream host: OBS link for table {} not written", link->table);
 }
 
 static void TraceSnapshot(const RuntimeSnapshot& snapshot) {
@@ -608,6 +619,7 @@ PostPublishState Publish() {
     FillNetworkDiagnostics(diagnostic);
     snapshot.netReport = diagnostic.netReport;
     if (runtime->room) snapshot.identity = runtime->room->Identity();
+    PublishObsLink(snapshot.identity);
     snapshot.identityTicket = runtime->identityTicket; snapshot.identityRequest = runtime->identityRequest;
     snapshot.identityRefusal = runtime->identityRefusal;
     snapshot.tournament = TournamentStatus();
