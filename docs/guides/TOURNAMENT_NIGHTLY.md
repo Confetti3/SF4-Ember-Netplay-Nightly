@@ -47,6 +47,9 @@ Ember's Discord server, then type the invite in **Invite code**. Brackets for
 test events are on `https://brackets.ember.fraccie.be`, where you sign in with
 Discord.
 
+How signing up, playing a set and running an event work is in
+[Tournament Mode](TOURNAMENT_MODE.md).
+
 ## Start Nightly before you use a link
 
 The bracket site, the tournament service and the Discord bot send `ember:`
