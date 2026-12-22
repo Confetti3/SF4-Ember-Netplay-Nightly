@@ -199,3 +199,98 @@ test("a series' rules text: up to 4000 characters or null, and each event it mak
   seriesClock(store, clock);
   assert.equal(store.get("rules-1")!.description, "Random stage. No Akuma.");
 });
+
+/** The dashboards' scripts, run with a stubbed page: what they draw and what they call. */
+async function desk(answer: (method: string, path: string) => unknown, me = { discord: discordId(1), admin: false, organizer: true }) {
+  const [{ DASH_COMMON, LEAGUE_DASH }, { TEAM_BUILDER }] = await Promise.all([import("../src/desk-league.ts"), import("../src/desk-team.ts")]);
+  const els = new Map<string, any>();
+  const $ = (id: string) => els.get(id) ?? els.set(id, { innerHTML: "", textContent: "" }).get(id);
+  const api = async (method: string, path: string) => {
+    try {
+      return answer(method, path);
+    } catch (e) {
+      $("error").textContent = (e as Error).message;
+      throw e;
+    }
+  };
+  const document = { head: { insertAdjacentHTML: () => {} }, querySelectorAll: () => [] };
+  const esc = (s: unknown) => String(s ?? "");
+  const tag = (state: string) => state;
+  const scripts = new Function("$", "api", "esc", "ME", "document", "tag", `${DASH_COMMON}${LEAGUE_DASH}${TEAM_BUILDER}\nreturn { teamPage, newTeam, myTeams, teamCard, finalsPick };`)($, api, esc, me, document, tag) as {
+    teamPage: (id: string) => Promise<void>;
+    newTeam: () => Promise<void>;
+    myTeams: () => Promise<void>;
+    teamCard: (team: object) => string;
+    finalsPick: (dash: object) => string;
+  };
+  return { ...scripts, html: () => $("desk").innerHTML as string, error: () => $("error").textContent as string };
+}
+
+test("a captain who does not organize keeps a finished event's team, and nobody else may", async () => {
+  const event = finished("kept-duo", null, [3, 4, 5, 6], "2026-11-28T21:00:00.000Z");
+  event.team = { size: 2, mode: "points" };
+  event.teams = [{ id: "kd-a", name: "Keepers", captain: discordId(3), players: [discordId(3), discordId(4)] }];
+  store.add(event);
+  const mine = async () => (await as(3, "GET", "/me/teams")).body;
+  assert.deepEqual((await mine()).keep.filter((k: { team: string }) => k.team === "kd-a"), [{ tournament: "kept-duo", title: "kept-duo", team: "kd-a", name: "Keepers" }]);
+  assert.equal((await as(4, "POST", "/tournaments/kept-duo/teams/kd-a/keep")).status, 403);
+  const made = await as(3, "POST", "/tournaments/kept-duo/teams/kd-a/keep");
+  assert.equal(made.status, 201);
+  const after = await mine();
+  assert.equal(after.teams.find((t: { id: string }) => t.id === made.body.id).role, "captain");
+  assert.equal(after.keep.some((k: { team: string }) => k.team === "kd-a"), false);
+  // A captain invites back by name whom they played with in an event's team, and nobody else is offered.
+  const id = made.body.id;
+  assert.equal((await as(3, "DELETE", `/teams/${id}/members/${discordId(4)}`)).status, 200);
+  assert.equal((await as(4, "GET", `/teams/${id}/manage`)).status, 403);
+  const manage = (await as(3, "GET", `/teams/${id}/manage`)).body;
+  assert.deepEqual(manage.played, [{ discord: discordId(4), name: "P4" }]);
+  const screen = await desk(() => manage, { discord: discordId(3), admin: false, organizer: false });
+  await screen.teamPage(id);
+  assert.match(screen.html(), new RegExp(`<form id="invite".*<option value="${discordId(4)}">P4</option>`));
+  assert.equal((await as(3, "POST", `/teams/${id}/members`, manage.played[0])).status, 201);
+  const full = await desk(() => ({ ...manage, team: { ...manage.team, members: [...manage.team.members, { ...manage.played[0], role: "starter", invited: true }] } }));
+  await full.teamPage(id);
+  assert.doesNotMatch(full.html(), /id="invite"/);
+});
+
+test("the team screens: a refusal draws no team data, a team is got from a kept one or an event, and each role has its own card", async () => {
+  const refused = await desk(() => {
+    throw new Error("only the team's captain may");
+  });
+  await refused.teamPage("emb");
+  assert.match(refused.html(), /Only the team's captain can manage it\..*<a class="button" href="\/team\/emb">Team page<\/a>/);
+  assert.doesNotMatch(refused.html(), /Roster|data-remove/);
+  assert.equal(refused.error(), "");
+
+  const keep = [{ tournament: "t1", title: "Duo Night", team: "a", name: "Aces" }, { tournament: "t2", title: "Trio Night", team: "b", name: "Bees" }];
+  const open = [{ id: "duo", title: "Duo Night 2", starts_at: null, size: 2 }];
+  const full = await desk(() => ({ teams: [], keep, open }));
+  await full.newTeam();
+  assert.match(full.html(), /Get a standing team.*Aces, from Duo Night.*<button class="primary" data-keep="a".*<button class="" data-keep="b"/);
+  const fresh = await desk(() => ({ teams: [], keep: [], open }));
+  await fresh.newTeam();
+  assert.match(fresh.html(), /<h2>Form one in an event</);
+  assert.match(full.html(), /Or form one in an event.*2v2.*<a class="button" href="\/t\/duo">Open event<\/a>/);
+  const none = () => ({ teams: [], keep: [], open: [] });
+  const organizer = await desk(none);
+  await organizer.newTeam();
+  assert.match(organizer.html(), /No team event has sign-ups open right now\..*href="#create">Create a team event/);
+  const player = await desk(none, { discord: discordId(2), admin: false, organizer: false });
+  await player.newTeam();
+  assert.doesNotMatch(player.html(), /#create/);
+  await player.myTeams();
+  assert.equal(player.html(), "");
+
+  const card = (role: string) => full.teamCard({ id: "a", name: "Aces", tag: null, members: 2, role });
+  assert.match(card("captain"), /href="#team\/a".*2 joined.*<span class="go">Manage team<\/span>/);
+  assert.match(card("member"), /href="\/team\/a".*<span class="go">Team page<\/span>/);
+  assert.match(card("invited"), /href="\/team\/a".*<span class="go now">Answer<\/span>/);
+});
+
+test("the season's finals are picked by title, and one not coming up stays in the list", async () => {
+  const { finalsPick } = await desk(() => ({}));
+  const coming = [{ id: "cup", title: "Winter Cup" }];
+  assert.equal(finalsPick({ season: {}, coming, finals: null }), '<select name="finals"><option value="">None</option><option value="cup">Winter Cup</option></select>');
+  assert.match(finalsPick({ season: { finals: { tournament: "old" } }, coming, finals: { title: null } }), /<option value="old" selected>old<\/option>/);
+});

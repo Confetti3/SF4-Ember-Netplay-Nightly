@@ -11,26 +11,27 @@ function seasonNow(league, at) {
   const open = league.seasons.filter((s) => !s.closed_at);
   return open.find((s) => (!s.starts_at || Date.parse(s.starts_at) <= at) && (!s.ends_at || Date.parse(s.ends_at) >= at)) ?? open.at(-1) ?? null;
 }
+const hubNew = (look) => '<p class="actions"><a class="button' + look + '" href="#create/series">New series</a><a class="button' + look + '" href="#create/league">New league</a></p>';
 const WHEN = { live: 0, check_in: 1, sign_ups: 2, planned: 3, draft: 4, finished: 5, archived: 6, cancelled: 7 };
 const FILTERS = [["now", "Live and upcoming", ["live", "check_in", "sign_ups", "planned"]], ["done", "Finished", ["finished", "archived", "cancelled"]], ["draft", "Drafts", ["draft"]]];
 let homeFilter = "now";
 async function home() {
   const at = Date.now();
-  const [{ tournaments }, { series }, { leagues }] = await Promise.all([api("GET", "/tournaments"), api("GET", "/series"), api("GET", "/leagues")]);
+  const [{ tournaments }, { series }, { leagues }, { teams }] = await Promise.all([api("GET", "/tournaments"), api("GET", "/series"), api("GET", "/leagues"), api("GET", "/me/teams")]);
   const myLeagues = leagues.filter(owns);
   const mySeries = series.filter(owns);
   const byId = new Map(tournaments.map((t) => [t.id, t]));
   // What needs them: each running event's attention list, and seasons past their end that are still open.
   const running = tournaments.filter((t) => t.state === "live" || t.state === "check_in");
   const attention = await Promise.all(running.map((t) => api("GET", "/tournaments/" + encodeURIComponent(t.id) + "/attention").then((a) => [t, a]).catch(() => [t, null])));
-  const WHY = { review: ["bad", "Needs review", "a game waits for your decision", "Open games"], waiting: ["planned", "Not started", "", "Run it"], held: ["", "Held", "you are holding it", "Run it"] };
+  const WHY = { review: ["bad", "Needs review", "a game waits for your decision", "Open games"], waiting: ["planned", "Not started", "", "Open sets"], held: ["", "Held", "you are holding it", "Open sets"] };
   const needs = [];
   for (const [t, a] of attention) {
     if (!a) continue;
-    for (const s of a.sets) needs.push([WHY[s.reason][0], WHY[s.reason][1], esc(t.title), esc(s.round_label) + ": " + esc(s.players.join(" vs ")) + (s.reason === "waiting" && s.since ? ", waiting " + ago(s.since) : WHY[s.reason][2] ? ", " + WHY[s.reason][2] : ""), "#" + encodeURIComponent(t.id), WHY[s.reason][3]]);
-    if (a.not_checked_in.length) needs.push(["planned", "Not checked in", esc(t.title), a.not_checked_in.length + " of " + t.entrants.length + " players", "#" + encodeURIComponent(t.id), "Entrants"]);
-    if (a.no_team?.length) needs.push(["planned", "No team", esc(t.title), a.no_team.length + " players without a team", "#" + encodeURIComponent(t.id), "Teams"]);
-    if (a.unlinked.length) needs.push([a.test_players ? "planned" : "bad", "No Ember ID", esc(t.title), esc(a.unlinked.join(", ")) + (a.test_players ? " joins as a test player" : " would be left out at the start"), "#" + encodeURIComponent(t.id), "Entrants"]);
+    for (const s of a.sets) needs.push([WHY[s.reason][0], WHY[s.reason][1], esc(t.title), esc(s.round_label) + ": " + esc(s.players.join(" vs ")) + (s.reason === "waiting" && s.since ? ", waiting " + ago(s.since) : WHY[s.reason][2] ? ", " + WHY[s.reason][2] : ""), "#" + encodeURIComponent(t.id) + "?tab=sets", WHY[s.reason][3]]);
+    if (a.not_checked_in.length) needs.push(["planned", "Not checked in", esc(t.title), a.not_checked_in.length + " of " + t.entrants.length + " players", "#" + encodeURIComponent(t.id) + "?tab=entrants", "Entrants"]);
+    if (a.no_team?.length) needs.push(["planned", "No team", esc(t.title), a.no_team.length + " players without a team", "#" + encodeURIComponent(t.id) + "?tab=entrants", "Teams"]);
+    if (a.unlinked.length) needs.push([a.test_players ? "planned" : "bad", "No Ember ID", esc(t.title), esc(a.unlinked.join(", ")) + (a.test_players ? " joins as a test player" : " would be left out at the start"), "#" + encodeURIComponent(t.id) + "?tab=entrants", "Entrants"]);
   }
   for (const l of myLeagues) for (const s of l.seasons) if (!s.closed_at && s.ends_at && Date.parse(s.ends_at) < at) {
     needs.push(["", "Season over", esc(l.title) + " · " + esc(s.title), "ended " + new Date(s.ends_at).toLocaleDateString() + "; close it to freeze the table and fill the finals", "#league/" + encodeURIComponent(l.id), "Close season"]);
@@ -47,7 +48,7 @@ async function home() {
       + '<strong class="hub-title">' + esc(l.title) + '</strong>'
       + (share !== null ? '<span class="progress" role="img" aria-label="' + Math.round(share * 100) + '% of the season done"><span style="width: ' + (share * 100).toFixed(1) + '%"></span></span>' : "")
       + (top.length ? '<ol class="mini">' + top.map((r, n) => '<li><span>' + (n + 1) + '&#160; ' + esc(r.name) + '</span><span class="faint">' + r.points + ' pts</span></li>').join("") + '</ol>' : '<span class="note">No points yet.</span>')
-      + '<span class="faint small">' + inLeague + (inLeague === 1 ? " series" : " series") + ' · ' + l.seasons.length + (l.seasons.length === 1 ? " season" : " seasons") + '</span></a>';
+      + '<span class="faint small">' + inLeague + (inLeague === 1 ? " series" : " series") + ' · ' + l.seasons.length + (l.seasons.length === 1 ? " season" : " seasons") + '</span><span class="go">Open</span></a>';
   };
   const EVERY = { weekly: "Weekly series", biweekly: "Every two weeks", monthly: "Monthly series" };
   const seriesCard = (x) => {
@@ -59,7 +60,7 @@ async function home() {
       + '<strong class="hub-title">' + esc(x.title) + '</strong>'
       + (now ? '<span class="row"><b class="hub-big">' + esc(now.title.replace(x.title, "").trim() || now.title) + '</b><span class="note">' + esc(STATES[now.state]) + ' · ' + now.entrants.length + ' players</span></span>' : '<span class="note">No event open right now.</span>')
       + (ahead.length ? '<span class="row" style="flex-wrap: wrap; gap: 6px">' + ahead.map((t) => '<span class="tag">' + esc(shortDate(t.starts_at)) + '</span>').join("") + '</span>' : "")
-      + '<span class="faint small">' + events.length + (events.length === 1 ? ' event so far' : ' events so far') + '</span></a>';
+      + '<span class="faint small">' + events.length + (events.length === 1 ? ' event so far' : ' events so far') + '</span><span class="go">Open</span></a>';
   };
   const [, , states] = FILTERS.find(([key]) => key === homeFilter);
   const shown = tournaments.filter((t) => states.includes(t.state)).sort((a, b) => WHEN[a.state] - WHEN[b.state] || Date.parse(a.starts_at ?? "9999") - Date.parse(b.starts_at ?? "9999"));
@@ -67,12 +68,13 @@ async function home() {
   const done = (t) => t.sets.filter((s) => s.winner).length;
   $("desk").innerHTML = '<div class="titlebar"><div><span class="eyebrow">Tournament desk</span><h1>Everything you run</h1></div><span class="row"><a class="button ghost" href="/desk/qa">Test guide</a><a class="button primary" href="#create">+ Create</a></span></div>'
     + (needs.length ? '<section class="needs"><h2>Needs you <span class="tag">' + needs.length + '</span></h2><ul>' + needs.map(([cls, label, what, note, href, go]) => '<li class="row"><span class="tag ' + cls + '">' + label + '</span><span class="grow"><b>' + what + '</b> <span class="note">· ' + note + '</span></span><a class="button" href="' + href + '">' + go + '</a></li>').join("") + '</ul></section>' : "")
-    + (myLeagues.length || mySeries.length ? '<section class="plain"><h2>Leagues and series</h2><div class="cards wide">' + myLeagues.map(leagueCard).join("") + mySeries.map(seriesCard).join("") + '</div></section>'
-      : '<section class="plain"><h2>Leagues and series</h2><p class="note">A series repeats an event every week or month and fills the calendar by itself. A league adds up points across events into a season table. <a href="#create/series">Start a series</a> or <a href="#create/league">a league</a>.</p></section>')
+    + '<section class="plain"><h2>Leagues and series</h2>' + (myLeagues.length || mySeries.length ? '<div class="cards wide">' + myLeagues.map(leagueCard).join("") + mySeries.map(seriesCard).join("") + '</div>' + hubNew(" ghost")
+      : '<p class="note">A series repeats an event every week or month and fills the calendar by itself. A league adds up points across events into a season table.</p>' + hubNew("")) + '</section>'
+    + '<section class="plain"><h2>Your teams</h2>' + (teams.length ? '<div class="cards">' + teams.map(teamCard).join("") + '</div>' : '<p class="note">A standing team keeps its name and players from event to event.</p>') + '<p class="actions"><a class="button ghost" href="#team/new">Get a team</a></p></section>'
     + '<section class="plain"><div class="row" style="flex-wrap: wrap"><h2 class="grow">Tournaments</h2><span class="seg" role="group" aria-label="Show">' + FILTERS.map(([key, label]) => '<button type="button" data-filter="' + key + '" aria-pressed="' + (key === homeFilter) + '">' + label + '</button>').join("") + '</span></div>'
     + (shown.length ? '<div class="cards">' + shown.map((t) => '<a class="card" style="flex-direction: column; align-items: stretch; gap: 8px" href="#' + esc(t.id) + '"><span class="row" style="justify-content: space-between">' + tag(t.state) + '</span><strong style="font-size: 17px">' + esc(t.title) + '</strong><span class="note">' + meta(t) + '</span>'
-      + (t.state === "live" || t.state === "finished" ? '<span class="faint small">' + done(t) + ' of ' + t.sets.length + ' sets done</span>' : "") + '</a>').join("") + '</div>'
-      : '<p class="note">' + (homeFilter === "now" ? 'Nothing live or coming up. <a href="#create">Create a tournament</a>.' : "None.") + '</p>')
+      + (t.state === "live" || t.state === "finished" ? '<span class="faint small">' + done(t) + ' of ' + t.sets.length + ' sets done</span>' : "") + '<span class="go">Open</span></a>').join("") + '</div>'
+      : '<p class="note">' + (homeFilter === "now" ? 'Nothing live or coming up.</p><p class="actions"><a class="button" href="#create">Create a tournament</a></p>' : "None.</p>"))
     + '</section>';
   for (const b of document.querySelectorAll("[data-filter]")) b.onclick = () => { homeFilter = b.dataset.filter; home(); };
 }

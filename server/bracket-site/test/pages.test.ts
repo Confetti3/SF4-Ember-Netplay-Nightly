@@ -161,10 +161,10 @@ test("an event leads to its series and its season's table", async () => {
 test("the admin's tournament list is a table that folds into short rows on a phone", () => {
   const admin = adminPage({ name: "Admin", admin: true });
   // The numbers carry their unit for the folded row, where the column heads are hidden.
-  for (const part of ['<table class="brief">', '<td data-unit="players">', '<td data-unit="sets">', 'class="button open"']) assert.ok(admin.includes(part), part);
+  for (const part of ['<table class="brief">', '<td data-unit="players">', '<td data-unit="sets">', '<a class="button" href="/desk#']) assert.ok(admin.includes(part), part);
   assert.match(admin, /@media \(max-width: 640px\) \{[^@]*table\.brief td\[data-unit\]::after \{ content: " " attr\(data-unit\); \}/);
-  // Open is hidden there because the title is the same link, at touch height.
-  assert.match(admin, /table\.brief \.open \{ display: none; \}/);
+  // Open and More stay in the folded row too, whatever the row holds.
+  assert.match(admin, /table\.brief td:last-child:not\(:has\(button\)\) \{ display: block; \}/);
   assert.match(admin, /table\.brief td:first-child > a \{[^}]*min-height: 44px/);
   assert.ok(admin.includes(`'<tr><td><a href="/desk#' + esc(t.id) + '">`));
 });

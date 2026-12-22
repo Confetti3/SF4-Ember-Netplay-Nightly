@@ -183,7 +183,7 @@ button:disabled { opacity: .5; cursor: default; }
 .ghost:hover, .button.ghost:hover { background: var(--panel-2); color: var(--ivory); }
 .danger { border-color: #7a3a33; color: var(--error); background: none; } .danger:hover { background: #3a201c; color: var(--error); }
 .big { min-height: 52px; font-size: 1.0625rem; padding: 12px 26px; }
-form > button, form p > button { align-self: flex-start; }
+form > button, form p > button { align-self: flex-start; } form.inline > button { align-self: flex-end; }
 .wide, .sets { overflow-x: auto; }
 .scroll:focus-visible { outline-offset: -2px; }
 table { border-collapse: collapse; width: 100%; } .table > table { min-width: 520px; } .table > table:has(th:nth-child(6)) { min-width: 820px; } .table td:first-child:has(a) { min-width: 10rem; } a.line { text-decoration: none; } td a { text-decoration: none; font-weight: 600; } td, th { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -247,13 +247,13 @@ a.card[style*="column"] { justify-content: flex-start; }
   table.brief td:first-child { order: 0; flex: 1 1 0; min-width: 50%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } table.brief td:first-child br { display: none; }
   table.brief td:first-child > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; }
   table.brief td:nth-child(3) { order: 3; } table.brief td[data-unit]::after { content: " " attr(data-unit); }
-  table.brief td:last-child { order: 1; } table.brief td:last-child:not(:has(button)), table.brief .open { display: none; }
+  table.brief td:last-child { order: 1; } table.brief td:last-child:not(:has(button)) { display: none; }
 }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 4px; background: var(--deep); }
 .seg button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 3px; background: none; color: var(--muted); font-size: .875rem; }
 .seg button:hover { background: none; color: var(--ivory); } .seg button[aria-pressed=true] { background: var(--button); color: var(--ivory); }
 .seg button:focus-visible { outline-offset: -2px; }
-@media (pointer: coarse) { .seg button { min-height: 44px; } }
+@media (pointer: coarse), (max-width: 640px) { .seg button { min-height: 44px; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips button { border-radius: 999px; background: none; border-color: var(--border); color: var(--muted); font-size: .875rem; padding: 6px 14px; }
 .chips button[aria-pressed=true] { border-color: var(--ember); background: var(--button); color: var(--ivory); }
 .code { font-size: 18px; letter-spacing: .06em; color: var(--success); word-break: break-all; }

@@ -212,3 +212,10 @@ test("an admin in the game: watching asks for no reason, any other change is log
   const [, log] = await call("admin", "GET", `/admin/log?tournament=${live.id}`);
   assert.deepEqual(log.log.map((r: { note: string }) => r.note), ["typed reason", "from the game"]);
 });
+
+test("the admin page's actions are buttons, and a tournament row keeps the rest under More", async () => {
+  const { adminPage } = await import("../src/admin-page.ts");
+  const page = adminPage({ name: "Admin", admin: true });
+  for (const part of ['<a class="button ghost" href="#log">Whole admin log</a>', ">Tournaments</a>", '<details class="more"><summary class="button ghost" aria-label="More for ']) assert.ok(page.includes(part), part);
+  assert.doesNotMatch(page, /Their tournaments|class="button open"/);
+});
