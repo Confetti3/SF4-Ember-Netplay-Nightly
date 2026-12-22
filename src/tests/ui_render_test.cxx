@@ -416,7 +416,7 @@ void StressAtlas(Renderer& renderer, int iterations, unsigned seed) {
 #include "ui_render_news.hxx"
 #include "ui_render_replay_controls.hxx"
 #include "ui_render_camera_panel.hxx"
-#include "../ui/AppearanceGrid.hxx"
+#include "ui_render_appearance.hxx"
 #include "ui_render_reports.hxx"
 #include "ui_render_prompts.hxx"
 #include "ui_render_controllers.hxx"
@@ -890,8 +890,8 @@ int main(int argc, char** argv) {
             // A Settings panel's screen ("tab-gameplay/defaults") is shot without its slash.
             const auto page=[&](const char* screen){shell.Navigation().Home();if(std::string(screen)!="home")shell.Navigation().Push(screen);
                 std::string shot=screen;std::replace(shot.begin(),shot.end(),'/','-');
-                // Profile's portrait loads after its first frames; give it a moment, as the costume grid waits for its cards.
-                if(art&&shot=="profile")for(int i=0;i<60;++i){draw();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+                // Profile's portrait loads after its first frames.
+                if(shot=="profile")DrawUntilArtLoaded(art.get(),[&]{draw();},shot);
                 draw(shot.c_str());};
             SetMenuGlyphs(3,0x40000,0x20000);
             ShootGameSettingsCard(view,draw);
@@ -923,26 +923,7 @@ int main(int argc, char** argv) {
             page("selection");
             // The board once every color preview of the pick's costume has loaded.
             const auto showAppearance=[&](const std::string& shot){
-                if(art){
-                    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
-                    bool loaded=false;
-                    do{
-                        art->Pump();loaded=true;
-                        for(int color:selection::AllowedColors(pick.fighter,pick.costume,availability(pick.fighter))){
-                            const auto img=art->Appearance(pick.fighter,pick.costume,color);
-                            if(img.missing)throw std::runtime_error("Appearance preview asset is missing: "+shot+" "+std::to_string(color));
-                            loaded=loaded&&img.texture!=0;
-                        }
-                        // The costume grid's cards show each costume in its gallery colour, at either size.
-                        if(selector.Navigation().Screen()=="costumes")for(int costume:selection::AllowedCostumes(pick.fighter,availability(pick.fighter)))
-                            for(bool large:{false,true}){const auto img=art->Character(pick.fighter,costume,GalleryColor(selection::AllowedColors(pick.fighter,costume,availability(pick.fighter)),pick.color),large);loaded=loaded&&(img.missing||img.texture!=0);}
-                        // The color gallery's cards show each color of the costume, at either size.
-                        if(shot=="look-color-grid")for(int color:selection::AllowedColors(pick.fighter,pick.costume,availability(pick.fighter)))
-                            for(bool large:{false,true}){const auto img=art->Character(pick.fighter,pick.costume,color,large);loaded=loaded&&(img.missing||img.texture!=0);}
-                        if(!loaded)std::this_thread::sleep_for(std::chrono::milliseconds(5));
-                    }while(!loaded&&std::chrono::steady_clock::now()<deadline);
-                    if(!loaded)throw std::runtime_error("Appearance preview loading timed out: "+shot);
-                }
+                if(art)WaitForAppearance(*art,pick,availability(pick.fighter),selector.Navigation().Screen()=="costumes",shot=="look-color-grid",shot);
                 draw(shot.c_str());
             };
             // SF4E_UI_RENDER_GALLERY: once per run, every fighter's costumes,
@@ -989,7 +970,7 @@ int main(int argc, char** argv) {
             for(const char* screen:{"stage","random-pool","options"}){
                 selector.Navigation().Home();selector.Navigation().Push(screen);
                 // The stage previews load after the page's first frames.
-                if(art&&std::string(screen)=="stage")for(int i=0;i<150;++i){draw();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+                if(std::string(screen)=="stage")DrawUntilArtLoaded(art.get(),[&]{draw();},screen);
                 draw(screen);
             }
             CheckSelectOnRandomPoolRestoresStage(selector,stagePool,draw);

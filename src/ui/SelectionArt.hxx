@@ -44,6 +44,8 @@ public:
     SelectionArt(const SelectionArt&) = delete;
     SelectionArt& operator=(const SelectionArt&) = delete;
     void Pump();
+    // A picture asked for is still being read or decoded, or waits for Pump to upload it.
+    bool Loading();
     // The thumbnail's longest side; `large` decodes up to 512 pixels.
     static constexpr int ThumbnailSide = 128;
     SelectionImage Portrait(int fighter, bool large = false);
