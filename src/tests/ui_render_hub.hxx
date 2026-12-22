@@ -64,8 +64,8 @@ void ShootHub(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,const 
     h.streams={s1,s2,s3};
     {netplay::HubReplay r;r.set="r1-1";r.matchId="emt_r1-1";r.round="Round 1";r.players[0]="Ashgrove";r.players[1]="Minnow";r.score[0]=2;r.scored=true;r.games=2;
      netplay::HubReplay q=r;q.set="r1-2";q.matchId="emt_r1-2";q.players[0]="Kuro";q.players[1]="Velvet";q.score[0]=1;q.score[1]=2;q.games=3;h.replays={q,r};}
-    h.chat={{1,1794510000,"d_org","FRaccie","Set 5 is on Stream 1"},{2,1794510030,"d_velvet","Velvet","gg game 2"},{3,1794510050,"d_kuro","Kuro","one sec, pad"},
-        {4,1794510070,"d_org","FRaccie","Kuro you are on deck, join your set room please"},{5,1794510090,"d_minnow","Minnow","ready"}};
+    h.chat={{1,1794510000,"d_org","Ember Player","Set 5 is on Stream 1"},{2,1794510030,"d_velvet","Velvet","gg game 2"},{3,1794510050,"d_kuro","Kuro","one sec, pad"},
+        {4,1794510070,"d_org","Ember Player","Kuro you are on deck, join your set room please"},{5,1794510090,"d_minnow","Minnow","ready"}};
     h.chatLast=5;
     h.present={{"d_minnow","Minnow","streamer"},{"d_kuro","Kuro","player"},{"d_ryu","Ryu Main","player"},{"d_marlowe","Marlowe","viewer"}};
     h.entrants={{"d_ash","Ashgrove","emb_Ashgrove",true},{"d_velvet","Velvet","emb_Velvet",true},{"d_minnow","Minnow","emb_Minnow",true},

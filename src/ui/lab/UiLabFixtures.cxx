@@ -24,7 +24,7 @@ ui::ShellView FakeView() {
     // This PC's own confirmed online games: fewer than the account's rated games, which the bridge counts from every PC.
     view.preferences.record.wins = 312; view.preferences.record.losses = 198;
     view.automaticCountry = CountryCode::Parsed("US");
-    view.automaticArea = Area::EuropeWest;
+    view.automaticArea = Area::NaEast;
     view.selectionSummary = "Ryu / Original / Color 01 / Ultra I";
     // The pick the room's Ultra button and Table options' Ultra row step and open.
     view.fighterName = "Ryu"; view.ultraName = "Ultra I: Metsu Hadoken"; view.ultraSteps = view.colorSteps = true;
