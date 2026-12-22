@@ -911,6 +911,7 @@ int main(int argc, char** argv) {
             CheckControllerStatusHint(shell,view,draw,page);
             CheckSettingsSaveErrorAndPortraitRetry(shell,view,draw,page);
             view.settingsError.clear();shell=ApplicationShell{};
+            shell.SetTournamentService(IdentityPanel::EmberService); // The one service the shots link.
             page("selection");
             // The board once every color preview of the pick's costume has loaded.
             const auto showAppearance=[&](const std::string& shot){

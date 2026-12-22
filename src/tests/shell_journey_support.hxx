@@ -41,6 +41,8 @@ struct Harness {
  HeadlessImGui imgui; // last: created after the shell and destroyed before it
  Harness(){
   view.canEditPreferences=view.canOpenRoom=view.helperReady=view.controllerReady=view.canChangeController=true;
+  // One service for everything, whatever this build's tournament service is; TournamentServiceSplit names two.
+  shell.SetTournamentService(IdentityPanel::EmberService);
   // The matches told are kept in memory, so a journey never reads or writes this PC's own file.
   shell.SetAnnouncedStore([]{return std::vector<sf4e::platform::AnnouncedMatch>{};},[](const std::vector<sf4e::platform::AnnouncedMatch>&){return true;});
  }
