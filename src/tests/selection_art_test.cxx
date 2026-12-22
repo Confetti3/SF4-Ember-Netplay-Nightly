@@ -162,6 +162,8 @@ int main() {
         auto image = art.Ultra(ken, 0);
         for (int frame = 0; frame < 30; ++frame) { art.Pump(); image = art.Ultra(ken, 0); Sleep(1); }
         CHECK(!image.missing && !image.texture);
+        // Waiting for its retry is still loading, so the render test does not shoot a picture without it.
+        CHECK(art.Loading());
         Write(ultra, png);
         image = Settle(art, [&] { return art.Ultra(ken, 0); }, 2000);
         CHECK(image.texture && !image.missing);

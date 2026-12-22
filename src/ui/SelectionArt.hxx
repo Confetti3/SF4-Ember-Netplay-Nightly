@@ -44,7 +44,7 @@ public:
     SelectionArt(const SelectionArt&) = delete;
     SelectionArt& operator=(const SelectionArt&) = delete;
     void Pump();
-    // A picture asked for is still being read or decoded, or waits for Pump to upload it.
+    // A picture asked for is still being read or decoded, waits for Pump to upload it, or failed and waits for its retry while still asked for.
     bool Loading();
     // The thumbnail's longest side; `large` decodes up to 512 pixels.
     static constexpr int ThumbnailSide = 128;

@@ -441,8 +441,10 @@ bool SelectionArt::Loading() {
     auto& state = *impl_;
     std::lock_guard<std::mutex> lock(state.mutex);
     if (!state.jobs.empty() || !state.completed.empty()) return true;
+    // One waiting for its retry counts while a screen still asks for it (the retry comes with a request).
     for (const auto& entry : state.entries)
-        if (entry.second.state == Impl::State::Queued) return true;
+        if (entry.second.state == Impl::State::Queued ||
+            (entry.second.state == Impl::State::Waiting && entry.second.lastUse + 1 >= state.frame)) return true;
     return false;
 }
 void SelectionArt::Pump() {
