@@ -434,7 +434,7 @@ function roomsEnvironment({ initialKey = 'usf4', bodies = {}, games = null }) {
   const calls = [];
   const sets = [];
   const copies = [];
-  const location = { pathname: '/rooms', search: initialKey === 'usf4' ? '' : '?game=' + initialKey, hash: '' };
+  const location = { origin: 'https://embernetplay.link', pathname: '/rooms', search: initialKey === 'usf4' ? '' : '?game=' + initialKey, hash: '' };
   const history = {
     replaceState(_state, _title, url) {
       const text = String(url);
