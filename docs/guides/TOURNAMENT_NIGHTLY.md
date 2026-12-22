@@ -20,6 +20,10 @@ Nightly is a daily test build. In rooms you meet only other Nightly players.
 
 1. In Ember, open **Online play › Tournaments**. The first time, it opens
    **Setup**.
+   If you used Ember Tournament Test and have no Ember ID from Stable or
+   Nightly, restore the test app's ID first (see
+   [The old Ember Tournament Test app](#the-old-ember-tournament-test-app)),
+   then come back here.
 2. Select each row until it is done, or press the **Fix all** button shown
    at the bottom:
    - **Ember ID** says **Fix** until Select makes your Ember ID on this PC,
@@ -65,11 +69,13 @@ Before you delete them, keep what you want:
 
 - **Replays:** copy the files in `%APPDATA%\sf4e-tournament-test\replays` into
   `%APPDATA%\sf4e\replays`.
-- **The test app's Ember ID:** only if you have no Ember ID of your own yet.
-  Nightly shares its Ember ID with Stable on this PC, and restoring the test
-  app's ID moves that one aside: sites linked to it no longer know you. If you
-  already have an Ember ID, keep it and skip this (you can first save a
-  backup of your own ID the same way).
+- **The test app's Ember ID:** only if you had no Ember ID before Setup, and
+  do it before you select **Ember ID** in Setup. Nightly shares its Ember ID
+  with Stable on this PC, and restoring the test app's ID moves that one
+  aside: sites linked to it no longer know you. If you already have an Ember
+  ID, keep it and skip this (you can first save a backup of your own ID the
+  same way). If Setup already made one, restoring moves it and its Discord
+  link aside, so link Discord again in Setup afterwards.
   1. In the test app, open **Online play › Ember ID › Backup and restore**.
      Type a passphrase in **Backup passphrase** and again in
      **Repeat passphrase**, then choose **Save backup**. **Last backup** shows
