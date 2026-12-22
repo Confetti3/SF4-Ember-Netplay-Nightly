@@ -132,7 +132,7 @@ Ember keeps your settings in `%APPDATA%\sf4e`, so they stay through updates. **S
 | [Training lab](docs/guides/TRAINING_LAB.md) | Frame meter, hitboxes, the Data panel, dummy recording and replies, Combo check and the phone remote |
 | [Custom rooms](docs/guides/CUSTOM_ROOMS.md) | Tables, queues, spectators and room rules |
 | [Public rooms](docs/guides/PUBLIC_ROOMS.md) | Quick join, the public room list, Rankings and Friends |
-| [Tournaments](docs/guides/TOURNAMENT_MODE.md) | Ember ID and playing organized tournaments |
+| [Tournaments](docs/guides/TOURNAMENT_MODE.md) | Signing up, playing called sets and organizing events in the game and on the bracket site |
 | [Accessibility](docs/guides/ACCESSIBILITY.md) | Speech, TV mode and the accessibility button |
 | [Input lag](docs/guides/INPUT_LAG.md) | Input delay and the game's own settings |
 | [Discord](docs/guides/DISCORD.md) | Invitations, your Discord status and privacy |

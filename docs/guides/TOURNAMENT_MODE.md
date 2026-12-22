@@ -38,7 +38,7 @@ Select a row to fix it, or press the **Fix all** button at the bottom.
 |---|---|
 | **Ember ID** | Select makes your Ember ID on this PC. Nothing to type. A passphrase-protected ID asks for its passphrase. |
 | **Tournament service** | Ember's own tournament service is built in. Select trusts it; nothing to type. |
-| **Discord** | Says **Not connected** until you connect your Discord account; then it shows your Discord name. Sign-up on the bracket site and the Discord buttons need this link. |
+| **Discord** | Says **Not connected** until you connect your Discord account here; then it shows your Discord name. Connect it in this row, not on the Ember ID screen: sign-up on the bracket site and the Discord buttons go by this link. |
 | **Network** | Your connection type, for information. |
 | **Linked accounts** | Optional. Not needed for Ember's own tournaments. |
 
@@ -50,7 +50,9 @@ Sign up for an event in either place:
 
 - On the event's page on the bracket site: sign in with Discord, then
   **Sign up**. During check-in the same page has **Check in**, and **Leave**
-  takes you out.
+  takes you out. Once the event is live, **Leave the tournament** drops you out
+  (your sets left go to your opponents), and **Forfeit this set** gives one set
+  to your opponent while you stay in.
 - In the event's Discord channel: the event's message has **Sign up** and
   **Leave** while sign-ups are open, and **Check in** during check-in.
 
@@ -133,10 +135,10 @@ The set's rule is always the same: each game's result goes to the tournament
 by itself, a player who leaves during a game loses that game, and when
 something else goes wrong, the organizer decides.
 
-- **Your opponent left.** Stay in the room. If they left during a game, that
+- **Opponent left**: stay in the room. If they left during a game, that
   game goes to you. They can rejoin and the set goes on; if they do not come
   back, the organizer decides.
-- **Result in review by the organizer.** A game ended without a clear result,
+- **Result in review by the organizer**: a game ended without a clear result,
   for example after a disconnect. Stay in the room while the organizer
   decides it.
 - **You're next on stream**, or your set waits at a stream table. Stay in the
@@ -322,8 +324,9 @@ The bracket site is Ember's own. On Nightly it is
 
 - **Home** lists the events open or live and the latest results, and who is
   signed in.
-- **An event's page** has the bracket, the rules, and Sign up, Check in and
-  Leave. A player whose set is being played sees **Join your match** there.
+- **An event's page** has the bracket, the rules, and **Sign up**, **Check in**
+  and **Leave**; once the event is live, **Forfeit this set** and **Leave the
+  tournament**. A player whose set is being played sees **Join your match** there.
   After the event, its report shows the podium and stats.
 - **The desk** (`/desk`) is the organizers' page: make, set up and move events,
   the players and their seeding, the sets, the stream, overlays for OBS and the
