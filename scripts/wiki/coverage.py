@@ -7,7 +7,8 @@ for its English label (locales/en.po) in a guide, and for a picture of it: a man
 part's own (UiRenderTest names a scene after its screen, "tab-interface-match-hud", "training-hitboxes").
 
 It also lists the guides with no picture, the pictures guides use that no manifest row makes (nothing refreshes
-them), and the pictures older than the interface they show (stale.py).
+them), the pictures the manifest makes that no guide shows, and the pictures older than the interface they show
+(stale.py).
 
 It reports and does not block, so a missing guide section never stops the wiki. One thing fails it: a guide that
 shows a picture which is not there (exit 1). With --src the guides come from another checkout (build.py
@@ -45,7 +46,9 @@ class Part(NamedTuple):
 def catalog(src):
     """locales/en.po as {key: English text}."""
     text = (src / "locales/en.po").read_text(encoding="utf-8")
-    return {k: v.replace('\\"', '"') for k, v in re.findall(r'^msgid "([^"]+)"\nmsgstr "((?:[^"\\]|\\.)*)"', text, re.M)}
+    # A long msgstr is split over lines: msgstr "" then one quoted piece per line.
+    entries = re.findall(r'^msgid "([^"]+)"\nmsgstr ((?:"(?:[^"\\]|\\.)*"\n?)+)', text, re.M)
+    return {k: "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', v)).replace('\\"', '"') for k, v in entries}
 
 
 def parts(src):
@@ -141,6 +144,12 @@ def report(code=ROOT, docs=None):
                 errors.append(f"{path} shows {picture}, which is not there")
             elif picture.startswith("docs/") and picture.removeprefix("docs/images/") not in listed:
                 warnings.append(f"{picture} (in {path}) has no row in {stale.MANIFEST}: no capture refreshes it")
+    # A picture the manifest makes that no guide, README or site page shows is refreshed for nobody.
+    used = {picture.removeprefix("docs/images/") for found in shown.values() for picture in found}
+    site = "\n".join(p.read_text(encoding="utf-8", errors="ignore") for p in (code / "scripts/site").glob("*.py"))
+    for picture in sorted(listed - used):
+        if f"images/{picture}" not in site:
+            warnings.append(f"{stale.MANIFEST} makes {picture}, which no guide shows")
     try:
         warnings += [f"stale picture {line}" for line in stale.stale(rows, code)]
     except Exception as error:  # A checkout without history (a shallow clone) dates nothing.

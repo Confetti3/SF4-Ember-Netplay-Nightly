@@ -227,7 +227,7 @@ with tempfile.TemporaryDirectory() as folder:
     files = {
         "locales/en.po": 'msgid "home.replays"\nmsgstr "Replays"\n\nmsgid "training.menu.tab.basic"\nmsgstr "Basic Settings"\n\n'
                          'msgid "training.hitboxes"\nmsgstr "Hitboxes"\n\nmsgid "settings.tab.audio"\nmsgstr "Audio"\n\n'
-                         'msgid "settings.group.sounds"\nmsgstr "Sounds"\n',
+                         'msgid "settings.group.sounds"\nmsgstr ""\n"Sou"\n"nds"\n',
         "src/ui/ApplicationShell.cxx": 'rows={Row("replays",loc::T("home.replays"),loc::T("home.replays_detail"))};',
         "src/ui/ApplicationShell__ShellScreens.cxx": 'title = loc::T("online.title"); return rows;',
         "src/ui/ApplicationShell__Settings.cxx": 'static const SettingsPanel sounds{"sounds", "settings.group.sounds", I::Volume, &Sounds};\n'
@@ -240,7 +240,9 @@ with tempfile.TemporaryDirectory() as folder:
                             "![Hand](images/hand.webp)\n",
         "docs/guides/images/hand.webp": "",
         "docs/images/sounds.webp": "",
-        "docs/images/manifest.tsv": "picture\tsource\nsounds.webp\trender tab-audio-sounds crop=0,600,1280,720\n",
+        "docs/images/manifest.tsv": "picture\tsource\nsounds.webp\trender tab-audio-sounds crop=0,600,1280,720\n"
+                                    "unused.webp\trender home\n",
+        "docs/images/unused.webp": "",
     }
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -251,6 +253,9 @@ with tempfile.TemporaryDirectory() as folder:
     assert 'training/display/hitboxes "Hitboxes": in no guide, no picture (scene training-hitboxes)' in found, found
     assert "tab-audio/sounds" not in found and "training/basic" in found and "docs/guides/images/hand.webp (in" in found, found
     assert errors == ["docs/guides/A.md shows docs/images/gone.webp, which is not there"], errors
+    # A label split over lines is read whole; a picture the manifest makes and no guide shows is a warning.
+    assert coverage.catalog(root)["settings.group.sounds"] == "Sounds"
+    assert "makes unused.webp, which no guide shows" in found and "makes sounds.webp" not in found, found
 assert stale.cropped("render x crop=0,600,1280,720") == (0, 600, 1280, 720) and stale.cropped("render x") is None
 assert not stale.usable({"picture": "a.webp", "source": "render x crop=0,600,1300,720"})
 assert not stale.usable({"picture": "a.webp", "source": "render x crop=1,2"})
