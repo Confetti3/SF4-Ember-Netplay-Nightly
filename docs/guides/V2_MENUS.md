@@ -94,7 +94,7 @@ Settings opens on Account.
 | Interface | Screen and text, Match HUD, Room layout, Watched game, In-game themes |
 | Audio | Sounds, Music |
 | Accessibility | Speech, On-screen help |
-| System | Updates, Support, Help & about |
+| System | Updates, Vulkan, Vulkan options, Support, Help & about |
 
 - Move along the panels: the one you are on shows its rows beside it. Press
   Right or A (Enter, or click) to step into them.
@@ -291,8 +291,8 @@ Speech. See [Accessibility](ACCESSIBILITY.md).
 
 ![Training controls](v2/training.png)
 
-The training controls' pages are tabs: Dummy, Position, Dummy reply,
-Dummy recording, Frame data and HUD. LB and RB (Page Up and Page Down) step
-them. Select on a setting shows all its values at once. On an Xbox pad, R3
-(press the right stick) opens and closes the controls too. See [Training
-lab](TRAINING_LAB.md).
+The Training menu's pages are tabs: Basic Settings, Dummy Settings,
+Recording Settings, Reversal Settings, Screen Display and Combo check. LB and
+RB (Page Up and Page Down) step them. Select on a setting shows all its values
+at once. A tap of Start or F6 opens and closes the menu, and on an Xbox pad R3
+(press the right stick) does too. See [Training lab](TRAINING_LAB.md).
