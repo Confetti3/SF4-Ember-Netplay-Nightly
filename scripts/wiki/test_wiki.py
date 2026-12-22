@@ -238,7 +238,7 @@ with tempfile.TemporaryDirectory() as folder:
         "src/ui/TrainingPageDisplay.cxx": 'auto hitboxes = Field("disp.hitboxes", "display", "training.hitboxes", "d", OffOn, &M::h, "hitboxes");\n'
                                           'hitboxes.opens = "hitboxes";',
         "README.md": "# Ember\n",
-        "docs/guides/A.md": "Open Replays, then Basic Settings.\n\n![Sounds](../images/sounds.webp)\n![Gone](../images/gone.webp)\n"
+        "docs/guides/A.md": "Open **Replays**, then Basic Settings, then Settings > Audio > Sounds.\n\n![Sounds](../images/sounds.webp)\n![Gone](../images/gone.webp)\n"
                             "![Hand](images/hand.webp)\n",
         "docs/guides/images/hand.webp": "",
         "docs/images/sounds.webp": "",
@@ -256,7 +256,7 @@ with tempfile.TemporaryDirectory() as folder:
     assert "tab-audio/sounds" not in found and "training/basic" in found and "docs/guides/images/hand.webp (in" in found, found
     assert errors == ["docs/guides/A.md shows docs/images/gone.webp, which is not there"], errors
     # A label split over lines is read whole; a picture the manifest makes and no guide shows is a warning.
-    assert coverage.catalog(root)["settings.group.sounds"] == "Sounds"
+    assert labels.labels(root)["settings.group.sounds"] == "Sounds"
     assert "makes unused.webp, which no guide shows" in found and "makes sounds.webp" not in found, found
 assert stale.cropped("render x crop=0,600,1280,720") == (0, 600, 1280, 720) and stale.cropped("render x") is None
 assert not stale.usable({"picture": "a.webp", "source": "render x crop=0,600,1300,720"})
@@ -277,6 +277,9 @@ if os.environ.get("GITHUB_EVENT_NAME", "pull_request") == "pull_request":
     assert not problems, "\n".join(problems)
 for line in problems:
     print("warning: guide label:", line)
+# A one-word label counts in bold or as a step of a menu path, not inside a sentence; a wrapped label counts.
+assert labels.named("Sounds", "Settings > Audio > Sounds.") and labels.named("Sounds", "the **Sounds** panel")
+assert not labels.named("Sounds", "Sounds play here.") and labels.named("Use this slot", "**Use this\nslot**")
 # A new Settings panel, a guide that drops a label and a renamed key each fail.
 with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
@@ -286,7 +289,11 @@ with tempfile.TemporaryDirectory() as folder:
     (root / "locales/en.po").write_text('msgid "settings.group.new"\nmsgstr "New panel"\n\nmsgid "training.hitboxes"\nmsgstr "Hitboxes"\n\n'
                                         'msgid "training.new_row"\nmsgstr "New row"\n\nmsgid "training.combo_check"\nmsgstr "Combo check"\n',
                                         encoding="utf-8")
-    (root / "src/ui/TrainingPageNew.cxx").write_text('auto row = Switch("new.row", "basic", "training.new_row", "d");', encoding="utf-8")
+    (root / "src/ui/TrainingPageNew.cxx").write_text('auto row = Switch("new.row", "reply-slot", "training.new_row", "d");\n'
+                                                     'rows.push_back(ReaderLink("x.read", "training.combo_check", "d", "reader"));',
+                                                     encoding="utf-8")
+    assert labels.training_rows(root) == [labels.TrainingRow("training.new_row", "reply-slot", ""),
+                                          labels.TrainingRow("training.combo_check", "", "reader")], labels.training_rows(root)
     (root / "docs/guides/TRAINING_LAB.md").write_text("# Training lab\n\nNo boxes here. Hitboxes, unbolded.\n", encoding="utf-8")
     found = labels.missing(root)
     # A new Training row read from its page's source, and a one-word label that is not in bold, fail too.

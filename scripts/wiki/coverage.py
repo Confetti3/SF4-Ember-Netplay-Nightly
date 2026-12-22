@@ -10,6 +10,8 @@ It also lists the guides with no picture, the pictures guides use that no manife
 them), the pictures the manifest makes that no guide shows, and the pictures older than the interface they show
 (stale.py).
 
+The English labels, the Training rows and whether a guide names a label come from labels.py.
+
 It reports and does not block, so a missing guide section never stops the wiki. One thing fails it: a guide that
 shows a picture which is not there (exit 1). With --src the guides come from another checkout (build.py
 --nightly-repo), the parts from this one.
@@ -22,6 +24,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import build
+import labels
 import stale
 
 ROOT = build.ROOT
@@ -43,17 +46,9 @@ class Part(NamedTuple):
     scenes: tuple
 
 
-def catalog(src):
-    """locales/en.po as {key: English text}."""
-    text = (src / "locales/en.po").read_text(encoding="utf-8")
-    # A long msgstr is split over lines: msgstr "" then one quoted piece per line.
-    entries = re.findall(r'^msgid "([^"]+)"\nmsgstr ((?:"(?:[^"\\]|\\.)*"\n?)+)', text, re.M)
-    return {k: "".join(re.findall(r'"((?:[^"\\]|\\.)*)"', v)).replace('\\"', '"') for k, v in entries}
-
-
 def parts(src):
     """Home and Online play rows, Settings tabs and panels, Training tabs and pages, from the source."""
-    en, ui = catalog(src), src / UI
+    en, ui = labels.labels(src), src / UI
     found = []
 
     def add(where, key, scenes):
@@ -82,15 +77,9 @@ def parts(src):
     tabs = (ui / "TrainingPanel.cxx").read_text(encoding="utf-8")
     for tab, key in re.findall(r'\{"(\w+)",loc::T\("(training\.[\w.]+)"\)\}', tabs):
         add(f"training/{tab}", key, (f"training-{tab}",))
-    for page in sorted(ui.glob("TrainingPage*.cxx")):
-        text = page.read_text(encoding="utf-8")
-        opened = re.findall(r'Open\("[\w.-]+", "(\w+)", "([\w.]+)", "[\w.]+", "([\w-]+)"', text)
-        opened += re.findall(r'ReaderLink\("[\w.-]+", ()"([\w.]+)", "[\w.]+", "([\w-]+)"', text)
-        for name, tab, key in re.findall(r'auto (\w+) = Field\("[\w.-]+", "(\w+)", "([\w.]+)"', text):
-            if target := re.search(rf"\b{name}\.opens = \"([\w-]+)\"", text):
-                opened.append((tab, key, target.group(1)))
-        for tab, key, screen in opened:
-            add(f"training/{tab or 'display'}/{screen}", key, (f"training-{screen}",))
+    for row in labels.training_rows(src):
+        if row.opens:
+            add(f"training/{row.page or 'display'}/{row.opens}", row.key, (f"training-{row.opens}",))
     return found
 
 
@@ -113,22 +102,17 @@ def pictures(src, texts):
     return shown
 
 
-def plain(text):
-    return re.sub(r"\s+", " ", text.replace("&", "and")).lower()
-
-
 def report(code=ROOT, docs=None):
     """The warnings, and the errors (missing pictures), as two lists of lines."""
     docs = docs or code
     texts = guides(docs)
-    corpus = plain("\n".join(texts.values()))
     rows = stale.read(code) if (code / stale.MANIFEST).is_file() else []
     scenes = {row["source"].split()[1] for row in rows if row["source"].startswith("render ")}
     listed = {row["picture"] for row in rows}
     warnings, errors = [], []
     for part in parts(code):
         missing = []
-        if plain(part.label) not in corpus:
+        if not any(labels.named(part.label, text) for text in texts.values()):
             missing.append("in no guide")
         if part.scenes and not any(s == want or s.startswith(want + "-") for s in scenes for want in part.scenes):
             missing.append(f"no picture (scene {part.scenes[0]})")

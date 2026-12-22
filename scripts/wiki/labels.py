@@ -6,15 +6,17 @@ the labels it must contain; a label that is renamed or a guide that drops it fai
 guide is updated with the change. Every Training tab, Settings tab and Settings panel must also be
 named in some guide, so a new tab or panel fails until a guide describes it, and every row of the
 Training menu read from src/ui/TrainingPage*.cxx must be named in the Training lab guide. A label of
-one word must be in bold there, so it is not found by chance inside another word.
+one word must be in bold or a step of a menu path, so it is not found by chance inside another word.
 
 Run: python3 scripts/wiki/labels.py. test_wiki.py runs it too: it fails a pull request (and a local run) and only
 warns in the wiki publish, and the wiki build prints it in its summary. coverage.py, beside it, reports the parts of
-the interface read from the source that no guide or picture shows; this file holds the labels each guide must keep.
+the interface read from the source that no guide or picture shows. Both read en.po, the Training rows and whether a
+guide names a label through this file.
 """
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -71,33 +73,51 @@ FEATURES = {
     ],
 }
 
-# The Training menu's rows, read from its pages' source: a row built as Kind("id", "page", "label key", ...) or
-# Flag("id", "label key", ...). Each must be named in the Training lab guide, so a new row fails without a map entry.
-TRAINING_ROWS = (re.compile(r'\b\w+\("[\w.-]+", "\w+", "([\w.]+)"'), re.compile(r'\bFlag\("[\w.-]+", "([\w.]+)"'))
+# The Training menu's rows, read from its pages' source: a row built as Kind("id", "page", "label key", ...),
+# Flag("id", "label key", ...) or ReaderLink("id", "label key", "detail key", "screen"). Open and ReaderLink name the
+# screen they open after the detail key; a Field opens one through `name.opens = "screen"`.
+_ROW = re.compile(r'(?:\bauto (\w+) = )?\b\w+\("[\w.-]+", (?:"([\w-]+)", )?"(\w+\.[\w.]+)"(?:, "[\w.]+", "([\w-]+)")?')
 TRAINING_GUIDE = "docs/guides/TRAINING_LAB.md"
 
-_ENTRY = re.compile(r'^msgid "(.*)"\nmsgstr ((?:".*"\n?)+)', re.M)
+_ENTRY = re.compile(r'^msgid "([^"]+)"\nmsgstr ((?:"(?:[^"\\]|\\.)*"\n?)+)', re.M)
+_PIECE = re.compile(r'"((?:[^"\\]|\\.)*)"')
+
+
+class TrainingRow(NamedTuple):
+    """One row of the Training menu: its label key, its page ("" for Flag and ReaderLink) and the screen it opens."""
+    key: str
+    page: str
+    opens: str
 
 
 def labels(root=ROOT):
-    """The English labels of locales/en.po by key."""
+    """The English labels of locales/en.po by key. A long msgstr is split over lines: msgstr "" then one piece a line."""
     text = (root / "locales/en.po").read_text(encoding="utf-8")
-    return {m.group(1): "".join(re.findall(r'"(.*)"', m.group(2))).replace('\\"', '"') for m in _ENTRY.finditer(text)}
+    return {m.group(1): "".join(_PIECE.findall(m.group(2))).replace('\\"', '"') for m in _ENTRY.finditer(text)}
 
 
 def training_rows(root=ROOT):
-    """The label keys of the Training menu's rows, from src/ui/TrainingPage*.cxx."""
-    keys = set()
-    for page in (root / "src/ui").glob("TrainingPage*.cxx"):
+    """The rows of the Training menu, from src/ui/TrainingPage*.cxx."""
+    rows = []
+    for page in sorted((root / "src/ui").glob("TrainingPage*.cxx")):
         text = page.read_text(encoding="utf-8")
-        for pattern in TRAINING_ROWS:
-            keys.update(pattern.findall(text))
-    return sorted(keys)
+        for m in _ROW.finditer(text):
+            name, tab, key, opens = m.groups()
+            if name and not opens and (target := re.search(rf'\b{name}\.opens = "([\w-]+)"', text)):
+                opens = target.group(1)
+            rows.append(TrainingRow(key, tab or "", opens or ""))
+    return rows
 
 
 def named(label, text):
-    """A label of one word (Music, Start) must be in bold, so it is not found inside another word or sentence."""
-    return (f"**{label}**" if len(label.split()) == 1 else label) in text
+    """Whether text names a label. A label of one word (Music, Start) must be in bold or a step of a menu path
+    (Settings > Audio > Sounds), so it is not found inside another word or sentence. Lines are wrapped anywhere, so
+    spaces and line breaks count as one space."""
+    label, text = " ".join(label.split()), " ".join(text.split())
+    if len(label.split()) > 1:
+        return label in text
+    word = re.escape(label)
+    return f"**{label}**" in text or re.search(rf"> {word}\b|\b{word} >", text) is not None
 
 
 def missing(root=ROOT):
@@ -109,11 +129,12 @@ def missing(root=ROOT):
     everything = "\n".join(guides.values())
     problems = []
     for key, label in sorted(found.items()):
-        if key.startswith(STRUCTURE) and label not in everything:
+        if key.startswith(STRUCTURE) and not named(label, everything):
             problems.append(f"no guide names {key} ({label!r})")
     rows = {guide: keys[:] for guide, keys in FEATURES.items()}
     rows.setdefault(TRAINING_GUIDE, [])
-    rows[TRAINING_GUIDE] += [key for key in training_rows(root) if key in found and key not in rows[TRAINING_GUIDE]]
+    rows[TRAINING_GUIDE] += [key for key in dict.fromkeys(row.key for row in training_rows(root))
+                             if key in found and key not in rows[TRAINING_GUIDE]]
     for guide, keys in rows.items():
         if guide not in guides:
             problems.append(f"{guide} is missing")
