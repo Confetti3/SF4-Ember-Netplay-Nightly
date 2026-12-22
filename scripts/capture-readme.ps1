@@ -9,8 +9,20 @@ $renderer = Join-Path $build 'UiRenderTest.exe'
 # The pictures show the source the renderer and the lab were built from, which the build's receipt names.
 $receipt = Join-Path $build 'build-provenance.json'
 if (!(Test-Path -LiteralPath $receipt)) { throw 'No build receipt next to the renderer: build with scripts/build-current.ps1 first.' }
-$revision = (Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json).baseRevision
+$built = Get-Content -LiteralPath $receipt -Raw | ConvertFrom-Json
+$revision = $built.baseRevision
 if (!$revision) { throw "$receipt names no baseRevision: build with scripts/build-current.ps1 first." }
+# The trailer at the end dates the pictures by that revision, so it is given only when they show it: nothing they
+# show (stale.py's paths) differs from the revision here, and the tree is the one built, when the receipt has its
+# fingerprint. Checked before the capture, which changes docs/images and so the fingerprint.
+$watched = @('src/ui', 'src/tests', 'locales/en.po', 'assets')
+$changed = @(& git -C $repo diff --name-only $revision -- @watched)
+if ($LASTEXITCODE) { $changed = @("$revision is not in this checkout") }
+$changed += @(& git -C $repo ls-files --others --exclude-standard -- @watched)
+if (!$changed -and $built.PSObject.Properties['sourceFingerprint'] -and $built.sourceFingerprint) {
+    . (Join-Path $PSScriptRoot 'BuildProvenance.ps1')
+    if ($built.sourceFingerprint -ne (Get-SourceFingerprint $repo)) { $changed = @('the source changed since the build') }
+}
 $cwebp = (Get-Command cwebp -ErrorAction Stop).Source
 if (!(Test-Path -LiteralPath (Join-Path $GameRoot 'SSFIV.exe'))) { throw 'GameRoot must be the owned Steam USF4 installation.' }
 $captures = Join-Path $build ('readme-captures-' + (Get-Date).ToString('yyyyMMdd-HHmmss', [cultureinfo]::InvariantCulture))
@@ -75,5 +87,10 @@ Remove-Item -LiteralPath $captures -Recurse -Force
 Write-Output "Fresh README and guide pictures: $destination"
 # stale.py dates every picture captured here, changed or not, from this trailer of the commit that
 # records the run, which a rebase keeps. It names the build's revision, not HEAD, which may have moved on.
-Write-Output "End the message of the commit with these pictures with this line, even if no picture changed:"
-Write-Output "Pictures-from: $revision"
+if ($changed) {
+    Write-Warning ("No Pictures-from line: the source built differs from $revision in " + (@($changed | Select-Object -First 5) -join ', ') +
+        '. Commit, build and capture again to date these pictures.')
+} else {
+    Write-Output "End the message of the commit with these pictures with this line, even if no picture changed:"
+    Write-Output "Pictures-from: $revision"
+}

@@ -31,8 +31,11 @@ English 1280 x 720 renders, and written as WebP with libwebp's `cwebp -q 85`
 interface changed in a commit after the one it was captured from. The script
 ends by printing a `Pictures-from: <commit>` line, the revision the build's
 receipt (`build-provenance.json`, written by `scripts/build-current.ps1`, which
-the script needs) says the renderer was built from; put it at the end of the
-message of the commit that records the run (`git commit --allow-empty` when no
+the script needs) says the renderer was built from, and only when nothing the pictures show
+(`src/ui`, `src/tests`, `locales/en.po`, `assets`) differs from that revision in
+the checkout and the build's source fingerprint matches it; otherwise it warns
+and prints no line. Put the line at the end of the message of the commit that
+records the run (`git commit --allow-empty` when no
 picture changed). The newest such commit dates every picture from before it,
 and a rebase keeps it, so the pictures keep the date of their capture. A picture
 changed after it dates from its own last commit.
