@@ -20,7 +20,10 @@ use super::{
     *,
 };
 use crate::{
-    service::latency::endpoint::{LATENCY_ALPN, latency_transport},
+    service::{
+        Completion,
+        latency::endpoint::{LATENCY_ALPN, LATENCY_BIND_TIMEOUT, latency_transport},
+    },
     wire::{CONTROL_ALPN, GAME_ALPN},
 };
 
@@ -616,6 +619,27 @@ async fn a_public_room_measures_over_relays_even_with_a_direct_route() {
 }
 
 #[tokio::test]
+async fn a_host_already_online_opens_its_room_with_a_latency_route() {
+    // The helper has been online since the game started, so the host task has
+    // its invitation at once. Without the host's route neither side of a
+    // two-player room can measure the other.
+    let infra = Infra::start().await;
+    let own = bind_latency(&infra.net(), false).await.expect("bound");
+    timeout(Duration::from_secs(15), own.online())
+        .await
+        .expect("online");
+    let (events, _events) = mpsc::channel(IPC_QUEUE_CAPACITY);
+    let mut actor = test_actor(own.clone(), events);
+    actor.latency.net = infra.net();
+    actor.spawn_host(1, "test-build".into(), None);
+    match actor.tasks.join_next().await {
+        Some(Ok(Completion::Hosted(1, _, latency))) => assert!(latency.is_some()),
+        _ => panic!("the host task gave no answer"),
+    }
+    own.close().await;
+}
+
+#[tokio::test]
 async fn a_join_never_waits_for_the_latency_relay() {
     // Latency endpoints whose relay cannot be reached, as behind a firewall
     // that blocks the relays, finding each other on loopback.
@@ -632,8 +656,8 @@ async fn a_join_never_waits_for_the_latency_relay() {
                 .expect("loopback")
         })
     };
-    // The join's own work ends after half a second: it is not held for the
-    // relay, which the endpoint never reaches.
+    // The join's own work ends after half a second: it may wait for the local
+    // bind, but not for the relay, which the endpoint never reaches.
     let started = Instant::now();
     let (done, latency) = beside(Some((net.clone(), false)), async {
         sleep(Duration::from_millis(500)).await;
@@ -642,15 +666,12 @@ async fn a_join_never_waits_for_the_latency_relay() {
     .await;
     assert_eq!(done, 7);
     assert!(
-        started.elapsed() < Duration::from_secs(1),
+        started.elapsed() < LATENCY_BIND_TIMEOUT,
         "{:?}",
         started.elapsed()
     );
-    let latency = latency.expect("bound while the work ran");
+    let latency = latency.expect("bound");
     assert!(crate::service::network::known_home_region(latency.endpoint()).is_none());
-    // Work that is done at once leaves no route: the bind is dropped.
-    let (_, none) = beside(Some((net.clone(), false)), async {}).await;
-    assert!(none.is_none());
     drop(latency);
 
     // Members bound that way: their routes carry no hint, and they still
