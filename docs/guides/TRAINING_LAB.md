@@ -12,7 +12,7 @@ Offline, choose **Play offline** on Ember's Home, then Training in the game's ow
 
 Use the game's main menu to enter **Training** and select both fighters and a stage. The meter appears at the bottom of the screen once the fight is ready. The Training menu exists only inside native offline Training. There is no Training page in the main Ember overlay.
 
-![The frame meter under a Ryu jab that hit](../images/guides/training_lab/meter.webp)
+![The frame meter and its strip of keys at the bottom of the fight](../images/guides/training_lab/meter.webp)
 
 **Tap Start** to open the Training menu, and tap it again to close it. **Hold Start** for half a second to get the game's own pause menu instead: a bar fills on the HUD while you hold, labelled "Hold for game menu". On the keyboard, F6 opens and closes the menu. Both can be turned off on the Shortcut Settings page (see below). The Training menu opens on the tab you used last.
 
@@ -66,9 +66,13 @@ The passive HUD is a translucent panel with a row for each player: the frame adv
 
 ## Read the frame meter
 
-**Frame data** in the training controls (F6) gives each fighter's last move: **Startup** (the frame it first hits on), **Active** and **Recovery** in frames, hitstop left out, so the move's total is startup - 1 + active + recovery. They are counted as the game's frame data counts them: Startup includes the first active frame, and a move that completes has its Recovery count the frame it is free on, so one that ends with no recovery frames left reads 1. After them comes what the move met and what it was worth: **Hit** or **Block** with the frame advantage, or **Whiff** when it touched nothing, which has no advantage to give. A cancel into another attack counts as a new move. A focus cancel is read as one: a move, a focus started before it recovered, then a forward or back dash out of the focus. Frame data then gives that move's Startup and Active, its Recovery as **Cancelled**, a line such as **Focus cancel, forward dash**, and the advantage after the dash; the HUD gives the same startup, `Rec cancelled` and the same line under the bars. The game's own move data says which actions are a focus and which a dash out of one (docs/design/FOCUS_CANCEL_MARKER.md). What the thrower still has to play once the thrown fighter is let go counts as its recovery. A multi-hit move's gaps between hits count as active. **Meaty** appears after a knockdown: the number of the attack's active frames that had already passed when the other fighter could first be hit. Each is a frame of advantage gained, so an attack that is +2 on block with Meaty 3 is +5. A signed number means the attack missed that frame: +N left the other fighter N frames to act, -N went active N frames before it and was over by then. Screen Display holds the meter's style, the frames it shows, and the HUD's recovery option.
+**Frame data**, a reader at the end of the **Screen Display** tab, gives each fighter's last move: **Startup** (the frame it first hits on), **Active** and **Recovery** in frames, hitstop left out, so the move's total is startup - 1 + active + recovery. They are counted as the game's frame data counts them: Startup includes the first active frame, and a move that completes has its Recovery count the frame it is free on, so one that ends with no recovery frames left reads 1. After them comes what the move met and what it was worth: **Hit** or **Block** with the frame advantage, or **Whiff** when it touched nothing, which has no advantage to give. A cancel into another attack counts as a new move. A focus cancel is read as one: a move, a focus started before it recovered, then a forward or back dash out of the focus. Frame data then gives that move's Startup and Active, its Recovery as **Cancelled**, a line such as **Focus cancel, forward dash**, and the advantage after the dash; the HUD gives the same startup, `Rec cancelled` and the same line under the bars. The game's own move data says which actions are a focus and which a dash out of one (docs/design/FOCUS_CANCEL_MARKER.md). What the thrower still has to play once the thrown fighter is let go counts as its recovery. A multi-hit move's gaps between hits count as active. **Meaty** appears after a knockdown: the number of the attack's active frames that had already passed when the other fighter could first be hit. Each is a frame of advantage gained, so an attack that is +2 on block with Meaty 3 is +5. A signed number means the attack missed that frame: +N left the other fighter N frames to act, -N went active N frames before it and was over by then. Screen Display holds the meter's style, the frames it shows, and the HUD's recovery option.
 
-![Frame data after the jab: Startup 3, Active 3, Recovery 21, Hit +3](../images/guides/training_lab/frame-data.webp)
+The **Data panel** shows the same over the fight, each frame: the move's script and frame, interruptible, advantage and range, the position and distance, the stance and status, life, stun, Super and Revenge, the juggle count, start, add and limit, and charge. Turn it on with **Data panel** on Screen Display; its page picks **Both**, **P1 only** or **P2 only**, how solid the **Background** is, and which parts show.
+
+![Player 1's data panel above the frame meter: the move 5HP at frame 16 of 26, Advantage +3](../images/guides/training_lab/frame-data.webp)
+
+![The Data panel page: Fighters, Background and its parts](../images/guides/training_lab/data-settings.webp)
 
 Each bar shows one fighter, the upper one Player 1's, one cell a simulated frame. The bars work like SF6's meter. They start empty on the first frame either fighter does something (an attack, a walk or dash, a hit, a block, a knockdown) and fill from the left. Standing, crouching and jumping are idle. Once both fighters have been idle for four frames the bars hold the exchange, ending on its last frame of action; a shorter gap, such as a frame trap's, stays in it. Any action after that starts the next exchange on clear bars. **Frames shown** on the Frame data page sets how many frames cross the bar: 60 at first, so each cell is wide enough to count by eye, 90 or 120. An exchange longer than that goes on from the left edge, or slides along with Smooth scrolling. The meter keeps the last 1200 frames (20 seconds) by default; **Meter history** on the Meter settings page makes that 240, 600, 1200 or 3600 frames. While it is held, each notch of the mouse wheel over the bars steps back a page through them, or ten frames with Smooth scrolling. A thin gap parts every cell; every fifth boundary is a faint line and every tenth a brighter one with a tick under the bar. **Meter style** on the same page chooses how the cells are drawn: Angled, Flat or Classic. The meter in matches follows both choices, and the Meter settings too.
 
@@ -158,11 +162,13 @@ Point the mouse at `Start --` on the passive meter to see why startup is unavail
 
 ### Hitboxes
 
-**Hitboxes**, a page of its own opened from the HUD page of the training controls (F6), draws the fighters' collision boxes over the fight, read from the game after every simulated frame and drawn through the game's own camera. Green is where a fighter can be hit on this frame, yellow where it can be thrown, red where an attack hits on this frame (a fireball's too) and blue where it throws; the white lines are the fighter's skeleton. Which green and yellow boxes show is the game's own choice for the frame, after the move's script, invincibility and facing. Beside the switch for them all, the page has a row each to turn off the hurt boxes, the throw boxes and the skeleton. They show while the HUD does, so F5 hides them with it, and stay drawn under the training controls. The choice is kept in `training.json`. Offline Training only.
+**Hitboxes**, a row on the **Screen Display** tab whose page has the parts, draws the fighters' collision boxes over the fight, read from the game after every simulated frame and drawn through the game's own camera. Green is where a fighter can be hit on this frame, yellow where it can be thrown, red where an attack hits on this frame (a fireball's too) and blue where it throws; the white lines are the fighter's skeleton. Which green and yellow boxes show is the game's own choice for the frame, after the move's script, invincibility and facing. Beside the switch for them all, the page has a row each to turn off the hurt boxes, the throw boxes and the skeleton. They show while the HUD does, so F5 hides them with it, and stay drawn under the training controls. The choice is kept in `training.json`. Offline Training only.
 
 The green boxes are the body's parts, each built round a line between two points of the fighter's skeleton; the yellow ones are where a throw connects, and neither stands for where the fighters push each other.
 
 The box that makes the opponent guard at a distance is not drawn.
+
+![The Hitboxes page: Hurt boxes, Throwable boxes and Skeleton](../images/guides/training_lab/hitboxes.webp)
 
 ### Startup
 
@@ -240,6 +246,8 @@ Training files saved before this keep their choice: an old single reply that fir
    ![Dummy reply](../images/guides/training_lab/reply.webp)
 
 3. Open **Reply slots** and press Select on a slot to give it a move: pick one from the list, the moves every fighter has first, then the dummy's own from its command list, with its strengths as buttons on the row that Left and Right move between (a charge move has a **Charge** row under it with the ways to hold it: `[4]6`, `[1]6` or `[1]3` for a back charge, `[2]8`, `[1]8`, `[1]7` or `[1]9` for a down charge), or press Select on **Reply moves** to type your own. Left and Right on a slot turn it on or off; **Empty this slot** removes its move.
+
+   ![Reply slots 1 to 8, each Empty until it has a move](../images/guides/training_lab/reply-slots.webp)
 4. With more than one slot on, **Reply order** says how the dummy picks: at random, each slot as often as its **Weight** says, or in order, one after the other. With no slot on, the dummy replies with the recordings that are on.
 5. Close the controls and knock the dummy down, or hit it, as the reply needs.
 
@@ -341,6 +349,16 @@ While a reply plays the dummy takes its input from Ember, and before and after i
 
 Recordings stay with the dummy's fighter between battles, as described under Record a dummy sequence, so a recording used as a reply is still there next time.
 
+## Combo check
+
+**Combo check** plays your combo on every fighter you pick, standing and crouching, and says on which it drops.
+
+1. On the **Combo check** tab, select **Your combo**, then do the combo as Player 1 and let go of everything for two seconds to keep it. With no saved position, Ember first saves where you stand; to check from the corner, save your position there.
+2. Pick the **Dummy fighters** (all of them at first), the **Stance** (Standing, Crouching or Both) and the **Speed**. Fast plays each run up to eight times as fast; loading each fighter still takes a few seconds.
+3. Select **Start check**. Each fighter is loaded in turn as the dummy, and a row a run says how many hits landed. **Stop check** keeps the results so far.
+
+![Combo check part way through: a 5-hit combo, three runs done](../images/guides/training_lab/combo-check.webp)
+
 ## Training from Home
 
 Home has a **Training** row
@@ -364,8 +382,10 @@ or turn it off. See [V2 menus](V2_MENUS.md#training).
 
 Change the dummy and the recording from a phone on the same network, so you do not have to open the menu mid-session.
 
-1. Open the lab, then **Phone remote**, and turn it on. It is off until you do, and only devices on your local network can reach it.
-2. Point the phone's camera at the QR code. The page opens and signs in. Without a camera, open the address shown and type the PIN.
+1. Open the Training menu, then **Phone remote** on Basic Settings, and turn it on. It is off until you do, and only devices on your local network can reach it.
+2. Select **Scan QR to Connect** and point the phone's camera at the code. The page opens and signs in. Without a camera, open the address shown and type the PIN.
+
+   ![The Phone remote page with its QR code shown over the list](../images/guides/training_lab/phone-remote.webp)
 3. Use the buttons: the dummy's action, block, quick stand, counter hit, stun and gauges, then Record, Play, Stop, Clear, Mirror and the position buttons. The page shows what is set now.
 
 **Save and share combos.** On the phone, open Tools > Combos. Press Record, play the combo, then name it and press Save last. Each saved combo can be played on the dummy, renamed, deleted, downloaded as a `.json` file, or shown as text to copy. Import a file or pasted text to add someone else's combo. Combos are kept in the `combos` folder next to `training.json` (up to 100), and the file holds the exact frames, so it plays the same for everyone. The phone page runs over plain `http` on your network, so it cannot use the phone's share sheet: download the file or copy the text instead.
