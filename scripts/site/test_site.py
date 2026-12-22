@@ -120,6 +120,8 @@ with tempfile.TemporaryDirectory() as folder:
         assert "{{" not in text.split("<main", 1)[0], f"{file}: a mark the layout left"
         assert text.count("<header class=\"site-header\">") == 1 and text.count("</footer>") == 1, f"{file}: not one shell"
         assert text.count('aria-current="page"') >= (0 if file in ("open.html", "404.html") else 1), file
+        # A guide's HTML comment is shown as text on the site (prose.allowed), so no guide may have one.
+        assert "&lt;!--" not in text, f"{file}: an HTML comment shown as text"
 
     for game in ('sfxt', 'sfv'):
         home = pages[game + '.html']

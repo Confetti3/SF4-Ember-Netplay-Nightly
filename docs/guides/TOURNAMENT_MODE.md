@@ -32,7 +32,7 @@ Open **Online play › Tournaments**. The first time, it opens **Setup**, titled
 **Ready for tournaments**. Each row says **Done**, **Fix** or **Setting up**.
 Select a row to fix it, or press the **Fix all** button at the bottom.
 
-<!-- Planned picture: ../images/guides/tournament_mode/setup.webp (render scene tourn-setup-discord). -->
+![Ready for tournaments: Ember ID, Tournament service, Discord, Network and Linked accounts](../images/guides/tournament/setup.webp)
 
 | Row | What it does |
 |---|---|
@@ -87,7 +87,7 @@ organizers, such as "opponent not here" or "cannot connect".
 
 ### My matches
 
-<!-- Planned picture: ../images/guides/tournament_mode/my-matches.webp (render scene tourn-matches-list). -->
+![My matches: a winners semifinal under Now with Play, the next match under Coming up](../images/guides/tournament/my-matches.webp)
 
 Your matches are grouped as **Now**, **Coming up** and **Done**. Each shows its
 **Event**, **Round**, **Set**, **Seat** (your side in the bracket) and
@@ -114,7 +114,7 @@ organizer if it keeps failing.
 
 ### The set screen
 
-<!-- Planned picture: ../images/guides/tournament_mode/set-ready.webp (render scene tourn-set-ready). -->
+![Tournament set: both players, the score 0-0, the games of the set and Ready up](../images/guides/tournament/your-set.webp)
 
 The room opens on **Tournament set**: both players with their seat, the
 score, **First to** N, the games of the set, the connection, and the chat.
@@ -175,6 +175,10 @@ Open it from **My matches** (**Tournament room:** *event*).
   replay. **Copy OBS link** gives the table's overlay for OBS.
 - **Hub chat**: one-line messages of at most 300 characters.
 
+![A player's Tournament hub: Your set with Go to my set room, the people and the stream tables](../images/guides/tournament/hub-player.webp)
+
+![The organizer's hub: Needs you, the people and the stream tables](../images/guides/tournament/hub-organizer.webp)
+
 ## Organize
 
 ### Get access
@@ -190,11 +194,11 @@ Organizing is by invitation while it is new. Under **Organize**:
 
 You can also redeem the invite on the bracket site's desk.
 
-<!-- Planned picture: ../images/guides/tournament_mode/organize-invite.webp (render scene tourn-organize-invite). -->
+![Organize before you have access: Ask an Ember admin and Invite code](../images/guides/tournament/organize-invite.webp)
 
 ### Make an event
 
-<!-- Planned picture: ../images/guides/tournament_mode/organize.webp (render scene tourn-organize). -->
+![Organize: New tournament, a draft, a live event and Open in browser](../images/guides/tournament/organize.webp)
 
 **Organize** lists your events with their start and state, then **Open in
 browser**, which opens the bracket site's desk in your browser (sign in there
@@ -203,7 +207,7 @@ with Discord).
 Choose **New tournament** and give it a **Title**: that makes the draft. The
 rest is saved as you change it, with Left and Right:
 
-<!-- Planned picture: ../images/guides/tournament_mode/draft.webp (render scene tourn-draft). -->
+![A draft: its Title, then the When, Format and Players rows](../images/guides/tournament/draft.webp)
 
 | Group | Rows |
 |---|---|
@@ -236,7 +240,7 @@ not connected to an Ember ID are left out.
 
 ### Run it: the desk
 
-<!-- Planned picture: ../images/guides/tournament_mode/desk.webp (render scene tourn-run). -->
+![The desk of a live event: Needs you, most urgent first, and the live sets](../images/guides/tournament/desk.webp)
 
 While an event is live, **Organize** opens on its desk; Back shows the list.
 If you play in the event too, **Organizer desk** under **My matches** and in
@@ -258,7 +262,7 @@ your opponent agrees, or ask another organizer to.
 
 Open a set's card to act on it:
 
-<!-- Planned picture: ../images/guides/tournament_mode/set-card.webp (render scene tourn-card). -->
+![A set's card on the desk: Watch this set, Hold the next game for stream, Add a game won and Fix result](../images/guides/tournament/set-card.webp)
 
 | Row | What it does |
 |---|---|
@@ -272,7 +276,7 @@ Open a set's card to act on it:
 | **Add a game won by *player*** | Records a game played outside Ember, such as a replay both players agreed on. |
 | **Fix result** | Change the score or the winner (**Swap the two sides**), **Disqualify** a player, or **Reset the set to play it again**. Nothing changes until you confirm **Save**. |
 
-<!-- Planned picture: ../images/guides/tournament_mode/fix.webp (render scene tourn-fix). -->
+![Fix result: each side's score, Swap the two sides, Disqualify and Reset the set to play it again](../images/guides/tournament/fix.webp)
 
 ### Stream
 
@@ -284,9 +288,11 @@ In the Tournament hub you can make players streamers of a stream table, either
 **plays too** or **stream only**. If a table's streamer leaves the hub, its
 sets wait until you choose, for example **Play off stream**.
 
+![A streamer's hub: the hub chat, their table's queue and the sets on stream and on deck](../images/guides/tournament/hub-streamer.webp)
+
 ### The bracket
 
-<!-- Planned picture: ../images/guides/tournament_mode/bracket.webp (render scene tourn-bracket-double). -->
+![The Bracket tab: Winners above Losers, one set Playing](../images/guides/tournament/bracket-tab.webp)
 
 The **Bracket** tab draws the bracket of the events you organize, **Winners**
 above **Losers**, with each set as a card. Rounds are short, such as QF, SF, F,
