@@ -142,33 +142,60 @@ let streamMine = null;
 /** The link options picked, remembered in this browser only. */
 let streamOptions = (() => { try { return { ...STREAM_DEFAULTS, ...JSON.parse(localStorage.getItem("desk.stream") || "{}") }; } catch { return { ...STREAM_DEFAULTS }; } })();
 function streamRemember() { try { localStorage.setItem("desk.stream", JSON.stringify(streamOptions)); } catch {} }
-/** The Stream tab of tournament t; name(entry) draws a player. */
+/** The view of the Stream tab shown, whether every other set is listed, and the folds opened or closed by hand; kept while the desk is open. */
+let streamView = "air", streamAll = false, streamFolds = {};
+const STREAM_VIEWS = [["air", "On stream"], ["streamers", "Streamers"], ["obs", "OBS setup"]];
+/** The other sets listed before Show all sets. */
+const STREAM_FIRST = 6;
+const streamMore = (who, buttons) => buttons ? '<details class="more"><summary class="button ghost" aria-label="More for ' + esc(who) + '">More</summary><div class="actions">' + buttons + '</div></details>' : "";
+/** Someone from a list, which fills the form's own fields, or anyone by Discord user ID under Someone else; \`extra\`: the fields beside the ID. */
+const pickSomeone = (options, label, extra = "") => '<label class="stack" style="flex: 1 1 220px; min-width: 0">' + label + ' <select name="pick"' + (options ? "" : " disabled") + '><option value="">' + (options ? "Choose…" : "Nobody to pick here") + '</option>' + options + '</select></label>'
+  + '<details class="more"' + (options ? "" : " open") + '><summary class="button ghost">Someone else</summary><div class="actions"><label class="stack" style="flex: 1 1 220px">Discord user ID <input name="discord" pattern="[0-9]{17,20}" inputmode="numeric" autocomplete="off" placeholder="In Discord: right-click them, Copy User ID"></label>' + extra + '</div></details>';
+function bindPick(form) {
+  const { pick, discord, name } = form.elements, own = form.querySelector(".more"), named = !!name?.required;
+  // Only what is being used is required: a field folded away could not say what is missing.
+  const need = () => { const typed = pick.disabled || (!pick.value && !!discord.value); pick.required = !typed; discord.required = typed; if (name) name.required = named && typed; };
+  pick.onchange = () => { discord.value = pick.value; if (name) name.value = pick.value ? pick.selectedOptions[0].text.slice(0, name.maxLength) : ""; need(); };
+  discord.oninput = () => { pick.value = ""; need(); };
+  form.addEventListener("invalid", (e) => { if (own.contains(e.target)) own.open = true; }, true);
+  need();
+}
+/** The Stream tab of tournament t, one view of it shown; name(entry) draws a player. */
 function streamPanel(t, name) {
   const s = streamOf(t);
   const byId = new Map(t.sets.map((x) => [x.id, x]));
   const label = (x) => esc(x.round_label) + ": " + name(x.entries[0]) + " vs " + name(x.entries[1]);
-  const plain = (x) => x.round_label + ": " + (x.entries.map((e) => (e ? (t.entrants.find((p) => p.ember_id === e)?.name ?? e) : "TBD")).join(" vs "));
+  const plain = (x) => x.round_label + ": " + (x.entries.map((e) => (e ? ((t.entrants.find((p) => p.ember_id === e) ?? (t.teams || []).find((x) => x.id === e))?.name ?? e) : "TBD")).join(" vs "));
   const sets = streamCandidates(t);
   // A replay sent from the game's hub is shown by its set; the desk keeps it but does not add replays.
   const replayLabel = (q) => { const r = streamReplay(q); const x = r && byId.get(r.set); return "Replay: " + (x ? label(x) : esc(r ? r.set : q)) + (r && r.game ? " (G" + r.game + ")" : ""); };
   const now = s.set && !streamReplay(s.set) ? byId.get(s.set) : null;
-  const onAir = '<section><h3>On stream</h3>'
+  const onAir = '<section class="panel"><h2>Now</h2>'
     + (s.set && streamReplay(s.set) ? '<p class="row"><span class="tag live">On stream</span><span class="grow">' + replayLabel(s.set) + '</span><button data-stream-clear>Take off stream</button></p>'
       : now ? '<p class="row"><span class="tag live">On stream</span><span class="grow">' + label(now) + (now.status === "decided" ? ' <span class="note">(done)</span>' : "") + '</span><button data-stream-clear>Take off stream</button></p>'
-      : '<p class="note">No set picked: the overlays follow the first live set.</p>')
-    + (sets.length ? '<ul>' + sets.filter((x) => x.id !== s.set).slice(0, 12).map((x) => '<li class="row"><span class="grow">' + label(x) + ' ' + (x.underway ? '<span class="tag live">Playing</span>' : '<span class="note">waiting</span>') + '</span>'
-      + '<button class="primary" data-stream-on="' + esc(x.id) + '">On stream</button>' + (s.queue.includes(x.id) || s.queue.length >= STREAM_QUEUE_MAX ? "" : '<button data-stream-queue="' + esc(x.id) + '">Queue</button>') + '</li>').join("") + '</ul>'
-      : '<p class="note">No sets to play yet. They show here once the bracket starts.</p>') + '</section>';
-  const queue = '<section><h3>Stream queue</h3><p class="note">Shown on the Up next overlay after the stream set, at most ' + STREAM_QUEUE_MAX + '. A set leaves the queue when you put it on stream.</p>'
-    + (s.queue.length ? '<ol>' + s.queue.map((q, i) => { if (streamReplay(q)) return '<li class="row"><span class="grow">' + replayLabel(q) + '</span><button class="danger" data-stream-drop="' + i + '">Remove</button></li>';
-      const x = byId.get(q); return '<li class="row"><span class="grow">' + (x ? label(x) : esc(q)) + '</span>'
-      + (i > 0 ? '<button data-stream-up="' + i + '" aria-label="Move ' + esc(x ? plain(x) : q) + ' up">↑</button>' : "") + (i < s.queue.length - 1 ? '<button data-stream-down="' + i + '" aria-label="Move ' + esc(x ? plain(x) : q) + ' down">↓</button>' : "")
-      + '<button class="primary" data-stream-on="' + esc(q) + '">On stream</button><button class="danger" data-stream-drop="' + i + '">Remove</button></li>'; }).join("") + '</ol>'
-      : '<p class="note">Empty. Press Queue on a set above.</p>') + '</section>';
+      : '<p class="note">No set picked: the overlays follow the first live set.</p>') + '</section>';
+  const others = sets.filter((x) => x.id !== s.set);
+  const up = s.queue.map((q) => byId.get(q)).find(Boolean) ?? others.find((x) => x.underway);
+  const next = up ? '<section class="panel"><h2>Next</h2><p class="row"><span class="grow">' + label(up) + '</span><button class="primary" data-stream-on="' + esc(up.id) + '">Put on stream</button></p></section>' : "";
+  const queue = '<section class="panel"><h2>Stream queue</h2><p class="note">Shown on the Up next overlay after the stream set, at most ' + STREAM_QUEUE_MAX + '. A set leaves the queue when you put it on stream.</p>'
+    + (s.queue.length ? '<ol>' + s.queue.map((q, i) => { const drop = '<button class="danger" data-stream-drop="' + i + '">Remove</button>';
+      if (streamReplay(q)) return '<li class="row"><span class="grow">' + (i + 1) + '. ' + replayLabel(q) + '</span>' + drop + '</li>';
+      const x = byId.get(q), who = x ? plain(x) : q; return '<li class="row"><span class="grow">' + (i + 1) + '. ' + (x ? label(x) : esc(q)) + '</span><button data-stream-on="' + esc(q) + '">Put on stream</button>'
+      + streamMore(who, (i > 0 ? '<button data-stream-up="' + i + '" aria-label="Move ' + esc(who) + ' up">Move up</button>' : "") + (i < s.queue.length - 1 ? '<button data-stream-down="' + i + '" aria-label="Move ' + esc(who) + ' down">Move down</button>' : "") + drop) + '</li>'; }).join("") + '</ol>'
+      : '<p class="note">Empty. Press Queue on a set below.</p>') + '</section>';
+  const on = (x) => '<button data-stream-on="' + esc(x.id) + '">Put on stream</button>';
+  const list = '<section class="panel"><h2>Other sets</h2>'
+    + (others.length ? '<ul>' + others.map((x, i) => '<li class="row"' + (i < STREAM_FIRST || streamAll ? "" : " hidden") + '><span class="grow">' + label(x) + ' ' + (x.underway ? '<span class="tag live">Playing</span>' : '<span class="note">' + (x.status === "open" ? "Ready to play" : "Waiting for players") + '</span>') + '</span>'
+      + (s.queue.includes(x.id) || s.queue.length >= STREAM_QUEUE_MAX ? on(x) : '<button data-stream-queue="' + esc(x.id) + '">Queue</button>' + streamMore(plain(x), on(x))) + '</li>').join("") + '</ul>'
+      + (others.length > STREAM_FIRST && !streamAll ? '<p class="actions"><button id="stream-all">Show all sets</button></p>' : "")
+      : '<p class="note">' + (sets.length ? "No other set is left to play." : "No sets to play yet. They show here once the bracket starts.") + '</p>') + '</section>';
   const casterInputs = [0, 1, 2, 3].map((i) => '<input name="caster" maxlength="40" aria-label="Caster ' + (i + 1) + '" value="' + esc(s.casters[i] ?? "") + '">').join("");
   const watch = '<label>Watch link <input name="watch" type="url" maxlength="200" placeholder="https://twitch.tv/yourchannel" value="' + esc(s.url ?? "") + '"></label><p class="note">When a set goes on stream, Discord calls its players and posts this link with the casters.</p>';
-  const casters = '<form id="stream-casters"><h3>Casters</h3><p class="note">Up to ' + STREAM_CASTERS_MAX + ' names as they want them on screen, shown on the overlays.</p><div class="row">' + casterInputs + '</div>' + watch + '<p class="actions"><button class="primary">Save casters and link</button></p></form>';
-  return onAir + streamDirectorPanel(t, s) + queue + casters + streamersPanel(t) + streamGuide(t);
+  const casters = '<details class="panel" data-stream-fold="casters"' + (streamFolds.casters ?? !(s.casters.length || s.url) ? " open" : "") + '><summary><b>Casters and watch link</b> <span class="note">' + (s.casters.length ? esc(s.casters.join(", ")) : "no casters") + (s.url ? "" : ", no watch link") + '</span></summary>'
+    + '<form id="stream-casters"><p class="note">Up to ' + STREAM_CASTERS_MAX + ' names as they want them on screen, shown on the overlays.</p><div class="row">' + casterInputs + '</div>' + watch + '<p class="actions"><button>Save</button></p></form></details>';
+  const views = { air: onAir + next + queue + list + casters + streamDirectorPanel(t, s), streamers: streamersPanel(t), obs: streamGuide(t) };
+  return '<div class="seg" role="group" aria-label="Stream" style="align-self: flex-start">' + STREAM_VIEWS.map(([key, title]) => '<button type="button" data-stream-show="' + key + '" aria-pressed="' + (key === streamView) + '">' + title + '</button>').join("") + '</div>'
+    + STREAM_VIEWS.map(([key]) => '<div class="stream-view" data-stream-view="' + key + '"' + (key === streamView ? "" : " hidden") + '>' + views[key] + '</div>').join("");
 }
 /** Who runs each table, and a form to add a streamer by Discord ID: no sign-up and no visit to the hub needed. */
 function streamersPanel(t) {
@@ -177,12 +204,11 @@ function streamersPanel(t) {
   const kindName = (kind) => (STREAMER_KINDS.find(([value]) => value === kind) || ["", kind])[1];
   const rows = tables.filter((each) => each.streamer).map((each) => '<li class="row"><span class="grow">Table ' + each.table + ': <b>' + esc(each.streamer.name) + '</b> <span class="note">' + esc(kindName(each.streamer.kind)) + ', ' + esc(each.streamer.discord) + '</span></span>'
     + '<button class="danger" data-streamer-remove="' + each.n + '">Remove</button></li>').join("");
-  return '<section id="stream-streamers"><h3>Streamers</h3><p class="note">A streamer runs a table from the game: its queue, Go now, the watch link and the overlay. They need not be an entrant and need not have opened the room. Only the people here and your own entrants may open the tournament room in the game.</p>'
+  return '<section class="panel" id="stream-streamers"><h2>Streamers</h2><p class="note">A streamer runs a table from the game: its queue, Go now, the watch link and the overlay. They need not be an entrant and need not have opened the room. Only the people here and your own entrants may open the tournament room in the game.</p>'
     + (rows ? '<ul>' + rows + '</ul>' : '<p class="note">No streamers yet: table 1 is yours.</p>')
     + (free === null ? '<p class="note">All four tables have a streamer. Remove one to add another.</p>'
-      : '<form id="streamer-add" class="stack"><h3>Add a streamer by Discord ID</h3>'
-        + '<label>Discord user ID <input name="discord" inputmode="numeric" autocomplete="off" size="22" placeholder="123456789012345678" required></label>'
-        + '<label>Name to show <input name="name" maxlength="40" placeholder="Optional; the ID is shown without one"></label>'
+      : '<form id="streamer-add"><h3>Add a streamer</h3>'
+        + '<div class="row">' + pickSomeone(t.entrants.filter((e) => !tables.some((each) => each.streamer?.discord === e.discord)).map((e) => '<option value="' + esc(e.discord) + '">' + esc(e.name) + '</option>').join(""), "Pick someone", '<label class="stack" style="flex: 1 1 200px">Name to show <input name="name" maxlength="40" placeholder="Optional; the ID is shown without one"></label>') + '</div>'
         + '<div class="row"><label>Kind <select name="kind">' + STREAMER_KINDS.map(([value, label]) => '<option value="' + value + '">' + esc(label) + '</option>').join("") + '</select></label>'
         + '<label>Table <select name="table">' + tables.filter((each) => !each.streamer).map((each) => '<option value="' + each.n + '"' + (each.n === free ? " selected" : "") + '>Table ' + each.table + '</option>').join("") + '</select></label></div>'
         + '<p class="note">Plays and streams is for an entrant who plays at the table. A stream-only helper or a second account for a station PC takes Streams only.</p>'
@@ -195,12 +221,12 @@ function streamDirectorPanel(t, s) {
   const kinds = STREAM_KINDS.filter(([kind]) => kind !== "dock");
   const mode = (value, label, note) => '<label><input type="radio" name="director-mode" value="' + value + '"' + (d.mode === value ? " checked" : "") + '> <b>' + label + '</b> <span class="note">' + note + '</span></label>';
   const pinned = d.pin ? kinds.find(([kind]) => kind === d.pin) : null;
-  return '<section id="stream-director"><h3>Overlays through a set</h3>'
+  return '<details class="panel" id="stream-director" data-stream-fold="director"' + (streamFolds.director ? " open" : "") + '><summary><b>Overlays through a set</b> <span class="note">' + (d.mode === "auto" ? "Auto" : "Manual") + (pinned ? ", " + esc(pinned[1]) + " pinned" : "") + '</span></summary>'
     + '<fieldset class="choice">' + mode("auto", "Auto", "each overlay shows itself when it fits: player cards and the bracket before a set, the scoreboard alone in a game, the games so far between games, the result when it ends, the podium at the end") + mode("manual", "Manual", "every overlay always shows; you switch them in OBS") + '</fieldset>'
     + '<p class="row"><label>Pin <select id="director-pin"><option value="">Nothing pinned</option>' + kinds.map(([kind, title]) => '<option value="' + kind + '"' + (d.pin === kind ? " selected" : "") + '>' + esc(title) + ' only</option>').join("") + '</select></label>'
     + '<span class="note">' + (pinned ? "Showing " + esc(pinned[1]) + " alone until the set on stream ends." : "A pin shows one overlay alone until the set on stream ends.") + '</span></p>'
     + '<div class="row"><span class="note">Keep off in Auto:</span>' + kinds.map(([kind, title]) => '<label><input type="checkbox" data-director-hide="' + kind + '"' + (d.hidden.includes(kind) ? " checked" : "") + '> ' + esc(title) + '</label>').join("") + '</div>'
-    + '<p class="note">Add every overlay below to your scene once and leave them on in OBS; Auto fades each in and out. With Switch scenes on, the Scoreboard also switches OBS to Game in a game, Intermission between sets and Podium at the end.</p></section>';
+    + '<p class="note">Add every overlay of OBS setup to your scene once and leave them on in OBS; Auto fades each in and out. With Switch scenes on, the Scoreboard also switches OBS to Game in a game, Intermission between sets and Podium at the end.</p></details>';
 }
 /** The setup guide: options that rebuild the links, the links with Copy buttons, the layout and the dock. */
 function streamGuide(t) {
@@ -216,8 +242,11 @@ function streamGuide(t) {
     + (pinnedHere ? '<button data-stream-pin="">Follow my live event</button>' : '<button class="primary" data-stream-pin="' + esc(t.id) + '">Show this event</button>')
     + '<button class="danger" data-stream-rotate>New links</button></p><p class="note">New links stop the old ones, for when a link got out. Then paste the new ones in OBS.</p></div>' : '<p class="note">Loading your own overlay links…</p>';
   const big = t.format === "swiss" || t.format === "round_robin" ? "Standings" : "Bracket";
-  return '<section id="stream-guide"><h3>Set up OBS</h3>'
-    + '<p class="note">Every link is public and shows only what the public bracket page shows. Paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent.</p>'
+  return '<section class="panel" id="stream-guide"><h2>Set up OBS</h2><ol class="steps">'
+    + '<li>Copy a link below and paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent. Every link is public and shows only what the public bracket page shows.</li>'
+    + '<li>Scene "Game": a Game Capture of SSFIV.exe on the stream PC, which watches the stream set in Ember as a spectator. Above it the Scoreboard and the Ticker.</li>'
+    + '<li>Scene "Intermission": the ' + big + ' with Up next on top.</li>'
+    + '<li>Three Browser Sources in all (Scoreboard, Up next, ' + big + '), each 1920x1080; add the Podium for the end.</li></ol>'
     + '<div class="row">' + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
     + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + check("safe", "Keep the scoreboard 2.5% in from the edges (for a TV or capture that crops them)") + '</div>'
     + '<div class="row">' + check("scenes", "Switch scenes: Game in a game, Intermission between sets, Podium at the end") + check("clip", "Save the replay buffer on an upset") + '</div>'
@@ -226,12 +255,8 @@ function streamGuide(t) {
     // Your own links serve every event, so every kind; this event's only the kinds its format has.
     + '<ul>' + (streamMine ? STREAM_KINDS : streamKinds(t)).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
     + (streamMine ? '<details><summary>Links for this event only</summary><p class="note">They always show ' + esc(t.title) + ', whatever you pin.</p><ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note, t.id, "event-")).join("") + '</ul></details>' : "")
-    + '<h3>Recommended layout</h3><ol class="note">'
-    + '<li>Scene "Game": a Game Capture of SSFIV.exe on the stream PC, which watches the stream set in Ember as a spectator. Above it the Scoreboard and the Ticker.</li>'
-    + '<li>Scene "Intermission": the ' + big + ' with Up next on top.</li>'
-    + '<li>Three Browser Sources in all (Scoreboard, Up next, ' + big + '), each 1920x1080; add the Podium for the end.</li></ol>'
     + '<h3>Caster dock</h3><p class="note">The stream queue and the next set beside OBS. In OBS: Docks, Custom Browser Docks, give it a name, paste this link, Apply.</p>'
-    + '<ul>' + row("dock", "Dock", "For OBS's Custom Browser Docks.") + '</ul><p id="stream-copied" role="status" class="note"></p></section>';
+    + '<ul>' + row("dock", "Dock", "For OBS's Custom Browser Docks.") + '</ul></section>';
 }
 /** Binds the Stream tab's buttons; again() redraws the tournament. */
 function streamHandlers(t, again) {
@@ -243,6 +268,19 @@ function streamHandlers(t, again) {
   for (const b of document.querySelectorAll("[data-stream-up]")) b.onclick = () => save({ queue: streamMove(s.queue, Number(b.dataset.streamUp), -1) });
   for (const b of document.querySelectorAll("[data-stream-down]")) b.onclick = () => save({ queue: streamMove(s.queue, Number(b.dataset.streamDown), 1) });
   for (const b of document.querySelectorAll("[data-stream-drop]")) b.onclick = () => save({ queue: s.queue.filter((_, i) => i !== Number(b.dataset.streamDrop)) });
+  for (const b of document.querySelectorAll("[data-stream-show]")) b.onclick = () => {
+    streamView = b.dataset.streamShow;
+    for (const each of document.querySelectorAll("[data-stream-show]")) each.setAttribute("aria-pressed", each === b);
+    for (const view of document.querySelectorAll("[data-stream-view]")) view.hidden = view.dataset.streamView !== streamView;
+  };
+  for (const fold of document.querySelectorAll("[data-stream-fold]")) fold.querySelector("summary").onclick = () => { streamFolds[fold.dataset.streamFold] = !fold.open; };
+  if ($("stream-all")) $("stream-all").onclick = () => {
+    streamAll = true;
+    const list = $("stream-all").closest("section"), first = list.querySelector("li[hidden] button");
+    for (const row of list.querySelectorAll("li[hidden]")) row.hidden = false;
+    $("stream-all").parentElement.remove();
+    first.focus();
+  };
   const director = (change) => { const d = streamDirector(s); save({ overlay: { mode: d.mode, pin: d.pin, hidden: d.hidden, ...change } }); };
   for (const r of document.querySelectorAll("input[name=director-mode]")) r.onchange = () => director({ mode: r.value });
   if ($("director-pin")) $("director-pin").onchange = () => director({ pin: $("director-pin").value || null });
@@ -252,6 +290,7 @@ function streamHandlers(t, again) {
     director({ hidden: c.checked ? [...hidden, kind] : hidden });
   };
   const adding = $("streamer-add");
+  if (adding) bindPick(adding);
   if (adding) adding.onsubmit = (e) => {
     e.preventDefault();
     let body;
@@ -267,6 +306,7 @@ function streamHandlers(t, again) {
     e.preventDefault();
     let casters, url;
     try { casters = streamCasters([...form.querySelectorAll("input[name=caster]")].map((i) => i.value)); url = streamWatch(form.querySelector("input[name=watch]").value); } catch (err) { $("error").textContent = err.message; return; }
+    delete streamFolds.casters;
     save({ casters, url });
   };
   for (const el of document.querySelectorAll("[data-stream-opt]")) el.onchange = () => {
@@ -286,12 +326,14 @@ function streamHandlers(t, again) {
   };
   for (const b of document.querySelectorAll("[data-stream-copy]")) b.onclick = () => {
     const input = $("stream-link-" + b.dataset.streamCopy);
-    const said = () => { $("stream-copied").textContent = "Copied the " + b.dataset.streamCopy + " link."; b.textContent = "Copied"; };
-    if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(said, () => { input.select(); document.execCommand("copy"); said(); });
-    else { input.select(); document.execCommand("copy"); said(); }
+    const copied = () => { said("Copied the " + b.dataset.streamCopy.replace("event-", "") + " link."); b.textContent = "Copied"; };
+    if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(copied, () => { input.select(); document.execCommand("copy"); copied(); });
+    else { input.select(); document.execCommand("copy"); copied(); }
   };
 }`;
 
 export const STREAM_STYLE = `
 .stream-link { width: 100%; margin-top: 4px; font-family: ui-monospace, monospace; font-size: 13px; }
+.stream-view { display: flex; flex-direction: column; gap: 14px; }
+.steps { padding-left: 1.4em; list-style: decimal; } .stream-view .steps li { padding: 4px 0; border: 0; }
 `;

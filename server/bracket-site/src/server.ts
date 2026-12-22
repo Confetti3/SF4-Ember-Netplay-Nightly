@@ -267,7 +267,7 @@ export function bracketSite(options: Options): Server {
   const routes: Route[] = [
     ...leagueRoutes(leagues),
     ...dashRoutes(leagues),
-    ...meRoutes(leagues),
+    ...meRoutes({ ...leagues, names: () => options.admin?.names() ?? new Map() }),
     ...qaRoutes({ store, signedIn, now }),
     ...hubRoutes({ store, found, view, signedIn, manager, manages, now, change, letWatch, bridge: options.bridge, bridgeFailure, seen }),
     ...teamManageRoutes(leagues),

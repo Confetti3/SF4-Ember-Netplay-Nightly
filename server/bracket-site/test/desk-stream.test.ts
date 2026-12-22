@@ -114,6 +114,7 @@ test("the Stream tab draws the stream set, the queue, the casters and a link per
     ],
     stream: { set: "s1", queue: ["s2"], casters: ["Dee <3"] },
   };
+  const views = (html: string) => Object.fromEntries(html.split('<div class="stream-view" data-stream-view="').slice(1).map((view) => [view.slice(0, view.indexOf('"')), view]));
   const name = (e: string | null) => (e ? esc(entrants.find((x) => x.ember_id === e)?.name ?? e) : "TBD");
   const html: string = panel(t, name);
   assert.match(html, /tag live">On stream<\/span><span class="grow">Winners round 1: Ann vs Bo/);
@@ -122,6 +123,22 @@ test("the Stream tab draws the stream set, the queue, the casters and a link per
   assert.ok(html.includes('value="Dee &#60;3"'));
   for (const kind of ["scoreboard", "queue", "bracket", "podium", "ticker", "dock"]) assert.ok(html.includes(`value="${ORIGIN}/overlay/cup/${kind}"`), kind);
   assert.ok(!html.includes("/overlay/cup/standings"));
+
+  // Three views, one shown; the first has one thing to do next: the queue's first set.
+  assert.match(html, /role="group" aria-label="Stream"[^>]*>(<button type="button" data-stream-show="\w+" aria-pressed="(true|false)">(On stream|Streamers|OBS setup)<\/button>){3}/);
+  assert.deepEqual([...html.matchAll(/data-stream-view="(\w+)"( hidden)?>/g)].map(([, key, hidden]) => [key, !!hidden]), [["air", false], ["streamers", true], ["obs", true]]);
+  const { air } = views(html);
+  assert.equal(air!.match(/class="primary"/g)?.length, 1);
+  assert.match(air!, /<h2>Next<\/h2>.*?<button class="primary" data-stream-on="s2">Put on stream<\/button>/);
+  assert.match(air!, /<h2>Other sets<\/h2>.*?<button data-stream-on="s2">Put on stream<\/button>/, "a queued set is not queued twice");
+  // With the queue empty the set being played is next; the others are queued from their row, six at first.
+  const more = Array.from({ length: 8 }, (_, i) => ({ id: `m${i}`, round: 2, position: i, status: "pending", round_label: "Round 2", entries: [null, null] }));
+  const { air: idle } = views(panel({ ...t, sets: [...t.sets, ...more], stream: { set: null, queue: [], casters: [] } }, name));
+  assert.match(idle!, /<h2>Next<\/h2>.*?data-stream-on="s1"/);
+  assert.match(idle!, /<button data-stream-queue="s2">Queue<\/button><details class="more"><summary class="button ghost" aria-label="More for Winners round 1: Cy vs TBD">/);
+  assert.equal(idle!.match(/<li class="row" hidden>/g)?.length, 4);
+  assert.match(idle!, /id="stream-all">Show all sets</);
+  assert.match(idle!, /data-stream-fold="casters" open>/, "nothing is set yet");
 });
 
 test("the desk's links are read back by the overlay pages as picked, in every overlay language", () => {
@@ -176,7 +193,8 @@ test("the Stream tab lists the streamers and offers the add form for the free ta
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
   const panel = new Function("esc", "T", "bySet", "act", "location", "localStorage", `${script}\nreturn streamersPanel;`)(esc, T, () => 0, async () => ({}), { origin: ORIGIN }, { getItem: () => null, setItem() {} });
-  const t = { id: "cup", stream: { set: null, queue: [], casters: [] }, streams: [{ streamer: { discord: "300000000000000008", name: "Hel<p>er", kind: "stream_only" } }] };
+  const entrants = [{ discord: "300000000000000008", name: "Hel<p>er" }, { discord: "300000000000000002", name: "Ann" }];
+  const t = { id: "cup", entrants, stream: { set: null, queue: [], casters: [] }, streams: [{ streamer: { discord: "300000000000000008", name: "Hel<p>er", kind: "stream_only" } }] };
   const html: string = panel(t);
   assert.match(html, /Table 2: <b>Hel&#60;p&#62;er<\/b>/);
   assert.match(html, /data-streamer-remove="1"/);
@@ -184,7 +202,8 @@ test("the Stream tab lists the streamers and offers the add form for the free ta
   assert.match(html, /<option value="stream_only">Streams only<\/option><option value="plays">Plays and streams<\/option>/);
   assert.match(html, /<option value="0">Table 1<\/option><option value="2" selected>Table 3<\/option><option value="3">Table 4<\/option>/);
   assert.ok(!html.includes('<option value="1"'), "table 2 has its streamer");
-  const full = panel({ id: "cup", stream: { streamer: { discord: "300000000000000001", name: "A", kind: "plays" } }, streams: [1, 2, 3].map((n) => ({ streamer: { discord: `30000000000000000${n + 1}`, name: "B", kind: "plays" } })) });
+  assert.match(html, /<select name="pick"><option value="">Choose…<\/option><option value="300000000000000002">Ann<\/option><\/select>/, "who is a streamer already is not offered");
+  const full = panel({ id: "cup", entrants, stream: { streamer: { discord: "300000000000000001", name: "A", kind: "plays" } }, streams: [1, 2, 3].map((n) => ({ streamer: { discord: `30000000000000000${n + 1}`, name: "B", kind: "plays" } })) });
   assert.ok(!full.includes("streamer-add"));
   assert.match(full, /All four tables have a streamer/);
 });

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 
+import { Admin } from "../src/admin.ts";
 import { deskPage } from "../src/desk.ts";
 import { leagueCards, nextSteps, seasonLinks, seriesCards } from "../src/public-data.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
@@ -20,11 +21,12 @@ const TOKENS: Record<string, Actor> = {
   other: { discord: discordId(9), operator: false, organizer: true, name: "Other" },
 };
 const store = new Store(":memory:");
+const admin = new Admin({ db: store.db, store, admins: [], now: () => NOW });
 let base: string;
 let close: () => void;
 
 before(async () => {
-  const server = bracketSite({ store, operatorToken: "operator", connectorToken: "connector", botToken: BOT, tokens: (token) => TOKENS[token], bridge: { lookupPlayers: async () => [] } as never, now: () => new Date(NOW) });
+  const server = bracketSite({ store, admin, operatorToken: "operator", connectorToken: "connector", botToken: BOT, tokens: (token) => TOKENS[token], bridge: { lookupPlayers: async () => [] } as never, now: () => new Date(NOW) });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   close = () => server.close();
@@ -83,6 +85,11 @@ test("/me/people names the people of what an organizer manages, and nobody else'
   const people = async (token: string) => (await call("GET", "/me/people", token)).body.people.map((each: { discord: string; name: string; organizer: boolean }) => [Number(each.discord.slice(-2)), each.name, each.organizer]);
   assert.deepEqual(await people("org"), [[1, "Org", true], [2, "P2", false], [3, "P3", false], [4, "P4", false], [5, "P5", false]]);
   assert.deepEqual(await people("other"), [[9, "Other", true], [6, "P6", false], [7, null, true]]);
+  // An organizer who plays nowhere has the name they signed in with; the site's other names stay out.
+  admin.seen(discordId(7), "Seven");
+  admin.seen(discordId(8), "Eight");
+  assert.deepEqual(await people("other"), [[9, "Other", true], [6, "P6", false], [7, "Seven", true]]);
+  assert.deepEqual((await people("org")).map(([n]: [number]) => n), [1, 2, 3, 4, 5]);
 });
 
 test("co-organizers: an event's organizers add and remove them before it is live, never themselves; nobody else may", async () => {

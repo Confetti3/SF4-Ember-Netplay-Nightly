@@ -111,7 +111,7 @@ function preview() {
   const format = FORMAT_NAMES[d.format] + (d.format === "swiss" || d.format === "round_robin" ? (d.cut ? ", top " + d.cut + " " + (d.cut_format === "double" ? "double" : "single") + " elimination" : "") : "");
   $("preview").innerHTML = d.kind === "league"
     ? '<b>' + esc(d.title || "Your league") + '</b> · ' + esc(d.season_title || "Season 1") + '<br><span class="note">' + esc(d.season_starts) + ' to ' + esc(d.season_ends) + (d.best_of ? ", best " + esc(d.best_of) + " results count" : ", every result counts") + '</span>'
-    : '<b class="bot">Ember</b><br>' + esc(title) + ': Announced. ' + esc(format) + ', first to ' + esc(d.games_to_win) + '.' + (when ? ' Starts <span class="stamp">' + esc(when) + '</span>.' : "") + ' <a href="#">' + location.host + '/t/' + esc(d.id || slug(title)) + '</a>';
+    : '<b class="bot">Ember</b><br>' + esc(title) + ': Announced. ' + esc(format) + ', first to ' + esc(d.games_to_win) + '.' + (when ? ' Starts <span class="stamp">' + esc(when) + '</span>.' : "") + ' <span>' + location.host + '/t/' + esc(d.id || slug(title)) + '</span>';
   const every = d.every === "monthly" ? "Monthly on day " + d.day : (d.every === "biweekly" ? "Every 2 weeks, " : "Every ") + (d.every === "biweekly" ? "from " + d.first : DAY_NAMES[d.weekday]);
   const lines = d.kind === "league" ? ["A league page with the season table", "Add events or a series to it after"]
     : [d.kind === "series" ? every + " at " + d.time + ", " + d.weeks_ahead + " weeks made ahead" : when ? "Starts " + when : "No start time yet",

@@ -26,11 +26,11 @@ function teamEntrants(t) {
       return '<li class="tb-row"><span class="tb-who"><span class="tb-av">' + esc(([...e.name][0] || "?").toUpperCase()) + '</span><span><b>' + esc(e.name) + '</b>' + (d === team.captain ? ' <span class="tag official">Captain</span>' : "") + '</span></span>'
         + (e.test ? '<span class="tag planned">Test player</span>' : e.ember_id ? '<span class="tag sign_ups">Ember linked</span>' : t.test_players ? '<span class="tag planned">Test player at the start</span>' : '<span class="tag bad">No Ember ID</span>')
         + '<select data-team-role="' + esc(team.id) + '/' + esc(d) + '" aria-label="Role of ' + esc(e.name) + '"><option value="player"' + (subs.has(d) ? "" : " selected") + '>Player</option><option value="sub"' + (subs.has(d) ? " selected" : "") + '>Sub</option></select>'
-        + (before ? '<button data-team-out="' + esc(team.id) + '/' + esc(d) + '" aria-label="Take ' + esc(e.name) + ' out of the team">✕</button>' : "") + '</li>';
+        + (before ? '<button class="danger" data-team-out="' + esc(team.id) + '/' + esc(d) + '" aria-label="Take ' + esc(e.name) + ' out of the team" data-name="' + esc(e.name) + '">Remove</button>' : "") + '</li>';
     };
     const pending = asked.filter((r) => r.team === team.id).map((r) => esc(person.get(r.discord)?.name ?? r.discord));
     return '<section class="tbox panel" style="padding: 14px; border: 1px solid var(--line); border-radius: var(--radius)"><div class="tb-head"><span class="tb-av" style="width: 36px; height: 36px">' + esc((team.tag || [...team.name][0] || "?").toUpperCase()) + '</span><h2 style="font-size: 18px">' + esc(team.tag ? "[" + team.tag + "] " + team.name : team.name) + '</h2>' + state
-      + (before ? '<button class="danger" data-withdraw="' + esc(team.id) + '">' + "Break up" + '</button>' : "") + '</div>'
+      + (before ? '<button class="danger" data-withdraw="' + esc(team.id) + '" data-name="' + esc(team.name) + '">Break up</button>' : "") + '</div>'
       + '<span class="tb-sub">' + players.length + ' of ' + size + ' players, ' + (team.players.length - players.length) + ' subs, ' + linked + ' linked' + (pending.length ? '; asked: ' + pending.join(", ") : "") + '</span>'
       + '<ul class="tb-list">' + team.players.map(member).join("") + '</ul>'
       + (before && alone.length ? '<form class="inline" data-team-place="' + esc(team.id) + '"><label style="flex: 1 1 200px">Put in this team <select name="who">' + alone.map(option).join("") + '</select></label><button>Put in</button></form>' : "") + '</section>';
@@ -50,7 +50,9 @@ function eventTeamHandlers(t, again) {
   if (box) teamBox(box, t.id);
   const TT = (team) => T(t.id) + "/teams/" + encodeURIComponent(team);
   for (const s of document.querySelectorAll("[data-team-role]")) s.onchange = async () => { const [team, d] = s.dataset.teamRole.split("/"); await act("PUT", TT(team) + "/members/" + d, { role: s.value }); again(); };
-  for (const b of document.querySelectorAll("[data-team-out]")) b.onclick = async () => { const [team, d] = b.dataset.teamOut.split("/"); await act("DELETE", TT(team) + "/members/" + d); again(); };
+  for (const b of document.querySelectorAll("[data-team-out]")) b.onclick = async () => { if (!confirm("Take " + b.dataset.name + " out of the team?")) return; const [team, d] = b.dataset.teamOut.split("/"); await act("DELETE", TT(team) + "/members/" + d); again(); };
+  // Asked before the handler that breaks it up (teamHandlers) hears the press.
+  for (const b of document.querySelectorAll("[data-withdraw]")) b.addEventListener("click", (e) => { if (!confirm("Break up " + b.dataset.name + "? Its players stay signed up, in no team.")) e.stopImmediatePropagation(); });
   for (const f of document.querySelectorAll("[data-team-place]")) f.onsubmit = async (e) => { e.preventDefault(); await act("PUT", TT(f.dataset.teamPlace) + "/members/" + f.who.value, {}); again(); };
   for (const s of document.querySelectorAll("[data-place-pick]")) s.onchange = async () => { if (s.value) { await act("PUT", TT(s.value) + "/members/" + s.dataset.placePick, {}); again(); } };
   if ($("make-team")) $("make-team").onsubmit = async (e) => { e.preventDefault(); const f = e.target; await act("POST", T(t.id) + "/teams", { name: f.name.value, ...(f.tag.value ? { tag: f.tag.value } : {}), captain: f.captain.value }); again(); };

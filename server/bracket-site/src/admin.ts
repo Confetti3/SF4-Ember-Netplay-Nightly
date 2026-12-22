@@ -84,7 +84,7 @@ export class Admin {
   }
 
   /** Discord names the site has seen: its sign-ins, entrants and requests. */
-  #names(): Map<string, string> {
+  names(): Map<string, string> {
     const { db, store } = this.#options;
     const names = new Map<string, string>();
     for (const tournament of store.all()) for (const entrant of tournament.entrants) names.set(entrant.discord, entrant.name);
@@ -155,7 +155,7 @@ export class Admin {
         (request) => {
           admin(request);
           const all = store.all();
-          const names = this.#names();
+          const names = this.names();
           const count = (states: State[]) => all.filter((tournament) => states.includes(tournament.state)).length;
           const organizers = (db.prepare("SELECT COUNT(*) AS n FROM organizers WHERE removed_at IS NULL").get() as { n: number }).n;
           return [
@@ -174,7 +174,7 @@ export class Admin {
         /^\/admin\/organizers$/,
         (request) => {
           admin(request);
-          const names = this.#names();
+          const names = this.names();
           const all = store.all();
           const rows = db.prepare("SELECT discord, since, added_by, removed_at, removed_by, removed_note FROM organizers ORDER BY since").all() as {
             discord: string;
@@ -291,7 +291,7 @@ export class Admin {
         /^\/admin\/tournaments$/,
         (request, _, url) => {
           admin(request);
-          const names = this.#names();
+          const names = this.names();
           const state = url.searchParams.get("state");
           const organizer = url.searchParams.get("organizer");
           const find = url.searchParams.get("q")?.toLowerCase() ?? "";
@@ -348,7 +348,7 @@ export class Admin {
         (request, _, url) => {
           admin(request);
           const before = url.searchParams.get("before");
-          const names = this.#names();
+          const names = this.names();
           const rows = this.#rows(
             before && /^\d{1,15}$/.test(before) ? Number(before) : null,
             url.searchParams.get("by"),

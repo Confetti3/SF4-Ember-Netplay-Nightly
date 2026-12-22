@@ -6,13 +6,13 @@ import type { Context } from "./league-routes.ts";
 
 export interface Person {
   discord: string;
-  /** Their name as last entered in one of those events; null for a co-organizer who entered none. */
+  /** Their name as last entered in one of those events, else the one they signed in with; null when the site has neither. */
   name: string | null;
   /** Organizes one of the asker's events, leagues or series. */
   organizer: boolean;
 }
 
-export function meRoutes(context: Context): Route[] {
+export function meRoutes(context: Context & { names: () => Map<string, string> }): Route[] {
   const { store } = context;
   return [
     [
@@ -50,6 +50,9 @@ export function meRoutes(context: Context): Route[] {
           for (const discord of managed.organizers) person(discord).organizer = true;
         }
         if (who.discord && who.name) person(who.discord).name ??= who.name;
+        // An organizer who plays in none of them: by the name the site has seen, only for the people already in the answer.
+        const seen = context.names();
+        for (const each of people.values()) each.name ??= seen.get(each.discord) ?? null;
         return [200, { people: [...people.values()].sort((a, b) => Number(!a.name) - Number(!b.name) || (a.name ?? "").localeCompare(b.name ?? "")) }];
       },
     ],
