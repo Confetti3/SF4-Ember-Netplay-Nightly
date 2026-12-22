@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Checks for the wiki build that need no network: python3 scripts/wiki/test_wiki.py"""
 import subprocess
+import os
 import tempfile
 from pathlib import Path
 
@@ -269,16 +270,27 @@ readme = (build.ROOT / "README.md").read_text(encoding="utf-8").splitlines()
 assert all(h in readme for h in build.README_PART), [h for h in build.README_PART if h not in readme]
 
 # The guides name every Training tab, Settings tab and panel, and the labels labels.FEATURES lists.
+# A pull request (and a local run) fails on a missing label, so the guide is fixed with the change; the wiki's
+# publish on a push or a schedule only warns, so one undocumented row never stops the whole wiki.
 problems = labels.missing()
-assert not problems, "\n".join(problems)
+if os.environ.get("GITHUB_EVENT_NAME", "pull_request") == "pull_request":
+    assert not problems, "\n".join(problems)
+for line in problems:
+    print("warning: guide label:", line)
 # A new Settings panel, a guide that drops a label and a renamed key each fail.
 with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
     (root / "locales").mkdir()
     (root / "docs/guides").mkdir(parents=True)
-    (root / "locales/en.po").write_text('msgid "settings.group.new"\nmsgstr "New panel"\n\nmsgid "training.hitboxes"\nmsgstr "Hitboxes"\n', encoding="utf-8")
-    (root / "docs/guides/TRAINING_LAB.md").write_text("# Training lab\n\nNo boxes here.\n", encoding="utf-8")
+    (root / "src/ui").mkdir(parents=True)
+    (root / "locales/en.po").write_text('msgid "settings.group.new"\nmsgstr "New panel"\n\nmsgid "training.hitboxes"\nmsgstr "Hitboxes"\n\n'
+                                        'msgid "training.new_row"\nmsgstr "New row"\n\nmsgid "training.combo_check"\nmsgstr "Combo check"\n',
+                                        encoding="utf-8")
+    (root / "src/ui/TrainingPageNew.cxx").write_text('auto row = Switch("new.row", "basic", "training.new_row", "d");', encoding="utf-8")
+    (root / "docs/guides/TRAINING_LAB.md").write_text("# Training lab\n\nNo boxes here. Hitboxes, unbolded.\n", encoding="utf-8")
     found = labels.missing(root)
+    # A new Training row read from its page's source, and a one-word label that is not in bold, fail too.
+    assert any("does not name training.new_row" in line for line in found), found
     assert any("settings.group.new" in line for line in found), found
     assert any("does not name training.hitboxes" in line for line in found), found
     assert any("training.data is not in locales/en.po" in line for line in found), found

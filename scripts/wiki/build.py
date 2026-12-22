@@ -510,8 +510,10 @@ def main():
     print("\n".join(report))
     # What the guides leave out, for the run's summary; a guide's missing picture fails check.py.
     import coverage
+    import labels
     warnings, errors = coverage.report(ROOT, src)
     print("\n".join(f"coverage: {line}" for line in warnings + errors))
+    print("\n".join(f"coverage: guide label: {line}" for line in labels.missing(src or ROOT)))
 
 
 if __name__ == "__main__":

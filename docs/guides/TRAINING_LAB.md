@@ -39,8 +39,8 @@ The menu has six tabs across the top: **Basic Settings**, **Dummy Settings**, **
 | --- | --- |
 | Basic Settings | **Save position**, **Reset position**, **Corner the dummy**, **Corner yourself**, **Super gauge**, **Revenge gauge**, **Oil always full**, **Ultra music**, **Music**, **Shortcut Settings**, **Phone remote**, and **Back to room** when you are in a room's Training |
 | Dummy Settings | **Controls** (Dummy, CPU or Human), the dummy's **Action**, **Counter hit**, **Guard**, **Blocks before reply** and **Quick stand** |
-| Recording Settings | A **Record** and a **Playback** page: slots 1 to 8, **Start recording**, **Countdown**, Save as, Load, Clear, Mirror, playback order |
-| Reversal Settings | **Wake-up**, **On block** and **On hit** pages, each with its own On or Off, **Reply with**, timing, chance and vary-stance rows; **Reply slots** and the order are shared |
+| Recording Settings | A **Record** and a **Playback** page, which **Mode** switches between with Left and Right: slots 1 to 8, **Start recording**, **Countdown**, Save as, Load, **Clear selected recording**, Mirror, playback order |
+| Reversal Settings | **Wake-up**, **On block** and **On hit** pages, which the **Reversal** row switches between, each with its own On or Off, **Reply with**, timing, chance and vary-stance rows; **Reply slots** and the order are shared |
 | Screen Display | **Frame meter** and its rows, **Recovery on HUD**, **Classic meter**, **Hitboxes**, **Inputs on HUD**, **Data panel**, **HUD size**, **HUD**, the **Input history** and **Frame data** readers, and **Live view** |
 | Combo check | **Your combo**, **Dummy fighters**, **Stance**, **Speed**, **Start check** and **Stop check**, and the results |
 
@@ -291,7 +291,7 @@ Training files saved before this keep their choice: an old single reply that fir
 
    ![Dummy reply](../images/guides/training_lab/reply.webp)
 
-3. Open **Reply slots** and press Select on a slot to give it a move: pick one from the list, the moves every fighter has first, then the dummy's own from its command list, with its strengths as buttons on the row that Left and Right move between (a charge move has a **Charge** row under it with the ways to hold it: `[4]6`, `[1]6` or `[1]3` for a back charge, `[2]8`, `[1]8`, `[1]7` or `[1]9` for a down charge), or press Select on **Reply moves** to type your own. Left and Right on a slot turn it on or off; **Empty this slot** removes its move.
+3. Open **Reply slots** and press Select on a slot to give it a move: pick one from the list, the moves every fighter has first, then the dummy's own from its command list, with its strengths as buttons on the row that Left and Right move between (a charge move has a **Charge** row under it with the ways to hold it: `[4]6`, `[1]6` or `[1]3` for a back charge, `[2]8`, `[1]8`, `[1]7` or `[1]9` for a down charge), or press Select on **Reply moves** to type your own. Left and Right on a slot turn it on or off; **Empty this slot** removes its move. **Empty all slots** removes the moves from every slot and keeps the reply settings.
 
    ![Reply slots 1 to 8, each Empty until it has a move](../images/guides/training_lab/reply-slots.webp)
 
