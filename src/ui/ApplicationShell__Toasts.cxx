@@ -60,7 +60,7 @@ void ApplicationShell::Tell(Notifications::Item item,double seconds) {
  notice_=item.text;noticeTone_=item.tone;noticeUntil_=now+seconds;
  // The status line now says what is told here: it is this toast, not another.
  noticeSeen_=notice_;
- notices_.Say(std::move(item),now);
+ noticeId_=notices_.Say(std::move(item),now);
 }
 
 // A notice or refusal on the status line is told once, when its text first
@@ -68,14 +68,14 @@ void ApplicationShell::Tell(Notifications::Item item,double seconds) {
 // up is read out whether or not Ember shows, once as it appears (again if it
 // is shown again). Returns the newest new card with buttons, or 0.
 unsigned ApplicationShell::TakeNotices(double now) {
- const auto take=[&](const std::string& text,Tone tone,std::string& seen,ToastKind kind){
-  if(text==seen)return;
+ const auto take=[&](const std::string& text,Tone tone,std::string& seen,ToastKind kind)->unsigned{
+  if(text==seen)return 0;
   seen=text;
-  if(text.empty())return;
+  if(text.empty())return 0;
   Notifications::Item item;item.text=text;item.tone=tone;item.kind=kind;
-  notices_.Say(std::move(item),now);
+  return notices_.Say(std::move(item),now);
  };
- take(notice_,noticeTone_,noticeSeen_,ToastKind::None);
+ if(const unsigned id=take(notice_,noticeTone_,noticeSeen_,ToastKind::None))noticeId_=id;
  take(error_,Tone::Error,errorSeen_,ToastKind::System);
  unsigned fresh=0;
  for(const unsigned id:notices_.TakeAppeared())

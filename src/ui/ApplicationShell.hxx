@@ -162,7 +162,8 @@ public:
     // pictures show only what their own scene said).
     void EndNotices(unsigned upTo) {
         notices_.EndCards(upTo, clock_.Now());
-        if (notices_.Saying(notice_) <= upTo) noticeUntil_ = (std::min)(noticeUntil_, clock_.Now());
+        // A notice not yet told (set straight into notice_ since the last frame) is newer than `upTo` and stays.
+        if (notice_ == noticeSeen_ && noticeId_ <= upTo) noticeUntil_ = (std::min)(noticeUntil_, clock_.Now());
     }
     // The game's battle log, opened from Replays, is back at the main menu: Replays again.
     void ShowReplays() { ReplaysPanel::Show(menu_.navigation); }
@@ -824,6 +825,8 @@ std::string memberAsk_;
     // The status line's notice and refusal as last told into notices_: one
     // that stays on the line across frames is one toast.
     std::string noticeSeen_, errorSeen_;
+    // The id notices_ gave the status line's notice when it was told (EndNotices).
+    unsigned noticeId_=0;
     // The action toast that holds focus over the open menu (0 for none), and
     // an action its buttons or rows asked for: the toast's id and the action's index.
     unsigned toastFocus_=0;

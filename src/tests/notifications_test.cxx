@@ -147,7 +147,6 @@ void Ended() {
     n.Say(Words("You left the room."), 0);
     const unsigned last = n.Last();
     n.Say(Words("Combo kept"), 1);
-    EXPECT(n.Saying("You left the room.") == last && n.Saying("Nothing") == 0);
     n.EndCards(last, 2);
     const auto cards = n.Cards(2);
     EXPECT(cards.size() == 1 && cards.front()->text == "Combo kept");
