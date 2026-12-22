@@ -9,6 +9,7 @@ import { OVERLAY_TEXT, textFor } from "./overlay-text.ts";
 import { OVERLAY_STYLE } from "./overlay-style.ts";
 import { RENDER } from "./overlay-render.ts";
 import { PHASE } from "./overlay-phase.ts";
+import { dockSetup } from "./overlay-pair-page.ts";
 
 export const OVERLAY_KINDS = ["scoreboard", "queue", "bracket", "standings", "podium", "ticker", "dock"] as const;
 export type OverlayKind = (typeof OVERLAY_KINDS)[number];
@@ -20,6 +21,11 @@ export const OVERLAY_HEADERS = {
   "cache-control": "no-cache",
   "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'",
   "x-robots-tag": "noindex",
+};
+/** The dock pages that set up OBS (`overlay-pair-page.ts`): as every overlay's, and OBS's websocket on this PC. */
+export const DOCK_SETUP_HEADERS = {
+  ...OVERLAY_HEADERS,
+  "content-security-policy": OVERLAY_HEADERS["content-security-policy"].replace("connect-src 'self'", "connect-src 'self' ws://127.0.0.1:4455 ws://localhost:4455"),
 };
 
 export interface OverlayOptions {
@@ -133,6 +139,8 @@ function draw(force) {
   shownKey = key;
   if (data.idle) {
     // Nothing live: a transparent page, and the dock says why.
+    // A removed or rotated key: the dock offers to pair again (overlay-pair.ts).
+    if (data.gone && O.kind === "dock") { try { localStorage.removeItem("ember.obs.key"); } catch {} stage.innerHTML = '<p class="state">This dock is no longer paired or its link was renewed. <a href="/overlay/dock">Pair it again</a>.</p>'; return; }
     stage.innerHTML = O.kind === "dock" ? '<p class="state">No live event. This dock follows your next one.</p>' : "";
     return;
   }
@@ -157,7 +165,7 @@ async function poll() {
     const from = O.follow ? "/overlays/" + encodeURIComponent(O.follow) + "/overlay" : "/tournaments/" + encodeURIComponent(O.id) + "/overlay";
     const r = await fetch(from + "?set=" + encodeURIComponent(O.set), { headers: etag ? { "if-none-match": etag } : {}, cache: "no-store" });
     // A rotated key: the link is gone, so show nothing rather than the last event.
-    if (r.status === 404 && O.follow) { etag = null; data = { idle: true }; memo = null; seen = null; draw(true); }
+    if (r.status === 404 && O.follow) { etag = null; data = { idle: true, gone: true }; memo = null; seen = null; draw(true); }
     else if (r.status === 200) {
       const next = await r.json();
       etag = r.headers.get("etag");
@@ -200,7 +208,7 @@ export function overlayPage(id: string | { follow: string }, options: OverlayOpt
 <html lang="${options.lang}" class="${classes}" style="--scale: ${options.scale}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Ember ${options.kind}</title>
 <style>${OVERLAY_STYLE}</style></head>
-<body><div id="stage"></div>
+<body><div id="stage"></div>${typeof id !== "string" && options.kind === "dock" ? dockSetup(id.follow, options.lang) : ""}
 <script>const O = ${inline(settings)};
 const T = ${inline(textFor(options.lang))};
 const FIGHTERS = ${inline(FIGHTERS)};

@@ -10,8 +10,10 @@ import type { IncomingMessage } from "node:http";
 import type { BridgeClient } from "../../../sdk/typescript/src/index.ts";
 import type { BracketSet } from "./bracket.ts";
 import { fail, readJson, type Route } from "./http.ts";
+import { collectionRoutes } from "./obs-collection.ts";
 import { chosenSet, gamesFromMatch, overlay, playingNow, streamNumber } from "./overlay.ts";
 import { followRoutes } from "./overlay-follow.ts";
+import { pairRoutes } from "./overlay-pair.ts";
 import type { Store } from "./store.ts";
 import { isReplay, streamable, streamAt, streamOf } from "./stream.ts";
 import { applyStreamBody } from "./stream-routes.ts";
@@ -26,6 +28,8 @@ export interface OverlayContext {
   now: () => string;
   /** The signed-in organizer asking, if any (their Discord user ID), for their own overlay key. */
   organizer: (request: IncomingMessage) => string | null;
+  /** The site's public origin, for the links written into OBS; the request's host when unset. */
+  origin?: string;
 }
 
 /** How often one set's match is read from the bridge, however many overlays ask. */
@@ -90,6 +94,8 @@ export function overlayRoutes(context: OverlayContext): Route[] {
 
   return [
     ...followRoutes(context, overlayOf),
+    ...pairRoutes(context),
+    ...collectionRoutes(context),
     [
       "GET",
       /^\/tournaments\/([^/]+)\/overlay$/,

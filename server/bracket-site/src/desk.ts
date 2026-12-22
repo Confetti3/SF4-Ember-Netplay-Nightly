@@ -2,6 +2,7 @@
 // Discord, on the site's own routes (the session cookie; writes carry the
 // site's Origin). One page; its script draws the list and one tournament.
 import { CREATE_DESK, CREATE_STYLE } from "./desk-create.ts";
+import { OBS_DESK } from "./desk-obs.ts";
 import { HOME_DESK, HOME_STYLE } from "./desk-home.ts";
 import { LEAGUE_DESK, TEAM_DESK } from "./desk-leagues.ts";
 import { READY_DESK } from "./desk-ready.ts";
@@ -59,6 +60,7 @@ ${TEAM_DESK}
 ${HOME_DESK}
 ${CREATE_DESK}
 ${STREAM_DESK}
+${OBS_DESK}
 ${READY_DESK}
 const EDITABLE = ["draft", "planned", "sign_ups", "check_in"];
 const STATES = { draft: "Draft", planned: "Planned", sign_ups: "Sign-ups open", check_in: "Check-in", live: "Live", finished: "Finished", archived: "Archived", cancelled: "Cancelled" };

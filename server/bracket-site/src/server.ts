@@ -28,7 +28,8 @@ import { KEY } from "./overlay-follow.ts";
 import { overlayRoutes } from "./overlay-routes.ts";
 import { isPrivate, push, setCalled, stats } from "./live.ts";
 import { OAuth } from "./oauth.ts";
-import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
+import { DOCK_SETUP_HEADERS, isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./overlay-page.ts";
+import { pairPage } from "./overlay-pair-page.ts";
 import { readyFor } from "./both-ready.ts";
 import { linkFor, type Viewer } from "./page-matches.ts";
 import { letsGo, streamable, streamerOf } from "./stream.ts";
@@ -272,7 +273,7 @@ export function bracketSite(options: Options): Server {
     ...teamManageRoutes(leagues),
     ...teamRoutes({ ...leagues, change }),
     ...eventTeamRoutes({ ...leagues, change }),
-    ...overlayRoutes({ store, found, change, bridge: options.bridge, now, organizer: (request) => { const who = actor(request); return who?.organizer && who.discord ? who.discord : null; } }),
+    ...overlayRoutes({ store, found, change, bridge: options.bridge, now, origin: options.origin, organizer: (request) => { const who = actor(request); return who?.organizer && who.discord ? who.discord : null; } }),
     ...(options.ember?.routes(signedIn, operator) ?? []),
     ...(options.admin?.routes(signedIn) ?? []),
     ...playRoutes(play),
@@ -835,7 +836,12 @@ export function bracketSite(options: Options): Server {
       if (follow && request.method === "GET") {
         const [key, kind] = [decodeURIComponent(follow[1]!), follow[2]!];
         if (!isOverlayKind(kind) || !KEY.test(key) || !store.overlayOwner(key)) fail(404, "no such overlay");
-        response.writeHead(200, OVERLAY_HEADERS).end(overlayPage({ follow: key }, overlayOptions(kind, url.searchParams)));
+        response.writeHead(200, kind === "dock" ? DOCK_SETUP_HEADERS : OVERLAY_HEADERS).end(overlayPage({ follow: key }, overlayOptions(kind, url.searchParams)));
+        return;
+      }
+      // The dock with no key yet: it pairs this OBS with a code (overlay-pair-page.ts).
+      if (url.pathname === "/overlay/dock" && request.method === "GET") {
+        response.writeHead(200, DOCK_SETUP_HEADERS).end(pairPage(overlayOptions("dock", url.searchParams)));
         return;
       }
       // An OBS browser source: public, as the bracket page is (overlay-page.ts).

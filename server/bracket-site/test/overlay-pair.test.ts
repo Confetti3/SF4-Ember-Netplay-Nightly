@@ -1,0 +1,155 @@
+// Pairing an OBS on another PC (overlay-pair.ts): the dock asks for a code,
+// an organizer of the event pairs it to a table, the poll hands the OBS its
+// own key once; a code lapses after 10 minutes and pairs once; the key shows
+// its table of the organizer's event and stops when removed.
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+
+import { codeOf, PAIR_MS } from "../src/overlay-pair.ts";
+import { bracketSite, type Actor } from "../src/server.ts";
+import { Store } from "../src/store.ts";
+
+const BOT = "bot-token";
+const discordId = (n: number) => `70000000000000000${String(n).padStart(2, "0")}`;
+const emberId = (n: number) => `emb1_${"abcdefghij"[n - 1]!.repeat(51)}a`;
+const TOKENS: Record<string, Actor> = {
+  a: { discord: discordId(1), operator: false, organizer: true, name: "Org A" },
+  b: { discord: discordId(2), operator: false, organizer: true, name: "Org B" },
+  p: { discord: discordId(3), operator: false, organizer: false, name: "Player" },
+};
+const bridge = {
+  async lookupPlayers(ids: string[]) {
+    return ids.map((id) => Number(id.slice(-2))).map((n) => ({ discord_user_id: discordId(n), ember_id: emberId(n), participant_id: `prt_${n}` }));
+  },
+  async getMatch() {
+    return {};
+  },
+};
+
+let dir: string;
+let store: Store;
+let base: string;
+let close: () => void;
+let clock = Date.parse("2026-12-22T12:00:00.000Z");
+
+before(async () => {
+  dir = mkdtempSync(join(tmpdir(), "bracket-pair-"));
+  store = new Store(join(dir, "site.sqlite3"));
+  const server = bracketSite({ store, operatorToken: "operator", connectorToken: "connector", botToken: BOT, tokens: (token) => TOKENS[token], bridge: bridge as never, now: () => new Date((clock += 1000)) });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  close = () => server.close();
+});
+
+after(() => {
+  close();
+  store.close();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+async function call(method: string, path: string, token?: string, body?: unknown, headers: Record<string, string> = {}) {
+  const response = await fetch(`${base}${path}`, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const text = await response.text();
+  return { status: response.status, headers: response.headers, body: text && response.headers.get("content-type") === "application/json" ? JSON.parse(text) : text };
+}
+
+async function liveEvent(token: string, id: string) {
+  assert.equal((await call("POST", "/tournaments", token, { id, title: id.toUpperCase() })).status, 201);
+  for (const action of ["plan", "open_sign_ups"]) await call("PUT", `/tournaments/${id}/state`, token, { action });
+  for (const n of [4, 5]) assert.equal((await call("POST", `/tournaments/${id}/entrants`, BOT, {}, { "x-discord-user": discordId(n) })).status, 201);
+  assert.equal((await call("PUT", `/tournaments/${id}/state`, token, { action: "start" })).status, 200);
+}
+const ask = async () => (await call("POST", "/overlay/pair")).body as { code: string; token: string; expires_at: string };
+
+test("a code is read as typed: dash, spaces and case do not matter, look-alike letters are no code", () => {
+  assert.equal(codeOf("k7q-4md"), "K7Q4MD");
+  assert.equal(codeOf(" K7Q 4MD "), "K7Q4MD");
+  assert.equal(codeOf("K7Q-4M0"), null, "no 0");
+  assert.equal(codeOf("K7Q4M"), null);
+  assert.equal(codeOf(42), null);
+});
+
+test("an organizer pairs a waiting OBS to a table; the poll gives its key once; it shows that table of their event until removed", async () => {
+  await liveEvent("a", "pa1");
+  await liveEvent("b", "pb1");
+  const dock = await call("GET", "/overlay/dock");
+  assert.equal(dock.status, 200);
+  assert.match(dock.headers.get("content-security-policy")!, /connect-src 'self' ws:\/\/127\.0\.0\.1:4455 ws:\/\/localhost:4455;/);
+  for (const [, script] of (dock.body as string).matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script!);
+  // Other overlay pages still reach the site only.
+  assert.match((await call("GET", "/overlay/pa1/scoreboard")).headers.get("content-security-policy")!, /connect-src 'self';/);
+
+  const pair = await ask();
+  assert.match(pair.code, /^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$/);
+  assert.deepEqual((await call("GET", `/overlay/pair/${pair.token}`)).body, { state: "waiting", code: pair.code, expires_at: pair.expires_at });
+
+  // Only an organizer of that event, with a real code and a table 1 to 4.
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "p", { code: pair.code })).status, 403);
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "b", { code: pair.code })).status, 403, "the wrong organizer");
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: "AAA-AAA", stream: 2 })).status, 404);
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: pair.code, stream: 5 })).status, 400);
+  const paired = await call("POST", "/tournaments/pa1/stream/pair", "a", { code: pair.code.toLowerCase(), stream: 3 });
+  assert.equal(paired.status, 200);
+  assert.equal(paired.body.stream, 3);
+  // Once: the same code pairs nothing more.
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: pair.code, stream: 2 })).status, 409, "a reused code");
+
+  const got = await call("GET", `/overlay/pair/${pair.token}`);
+  assert.equal(got.body.state, "paired");
+  assert.match(got.body.key, /^[A-Za-z0-9_-]{24}$/);
+  assert.equal(got.body.stream, 3);
+  assert.equal((await call("GET", `/overlay/pair/${pair.token}`)).status, 410, "the key is handed over once");
+  const key = got.body.key as string;
+
+  // Bound to the table: whatever the link asks, it shows table 3 of the organizer's live event.
+  const shown = await call("GET", `/overlays/${key}/overlay?set=stream`);
+  assert.deepEqual([shown.body.event, shown.body.table], ["pa1", 3]);
+  assert.equal((await call("GET", `/overlays/${key}/overlay?set=stream2`)).body.table, 3);
+  const page = await call("GET", `/overlay/o/${key}/dock`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-security-policy")!, /ws:\/\/127\.0\.0\.1:4455/);
+  assert.match(page.body as string, /Set up OBS on this PC/);
+  for (const [, script] of (page.body as string).matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script!);
+
+  // Listed for the organizer, not for another; the organizer's own key is another one.
+  const mine = (await call("GET", "/me/overlay", "a")).body;
+  assert.notEqual(mine.key, key);
+  assert.deepEqual(mine.devices.map((d: { stream: number }) => d.stream), [3]);
+  assert.deepEqual((await call("GET", "/me/overlay", "b")).body.devices, []);
+  assert.equal((await call("DELETE", `/me/overlay/devices/${mine.devices[0].id}`, "b")).status, 404, "only its organizer removes it");
+
+  // Removed: its links stop.
+  const removed = await call("DELETE", `/me/overlay/devices/${mine.devices[0].id}`, "a");
+  assert.deepEqual([removed.status, removed.body.devices], [200, []]);
+  assert.equal((await call("GET", `/overlays/${key}/overlay`)).status, 404);
+  assert.equal((await call("GET", `/overlay/o/${key}/dock`)).status, 404);
+});
+
+test("a code lapses after 10 minutes, for the organizer and the poll", async () => {
+  const pair = await ask();
+  clock += PAIR_MS + 1000;
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: pair.code })).status, 410);
+  assert.equal((await call("GET", `/overlay/pair/${pair.token}`)).status, 410);
+  assert.equal((await call("GET", "/overlay/pair/not-a-token")).status, 404);
+});
+
+test("the Scene Collection download carries the key's links and the director's scenes", async () => {
+  const key = (await call("GET", "/me/overlay", "a")).body.key as string;
+  const file = await call("GET", `/overlays/${key}/obs-collection.json?scenes=1&stream=2`);
+  assert.equal(file.status, 200);
+  assert.match(file.headers.get("content-disposition")!, /attachment; filename="ember-obs.json"/);
+  assert.deepEqual(file.body.scene_order, [{ name: "Game" }, { name: "Intermission" }, { name: "Podium" }]);
+  const board = file.body.sources.find((s: { name: string }) => s.name === "Ember scoreboard");
+  assert.equal(board.settings.url, `${base}/overlay/o/${key}/scoreboard?stream=2&scenes=1&live_scene=Game&break_scene=Intermission&end_scene=Podium`);
+  assert.equal(board.settings.webpage_control_level, 4);
+  const event = await call("GET", "/tournaments/pa1/obs-collection.json");
+  assert.equal(event.status, 200);
+  assert.ok(!event.body.sources.some((s: { name: string }) => s.name === "Ember standings"), "an elimination event has no standings");
+  assert.equal((await call("GET", "/overlays/AAAAAAAAAAAAAAAAAAAAAAAA/obs-collection.json")).status, 404);
+  const sources = (await call("GET", `/overlays/${key}/obs-sources?scenes=1`)).body.sources;
+  assert.deepEqual(sources.map((s: { name: string }) => s.name), ["Ember scoreboard", "Ember queue", "Ember bracket", "Ember standings", "Ember podium", "Ember ticker"]);
+});

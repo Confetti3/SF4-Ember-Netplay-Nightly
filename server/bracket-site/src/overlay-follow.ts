@@ -3,6 +3,8 @@
 // organizer pinned on the desk, else their live event, else nothing. The key
 // is a random token per organizer, not their Discord ID, and rotating it stops
 // the old links. Only events the key's organizer organizes are ever shown.
+// A paired OBS (`overlay-pair.ts`) has a key of its own that does the same for
+// one stream table.
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 
@@ -32,7 +34,7 @@ export function followRoutes(context: OverlayContext, overlayOf: (id: string, wh
   const answer = (discord: string) => {
     const { key, pinned } = store.overlayKey(discord, newKey);
     const event = followed(store.all(), discord, pinned);
-    return { key, pinned, showing: event ? { id: event.id, title: event.title } : null };
+    return { key, pinned, showing: event ? { id: event.id, title: event.title } : null, devices: store.overlayDevices(discord) };
   };
   return [
     // The signed-in organizer's key, made on first use, and what their overlays show now.
@@ -65,7 +67,9 @@ export function followRoutes(context: OverlayContext, overlayOf: (id: string, wh
         // Public, as the per-event overlay data is: what the key's organizer shows now. A rotated key is gone.
         const owner = (KEY.test(key!) && store.overlayOwner(key!)) || fail(404, "no such overlay link");
         const event = followed(store.all(), owner.discord, owner.pinned);
-        const shown = event ? { ...(await overlayOf(event.id, url.searchParams.get("set") || "stream").catch(() => overlayOf(event.id, "stream"))), event: event.id } : IDLE;
+        // A paired OBS shows the table it was paired to, whatever its links ask.
+        const which = owner.stream ? (owner.stream === 1 ? "stream" : `stream${owner.stream}`) : url.searchParams.get("set") || "stream";
+        const shown = event ? { ...(await overlayOf(event.id, which).catch(() => overlayOf(event.id, "stream"))), event: event.id } : IDLE;
         const etag = `"${shown.event ?? ""}.${shown.version}"`;
         const headers = { etag, "cache-control": "no-cache" };
         const asked = request.headers["if-none-match"];

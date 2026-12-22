@@ -2,7 +2,7 @@
 // casters' names, saved with PUT /tournaments/{id}/stream, and a setup guide
 // with the overlay links for OBS, each copied with one click. Script only; it
 // runs inside the desk page, with its `act`, `esc`, `$`, `T`, `bySet` and
-// `current`. STREAM_LOGIC holds the parts that touch no page, so tests run them.
+// `current`; the one-click OBS parts are in desk-obs.ts. STREAM_LOGIC holds the parts that touch no page, so tests run them.
 import { OVERLAY_LOCALES } from "./overlay-text.ts";
 
 /** Each overlay language in its own words, for the desk's Language list. */
@@ -42,6 +42,8 @@ function streamLink(origin, id, kind, options) {
   const q = [];
   const add = (key, value) => q.push(key + "=" + encodeURIComponent(value));
   if (o.set && o.set !== "stream") add("set", o.set);
+  // Stream table 2 to 4; table 1 is the default.
+  if (o.stream && [2, 3, 4].includes(Number(o.stream))) add("stream", String(o.stream));
   if (kind !== "dock") {
     if (o.theme !== STREAM_DEFAULTS.theme && STREAM_THEMES.some(([v]) => v === o.theme)) add("theme", o.theme);
   }
@@ -116,6 +118,11 @@ function streamerTables(t) {
 function streamerFreeTable(t) {
   const free = streamerTables(t).filter((each) => !each.streamer).map((each) => each.n);
   return free.find((n) => n > 0) ?? free[0] ?? null;
+}
+/** The stream table (1 to 4) a desk user's links are for: the table they stream, else table 1. */
+function streamTableOf(t, me) {
+  const mine = me ? streamerTables(t).find((each) => each.n > 0 && each.streamer && each.streamer.discord === me) : null;
+  return mine ? mine.table : 1;
 }
 /** The body that adds a streamer by Discord ID, whether or not they are an entrant or have been in the hub. */
 function streamerBody(discord, name, kind) {
@@ -209,7 +216,8 @@ function streamGuide(t) {
   const check = (key, label) => '<label><input type="checkbox" data-stream-opt="' + key + '"' + (o[key] ? " checked" : "") + '> ' + label + '</label>';
   // The organizer's own links follow their event; this event's links stay for one-off use.
   const target = streamMine ? { follow: streamMine.key } : t.id;
-  const row = (kind, title, note, id = target, prefix = "") => '<li class="row"><span class="grow"><b>' + esc(title) + '</b> <span class="note">' + esc(note) + '</span><br><input readonly class="stream-link" id="stream-link-' + prefix + kind + '" value="' + esc(streamLink(location.origin, id, kind, o)) + '" aria-label="' + esc(title) + ' link"></span><button data-stream-copy="' + prefix + kind + '">Copy</button></li>';
+  const table = streamTable(t);
+  const row = (kind, title, note, id = target, prefix = "") => '<li class="row"><span class="grow"><b>' + esc(title) + '</b> <span class="note">' + esc(note) + '</span><br><input readonly class="stream-link" id="stream-link-' + prefix + kind + '" value="' + esc(streamLink(location.origin, id, kind, { ...o, stream: table })) + '" aria-label="' + esc(title) + ' link"></span><button data-stream-copy="' + prefix + kind + '">Copy</button></li>';
   const pinnedHere = streamMine && streamMine.pinned === t.id;
   const follows = streamMine ? '<div class="panel" style="background: var(--deep)"><p><b>Set these once in OBS.</b> These links are yours and not tied to one event: they show the event you pin here, else your live event, else nothing. Switching events needs no change in OBS.</p>'
     + '<p class="row"><span class="grow note">Your overlays now show: ' + (streamMine.showing ? '<b>' + esc(streamMine.showing.title) + '</b>' : "nothing (no live event)") + '</span>'
@@ -217,12 +225,13 @@ function streamGuide(t) {
     + '<button class="danger" data-stream-rotate>New links</button></p><p class="note">New links stop the old ones, for when a link got out. Then paste the new ones in OBS.</p></div>' : '<p class="note">Loading your own overlay links…</p>';
   const big = t.format === "swiss" || t.format === "round_robin" ? "Standings" : "Bracket";
   return '<section id="stream-guide"><h3>Set up OBS</h3>'
-    + '<p class="note">Every link is public and shows only what the public bracket page shows. Paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent.</p>'
-    + '<div class="row">' + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
+    + '<p class="note">Every link is public and shows only what the public bracket page shows. Add to OBS below puts them into OBS for you; by hand, paste one as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080, background transparent.</p>'
+    + '<div class="row">' + obsTableSelect(t, "data-stream-table", table) + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
     + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + check("safe", "Keep the scoreboard 2.5% in from the edges (for a TV or capture that crops them)") + '</div>'
     + '<div class="row">' + check("scenes", "Switch scenes: Game in a game, Intermission between sets, Podium at the end") + check("clip", "Save the replay buffer on an upset") + '</div>'
     + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes \' + STREAM_SCENES.live + \', \' + STREAM_SCENES.break + \' and \' + STREAM_SCENES.end : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
     + follows
+    + obsDeskAdd(t)
     // Your own links serve every event, so every kind; this event's only the kinds its format has.
     + '<ul>' + (streamMine ? STREAM_KINDS : streamKinds(t)).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
     + (streamMine ? '<details><summary>Links for this event only</summary><p class="note">They always show ' + esc(t.title) + ', whatever you pin.</p><ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note, t.id, "event-")).join("") + '</ul></details>' : "")
@@ -231,7 +240,8 @@ function streamGuide(t) {
     + '<li>Scene "Intermission": the ' + big + ' with Up next on top.</li>'
     + '<li>Three Browser Sources in all (Scoreboard, Up next, ' + big + '), each 1920x1080; add the Podium for the end.</li></ol>'
     + '<h3>Caster dock</h3><p class="note">The stream queue and the next set beside OBS. In OBS: Docks, Custom Browser Docks, give it a name, paste this link, Apply.</p>'
-    + '<ul>' + row("dock", "Dock", "For OBS's Custom Browser Docks.") + '</ul><p id="stream-copied" role="status" class="note"></p></section>';
+    + '<p class="note">OBS has no way to add a dock from a page, so this one stays a link to paste.</p>'
+    + '<ul>' + row("dock", "Dock", "For OBS's Custom Browser Docks.") + '</ul><p id="stream-copied" role="status" class="note"></p>' + obsDeskPair(t) + '</section>';
 }
 /** Binds the Stream tab's buttons; again() redraws the tournament. */
 function streamHandlers(t, again) {
@@ -276,7 +286,9 @@ function streamHandlers(t, again) {
     guide.outerHTML = streamGuide(t);
     streamHandlers(t, again);
   };
-  const mineAgain = (answer) => { streamMine = answer; const guide = $("stream-guide"); if (guide) { guide.outerHTML = streamGuide(t); streamHandlers(t, again); } };
+  const redrawGuide = () => { const guide = $("stream-guide"); if (guide) { guide.outerHTML = streamGuide(t); streamHandlers(t, again); } };
+  const mineAgain = (answer) => { streamMine = answer; redrawGuide(); };
+  obsDeskHandlers(t, mineAgain, redrawGuide);
   if (!streamMine) api("GET", "/me/overlay").then(mineAgain, () => {});
   for (const b of document.querySelectorAll("[data-stream-pin]")) b.onclick = () => act("PUT", "/me/overlay", { pinned: b.dataset.streamPin || null }).then(mineAgain, () => {});
   const rotate = document.querySelector("[data-stream-rotate]");

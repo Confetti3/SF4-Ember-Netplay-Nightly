@@ -44,6 +44,8 @@ export class Store {
       CREATE TABLE IF NOT EXISTS awards (discord TEXT NOT NULL, kind TEXT NOT NULL, given_for TEXT NOT NULL, doc TEXT NOT NULL,
         PRIMARY KEY (discord, kind, given_for));
       CREATE TABLE IF NOT EXISTS overlay_keys (discord TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, pinned TEXT);
+      CREATE TABLE IF NOT EXISTS overlay_pairs (token TEXT PRIMARY KEY, code TEXT NOT NULL UNIQUE, expires TEXT NOT NULL, device TEXT, delivered INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS overlay_devices (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, discord TEXT NOT NULL, stream INTEGER NOT NULL, at TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS event_chat (tournament TEXT NOT NULL, n INTEGER NOT NULL, at TEXT NOT NULL, discord TEXT NOT NULL, name TEXT NOT NULL,
         text TEXT NOT NULL, deleted INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (tournament, n));
       CREATE TABLE IF NOT EXISTS qa_results (discord TEXT NOT NULL, test TEXT NOT NULL, build TEXT NOT NULL, role TEXT NOT NULL, result TEXT NOT NULL,
@@ -67,9 +69,60 @@ export class Store {
     this.db.prepare("UPDATE overlay_keys SET pinned = ? WHERE discord = ?").run(pinned, discord);
   }
 
-  /** Whose overlay key `key` is, with their pinned event. */
-  overlayOwner(key: string): { discord: string; pinned: string | null } | undefined {
-    return this.db.prepare("SELECT discord, pinned FROM overlay_keys WHERE key = ?").get(key) as { discord: string; pinned: string | null } | undefined;
+  /**
+   * Whose overlay key `key` is, with their pinned event: an organizer's own
+   * key (stream null), or a paired OBS's (`overlay-pair.ts`), bound to one
+   * stream table and following the same organizer's pin.
+   */
+  overlayOwner(key: string): { discord: string; pinned: string | null; stream: number | null } | undefined {
+    const own = this.db.prepare("SELECT discord, pinned FROM overlay_keys WHERE key = ?").get(key) as { discord: string; pinned: string | null } | undefined;
+    if (own) return { ...own, stream: null };
+    const sql = "SELECT d.discord AS discord, k.pinned AS pinned, d.stream AS stream FROM overlay_devices d LEFT JOIN overlay_keys k ON k.discord = d.discord WHERE d.key = ?";
+    const device = this.db.prepare(sql).get(key) as { discord: string; pinned: string | null; stream: number } | undefined;
+    return device && { ...device };
+  }
+
+  /** A new pairing code for an OBS that waits (`overlay-pair.ts`); false when the code or token is taken. Lapsed ones go first. */
+  pairAdd(token: string, code: string, expires: string, now: string): boolean {
+    this.db.prepare("DELETE FROM overlay_pairs WHERE expires < ?").run(now);
+    return this.db.prepare("INSERT OR IGNORE INTO overlay_pairs (token, code, expires) VALUES (?, ?, ?)").run(token, code, expires).changes === 1;
+  }
+
+  /** How many codes wait now. */
+  pairsWaiting(now: string): number {
+    return (this.db.prepare("SELECT COUNT(*) AS n FROM overlay_pairs WHERE expires >= ? AND device IS NULL").get(now) as { n: number }).n;
+  }
+
+  /** A pairing by its code or its poll token, with the paired OBS's key once there is one. */
+  pairOf(by: "code" | "token", value: string): { token: string; code: string; expires: string; delivered: boolean; key: string | null; stream: number | null } | undefined {
+    const sql = `SELECT p.token AS token, p.code AS code, p.expires AS expires, p.delivered AS delivered, d.key AS key, d.stream AS stream
+      FROM overlay_pairs p LEFT JOIN overlay_devices d ON d.id = p.device WHERE p.${by === "code" ? "code" : "token"} = ?`;
+    const row = this.db.prepare(sql).get(value) as { token: string; code: string; expires: string; delivered: number; key: string | null; stream: number | null } | undefined;
+    return row && { ...row, delivered: row.delivered === 1 };
+  }
+
+  /** Pairs the waiting code with a new OBS of organizer `discord` on `stream`; false when it was used already. */
+  pairClaim(code: string, device: { id: string; key: string; discord: string; stream: number; at: string }): boolean {
+    return this.transaction(() => {
+      if (this.db.prepare("UPDATE overlay_pairs SET device = ? WHERE code = ? AND device IS NULL").run(device.id, code).changes !== 1) return false;
+      this.db.prepare("INSERT INTO overlay_devices (id, key, discord, stream, at) VALUES (?, ?, ?, ?, ?)").run(device.id, device.key, device.discord, device.stream, device.at);
+      return true;
+    });
+  }
+
+  /** Marks a pairing's key as handed to its OBS, so the poll gives it once. */
+  pairDelivered(token: string): void {
+    this.db.prepare("UPDATE overlay_pairs SET delivered = 1 WHERE token = ?").run(token);
+  }
+
+  /** An organizer's paired OBS, oldest first; the keys stay out. */
+  overlayDevices(discord: string): { id: string; stream: number; at: string }[] {
+    return (this.db.prepare("SELECT id, stream, at FROM overlay_devices WHERE discord = ? ORDER BY at, id").all(discord) as { id: string; stream: number; at: string }[]).map((row) => ({ ...row }));
+  }
+
+  /** Unpairs one of the organizer's OBS: its links stop. False when they have no such one. */
+  overlayDeviceRemove(discord: string, id: string): boolean {
+    return this.db.prepare("DELETE FROM overlay_devices WHERE discord = ? AND id = ?").run(discord, id).changes === 1;
   }
 
   get(id: string): Tournament | undefined {

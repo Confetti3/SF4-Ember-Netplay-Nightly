@@ -17,7 +17,7 @@ function logic(act: Act = async () => ({})) {
   const RANK: Record<string, number> = { open: 0, pending: 1, decided: 2 };
   const bySet = (a: any, b: any) => RANK[a.status]! - RANK[b.status]! || a.round - b.round || a.position - b.position;
   return new Function("act", "T", "bySet", `${STREAM_LOGIC}
-return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamWatch, streamSave, streamOnAir, streamerTables, streamerFreeTable, streamerBody, streamerSave };`)(act, T, bySet);
+return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamWatch, streamSave, streamOnAir, streamerTables, streamerFreeTable, streamerBody, streamerSave, streamTableOf };`)(act, T, bySet);
 }
 
 const ORIGIN = "https://brackets.example";
@@ -104,7 +104,7 @@ test("the Stream tab draws the stream set, the queue, the casters and a link per
   const bySet = (a: any, b: any) => a.round - b.round || a.position - b.position;
   // The Stream tab's script as the page carries it, up to the desk's own code.
   const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
-  const panel = new Function("esc", "T", "bySet", "act", "location", "localStorage", `${script}\nreturn streamPanel;`)(esc, T, bySet, async () => ({}), { origin: ORIGIN }, { getItem: () => null, setItem() {} });
+  const panel = new Function("esc", "T", "bySet", "act", "location", "localStorage", "ME", `${script}\nreturn streamPanel;`)(esc, T, bySet, async () => ({}), { origin: ORIGIN, host: "brackets.example" }, { getItem: () => null, setItem() {} }, { discord: "1" });
   const entrants = [{ ember_id: "e1", name: "Ann" }, { ember_id: "e2", name: "Bo" }, { ember_id: "e3", name: "Cy" }];
   const t = {
     id: "cup", format: "double", entrants,
@@ -175,7 +175,7 @@ test("the Stream tab lists the streamers and offers the add form for the free ta
   const T = (id: string) => "/tournaments/" + encodeURIComponent(id);
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
-  const panel = new Function("esc", "T", "bySet", "act", "location", "localStorage", `${script}\nreturn streamersPanel;`)(esc, T, () => 0, async () => ({}), { origin: ORIGIN }, { getItem: () => null, setItem() {} });
+  const panel = new Function("esc", "T", "bySet", "act", "location", "localStorage", "ME", `${script}\nreturn streamersPanel;`)(esc, T, () => 0, async () => ({}), { origin: ORIGIN }, { getItem: () => null, setItem() {} }, { discord: "1" });
   const t = { id: "cup", stream: { set: null, queue: [], casters: [] }, streams: [{ streamer: { discord: "300000000000000008", name: "Hel<p>er", kind: "stream_only" } }] };
   const html: string = panel(t);
   assert.match(html, /Table 2: <b>Hel&#60;p&#62;er<\/b>/);
@@ -187,4 +187,39 @@ test("the Stream tab lists the streamers and offers the add form for the free ta
   const full = panel({ id: "cup", stream: { streamer: { discord: "300000000000000001", name: "A", kind: "plays" } }, streams: [1, 2, 3].map((n) => ({ streamer: { discord: `30000000000000000${n + 1}`, name: "B", kind: "plays" } })) });
   assert.ok(!full.includes("streamer-add"));
   assert.match(full, /All four tables have a streamer/);
+});
+
+test("the links' stream table is the streamer's own, else 1", () => {
+  const { streamTableOf } = logic();
+  const t = {
+    organizers: ["300000000000000001", "300000000000000002"],
+    entrants: [{ discord: "300000000000000004", name: "Ann" }, { discord: "300000000000000005", name: "Bo" }],
+    stream: { set: null, queue: [], casters: [] },
+    streams: [null, { streamer: { discord: "300000000000000005", name: "Bo", kind: "plays" } }],
+  };
+  assert.equal(streamTableOf(t, "300000000000000005"), 3);
+  assert.equal(streamTableOf(t, "300000000000000001"), 1);
+  assert.equal(streamTableOf(t, null), 1);
+});
+
+test("the Set up OBS card has Add to OBS, the download, the table pick and pairing", () => {
+  const T = (id: string) => "/tournaments/" + encodeURIComponent(id);
+  const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
+  const draw = new Function("esc", "T", "bySet", "act", "location", "localStorage", "ME", `${script}\nreturn (mine, t) => { streamMine = mine; return streamGuide(t) + streamersPanel(t); };`)(
+    esc, T, () => 0, async () => ({}), { origin: ORIGIN, host: "brackets.example" }, { getItem: () => null, setItem() {} }, { discord: "1" });
+  const t = { id: "cup", title: "Cup", format: "double", entrants: [{ discord: "300000000000000004", name: "Ann" }], organizers: ["1"], stream: { set: null, queue: [], casters: [] }, streams: [{ streamer: { discord: "300000000000000008", name: "Hel", kind: "stream_only" } }] };
+  const key = "k".repeat(24);
+  const html: string = draw({ key, pinned: null, showing: null, devices: [{ id: "dev123456789", stream: 2, at: "2026-12-22T12:00:00.000Z" }] }, t);
+  assert.match(html, /<button class="primary" id="obs-go">Add to OBS<\/button>/);
+  assert.match(html, /id="obs-password" type="password"/);
+  assert.match(html, new RegExp(`href="/overlays/${key}/obs-collection.json" download>Download for OBS`));
+  assert.match(html, /<select data-stream-table><option value="1" selected>Table 1 \(yours\)<\/option><option value="2">Table 2 \(Hel\)<\/option><\/select>/);
+  assert.match(html, /OBS waiting to pair: code <input name="code"/);
+  assert.match(html, /brackets\.example\/overlay\/dock/);
+  assert.match(html, /Table 2 <span class="note">paired .*data-obs-unpair="dev123456789"/);
+  // Without the organizer's own links (a streamer), no pairing, and this event's file.
+  const theirs: string = draw(null, t);
+  assert.ok(!theirs.includes("obs-pair"));
+  assert.match(theirs, /href="\/tournaments\/cup\/obs-collection.json" download>/);
 });
