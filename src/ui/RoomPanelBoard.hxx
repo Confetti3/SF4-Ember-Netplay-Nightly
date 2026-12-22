@@ -44,6 +44,11 @@ inline Facing SeatFacing(bool paired,int side){return paired&&side==1?Facing::Le
 // the art has no image. Returns the glass.
 v2::Box DrawSeatScreen(ImDrawList* d,const v2::Box& b,const FighterPicture& picture,ImU32 tone,int ultra,float s,Facing facing);
 
+// How this PC reaches the tournament set's opponent now (TournamentSetRows.cxx):
+// the connection check's figure on the match's own path when it has one, else
+// the room's measure; Gone for null, an opponent not in the room.
+tournament_set::PingNow PingNowOf(const ShellView& v,const room::Member* opponent);
+
 // One frame of the board: its rows, the focus, the press being handled and
 // where a focused popout row's choices open.
 struct RoomBoardFrame {
