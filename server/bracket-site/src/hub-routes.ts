@@ -176,6 +176,17 @@ export function hubRoutes(context: HubContext): Route[] {
       },
     ],
     [
+      "GET",
+      /^\/tournaments\/([^/]+)\/hub\/people$/,
+      (request, [id]) => {
+        // Who is in the room now, for the desk's Add a streamer: its organizers read it without showing in it.
+        const t = manager(request, found(id!));
+        const here = presence.get(t.id) ?? new Map();
+        const at = clock();
+        return [200, { present: [...here].filter(([, row]) => at - row.at <= PRESENT_MS).map(([discord, row]) => ({ discord, name: row.name, role: row.role })) }];
+      },
+    ],
+    [
       "POST",
       /^\/tournaments\/([^/]+)\/chat$/,
       async (request, [id]) => {

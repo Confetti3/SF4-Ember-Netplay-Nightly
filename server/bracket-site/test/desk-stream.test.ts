@@ -17,7 +17,7 @@ function logic(act: Act = async () => ({})) {
   const RANK: Record<string, number> = { open: 0, pending: 1, decided: 2 };
   const bySet = (a: any, b: any) => RANK[a.status]! - RANK[b.status]! || a.round - b.round || a.position - b.position;
   return new Function("act", "T", "bySet", `${STREAM_LOGIC}
-return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamWatch, streamSave, streamOnAir, streamerTables, streamerFreeTable, streamerBody, streamerSave, streamTableOf };`)(act, T, bySet);
+return { STREAM_LANGS, streamLink, streamKinds, streamCandidates, streamOf, streamMove, streamCasters, streamWatch, streamSave, streamOnAir, streamerTables, streamerFreeTable, streamerBody, streamerSave, streamTableOf, streamPeople };`)(act, T, bySet);
 }
 
 const ORIGIN = "https://brackets.example";
@@ -189,8 +189,8 @@ test("the Stream tab lists the streamers and offers the add form for the free ta
   assert.match(full, /All four tables have a streamer/);
 });
 
-test("the links' stream table is the streamer's own, else 1", () => {
-  const { streamTableOf } = logic();
+test("the links' stream table is the streamer's own, else 1, and the streamer pick lists the people the event knows, once each", () => {
+  const { streamTableOf, streamPeople } = logic();
   const t = {
     organizers: ["300000000000000001", "300000000000000002"],
     entrants: [{ discord: "300000000000000004", name: "Ann" }, { discord: "300000000000000005", name: "Bo" }],
@@ -200,9 +200,16 @@ test("the links' stream table is the streamer's own, else 1", () => {
   assert.equal(streamTableOf(t, "300000000000000005"), 3);
   assert.equal(streamTableOf(t, "300000000000000001"), 1);
   assert.equal(streamTableOf(t, null), 1);
+  const present = [{ discord: "300000000000000004", name: "Ann", role: "player" }, { discord: "300000000000000009", name: "Cy", role: "viewer" }, { discord: "300000000000000002", name: "Dee", role: "organizer" }];
+  assert.deepEqual(streamPeople(t, present), [
+    { discord: "300000000000000004", name: "Ann", why: "entrant" },
+    { discord: "300000000000000009", name: "Cy", why: "in the room" },
+    { discord: "300000000000000002", name: "Dee", why: "organizer" },
+    { discord: "300000000000000001", name: null, why: "co-organizer" },
+  ], "Bo streams already; Ann once");
 });
 
-test("the Set up OBS card has Add to OBS, the download, the table pick and pairing", () => {
+test("the Set up OBS card has Add to OBS, the download, the table pick and pairing; the Discord ID entry is only a fallback", () => {
   const T = (id: string) => "/tournaments/" + encodeURIComponent(id);
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
@@ -218,6 +225,9 @@ test("the Set up OBS card has Add to OBS, the download, the table pick and pairi
   assert.match(html, /OBS waiting to pair: code <input name="code"/);
   assert.match(html, /brackets\.example\/overlay\/dock/);
   assert.match(html, /Table 2 <span class="note">paired .*data-obs-unpair="dev123456789"/);
+  assert.match(html, /<option value="300000000000000004" data-name="Ann">Ann \(entrant\)<\/option>/);
+  assert.match(html, /<details><summary>Add by Discord user ID instead<\/summary>/);
+  assert.ok(!html.includes("Add a streamer by Discord ID"));
   // Without the organizer's own links (a streamer), no pairing, and this event's file.
   const theirs: string = draw(null, t);
   assert.ok(!theirs.includes("obs-pair"));

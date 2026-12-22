@@ -156,6 +156,10 @@ test("GET /hub lists the events a player is in", async () => {
   assert.equal(hub.role, "player");
   assert.equal(hub.me.set, hub.tournament.sets[0].id);
   assert.ok(hub.present.some((each: any) => each.discord === discordId(2)));
+  // The desk's streamer pick reads who is in the room; reading it does not put the organizer there, and only staff may.
+  const [, people] = await call("org", "GET", `/tournaments/${id}/hub/people`);
+  assert.deepEqual(people.present.map((each: any) => each.discord), [discordId(2)]);
+  assert.equal((await call("p2", "GET", `/tournaments/${id}/hub/people`))[0], 403);
 });
 
 /** Players 2 to 8 in a started event; 6, 7 and 8 are in the hub, so they may be made streamers. */
