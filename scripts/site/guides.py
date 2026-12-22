@@ -36,7 +36,7 @@ SUMMARIES = {
     "docs/guides/CONTROLLER_MENUS.md": "Getting around Ember's menus with a controller, a stick or the keyboard.",
     "docs/guides/DISCORD.md": "Showing your activity in Discord and letting friends join your room through Discord invitations.",
     "docs/guides/CODE_OF_CONDUCT.md": "The rules of public rooms, what a warning, mute, timeout or ban means, and how to appeal.",
-    "docs/guides/TRAINING_LAB.md": "The frame meter, dummy recording and positions in Training mode.",
+    "docs/guides/TRAINING_LAB.md": "The frame meter, hitboxes, the Data panel, dummy recording, Combo check and the phone remote in Training mode.",
     "docs/guides/INTEGRATIONS.md": "For tournament platforms, organizers and bots: the bridge's HTTP and event contract.",
     "docs/guides/BLUMINT_QUICKSTART.md": "For BluMint: connecting its game integration to the Ember bridge.",
     "docs/guides/TROUBLESHOOTING.md": "Fixes for the common problems, starting with an Ember that will not start.",

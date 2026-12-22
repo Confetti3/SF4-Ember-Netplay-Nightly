@@ -129,8 +129,9 @@ Ember keeps your settings in `%APPDATA%\sf4e`, so they stay through updates. **S
 | [Player guide](docs/guides/USER_NETPLAY.md) | Hosting, joining, updates and day-to-day play |
 | [Ember's menus](docs/guides/V2_MENUS.md) | Home, Settings, the room board and how to move around them |
 | [Steam Deck](docs/guides/STEAM_DECK.md) and [Linux](docs/guides/LINUX.md) | Installing through Proton, updating, uninstalling and where the logs are |
-| [Training lab](docs/guides/TRAINING_LAB.md) | Frame meter, dummy recording and dummy replies, with a notation cheat sheet |
+| [Training lab](docs/guides/TRAINING_LAB.md) | Frame meter, hitboxes, the Data panel, dummy recording and replies, Combo check and the phone remote |
 | [Custom rooms](docs/guides/CUSTOM_ROOMS.md) | Tables, queues, spectators and room rules |
+| [Public rooms](docs/guides/PUBLIC_ROOMS.md) | Quick join, the public room list, Rankings and Friends |
 | [Tournaments](docs/guides/TOURNAMENT_MODE.md) | Ember ID and playing organized tournaments |
 | [Accessibility](docs/guides/ACCESSIBILITY.md) | Speech, TV mode and the accessibility button |
 | [Input lag](docs/guides/INPUT_LAG.md) | Input delay and the game's own settings |
