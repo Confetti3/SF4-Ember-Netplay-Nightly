@@ -10,7 +10,9 @@ The arcade version runs fullscreen at a fixed 60 frames a second. The Steam vers
   ![Player and controller settings](../images/guides/user_netplay/player-controller.webp)
 
 - **Lower input lag** and **Less keyboard lag**, under Settings > Controls > Advanced, are experimental and start off. Their in-game descriptions say what each removes.
-- **Input delay** in a room adds the most delay online. Auto picks it from the ping; a lower manual value means more rollback, mostly for your opponent. Opponent's delay sets the least your opponent plays at, Safe (one frame, two with Lower input lag on) unless you choose 1 to 5 (2 to 5 with Lower input lag on). 0 is not offered: it makes every opponent stutter.
+- **Input delay** in a room adds the most delay online. Auto picks it from the ping; a lower manual value means more rollback, mostly for your opponent. Opponent's delay sets the least your opponent plays at, Safe (one frame, two with Lower input lag on) unless you choose 1 to 5 (2 to 5 with Lower input lag on). 0 is not offered: it makes every opponent stutter. One frame is the floor of every room game, two when both players have Lower input lag on, and 5 is the most anyone can choose.
+- **Auto style**, under Settings > Gameplay > Gameplay defaults while Input delay is Auto, decides how Auto turns the connection check into a delay. **Balanced** (the default) keeps 1 to 3 frames. **Responsive** takes one frame less, 1 to 2, for less delay and more rollback. **Smooth** takes one frame more, 1 to 4, for less rollback.
+- **Room input delay**, on Create room, is **Same for both** (every game plays at the higher of the two players' delays) or **Each player's own** (each plays at the delay they chose, and the other side's rollback makes up the difference). It stays for as long as the room is open.
 
 ## Game and PC settings
 
