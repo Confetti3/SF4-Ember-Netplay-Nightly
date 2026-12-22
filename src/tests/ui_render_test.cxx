@@ -885,10 +885,13 @@ int main(int argc, char** argv) {
             };
             // A Settings panel's screen ("tab-gameplay/defaults") is shot without its slash.
             const auto page=[&](const char* screen){shell.Navigation().Home();if(std::string(screen)!="home")shell.Navigation().Push(screen);
-                std::string shot=screen;std::replace(shot.begin(),shot.end(),'/','-');draw(shot.c_str());};
+                std::string shot=screen;std::replace(shot.begin(),shot.end(),'/','-');
+                // Profile's portrait loads after its first frames; give it a moment, as the costume grid waits for its cards.
+                if(art&&shot=="profile")for(int i=0;i<60;++i){draw();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+                draw(shot.c_str());};
             SetMenuGlyphs(3,0x40000,0x20000);
             ShootGameSettingsCard(view,draw);
-            for(const char* screen:{"home","profile","main-character","online","create","join","tab-controls","player","tab-gameplay/defaults","tab-interface/watched","tab-interface/match-hud","tab-interface/room-layout","tab-access/speech","tab-access/help","tab-audio/music","tab-interface/screen","tab-account/privacy","tab-account/connections","tab-account/friends","tab-system/updates","about"})page(screen);
+            for(const char* screen:{"home","profile","main-character","online","create","join","tab-controls","player","tab-gameplay/defaults","tab-interface/watched","tab-interface/match-hud","tab-interface/room-layout","tab-interface/game-themes","tab-access/speech","tab-access/help","tab-audio/music","tab-interface/screen","tab-account/privacy","tab-account/connections","tab-account/friends","tab-system/updates","about"})page(screen);
             // A Settings panel reaches the right end of the tabs over it wherever it shows beside its rail (a narrow window shows the rail alone).
             {float tabsEnd=0;SetMenuCardProbe([&](const char* id,ImVec2,ImVec2 max){if(std::string(id)=="tabs")tabsEnd=max.x;});page("tab-interface/screen");SetMenuCardProbe({});
              if(!ui::v2::Narrow(FindWindow("EmberShell")->Size.x,ui::Scale())){const auto* rows=FindWindow("settings rows");
@@ -949,6 +952,8 @@ int main(int argc, char** argv) {
             // Costume opens its picture grid; Back leaves the pick as it was.
             lookRow("costume");draw(nullptr,MenuInput::Select,1);showAppearance("look-costume-grid");
             Require(selector.Navigation().Screen()=="costumes","The fighter page's Costume row did not open the costume grid");
+            // Select on a costume shows all of its colors; Back returns to the costumes.
+            draw(nullptr,MenuInput::Select,1);showAppearance("look-color-grid");draw(nullptr,MenuInput::Back,1);draw();
             draw(nullptr,MenuInput::Back,1);draw();
             // Ultra opens its cards, each its picture with its mark (the game's
             // I, II or W, else the drawn badge), name, and its input's symbols
@@ -975,7 +980,10 @@ int main(int argc, char** argv) {
             selector.Navigation().Home();
             pick.ultra=savedUltra;
             for(const char* screen:{"stage","random-pool","options"}){
-                selector.Navigation().Home();selector.Navigation().Push(screen);draw(screen);
+                selector.Navigation().Home();selector.Navigation().Push(screen);
+                // The stage previews load after the page's first frames.
+                if(art&&std::string(screen)=="stage")for(int i=0;i<150;++i){draw();std::this_thread::sleep_for(std::chrono::milliseconds(10));}
+                draw(screen);
             }
             CheckSelectOnRandomPoolRestoresStage(selector,stagePool,draw);
             ShootCustomContent(selector,pick,stage,stagePool,selectorContent,draw);ShootRandomCard(selector,randomPick,draw);
