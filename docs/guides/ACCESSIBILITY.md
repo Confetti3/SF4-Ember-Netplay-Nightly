@@ -94,7 +94,7 @@ speech works, is read at once.
 All of these are in Settings, Accessibility. All but Speech wait for Speech
 to be on.
 
-- Speech: On or Off.
+- **Speech**: On or Off.
 - Speech rate: how fast the voice speaks, from -10 to 10. 0 is its normal
   pace.
 - Speech volume: how loud the voice speaks.
