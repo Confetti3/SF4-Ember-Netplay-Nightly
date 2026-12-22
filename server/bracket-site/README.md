@@ -226,6 +226,51 @@ OBS is asked only on a change after the page has loaded, so reloading a
 source switches nothing; give `scenes=1` or `clip=1` to one source only. A
 page without the permission does nothing.
 
+`stream=N` (1 to 4) picks a stream table instead of `set`.
+
+### Add to OBS, the download and pairing
+
+The desk's Set up OBS card writes the overlays into OBS itself
+(`src/obs-setup.ts`, `src/desk-obs.ts`). Its **Add to OBS** connects, only on
+the press, to obs-websocket 5 at `ws://127.0.0.1:4455` on the browser's own
+PC; the password is typed there and, with **Remember**, kept in that
+browser's localStorage, never sent to the site. It makes the scenes the
+director switches (Game, Intermission, Podium) when missing and one Browser
+Source per kind named `Ember <kind>` (1920x1080): scoreboard and ticker in
+Game, queue in Intermission and Game, bracket and standings in Intermission,
+podium in Podium. Matched by name, a rerun only updates the links and adds
+back an item missing from those three scenes; it never deletes anything,
+never adds a second copy and never touches other scenes. A source of another
+kind under an `Ember` name is reported and left alone. With `scenes=1` the
+scoreboard gets OBS's page permission Advanced (`webpage_control_level` 4),
+with only `clip=1` Basic (3). Game Capture is left to the streamer. Chrome
+and Edge may ask first to let the site reach apps on this device
+(`loopback-network`); denied, the card says how to allow it. OBS has no
+request for Custom Browser Docks, so the dock stays a link.
+
+`GET /overlays/{key}/obs-collection.json` and
+`GET /tournaments/{id}/obs-collection.json` (the link options as query)
+answer the same sources as an OBS Scene Collection file (Scene Collection,
+Import), for when the page cannot reach OBS.
+`GET /overlays/{key}/obs-sources` lists them for a paired dock.
+
+An OBS on another PC pairs with no link copied (`src/overlay-pair.ts`):
+
+| Route | Who | |
+|---|---|---|
+| `GET /overlay/dock` | anyone | the dock page with no key: asks for a code, shows it and polls; once paired, keeps its key in localStorage and opens `/overlay/o/{key}/dock` |
+| `POST /overlay/pair` | anyone | `{ code: "K7Q-4MD", token, expires_at }`; a code lasts 10 minutes, at most 500 wait at once |
+| `GET /overlay/pair/{token}` | anyone with the token | `{ state: "waiting" }`, then once `{ state: "paired", key, stream }`; `410` after that or once lapsed |
+| `POST /tournaments/{id}/stream/pair` | its organizers | `{ code, stream: 1..4 }`: pairs the code once to the organizer and table |
+| `DELETE /me/overlay/devices/{id}` | the organizer | unpairs; `GET /me/overlay` lists `devices` |
+
+A paired OBS's key works like the organizer's own (`/overlay/o/{key}/...`)
+but always shows its table, whatever the link asks. Rotating the organizer's
+key leaves it; removing it stops its links and its dock offers to pair again.
+The key's dock pages carry the same Add to OBS, so their CSP allows
+`ws://127.0.0.1:4455` and `ws://localhost:4455`; every other overlay page
+reaches the site only.
+
 Through a set the pages show and hide themselves (`src/overlay-phase.ts`),
 so all the sources stay on in OBS. The overlay JSON gives each set a `phase`
 (`before` its first game, `game` while the bridge has a game permitted,

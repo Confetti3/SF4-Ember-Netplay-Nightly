@@ -12,7 +12,7 @@ export const guide: Guide = {
   ],
   access: [
     "You do not sign up for this role. The organizer opens the tournament room in the game, finds your name under **People**, presses it, and chooses **Make streamer: plays too (table N)** or **Make streamer: stream only (table N)**. The button asks you to press again to confirm.",
-    "The organizer finds you under **People** only if you are signed up to the event. Anyone else cannot open the room before they have the role, so the organizer adds them on the website: the event's **Stream** tab has **Add a streamer by Discord ID**, which needs no sign-up. A station account (a second Discord account for an unattended PC) is added the same way, as **Streams only**. See test O18 in the [Organizer guide](/desk/qa/organizer).",
+    "The organizer finds you under **People** only if you are signed up to the event. Anyone else cannot open the room before they have the role, so the organizer adds them on the website: the event's **Stream** tab has **Add a streamer**, which picks from the entrants, the people in the tournament room and the co-organizers, and needs no sign-up. An account the event does not know, such as a station account (a second Discord account for an unattended PC), goes in by Discord user ID under **Add by Discord user ID instead**, as **Streams only**. See test O18 in the [Organizer guide](/desk/qa/organizer).",
     "Nobody sends you a message when you get the role, so ask the organizer to tell you out loud or on Discord.",
     "You need the build 11 test build with Setup done (see the [Player guide](/desk/qa/player), section 1), and OBS on the PC that streams.",
   ],
@@ -24,8 +24,8 @@ export const guide: Guide = {
       text: "In build 11 the room is only for players and staff. You count as staff, so you are always in, even if you do not play. A person who is neither is refused.",
     },
     {
-      title: "You get one OBS link from the game",
-      text: "**Copy OBS link** gives only the scoreboard plate. The other plates (queue, bracket, standings, podium, ticker, dock) you build by hand: change the word after `/overlay/<event>/` and keep `?stream=N`. Or ask the organizer for the links. The overlay pages are public, so treat the link as private and do not post it.",
+      title: "Add to OBS is new",
+      text: "Pairing and **Add to OBS** have not been tried on every OBS and browser yet. If a line in its list reads **Failed**, write down the OBS version and the error it shows (test S2). The overlay pages are public, so keep their links private and do not post them.",
     },
     {
       title: "Plates on tables 2 to 4 can show other tables' news",
@@ -54,7 +54,7 @@ export const guide: Guide = {
       steps: [
         "Tell the organizer your Discord name and which kind you want, plays too or stream only.",
         "For plays too you must be signed up to the event and have an Ember ID linked. Stream only needs no entry: give the organizer your Discord user ID and they add you on the website.",
-        "Ask the organizer to promote you. They press your row in **People** twice, or use **Add a streamer by Discord ID** on the website.",
+        "Ask the organizer to promote you. They press your row in **People** twice, or add you under **Add a streamer** on the website.",
         "In the game open **Online play**, then **Tournaments**, then the **My matches** tab.",
         "Find the card **Tournament room: <event title>**. Its value reads **Streamer**, and names your table once you have opened the room. Press it to open the room.",
       ],
@@ -73,11 +73,11 @@ export const guide: Guide = {
     {
       title: "Set up OBS",
       steps: [
-        "On your table card press **Copy OBS link**. The game says **OBS link copied**.",
-        "In OBS add a Browser source, paste the link, and set the size to 1920 by 1080. The background is transparent.",
-        "With nothing on the table the plate stays empty. That is normal.",
-        "For another plate edit the link: replace `scoreboard` with `queue`, `bracket`, `standings`, `podium`, `ticker` or `dock`, and keep `?stream=` and your table number.",
-        "Optional link settings you can add: `&theme=clean`, `&scale=1.5`, `&chroma=1` for a green background.",
+        "In OBS open **Docks**, **Custom Browser Docks**. Name it Ember, type the site's address followed by `/overlay/dock` as the URL, and press **Apply**. The dock shows a code such as K7Q-4MD.",
+        "Tell the organizer the code. On the desk they type it under **OBS on another PC**, pick your table and press **Pair**. Within a few seconds the dock turns into your table's dock.",
+        "In the dock open **Set up OBS on this PC**, type the OBS websocket password (OBS: **Tools**, **WebSocket Server Settings**, **Show Connect Info**) and press **Add to OBS**. Turn the WebSocket server on there first if it is off.",
+        "OBS now has the scenes Game, Intermission and Podium with the Ember overlays. Add a Game Capture of the game to Game yourself. Your own scenes stay as they were.",
+        "With nothing on the table the plates stay empty. That is normal. **Copy OBS link** on your table card still gives the scoreboard link if you want to add it by hand.",
       ],
     },
     {
@@ -161,17 +161,17 @@ export const guide: Guide = {
     },
     {
       id: "S2",
-      title: "OBS: copy the link, use it, other plates, right table",
+      title: "OBS: pair, Add to OBS, again, right table",
       steps: [
-        "Open your table card and press **Copy OBS link**.",
-        "Add the link as a Browser source in OBS, 1920 by 1080.",
-        "Put a set on your table and see the plate fill in.",
-        "Change `scoreboard` to `queue`, `bracket` and `ticker` in the link and check each.",
-        "With sets on tables 1, 2 and 3, open `?stream=1`, `?stream=2` and `?stream=3`.",
-        "Open the scoreboard link in a private browser window that is not signed in.",
+        "Pair your OBS's dock as in Set up OBS, then press **Add to OBS** in the dock.",
+        "Press **Add to OBS** a second time.",
+        "Put a set on your table and see the plates fill in. Check the Scoreboard, Up next, Bracket and Ticker sources.",
+        "With sets on tables 1, 2 and 3, check that your sources show your own table's set.",
+        "Open your table card and press **Copy OBS link**; open the link in a private browser window that is not signed in.",
+        "Ask the organizer to press **Remove** next to your OBS under **Paired OBS**. Wait 10 seconds.",
         "Note whether the last-result card or the queue plate shows another table's set.",
       ],
-      pass: "the game says **OBS link copied**, the pasted link ends with `/overlay/<event>/scoreboard?stream=<your table>`, the plate is transparent and empty when the table is empty, shows the set within about 3 seconds, every plate renders, each `?stream=N` shows its own table's set, and the link opens signed out (so it is a shared secret). Record any plate that shows another table's news.",
+      pass: "the first press lists **Added** for the three scenes and the Ember sources, the second press lists only **Already right**, nothing is added twice and your own scenes are unchanged, the plates are transparent and empty when the table is empty and show the set within about 3 seconds, they show only your table, the copied link ends with `/overlay/<event>/scoreboard?stream=<your table>` and opens signed out, and after **Remove** the plates go empty and the dock offers **Pair it again**. Record the OBS version, the browser prompt if any, and any plate that shows another table's news.",
       tags: ["Game", "OBS", "Record"],
     },
     {

@@ -122,11 +122,12 @@ export const guide: Guide = {
     {
       title: "Set up the stream (optional)",
       steps: [
-        "On the event's **Stream** tab open **Set up OBS**. Add each link as an OBS Browser Source, 1920 by 1080, transparent background. The kinds are Scoreboard, Up next, Bracket, Standings, Podium and Ticker, and a Dock for OBS docks.",
+        "On the event's **Stream** tab open **Set up OBS**. With OBS open on this PC, type its websocket password and press **Add to OBS**: it adds the scenes Game, Intermission and Podium and the overlays (Scoreboard, Up next, Bracket, Standings, Podium, Ticker). The Dock goes in by hand under OBS's **Docks**, **Custom Browser Docks**. If the browser cannot reach OBS, use **Download for OBS** and import it as a Scene Collection.",
+        "For a streamer's OBS on another PC: they add `/overlay/dock` as a Custom Browser Dock, read you its code, and you type it under **OBS on another PC**, pick their table and press **Pair**.",
         "Your own links follow the event you pin, or your live event. **New links** gives new keys and stops the old links.",
         "Choose **Auto** or **Manual** under **Overlays through a set**. **Pin** shows one overlay alone until the set on stream ends.",
-        "To switch OBS scenes, name them Game, Intermission and Podium, and give the Scoreboard source Advanced access to OBS.",
-        "Under **Streamers** the tab lists who runs each table, with **Remove**, and the form **Add a streamer by Discord ID**. The queues of tables 2 to 4 are run from the game only, and their OBS link comes from the game with **Copy OBS link**.",
+        "To switch OBS scenes, tick **Switch scenes** before **Add to OBS**; it gives the Scoreboard source Advanced access to OBS.",
+        "Under **Streamers** the tab lists who runs each table, with **Remove**, and the form **Add a streamer**, which picks from your entrants, the people in the tournament room and your co-organizers. The queues of tables 2 to 4 are run from the game only; their streamer's OBS pairs with a code as above.",
       ],
     },
     {
@@ -137,7 +138,7 @@ export const guide: Guide = {
         "Select a waiting set and press A to call it. Players get a Discord message with **Join in Ember** and a toast in the game. Their Ready check then runs.",
         "Press Y on a set for its card. The card has **Call again**, **Hold** and **Let go**, **Watch this set**, and **Fix result**.",
         "For a streamer, select a person and choose **Make streamer: stream only (table N)** or **Make streamer: plays too (table N)**. Press again to confirm. The button says **Press again to confirm: <name>**. **Stop streaming** removes them.",
-        "A helper who is not an entrant cannot open the room, so they are not in your people list. Add them on the web: the event's **Stream** tab, **Add a streamer by Discord ID**.",
+        "A helper who is not an entrant cannot open the room, so they are not in your people list. Add them on the web: the event's **Stream** tab, **Add a streamer**, then **Add by Discord user ID instead**.",
         "Send a set to a table with **Send to table N**. The set first on a table's queue is on deck: its players may join and ready, but cannot start until the stream set ends.",
         "Open a table's card to set **Break between stream sets** (Off, 30 s, 1 min, 2 min), press **Go now** to release the next set, or use **Skip**. **Station mode** lets a stream-only streamer's game follow the table.",
         "When a table's streamer is away, **Needs you** says that table has no streamer. Press **Play off stream** or **Move to table N**.",
@@ -398,7 +399,7 @@ export const guide: Guide = {
       title: "Streamers and tables",
       steps: [
         "In the hub select a person who is an entrant and choose **Make streamer: plays too (table 2)**. Press again to confirm.",
-        "On the desk open the event's **Stream** tab. Under **Add a streamer by Discord ID** type the **Discord user ID** of a helper who is not an entrant, a **Name to show**, the kind **Streams only** and table 3, then press **Add streamer**. The helper opens the tournament room in the game.",
+        "On the desk open the event's **Stream** tab. Under **Add a streamer** check that the list holds your entrants and co-organizers. Then open **Add by Discord user ID instead**, type the **Discord user ID** of a helper who is not an entrant and a **Name to show**, pick the kind **Streams only** and table 3, and press **Add streamer**. The helper opens the tournament room in the game.",
         "Try to give one table a second streamer, and to fill all 4 tables.",
         "Send a set with **Send to table 2**, then a replay from **Replays of this event**. Use **Move to table N** on a set not yet started.",
         "Choose **Stop streaming** for one of them in the game, and press **Remove** next to the other under **Streamers** on the desk.",
@@ -435,12 +436,13 @@ export const guide: Guide = {
       id: "O21",
       title: "OBS links, director and scene switching",
       steps: [
-        "On the **Stream** tab open **Set up OBS**. Add Scoreboard and Up next as Browser Sources.",
+        "On the **Stream** tab open **Set up OBS** and press **Add to OBS** with OBS open on this PC. Press it again.",
+        "Pair a second OBS: add `/overlay/dock` as its Custom Browser Dock, type its code under **OBS on another PC**, table 2, **Pair**. Then **Remove** it under **Paired OBS**.",
         "Pin event A, then follow your live event. Press **New links**.",
         "Try **Auto**, **Manual**, **Pin** and **Keep off in Auto** through one set.",
         "Turn on **Switch scenes** with scenes Game, Intermission and Podium.",
       ],
-      pass: "the sources show the pinned event, after **New links** the old link is empty and the new one works, plates show and hide by phase, a pin ends with the set, and scenes switch when the Scoreboard source has Advanced access to OBS.",
+      pass: "**Add to OBS** lists what it added and a second press only **Already right**, the paired dock turns into table 2's dock and goes empty after **Remove**, the sources show the pinned event, after **New links** the old link is empty and the new one works, plates show and hide by phase, a pin ends with the set, and scenes switch when the Scoreboard source has Advanced access to OBS.",
       tags: ["Web", "OBS"],
     },
     {
