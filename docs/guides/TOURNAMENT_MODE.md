@@ -20,6 +20,9 @@ show what you will see.
 - A Challonge or start.gg account for running the bracket.
 - Optional: a Discord server where you can make a webhook, for calls.
 
+Tournament mode is in Nightly; testing it is in
+[Testing tournaments on Nightly](TOURNAMENT_TEST.md).
+
 ---
 
 ## Step 0. Get Tournament Mode
