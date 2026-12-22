@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Embers eigen toernooidienst is ingebouwd. Selecteren vertrouwt hem, niets te typen."
 
 msgid "tm.setup.linked_detail"
-msgstr "Optioneel. Alleen voor events op start.gg of Challonge."
+msgstr "Optioneel. Niet nodig voor Embers eigen toernooien."
 
 msgid "tm.organize.setup"
 msgstr "Rond eerst het instellen af"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Geen toernooidienst"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Gebruik eerst Discord koppelen, zodat toernooisites zoals BluMint je kunnen vinden en je wedstrijden kunnen toewijzen. Heeft een site je een koppelcode gegeven, gebruik dan Gekoppelde accounts."
+msgstr "Gebruik eerst Discord koppelen, zodat Embers toernooidienst je kan vinden en je voor je wedstrijden kan oproepen. Partnersites zoals BluMint gebruiken het ook."
 
 msgid "tournament.match"
 msgstr "Wedstrijd"

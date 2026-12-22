@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "O serviço de torneios do Ember já vem incluído. Selecionar confia nele; nada para digitar."
 
 msgid "tm.setup.linked_detail"
-msgstr "Opcional. Só para eventos no start.gg ou Challonge."
+msgstr "Opcional. Não é necessário para os torneios do Ember."
 
 msgid "tm.organize.setup"
 msgstr "Conclua a preparação primeiro"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Nenhum serviço de torneios"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Primeiro use Conectar Discord, para que sites de torneio como o BluMint encontrem você e atribuam suas partidas. Se um site deu um código de vínculo a você, use Contas vinculadas em vez disso."
+msgstr "Primeiro use Conectar Discord, para que o serviço de torneios do Ember encontre você e chame você para suas partidas. Sites parceiros como o BluMint também usam isso."
 
 msgid "tournament.match"
 msgstr "Partida"

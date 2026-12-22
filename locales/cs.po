@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Vlastní turnajová služba Emberu je vestavěná. Výběrem jí důvěřuješ, nic se nepíše."
 
 msgid "tm.setup.linked_detail"
-msgstr "Volitelné. Jen pro akce na start.gg nebo Challonge."
+msgstr "Volitelné. Pro vlastní turnaje Emberu to není potřeba."
 
 msgid "tm.organize.setup"
 msgstr "Nejdřív dokonči přípravu"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Žádná turnajová služba"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Nejprve použijte Připojit Discord, aby vás turnajové weby, například BluMint, mohly najít a přidělovat vám zápasy. Pokud vám web dal kód propojení, použijte místo toho část Propojené účty."
+msgstr "Nejprve použijte Připojit Discord, aby vás turnajová služba Emberu mohla najít a volat vás k zápasům. Používají to i partnerské weby, například BluMint."
 
 msgid "tournament.match"
 msgstr "Zápas"

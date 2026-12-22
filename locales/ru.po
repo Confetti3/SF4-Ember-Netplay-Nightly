@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Собственный турнирный сервис Ember встроен. Выбери, чтобы доверять ему; ничего вводить не нужно."
 
 msgid "tm.setup.linked_detail"
-msgstr "Необязательно. Только для турниров на start.gg или Challonge."
+msgstr "Необязательно. Для турниров самого Ember не нужно."
 
 msgid "tm.organize.setup"
 msgstr "Сначала заверши подготовку"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Нет турнирного сервиса"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Сначала используйте «Подключить Discord», чтобы турнирные сайты, например BluMint, могли найти вас и назначать вам матчи. Если сайт дал вам код привязки, используйте вместо этого раздел «Привязанные аккаунты»."
+msgstr "Сначала используйте «Подключить Discord», чтобы турнирный сервис Ember мог найти вас и вызывать на матчи. Партнёрские сайты, например BluMint, тоже это используют."
 
 msgid "tournament.match"
 msgstr "Матч"

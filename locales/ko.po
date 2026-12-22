@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Ember 자체 토너먼트 서비스가 내장되어 있습니다. 선택하면 신뢰합니다. 입력할 것은 없습니다."
 
 msgid "tm.setup.linked_detail"
-msgstr "선택 사항. start.gg나 Challonge에서 열리는 이벤트에만 해당합니다."
+msgstr "선택 사항. Ember 자체 대회에는 필요하지 않습니다."
 
 msgid "tm.organize.setup"
 msgstr "먼저 준비를 마치세요"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "대회 서비스 없음"
 
 msgid "tournament.needs_discord_detail"
-msgstr "먼저 Discord 연결을 사용하세요. 그러면 BluMint 같은 대회 사이트가 나를 찾아 경기를 배정할 수 있습니다. 연동 코드를 받은 사이트라면 대신 연동된 계정을 사용하세요."
+msgstr "먼저 Discord 연결을 사용하세요. 그러면 Ember 대회 서비스가 나를 찾아 경기에 부를 수 있습니다. BluMint 같은 파트너 사이트도 이것을 사용합니다."
 
 msgid "tournament.match"
 msgstr "경기"

@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Ember 自带锦标赛服务。选择即可信任它，无需输入。"
 
 msgid "tm.setup.linked_detail"
-msgstr "可选。仅用于在 start.gg 或 Challonge 上举办的赛事。"
+msgstr "可选。Ember 自己的赛事不需要。"
 
 msgid "tm.organize.setup"
 msgstr "请先完成准备"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "没有赛事服务"
 
 msgid "tournament.needs_discord_detail"
-msgstr "请先使用“关联 Discord”，以便 BluMint 等赛事网站找到你并为你分配对局。如果网站给了你绑定码，请改用“已绑定账号”。"
+msgstr "请先使用“关联 Discord”，以便 Ember 的赛事服务找到你并叫你参加对局。BluMint 等合作网站也会用到它。"
 
 msgid "tournament.match"
 msgstr "对局"

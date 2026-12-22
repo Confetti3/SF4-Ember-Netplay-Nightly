@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Embers eigener Turnierdienst ist eingebaut. Auswählen vertraut ihm, nichts zu tippen."
 
 msgid "tm.setup.linked_detail"
-msgstr "Optional. Nur für Events auf start.gg oder Challonge."
+msgstr "Optional. Für Embers eigene Turniere nicht nötig."
 
 msgid "tm.organize.setup"
 msgstr "Zuerst die Einrichtung abschließen"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Kein Turnierdienst"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Nutzen Sie zuerst Discord verbinden, damit Turnierseiten wie BluMint Sie finden und Ihnen Spiele zuweisen können. Hat Ihnen eine Seite einen Verknüpfungscode gegeben, nutzen Sie stattdessen Verknüpfte Konten."
+msgstr "Nutzen Sie zuerst Discord verbinden, damit Embers Turnierdienst Sie finden und zu Ihren Spielen rufen kann. Partnerseiten wie BluMint nutzen es auch."
 
 msgid "tournament.match"
 msgstr "Spiel"

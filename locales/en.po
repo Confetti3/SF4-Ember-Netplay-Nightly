@@ -5554,7 +5554,7 @@ msgid "tm.setup.service_detail"
 msgstr "Ember's own tournament service is built in. Select trusts it; nothing to type."
 
 msgid "tm.setup.linked_detail"
-msgstr "Optional. Only for events run on start.gg or Challonge."
+msgstr "Optional. Not needed for Ember's own tournaments."
 
 msgid "tm.organize.setup"
 msgstr "Finish Setup first"
@@ -6328,7 +6328,7 @@ msgid "tournament.needs_service"
 msgstr "No tournament service"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Connect Discord first, so tournament sites such as BluMint can find you and assign your matches. A site that gave you a link code uses Linked accounts instead."
+msgstr "Connect Discord first, so Ember's tournament service can find you and call your matches. Partner sites such as BluMint use it too."
 
 msgid "tournament.match"
 msgstr "Match"

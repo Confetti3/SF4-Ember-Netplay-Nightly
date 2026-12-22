@@ -321,8 +321,8 @@ deleted.
 ## 7. Organizer access
 
 **Now (phase 1).** Organizer access stays the operator's single-use invite.
-Wherever a player meets "Invite needed" (the game's Tournament Mode row, the site
-desk's redeem form, `TOURNAMENT_MODE.md` Step 0) the text says: "Ask FRaccie on
+Wherever a player meets the invite (the game's Organize tab, the site desk's
+redeem form, `TOURNAMENT_MODE.md` "Get access") the text says: "Ask FRaccie on
 Ember's Discord: https://discord.gg/uPNqF5A5uq". The lead makes the code
 (`POST /organizer-invites`) and sends it.
 

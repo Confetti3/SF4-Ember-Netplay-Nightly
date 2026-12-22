@@ -646,8 +646,8 @@ ember-bridge organizer-remove bridge.json <ember-id>
 ```
 
 A code is stored only as a keyed hash. The organizer types it in Ember
-under Ember ID › Tournament organizer, which shows Tournament Mode as
-**Invite needed** until then; the web desk shows how to get in.
+under Online play › Tournaments › Organize › **Invite code**, which shows
+**Ask an Ember admin** until then; the web desk shows how to get in.
 
 - `GET /v1/organizer/access` (player or web desk session):
   `{ "invite_only", "allowed" }`.

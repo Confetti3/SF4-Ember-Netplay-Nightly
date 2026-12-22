@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Ember自身の大会サービスは組み込みです。選択すると信頼します。入力は不要です。"
 
 msgid "tm.setup.linked_detail"
-msgstr "任意。start.ggやChallongeで開かれる大会のみ。"
+msgstr "任意。Ember独自の大会には不要です。"
 
 msgid "tm.organize.setup"
 msgstr "先に準備を済ませてください"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "大会サービスがありません"
 
 msgid "tournament.needs_discord_detail"
-msgstr "先に「Discordを連携」を使ってください。BluMintなどの大会サイトがあなたを見つけ、試合を割り当てられるようになります。連携コードを受け取ったサイトの場合は、代わりに「連携アカウント」を使います。"
+msgstr "先に「Discordを連携」を使ってください。Emberの大会サービスがあなたを見つけ、試合に呼べるようになります。BluMintなどのパートナーサイトもこれを使います。"
 
 msgid "tournament.match"
 msgstr "試合"

@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Le service de tournois d'Ember est intégré. Sélectionner lui fait confiance, rien à taper."
 
 msgid "tm.setup.linked_detail"
-msgstr "Facultatif. Seulement pour les événements sur start.gg ou Challonge."
+msgstr "Facultatif. Inutile pour les tournois d'Ember."
 
 msgid "tm.organize.setup"
 msgstr "Termine d'abord la préparation"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Aucun service de tournoi"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Utilisez d'abord Connecter Discord, pour que les sites de tournoi comme BluMint vous trouvent et vous attribuent vos matchs. Si un site vous a donné un code d'association, utilisez plutôt Comptes associés."
+msgstr "Utilisez d'abord Connecter Discord, pour que le service de tournois d'Ember vous trouve et vous appelle à vos matchs. Les sites partenaires comme BluMint l'utilisent aussi."
 
 msgid "tournament.match"
 msgstr "Match"

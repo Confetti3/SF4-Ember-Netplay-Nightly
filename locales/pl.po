@@ -5970,7 +5970,7 @@ msgid "tm.setup.service_detail"
 msgstr "Własna usługa turniejowa Embera jest wbudowana. Wybierz, aby jej zaufać; nic nie trzeba wpisywać."
 
 msgid "tm.setup.linked_detail"
-msgstr "Opcjonalne. Tylko dla wydarzeń na start.gg lub Challonge."
+msgstr "Opcjonalne. Niepotrzebne w turniejach Embera."
 
 msgid "tm.organize.setup"
 msgstr "Najpierw dokończ przygotowanie"
@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Brak serwisu turniejowego"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Najpierw użyj opcji Połącz Discord, aby strony turniejowe, na przykład BluMint, mogły Cię znaleźć i przydzielać Ci mecze. Jeśli strona dała Ci kod powiązania, użyj zamiast tego sekcji Powiązane konta."
+msgstr "Najpierw użyj opcji Połącz Discord, aby usługa turniejowa Embera mogła Cię znaleźć i wzywać na mecze. Korzystają z tego też strony partnerskie, na przykład BluMint."
 
 msgid "tournament.match"
 msgstr "Mecz"
