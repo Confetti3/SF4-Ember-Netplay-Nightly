@@ -275,10 +275,14 @@ export interface Nav {
   admin?: boolean;
 }
 
-/** The page's head and top bar, up to the opening of its main column. */
-/** One subtitle on every page, so the menu never moves; the menu shows where the reader is. */
+/**
+ * The page's head and top bar, up to the opening of its main column. One
+ * subtitle on every page, so the menu never moves; the menu shows where the
+ * reader is, on a league's or series' own page too.
+ */
 export const head = (title: string, extra = "", nav?: Nav) => {
-  const link = (path: string, label: string) => `<a href="${path}"${nav?.here === path ? ' aria-current="page"' : ""}>${label}</a>`;
+  const at = nav && /^\/[ls](\/|$)/.test(nav.here) ? "/l" : nav?.here;
+  const link = (path: string, label: string) => `<a href="${path}"${at === path ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="color-scheme" content="dark"><meta name="theme-color" content="#141312"><link rel="icon" href="/assets/ember-emblem.png">
@@ -286,7 +290,7 @@ export const head = (title: string, extra = "", nav?: Nav) => {
 <style>${STYLE}</style></head><body>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="site-header"><div class="site-bar"><a class="brand" href="/" aria-label="Ember Tournaments home"><img src="/assets/ember-emblem.png" alt="" width="36" height="36"><span class="brand-text"><span class="brand-name">EMBER</span><span class="brand-sub">Tournaments</span></span></a>
-<nav class="site-nav" aria-label="Site">${link("/", "Brackets")}${link("/desk", "Desk")}${nav?.admin ? link("/admin", "Admin") : ""}<a class="out" href="${emberWebsite()}/" rel="noopener">Ember site</a></nav>
+<nav class="site-nav" aria-label="Site">${link("/", "Brackets")}${link("/l", "Leagues")}${link("/desk", "Desk")}${nav?.admin ? link("/admin", "Admin") : ""}<a class="out" href="${emberWebsite()}/" rel="noopener">Ember site</a></nav>
 ${me(nav)}</div></header>
 <main id="main">`;
 };
@@ -305,7 +309,7 @@ export const foot = (): string => {
   const site = emberWebsite();
   return `</main>
 <footer class="site-footer"><div class="columns">
-<div><h2>Tournaments</h2><a href="/">Brackets</a><a href="/desk">Run a tournament</a></div>
+<div><h2>Tournaments</h2><a href="/">Brackets</a><a href="/l">Leagues and series</a><a href="/desk">Run a tournament</a></div>
 <div><h2>Play</h2><a href="${site}/rooms" rel="noopener">Public rooms</a><a href="${site}/rankings" rel="noopener">Rankings</a><a href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">Download</a></div>
 <div><h2>Learn</h2><a href="${site}/docs/install" rel="noopener">Install</a><a href="${site}/docs/player-guide" rel="noopener">Player guide</a><a href="${site}/docs/troubleshooting" rel="noopener">Troubleshooting</a></div>
 <div><h2>Community</h2><a href="https://discord.gg/uPNqF5A5uq" rel="noopener">Discord</a><a href="${site}/docs/code-of-conduct" rel="noopener">Code of conduct</a><a href="https://github.com/Confetti3/SF4-Ember-Netplay/issues" rel="noopener">Report a bug</a></div>

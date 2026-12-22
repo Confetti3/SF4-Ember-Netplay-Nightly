@@ -48,6 +48,12 @@ async function teamPage(id) {
   for (const b of document.querySelectorAll("[data-remove]")) b.onclick = async () => { await api("DELETE", T_ + "/members/" + b.dataset.remove); again(); };
   for (const b of document.querySelectorAll("[data-enter]")) b.onclick = async () => { await api("POST", T(b.dataset.enter) + "/teams", { team: id }); again(); };
 }
+/** The desk of someone who does not organize: the standing teams they captain, or nothing. */
+async function myTeams() {
+  const { teams } = await api("GET", "/me/teams");
+  const mine = teams.filter((x) => x.role === "captain");
+  $("desk").innerHTML = mine.length ? '<section class="plain"><h2>Your teams</h2><div class="cards">' + mine.map((x) => '<a class="card" href="#team/' + encodeURIComponent(x.id) + '"><strong class="grow">' + esc((x.tag ? "[" + x.tag + "] " : "") + x.name) + '</strong><span class="go">Manage team</span></a>').join("") + '</div></section>' : "";
+}
 /** Standing teams are kept from an event, so the desk makes none from nothing. */
 function newTeam() {
   $("desk").innerHTML = '<div class="dash"><a class="button ghost back" href="#">← Desk</a><h1 style="margin: 0; font-size: 30px">Standing teams</h1><section class="panel"><p>A standing team comes from an event: play a team event together, then its captain presses <b>Keep as a standing team</b> on the event page. It keeps the name, tag and roster.</p><p class="note">Entered in a later event, its members are asked again and each one accepts before playing.</p></section></div>';

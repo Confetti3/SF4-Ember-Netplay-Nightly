@@ -6,6 +6,7 @@ import { groupSection } from "./group-page.ts";
 import { isDouble } from "./group.ts";
 import { playedSets } from "./league.ts";
 import { isPrivate, stats, type FeedItem } from "./live.ts";
+import type { HomeExtra } from "./public-data.ts";
 import type { Report } from "./report.ts";
 import { cardButton, MATCHES_CSS, nowAndNext, playable, playUrl, type Linking } from "./page-matches.ts";
 import { streamerOf } from "./stream.ts";
@@ -111,7 +112,7 @@ const players = (t: Tournament) => {
  * the site signs people in at all; `admin`: whether they are one, for its
  * Admin link; `me`: their Discord ID, to know the events they are in.
  */
-export function home(tournaments: Tournament[], viewer: string | null, signIn: boolean, admin = false, me: string | null = null): string {
+export function home(tournaments: Tournament[], viewer: string | null, signIn: boolean, admin = false, me: string | null = null, extra: HomeExtra = {}): string {
   const by = (states: Tournament["state"][]) =>
     tournaments.filter((each) => states.includes(each.state)).sort((a, b) => (a.starts_at ?? "~").localeCompare(b.starts_at ?? "~"));
   const live = by(["live"]);

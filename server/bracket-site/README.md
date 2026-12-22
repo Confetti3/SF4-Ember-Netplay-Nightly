@@ -133,6 +133,8 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `POST /series/{id}/next` | its organizers | makes its next event now, past the weeks kept ahead |
 | `POST /teams` | signed in | `{ "id"?, "name", "tag"?, "members"? }`; the maker is its captain |
 | `GET /teams`, `GET /teams/{id}` | anyone | the teams, or one with the tournaments it entered |
+| `GET /me/teams` | signed in | their own standing teams with their `role`, the finished events whose team they may still `keep`, and the team events `open` for sign-ups |
+| `GET /me/people` | organizer | the people of the events, leagues and series they manage: `{ "discord", "name", "organizer" }`, for picking by name |
 | `PATCH /teams/{id}`, `POST /teams/{id}/members` | its captain | name, tag, captain; `{ "discord", "name", "role": "starter"/"sub" }` |
 | `DELETE /teams/{id}/members/{discord}` | its captain, or the member leaving | |
 | `POST /tournaments/{id}/teams` | the team's captain, its organizers | `{ "team" }`: enters it in a team event (`"team": { "size", "mode": "crew"/"points" }` on the tournament); its roster is copied in |

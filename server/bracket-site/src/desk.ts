@@ -11,18 +11,12 @@ import { foot, head } from "./style.ts";
 
 /** `who`: the signed-in Discord account, its name and whether they organize or are an admin, or null when no one is. */
 export function deskPage(who: { name: string; organizer: boolean; admin?: boolean; discord?: string | null } | null): string {
-  const me = JSON.stringify({ discord: who?.discord ?? null, admin: !!who?.admin }).replace(/</g, "\\u003c");
+  const me = JSON.stringify({ discord: who?.discord ?? null, admin: !!who?.admin, organizer: !!who?.organizer }).replace(/</g, "\\u003c");
   const body = !who
     ? `<section class="hero"><span class="eyebrow">Tournament desk</span><h1>Run your tournaments here</h1><p>Create brackets, open sign-ups and follow every set as it is played in Ember. Sign in with the Discord account you use in Ember.</p><a class="button primary big" href="/signin?back=/desk">Sign in with Discord</a></section>`
-    : !who.organizer
-      ? `<section class="hero"><span class="eyebrow">Tournament desk</span><h1>Become an organizer</h1><p>Ember's admins hand out organizer access. Tell them what you would like to run, or enter the invite code they sent you.</p>
-<div class="split-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; width: 100%">
-<form id="request"><h3 class="numbered"><span class="step">1</span>Ask the admins</h3><label class="stack">What would you like to organize? <textarea name="message" rows="4" maxlength="500" required placeholder="A weekly FT2 for the EU scene, about 16 players"></textarea></label><button class="primary">Send request</button></form>
-<form id="redeem"><h3 class="numbered"><span class="step">2</span>Or use an invite</h3><p class="note">Testing on staging? Read the <a href="/desk/qa">test guide</a>.</p><label class="stack">Invite code <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" spellcheck="false"></label><button>Become an organizer</button></form></div>
-<p id="said" role="status" class="note"></p><p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
-      : `<p class="toast error" id="error" role="alert"></p><p class="toast" id="said" role="status"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
-${DESK}</script>`;
-  return `${head("Ember desk", who?.organizer ? `<style>${HOME_STYLE}${CREATE_STYLE}${STREAM_STYLE}</style>` : "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
+    : `<p class="toast error" id="error" role="alert"></p><p class="toast" id="said" role="status"></p><div id="desk"></div>${who.organizer ? ASK_DIALOG : BECOME}<script>const ME = ${me};
+${DESK}</script>${who.organizer ? "" : `<script>${REDEEM}</script>`}`;
+  return `${head("Ember desk", who ? `<style>${HOME_STYLE}${CREATE_STYLE}${STREAM_STYLE}</style>` : "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
 ${body}
 ${foot()}`;
 }
@@ -43,9 +37,15 @@ async function api(method, path, body, reason) {
   return v;
 }`;
 
-const REDEEM = `${API}
+/** Under a player's own teams: how to become an organizer. */
+const BECOME = `<section class="hero" id="become"><span class="eyebrow">Tournament desk</span><h1>Become an organizer</h1><p>Ember's admins hand out organizer access. Tell them what you would like to run, or enter the invite code they sent you.</p>
+<div class="split-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 16px; width: 100%">
+<form id="request"><h3 class="numbered"><span class="step">1</span>Ask the admins</h3><label class="stack">What would you like to organize? <textarea name="message" rows="4" maxlength="500" required placeholder="A weekly FT2 for the EU scene, about 16 players"></textarea></label><button class="primary">Send request</button></form>
+<form id="redeem"><h3 class="numbered"><span class="step">2</span>Or use an invite</h3><p class="note">Testing on staging? Read the <a href="/desk/qa">test guide</a>.</p><label class="stack">Invite code <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" spellcheck="false"></label><button>Become an organizer</button></form></div></section>`;
+
+const REDEEM = `
 $("redeem").onsubmit = async (e) => { e.preventDefault(); await api("POST", "/organizer-invites/redeem", { code: e.target.code.value }); location.reload(); };
-$("request").onsubmit = async (e) => { e.preventDefault(); await api("POST", "/organizer-requests", { message: e.target.message.value }); $("said").textContent = "Sent. An admin answers on Discord."; e.target.reset(); };`;
+$("request").onsubmit = async (e) => { e.preventDefault(); await api("POST", "/organizer-requests", { message: e.target.message.value }); said("Sent. An admin answers on Discord."); e.target.reset(); };`;
 
 /** The dialog that asks for a reason: an admin's, and a score correction's. */
 const ASK_DIALOG = `<dialog id="ask"><form method="dialog" style="display: flex; flex-direction: column; gap: 12px">
@@ -301,10 +301,12 @@ async function games(t, set, name) {
     show(t.id);
   };
 }
-/** The page a hash names: a league, series or team screen, the home, Create, or one tournament. */
+/** The page a hash names: a league, series or team screen, the home, Create, or one tournament, on the tab its ?tab= names. Someone who does not organize has their teams, and nothing else here. */
 function route() {
   const [path, query] = decodeURIComponent(location.hash.slice(1)).split("?");
-  const page = dashRoute() ?? (path === "" ? home() : path === "create" ? create("tournament", query) : path.startsWith("create/") ? create(path.slice(7), query) : show(path));
+  tab = new URLSearchParams(query).get("tab") ?? "run";
+  if (!ME.organizer) $("become").hidden = path.startsWith("team/");
+  const page = !ME.organizer ? (path.startsWith("team/") ? dashRoute() : myTeams()) : dashRoute() ?? (path === "" ? home() : path === "create" ? create("tournament", query) : path.startsWith("create/") ? create(path.slice(7), query) : show(path));
   scrollTo(0, 0);
   return page.catch(() => {});
 }

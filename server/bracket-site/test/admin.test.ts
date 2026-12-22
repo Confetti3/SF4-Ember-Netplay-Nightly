@@ -136,6 +136,7 @@ test("an admin changes someone else's tournament only with a reason, which the l
   assert.equal((await call("admin", "PATCH", `/tournaments/${made.id}`, { title: "Renamed" }, reason("title had a slur")))[0], 200);
   assert.equal((await call("p1", "PATCH", `/tournaments/${made.id}`, { title: "Mine" }))[0], 200, "its organizer needs none");
   const [, log] = await call("admin", "GET", `/admin/log?tournament=${made.id}`);
+  assert.deepEqual((await call("admin", "GET", "/admin/overview"))[1].log[0], log.log[0], "the overview names what the log names");
   assert.deepEqual(log.log.map((r: { action: string; target: string; note: string }) => [r.action, r.target, r.note]), [["tournament.change", "PATCH /", "title had a slur"]]);
   const [, own] = await call("admin", "GET", "/tournaments");
   assert.ok(!own.tournaments.some((t: { id: string }) => t.id === made.id), "the desk lists an admin's own tournaments only");

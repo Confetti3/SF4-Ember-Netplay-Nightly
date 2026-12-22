@@ -3,6 +3,7 @@
 import type { Award } from "./awards.ts";
 import { champion } from "./bracket.ts";
 import { TIEBREAKERS, type League, type Season, type SeasonState, type Standing } from "./league.ts";
+import type { LeagueCard, SeasonLinks, SeriesCard } from "./public-data.ts";
 import { escape, isFull, PUBLIC, tag, when } from "./page.ts";
 import { aheadWeeks, type Series } from "./series.ts";
 import { foot, head, type Nav } from "./style.ts";
@@ -24,6 +25,25 @@ const crumbs = (...parts: [string, string | null][]) =>
   `<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Brackets</a>${parts.map(([label, path]) => `<span aria-hidden="true">/</span>${path ? `<a href="${path}">${escape(label)}</a>` : `<span>${escape(label)}</span>`}`).join("")}</nav>`;
 const facts = (rows: [string, string][]) => `<dl class="facts">${rows.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"}`;
+
+/** A league as a card that opens its season's table. */
+export const leagueCard = (league: LeagueCard) =>
+  `<a class="tcard" href="/l/${encodeURIComponent(league.id)}/${encodeURIComponent(league.season.id)}"><span class="top-row"><span class="tag ${league.season.state === "running" ? "sign_ups" : ""}">${STATE[league.season.state]}</span>${league.season.ends_at ? `<span>ends ${when(league.season.ends_at, "date")}</span>` : ""}</span><strong>${escape(league.title)}</strong><span class="meta">${escape(league.season.title)}${league.top[0] ? ` · 1st ${escape(league.top[0].name)}, ${league.top[0].points} points` : ""}</span><span class="end"><span></span><span class="go">Open table</span></span></a>`;
+
+/** A series as a card that opens its page. */
+export const seriesCard = (series: SeriesCard) =>
+  `<a class="tcard" href="/s/${encodeURIComponent(series.id)}"><span class="top-row"><span class="tag ${series.paused ? "cancelled" : "sign_ups"}">${series.paused ? "Paused" : EVERY[series.every]}</span>${series.next?.starts_at ? when(series.next.starts_at) : ""}</span><strong>${escape(series.title)}</strong><span class="meta">${series.league ? `Counts for ${escape(series.league)} · ` : ""}${series.next ? `Next: ${escape(series.next.title)}` : "No event planned"}</span><span class="end"><span></span><span class="go">All events</span></span></a>`;
+
+/** Every league and series (`/l`). */
+export function leaguesPage(leagues: LeagueCard[], series: SeriesCard[], nav: Nav): string {
+  const group = (title: string, note: string, cards: string[], empty: string) =>
+    `<div class="group"><header><h2>${title}</h2><span class="faint">${note}</span></header>${cards.length ? `<div class="cards">${cards.join("")}</div>` : `<p class="empty">${empty}</p>`}</div>`;
+  return `${head("Leagues and series", PUBLIC, nav)}
+<div class="titlebar"><h1>Leagues and series</h1></div>
+${group("Leagues", "Points across a season's events", leagues.map(leagueCard), "No league yet.")}
+${group("Series", "Events that come back every week or month", series.map(seriesCard), "No series yet.")}
+${foot()}`;
+}
 
 /** A series: when it runs, its next event, and the past ones with their winners. */
 export function seriesPage(series: Series, events: Tournament[], season: { league: League; season: Season } | null, nav: Nav): string {
@@ -53,7 +73,7 @@ ${foot()}`;
 }
 
 /** A season's table, its rules, adjustments and awards. */
-export function seasonPage(league: League, season: Season, state: SeasonState, rows: Standing[], awards: Award[], nav: Nav): string {
+export function seasonPage(league: League, season: Season, state: SeasonState, rows: Standing[], awards: Award[], nav: Nav, links: SeasonLinks = { events: [], series: [], seasons: [] }): string {
   const qualify = season.finals?.qualify ?? 0;
   const table = rows
     .map(
@@ -112,7 +132,7 @@ export function teamPage(team: Team, events: Tournament[], nav: Nav, viewer: str
   const join = invited ? `<div class="group"><p>You are invited to ${escape(team.name)}.</p><p class="actions"><button class="primary" id="join" data-path="/teams/${encodeURIComponent(team.id)}/join">Join the team</button></p><p class="error" id="error" role="alert"></p></div>${JOIN_SCRIPT}` : "";
   return `${head(name, PUBLIC, nav)}
 ${crumbs([name, null])}
-<div class="titlebar"><div><span class="eyebrow">Team${team.size ? ` · plays ${team.size}v${team.size}` : ""}</span><h1>${escape(name)}</h1></div></div>
+<div class="titlebar"><div><span class="eyebrow">Team${team.size ? ` · plays ${team.size}v${team.size}` : ""}</span><h1>${escape(name)}</h1></div>${viewer !== null && viewer === team.captain ? `<a class="button" href="/desk#team/${encodeURIComponent(team.id)}">Manage team</a>` : ""}</div>
 ${join}
 <div class="group"><header><h2>Roster</h2><span class="faint">${team.members.length}</span></header><ul class="players">${roster}</ul></div>
 <div class="group"><header><h2>Events</h2><span class="faint">${events.length}</span></header>${events.length ? `<div class="cards">${events.map(card).join("")}</div>` : '<p class="empty">No events yet.</p>'}</div>

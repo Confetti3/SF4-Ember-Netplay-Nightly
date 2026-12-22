@@ -17,13 +17,13 @@ import { answerError } from "./error-page.ts";
 import { DISCORD_ID, fail, readJson, send, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
 import { emblem, isKind } from "./emblems.ts";
 import type { EmberSignIn } from "./ember.ts";
-import { seasonState, standings } from "./league.ts";
-import { seasonPage, seriesPage, teamPage } from "./league-page.ts";
+import { standings } from "./league.ts";
 import { formatOf, groupRuleOf, leagueRoutes, teamRule } from "./league-routes.ts";
 import { teamRoutes } from "./team-routes.ts";
 import { eventTeamRoutes } from "./event-team-routes.ts";
 import { dashRoutes } from "./dash-routes.ts";
 import { hubRoutes } from "./hub-routes.ts";
+import { meRoutes } from "./me-routes.ts";
 import { KEY } from "./overlay-follow.ts";
 import { overlayRoutes } from "./overlay-routes.ts";
 import { isPrivate, push, setCalled, stats } from "./live.ts";
@@ -32,9 +32,9 @@ import { isOverlayKind, OVERLAY_HEADERS, overlayOptions, overlayPage } from "./o
 import { readyFor } from "./both-ready.ts";
 import { linkFor, type Viewer } from "./page-matches.ts";
 import { letsGo, streamable, streamerOf } from "./stream.ts";
-import { home, page, reportPage } from "./page.ts";
 import { leave, playRoutes, type PlayContext } from "./play.ts";
 import { setDiscordRoutes } from "./set-discord.ts";
+import { publicPage, type PublicContext } from "./public-pages.ts";
 import type { Nav } from "./style.ts";
 import { manifest, setReplays, type Clip } from "./replays.ts";
 import { accept, cast, close as closeVoteOf, due, nominate, open as openVote, shown as voteView, voidVote, type Category, type Nomination } from "./vote.ts";
@@ -267,6 +267,7 @@ export function bracketSite(options: Options): Server {
   const routes: Route[] = [
     ...leagueRoutes(leagues),
     ...dashRoutes(leagues),
+    ...meRoutes(leagues),
     ...qaRoutes({ store, signedIn, now }),
     ...hubRoutes({ store, found, view, signedIn, manager, manages, now, change, letWatch, bridge: options.bridge, bridgeFailure, seen }),
     ...teamManageRoutes(leagues),
@@ -747,29 +748,23 @@ export function bracketSite(options: Options): Server {
     return { name: viewer ? (viewer.name ?? viewer.discord) : null, signIn: !!options.oauth, here, admin: !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord) };
   }
 
-  /** A series' page (`/s/{id}`), a season's (`/l/{league}/{season}`) or a team's (`/team/{id}`); undefined for any other path. */
-  function leaguePage(path: string, nav: Nav, viewer: () => string | null): string | undefined {
-    const [, kind, one, two] = /^\/(s|l|team)\/([^/]+)(?:\/([^/]+))?$/.exec(path) ?? [];
-    if (!kind || (kind === "l") !== (two !== undefined)) return undefined;
-    const id = decodeURIComponent(one!);
-    if (kind === "s") {
-      const series = store.series(id) ?? fail(404, `no series ${id}`);
-      const events = series.made.map((each) => store.get(each)).filter((each) => !!each);
-      const league = series.league ? store.league(series.league) : undefined;
-      const seasonId = series.season ?? events.findLast((each) => each.season)?.season;
-      const season = league?.seasons.find((each) => each.id === seasonId);
-      return seriesPage(series, events, league && season ? { league, season } : null, nav);
-    }
-    if (kind === "l") {
-      const league = store.league(id) ?? fail(404, `no league ${id}`);
-      const seasonId = decodeURIComponent(two!);
-      const season = league.seasons.find((each) => each.id === seasonId) ?? fail(404, `no season ${seasonId}`);
-      const awards = store.awardsOfSeason(season.id);
-      return seasonPage(league, season, seasonState(season, now()), standings(season, store.all()), awards, nav);
-    }
-    const team = store.team(id) ?? fail(404, `no team ${id}`);
-    return teamPage(team, store.all().filter((each) => each.teams?.some((entered) => entered.id === team.id)), nav, viewer());
-  }
+  const pages: PublicContext = {
+    store,
+    now,
+    found,
+    nav,
+    session: (request) => options.oauth?.session(request)?.discord ?? null,
+    asking: (request) => {
+      try {
+        return actor(request)?.discord ?? null;
+      } catch {
+        return null;
+      }
+    },
+    ...(options.bridgeId ? { bridgeId: options.bridgeId } : {}),
+    watchLinks: !!options.watchLinks,
+    testPlayers: !!options.testPlayers,
+  };
 
   function enterOrFail(tournament: Tournament, entrant: Entrant, organizer: boolean): void {
     try {
@@ -787,12 +782,6 @@ export function bracketSite(options: Options): Server {
       if (asset && request.method === "GET" && ASSETS.has(asset[1]!)) {
         const type = asset[1]!.endsWith(".png") ? "image/png" : "font/woff2";
         response.writeHead(200, { "content-type": type, "cache-control": "public, max-age=604800" }).end(ASSETS.get(asset[1]!));
-        return;
-      }
-      if (url.pathname === "/" && request.method === "GET") {
-        const viewer = options.oauth?.session(request);
-        const shown = home(store.all(), viewer ? (viewer.name ?? viewer.discord) : null, !!options.oauth, !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord), viewer?.discord ?? null);
-        response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
       if (url.pathname === "/desk" && request.method === "GET" && options.oauth) {
@@ -818,15 +807,8 @@ export function bracketSite(options: Options): Server {
         response.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" }).end(emblem(kind));
         return;
       }
-      const shown = leaguePage(url.pathname, nav(request, url.pathname), () => {
-        // Only a team's pages ask who is looking, and only a GET: any other request answers for itself.
-        try {
-          return request.method === "GET" ? (actor(request)?.discord ?? null) : null;
-        } catch {
-          return null;
-        }
-      });
-      if (shown && request.method === "GET") {
+      const shown = request.method === "GET" ? publicPage(pages, request, url.pathname) : undefined;
+      if (shown) {
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
@@ -845,26 +827,6 @@ export function bracketSite(options: Options): Server {
         if (!isOverlayKind(kind)) fail(404, "no such overlay");
         const tournament = found(decodeURIComponent(overlay[1]!));
         response.writeHead(200, OVERLAY_HEADERS).end(overlayPage(tournament.id, overlayOptions(kind, url.searchParams)));
-        return;
-      }
-      const reported = /^\/t\/([^/]+)\/report$/.exec(url.pathname);
-      if (reported && request.method === "GET") {
-        const tournament = found(decodeURIComponent(reported[1]!));
-        const shown = reportPage(tournament.report ?? fail(404, "its report comes once it is finished"), tournament.id, nav(request, url.pathname));
-        response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
-        return;
-      }
-      // The page, also at /t/<id>, the short link the desk shows.
-      const html = /^\/(?:t\/([^/]+)|tournaments\/([^/]+)\/bracket)$/.exec(url.pathname);
-      if (html && request.method === "GET") {
-        const viewer = options.oauth?.session(request);
-        const admin = !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord);
-        const tournament = found(decodeURIComponent(html[1] ?? html[2]!));
-        const league = tournament.season ? store.leagueOf(tournament.season) : undefined;
-        const season = league?.seasons.find((each) => each.id === tournament.season);
-        const part = { series: tournament.series && store.series(tournament.series.id), season: league && season && { league: league.id, id: season.id, title: season.title } };
-        const shown = page(tournament, viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null, admin, !!options.testPlayers, { ...(options.bridgeId ? { bridgeId: options.bridgeId } : {}), watch: !!options.watchLinks, ...part });
-        response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
       for (const [method, pattern, handler] of routes) {

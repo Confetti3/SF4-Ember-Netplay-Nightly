@@ -164,7 +164,7 @@ export class Admin {
               admins: [...this.#admins].map((id) => ({ discord: id, name: names.get(id) ?? null })),
               counts: { organizers, live: count(["live"]), sign_ups: count(["sign_ups", "check_in"]), drafts: count(["draft", "planned"]) },
               attention: this.#attention(all, names),
-              log: this.#rows(null, null, null, null).slice(0, 5).map((row) => ({ ...row, by_name: names.get(row.by) ?? row.by })),
+              log: logged(this.#rows(null, null, null, null).slice(0, 5), names, all),
             },
           ];
         },
@@ -355,23 +355,22 @@ export class Admin {
             url.searchParams.get("kind"),
             url.searchParams.get("tournament"),
           );
-          const titles = new Map(store.all().map((tournament) => [tournament.id, tournament.title]));
-          return [
-            200,
-            {
-              log: rows.map((row) => ({
-                ...row,
-                by_name: names.get(row.by) ?? row.by,
-                target_name: names.get(row.target) ?? null,
-                title: row.tournament ? (titles.get(row.tournament) ?? row.tournament) : null,
-              })),
-              more: rows.length === PAGE,
-            },
-          ];
+          return [200, { log: logged(rows, names, store.all()), more: rows.length === PAGE }];
         },
       ],
     ];
   }
+}
+
+/** Log rows with the names of who did it, to whom, and in which tournament. */
+function logged(rows: LogRow[], names: Map<string, string>, all: Tournament[]) {
+  const titles = new Map(all.map((tournament) => [tournament.id, tournament.title]));
+  return rows.map((row) => ({
+    ...row,
+    by_name: names.get(row.by) ?? row.by,
+    target_name: names.get(row.target) ?? null,
+    title: row.tournament ? (titles.get(row.tournament) ?? row.tournament) : null,
+  }));
 }
 
 /** The last thing that happened to it: its feed, else its state log. */
