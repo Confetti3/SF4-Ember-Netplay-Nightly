@@ -29,7 +29,8 @@ void ShootMyMatches(sf4e::ui::ApplicationShell& shell,sf4e::ui::ShellView& view,
     page("tournament-matches");
     t.bridgeId=t.list.bridge;t.phase=netplay::tournament::Phase::Finished;t.reason=netplay::tournament::ConnectionLostReason;draw(nullptr,0,2);
     t.phase=netplay::tournament::Phase::Idle;t.reason.clear();t.bridgeId.clear();
-    draw(nullptr,0,4);draw("tourn-matches-list");
+    // That lost connection's toast is the trick's, not the list's: its card ends before the picture.
+    draw(nullptr,0,4);shell.EndNotices(shell.Notices().Last());draw("tourn-matches-list");
     Require(shell.Navigation().Screen()=="tournament-matches","My matches did not open");
     // Play pressed: each step to the room, then in it, then a room that did not open.
     t.matchId="emt_now";t.list.items[0].state="awaiting_players";
