@@ -78,5 +78,6 @@ if ($state.streamTable -ne 3) { throw "the locked table not read: $($state.strea
 Log 4 'Stream host: table 0'
 if ($state.streamTable -ne 0) { throw "following the room not read: $($state.streamTable)" }
 
+& (Join-Path $PSScriptRoot 'test-stream-host-obs.ps1') -Work $work
 Remove-Item -LiteralPath $work -Recurse -Force
 Write-Output 'Stream host tests passed.'

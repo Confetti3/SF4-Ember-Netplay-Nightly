@@ -32,6 +32,7 @@ std::wstring WriteStreamHostFiles() {
     const bool written =
         WriteBytes(folder / L"EmberStreamHost.cmd", streamHostCmd, sizeof(streamHostCmd) - 1) &&
         WriteBytes(folder / L"EmberStreamHost.ps1", streamHostScript, sizeof(streamHostScript) - 1) &&
+        WriteBytes(folder / L"EmberStreamHostObs.ps1", streamHostObsScript, sizeof(streamHostObsScript) - 1) &&
         WriteBytes(folder / L"README.md", streamHostReadme, sizeof(streamHostReadme) - 1) &&
         WriteBytes(folder / L"EmberFolder.txt", emberFolder.data(), emberFolder.size());
     return written ? folder.wstring() : std::wstring();

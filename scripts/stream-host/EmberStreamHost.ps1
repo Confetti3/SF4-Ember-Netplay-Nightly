@@ -71,7 +71,7 @@ $state = @{
 
 # ---- window ----
 $form = New-Object Windows.Forms.Form
-$form.Text = 'Ember Stream Host'; $form.Size = New-Object Drawing.Size(470, 586); $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false
+$form.Text = 'Ember Stream Host'; $form.Size = New-Object Drawing.Size(470, 620); $form.FormBorderStyle = 'FixedSingle'; $form.MaximizeBox = $false
 $font = New-Object Drawing.Font('Segoe UI', 10)
 $form.Font = $font
 $y = 10
@@ -132,6 +132,21 @@ $tableBox.SelectedIndex = 0; $tableBox.Enabled = $false
 $form.Controls.Add($tableBox)
 $y += 34
 
+# Set up OBS (EmberStreamHostObs.ps1): Ember's overlays for the table this PC
+# streams, with the link Ember writes beside this script and OBS's own
+# websocket settings.
+$obsScript = Join-Path $here 'EmberStreamHostObs.ps1'
+if (Test-Path -LiteralPath $obsScript) { . $obsScript }
+$obsLabel = New-Object Windows.Forms.Label
+$obsLabel.Location = New-Object Drawing.Point(12, ($y + 5)); $obsLabel.Size = New-Object Drawing.Size(330, 22); $obsLabel.AutoEllipsis = $true
+$obsLabel.Text = 'OBS: not set up from here yet'
+$form.Controls.Add($obsLabel)
+$obsButton = New-Object Windows.Forms.Button
+$obsButton.Location = New-Object Drawing.Point(342, $y); $obsButton.Size = New-Object Drawing.Size(98, 30); $obsButton.Text = 'Set up OBS'
+$obsButton.Enabled = [bool](Get-Command Invoke-ObsSetup -ErrorAction SilentlyContinue)
+$form.Controls.Add($obsButton)
+$y += 38
+
 $buttons = @{}
 $x = 12
 foreach ($name in 'Restart now', 'Stop', 'Start', 'Send logs') {
@@ -141,7 +156,7 @@ foreach ($name in 'Restart now', 'Stop', 'Start', 'Send logs') {
 }
 $y += 40
 $history = New-Object Windows.Forms.ListBox
-$history.Location = New-Object Drawing.Point(12, $y); $history.Size = New-Object Drawing.Size(430, (536 - $y))
+$history.Location = New-Object Drawing.Point(12, $y); $history.Size = New-Object Drawing.Size(430, (570 - $y))
 $form.Controls.Add($history)
 
 function Say([string]$text) {
@@ -201,6 +216,23 @@ function Send-StreamTable([int]$table) {
     }
     if ($handed) { $state.streamTable = $table }
     Say $(if (-not $handed) { 'the game did not take the stream''s table' } elseif ($table) { "stream locked to table $table" } else { 'stream follows the room''s games' })
+}
+
+# Runs Set up OBS and says each step in the history, the outcome on its row.
+function Set-UpObs {
+    $obsLabel.Text = 'OBS: setting up...'; $form.Refresh()
+    try {
+        # Ember writes the link to %APPDATA%\sf4e\stream-host, where this script normally is.
+        $link = Join-Path $here 'obs-link.json'
+        if (-not (Test-Path -LiteralPath $link)) { $link = Join-Path $env:APPDATA 'sf4e\stream-host\obs-link.json' }
+        $result = Invoke-ObsSetup $link (Join-Path $env:APPDATA 'obs-studio\plugin_config\obs-websocket\config.json') -Running:(Test-ObsRunning)
+        foreach ($line in $result.lines) { Say "OBS: $line" }
+        $obsLabel.Text = if ($result.failed) { "OBS: $($result.failed) step(s) failed, see below" } elseif ($result.changes) { "OBS: set up {0:HH:mm}" -f (Get-Date) } else { "OBS: already set up ({0:HH:mm})" -f (Get-Date) }
+    } catch {
+        $message = $_.Exception.Message
+        if ($_.Exception.InnerException) { $message = $_.Exception.InnerException.Message }
+        Say "OBS not set up: $message"; $obsLabel.Text = 'OBS: not set up, see below'
+    }
 }
 
 # Close the game as the window's close button would; force it after 30 s.
@@ -419,6 +451,7 @@ $buttons['Restart now'].add_Click({ $state.wanted = $true; Restart-Game 'by hand
 $buttons['Stop'].add_Click({ $state.wanted = $false; $state.nextStartAt = $null; Say 'stopping the game'; Stop-Game })
 $buttons['Start'].add_Click({ $state.wanted = $true; $state.quickExits = 0; if (Find-Game) { Say 'the game is already running' } else { Start-Ember -Ask } })
 $folderButton.add_Click({ [void](Select-Launcher) })
+$obsButton.add_Click({ Guard { Set-UpObs } })
 $tableBox.add_SelectionChangeCommitted({ Guard { Send-StreamTable $tableBox.SelectedIndex } })
 $buttons['Send logs'].add_Click({ try { Send-Logs } catch { Say "packing the logs failed: $($_.Exception.Message)" } })
 
