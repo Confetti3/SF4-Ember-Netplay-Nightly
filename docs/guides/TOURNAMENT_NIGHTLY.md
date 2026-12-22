@@ -24,28 +24,19 @@ Nightly is a daily test build. In rooms you meet only other Nightly players.
    Nightly, restore the test app's ID first (see
    [The old Ember Tournament Test app](#the-old-ember-tournament-test-app)),
    then come back here.
-2. Select each row until it is done, or press the **Fix all** button shown
-   at the bottom:
-   - **Ember ID** says **Fix** until Select makes your Ember ID on this PC,
-     then **Done**. Nightly uses the same Ember ID as Stable on this PC, so if
-     you already have one it says **Done** at once. If your Ember ID is
-     protected by a passphrase, it says **Fix** until you enter it.
-   - **Tournament service** says **Fix** until Select trusts Ember's own
-     tournament service, then **Done**: this is your check that you are on
-     Nightly, whose tournament service is `https://ember-bridge.fraccie.be`.
-   - **Discord** says **Not connected** until you link your Discord account
-     to the tournament service; it then shows your Discord name. Link it here,
-     not on the Ember ID screen: the bracket site signs you up for events by
-     this link.
+2. Set up each row as [Tournament Mode's Setup](TOURNAMENT_MODE.md#setup)
+   says. Two things are Nightly's own:
+   - **Ember ID**: Nightly uses the same Ember ID as Stable on this PC, so if
+     you already have one it says **Done** at once.
+   - **Tournament service**: once it says **Done**, check that you are on
+     Nightly: its tournament service is `https://ember-bridge.fraccie.be`.
 
 Only tournaments use that service. Your Ember ID, public rooms, points and
 friends stay on Nightly's usual service, as for every Nightly player.
 
-Once Setup is done, **Tournaments** opens on **My matches**. **Organize** is
-for running events. It is by invitation while it is new: ask an Ember admin in
-Ember's Discord server, then type the invite in **Invite code**. Brackets for
-test events are on `https://brackets.ember.fraccie.be`, where you sign in with
-Discord.
+Organizing is by invitation while it is new (see
+[Get access](TOURNAMENT_MODE.md#get-access)). Brackets for test events are on
+`https://brackets.ember.fraccie.be`, where you sign in with Discord.
 
 How signing up, playing a set and running an event work is in
 [Tournament Mode](TOURNAMENT_MODE.md).
