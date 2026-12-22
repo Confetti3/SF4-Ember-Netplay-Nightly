@@ -40,13 +40,33 @@ WATCHED = {
 }
 
 
+def cropped(source):
+    """The part of the 1280x720 render a source's crop=x0,y0,x1,y1 keeps, None without one; ValueError if it is not inside."""
+    words = [w[5:] for w in source.split() if w.startswith("crop=")]
+    if not words:
+        return None
+    x0, y0, x1, y1 = (int(v) for v in words[0].split(","))
+    if not (0 <= x0 < x1 <= 1280 and 0 <= y0 < y1 <= 720):
+        raise ValueError(f"crop {words[0]} is not inside 1280x720")
+    return x0, y0, x1, y1
+
+
+def usable(row):
+    source = row.get("source") or "?"
+    try:
+        cropped(source)
+    except ValueError:
+        return False
+    return bool(row.get("picture")) and source.split()[0] in WATCHED
+
+
 def read(src):
-    """The manifest's rows; exits on a row without a picture or with a kind of capture WATCHED lacks."""
+    """The manifest's rows; exits on a row without a picture, with a kind of capture WATCHED lacks or a bad crop."""
     with (src / MANIFEST).open(encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file, delimiter="\t"))
-    bad = [row for row in rows if not row.get("picture") or (row.get("source") or "?").split()[0] not in WATCHED]
+    bad = [row for row in rows if not usable(row)]
     if bad:
-        sys.exit(f"{MANIFEST}: rows without a picture or with an unknown source: {bad}")
+        sys.exit(f"{MANIFEST}: rows without a picture, with an unknown source or a bad crop: {bad}")
     return rows
 
 

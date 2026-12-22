@@ -26,12 +26,17 @@ New-Item -ItemType Directory -Path $destination -Force | Out-Null
 # docs/images/manifest.tsv names the render each picture is made from: one of the
 # sweep's, or the UI lab started with those arguments, for the few screens the sweep
 # has no scene for (the training panel over the menu, a room with a guest and the
-# post-match prompt). The guides' step pictures are WebP to keep the repository
-# small; cwebp reads PNG, not BMP.
+# post-match prompt). A last word crop=x0,y0,x1,y1 keeps that part of the 1280x720
+# picture: the match HUD, the replay strip and the training HUD are thin strips at
+# the bottom of an empty screen. The guides' step pictures are WebP to keep the
+# repository small; cwebp reads PNG, not BMP.
 $lab = Join-Path $build 'UiLab.exe'
 $rows = Import-Csv -LiteralPath (Join-Path $destination 'manifest.tsv') -Delimiter "`t"
 foreach ($row in $rows | Where-Object { $_.source -like 'render *' -or $_.source -like 'uilab *' }) {
-    $kind, $rest = $row.source -split ' ', 2
+    $words = @($row.source -split ' ')
+    $kind = $words[0]
+    $crop = @($words | Where-Object { $_ -like 'crop=*' }) | Select-Object -First 1
+    $rest = @($words[1..($words.Count - 1)] | Where-Object { $_ -notlike 'crop=*' }) -join ' '
     $name = $row.picture -replace '[/.]', '-'
     if ($kind -eq 'render') {
         $bmp = Join-Path $captures "$rest-en-1280-100.bmp"
@@ -52,7 +57,14 @@ foreach ($row in $rows | Where-Object { $_.source -like 'render *' -or $_.source
     New-Item -ItemType Directory -Path (Split-Path $output -Parent) -Force | Out-Null
     $png = Join-Path $captures "$name.png"
     $bitmap = [Drawing.Bitmap]::new($bmp)
-    try { $bitmap.Save($png,[Drawing.Imaging.ImageFormat]::Png) } finally { $bitmap.Dispose() }
+    try {
+        if ($crop) {
+            $x0, $y0, $x1, $y1 = [int[]]($crop.Substring(5) -split ',')
+            $part = $bitmap.Clone([Drawing.Rectangle]::new($x0, $y0, $x1 - $x0, $y1 - $y0), $bitmap.PixelFormat)
+            $bitmap.Dispose(); $bitmap = $part
+        }
+        $bitmap.Save($png,[Drawing.Imaging.ImageFormat]::Png)
+    } finally { $bitmap.Dispose() }
     if ($output.EndsWith('.png')) { Copy-Item -LiteralPath $png -Destination $output }
     else {
         & $cwebp -quiet -q 85 $png -o $output
