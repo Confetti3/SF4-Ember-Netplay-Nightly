@@ -12,7 +12,7 @@ export const guide: Guide = {
   ],
   access: [
     "You do not sign up for this role. The organizer opens the tournament room in the game, finds your name under **People**, presses it, and chooses **Make streamer: plays too (table N)** or **Make streamer: stream only (table N)**. The button asks you to press again to confirm.",
-    "The organizer finds you under **People** only if you are signed up to the event. Anyone else cannot open the room before they have the role, so the organizer adds them on the website: the event's **Stream** tab has **Add a streamer by Discord ID**, which needs no sign-up. A station account (a second Discord account for an unattended PC) is added the same way, as **Streams only**. See test O18 in the [Organizer guide](/desk/qa/organizer).",
+    "The organizer finds you under **People** only if you are signed up to the event. Anyone else cannot open the room before they have the role, so the organizer adds them on the website: on the event's **Stream** tab, under **Streamers**, **Add a streamer** takes a name, or a Discord ID under **Someone else**, which needs no sign-up. A station account (a second Discord account for an unattended PC) is added the same way, as **Streams only**. See test O18 in the [Organizer guide](/desk/qa/organizer).",
     "Nobody sends you a message when you get the role, so ask the organizer to tell you out loud or on Discord.",
     "You need the build 11 test build with Setup done (see the [Player guide](/desk/qa/player), section 1), and OBS on the PC that streams.",
   ],

@@ -57,7 +57,7 @@ export const guide: Guide = {
     {
       title: "Before the event",
       steps: [
-        "Open the event link from Discord, or open the site's home page. Events are grouped as **Live now**, **Open for sign-ups**, **Coming up** and **Results**.",
+        "Open the event link from Discord, or open the site's home page. Events are grouped as **Live now**, **Open for sign-ups**, **Coming up** and **Results**, and there is a group **Leagues and series** when the site has any. **Leagues** in the top bar lists them all.",
         "Press the event. Read the state tag: Planned, Sign-ups open, Check-in, Live, Finished or Cancelled.",
         "Read the facts: when it starts (in your time zone), the format, how many sets are first to, and the number of players.",
         "Read the **Rules** box if the organizer wrote one.",
@@ -134,7 +134,7 @@ export const guide: Guide = {
       title: "Home and event page, signed out",
       steps: [
         "Open the site's home page without signing in.",
-        "Read the groups **Live now**, **Open for sign-ups**, **Coming up** and **Results**.",
+        "Read the groups **Live now**, **Open for sign-ups**, **Coming up**, **Leagues and series** (when there are any) and **Results**. Press **Leagues** in the top bar and come back.",
         "Press one event.",
         "Read the state tag, the facts, the **Rules** box and the panel **Your spot**.",
       ],

@@ -11,7 +11,7 @@ export const guide: Guide = {
     "Build 11 works like this. The tournament room (the hub) is for players and staff only. Players who are out keep the room and the chat until the event ends. Watching a set by people outside the event is off. Links such as **Join in Ember** open this test build, because the test build has its own `ember-test:` link type. The Ready check is on. In game we test single and double elimination. Swiss, round robin, teams, series and leagues are web only, and their tests are marked Later.",
   ],
   access: [
-    "Only an admin can make you an organizer. Sign in at [the desk](/desk) with Discord. On the **Become an organizer** page, either press **Send request** under **1 Ask the admins**, or type an invite code under **2 Or use an invite** and press **Become an organizer**. An admin gives you a code, or presses **Make organizer** on your request.",
+    "Only an admin can make you an organizer. Sign in at [the desk](/desk) with Discord. Under **Become an organizer** (below **Your teams** when you captain a team), either press **Send request** under **1 Ask the admins**, or type an invite code under **2 Or use an invite** and press **Become an organizer**. An admin gives you a code, or presses **Make organizer** on your request.",
     "Nobody is told when you are approved, declined or given a code. Ask the admin on Discord, then reload the desk.",
     "To run the game side you also need the test build, an Ember ID, and a Discord account linked to it. A helper with no build can still sign up on the website as a test player, but their sets never reach the game and you must report them by hand.",
   ],
@@ -19,8 +19,8 @@ export const guide: Guide = {
   people: "one organizer, 2 or 3 helpers; 2 real players with the test build for the game part",
   warnings: [
     {
-      title: "One organizer per event",
-      text: "An event has one organizer, the person who made it. There is no screen to add a second one. A helper who needs to act on your event must be an admin, and an admin sees a banner **Not one of your tournaments** and is asked **Why this change?** for every change.",
+      title: "Co-organizers are added on the web",
+      text: "An event starts with one organizer, the person who made it. Add more on the web, on the event's **Settings** tab under **Organizers**; they also need organizer access from an admin. A helper who is not one of them and needs to act on your event must be an admin, and an admin sees a banner **Not one of your tournaments** and is asked **Why this change?** for every change.",
     },
     {
       title: "Create and announce does not open sign-ups",
@@ -32,15 +32,15 @@ export const guide: Guide = {
     },
     {
       title: "Web and game do different things",
-      text: "Only on the web: creating with all options, **Settings**, **Add a player**, seeding order, **Check in** and **Check out** for a player, **Enter result**, **No-show…**, **Correct score**, the Discord channel, casters, OBS links, **Add a streamer by Discord ID**, series, leagues, teams. Only in the game: the stream tables and their queues, **Go now**, **Watch this set**, **Station mode**, hub chat. Both: **Call again**, hold, deciding a game, fixing a score, starting the bracket, state moves, making an entrant a streamer and removing a streamer.",
+      text: "Only on the web: creating with all options, **Settings**, co-organizers, **Add a player**, seeding order, **Check in** and **Check out** for a player, **Enter result**, **No-show…**, **Correct score**, the Discord channel, casters, OBS links, **Add a streamer**, series, leagues, teams. Only in the game: the stream tables and their queues, **Go now**, **Watch this set**, **Station mode**, hub chat. Both: **Call again**, hold, deciding a game, fixing a score, starting the bracket, state moves, making an entrant a streamer and removing a streamer.",
     },
     {
       title: "Only single and double elimination in game",
       text: "Swiss, round robin and team events show in the game as single elimination and may look wrong. Run them from the web. Their tests are marked Later.",
     },
     {
-      title: "Hold on the web cannot be undone there",
-      text: "On a set that is already being played, **Hold** on the web holds the next game, but the web button still reads **Hold** and shows nothing. Undo it in the game with **Let the next game start** or **Go now**.",
+      title: "Hold on a set being played holds the next game",
+      text: "The game in progress goes on. On the web **Hold** is on **Sets**, under **More**; the row then reads **Held** and **Let go** undoes it. In the game use **Let the next game start** or **Go now**.",
     },
     {
       title: "Your own set",
@@ -76,7 +76,7 @@ export const guide: Guide = {
     {
       title: "Get organizer access",
       steps: [
-        "On `/desk` you see **Become an organizer**. Press **Send request** under **1 Ask the admins**, or type an invite code under **2 Or use an invite** and press **Become an organizer**.",
+        "On `/desk` you see **Become an organizer**; when you captain a team, **Your teams** comes first. Press **Send request** under **1 Ask the admins**, or type an invite code under **2 Or use an invite** and press **Become an organizer**.",
         "If you asked, wait for an admin to press **Make organizer**, then reload. The desk home now says **Everything you run**.",
         "In the game, open **Online play**, **Tournaments**, **Organize**. Until you are an organizer the tab shows the rows **Ask an Ember admin** and **Invite code**. Type your code there. The tab then shows **New tournament**.",
       ],
@@ -104,7 +104,7 @@ export const guide: Guide = {
       title: "Sign-ups, check-in and seeding (web)",
       steps: [
         "Press **Public page** and share the link. Players press Sign up there, or press **Sign up** in the Discord panel.",
-        "On the **Entrants** tab use **Add a player** for a helper: type their Discord user ID (in Discord right-click them and choose Copy User ID) and a Name.",
+        "On the **Entrants** tab use **Add a player** for a helper: choose a name under **Pick someone**, or open **Someone else** and type their Discord user ID (in Discord right-click them and choose Copy User ID), then fill **Name** and press **Add player**.",
         "Set the order with the arrows (**Seed <name> higher** and **lower**). The order is the seeding when you start with **As listed under Entrants**.",
         "On the **Run** tab press **Open check-in**. Players check in on the page or in Discord. For a player you can press **Check in** on their row, and **Check out** to undo.",
         "Read **Needs you**. It names players who are **Not checked in** or have **No Ember ID**.",
@@ -115,18 +115,18 @@ export const guide: Guide = {
       steps: [
         "On the **Run** tab pick a **Seeding**: **As listed under Entrants**, **Random** or **Season points** (only inside a league season).",
         "Press **Start the bracket**. Players who are not checked in, or have no Ember link, are left out and the feed says so.",
-        "The **Settings** tab is now called **Rules** and is read only. Only the Discord channel and the Ready check can still change.",
+        "The **Settings** tab is now called **Rules** and is read only. Only the Discord channel and the Ready check can still change. The organizers can no longer change either.",
         "In the game you can also press **Start the bracket** on the event's screen. It always seeds **As listed**.",
       ],
     },
     {
       title: "Set up the stream (optional)",
       steps: [
-        "On the event's **Stream** tab open **Set up OBS**. Add each link as an OBS Browser Source, 1920 by 1080, transparent background. The kinds are Scoreboard, Up next, Bracket, Standings, Podium and Ticker, and a Dock for OBS docks.",
+        "On the event's **Stream** tab open **OBS setup**. Add each link as an OBS Browser Source, 1920 by 1080, transparent background. The kinds are Scoreboard, Up next, Bracket, Standings, Podium and Ticker, and a Dock for OBS docks.",
         "Your own links follow the event you pin, or your live event. **New links** gives new keys and stops the old links.",
-        "Choose **Auto** or **Manual** under **Overlays through a set**. **Pin** shows one overlay alone until the set on stream ends.",
+        "On the **On stream** view open **Overlays through a set** and choose **Auto** or **Manual**. **Pin** shows one overlay alone until the set on stream ends.",
         "To switch OBS scenes, name them Game, Intermission and Podium, and give the Scoreboard source Advanced access to OBS.",
-        "Under **Streamers** the tab lists who runs each table, with **Remove**, and the form **Add a streamer by Discord ID**. The queues of tables 2 to 4 are run from the game only, and their OBS link comes from the game with **Copy OBS link**.",
+        "The **Streamers** view lists who runs each table, with **Remove**. Under **Add a streamer** choose a name under **Pick someone**, or give a Discord ID under **Someone else**. The queues of tables 2 to 4 are run from the game only, and their OBS link comes from the game with **Copy OBS link**.",
       ],
     },
     {
@@ -137,7 +137,7 @@ export const guide: Guide = {
         "Select a waiting set and press A to call it. Players get a Discord message with **Join in Ember** and a toast in the game. Their Ready check then runs.",
         "Press Y on a set for its card. The card has **Call again**, **Hold** and **Let go**, **Watch this set**, and **Fix result**.",
         "For a streamer, select a person and choose **Make streamer: stream only (table N)** or **Make streamer: plays too (table N)**. Press again to confirm. The button says **Press again to confirm: <name>**. **Stop streaming** removes them.",
-        "A helper who is not an entrant cannot open the room, so they are not in your people list. Add them on the web: the event's **Stream** tab, **Add a streamer by Discord ID**.",
+        "A helper who is not an entrant cannot open the room, so they are not in your people list. Add them on the web: the event's **Stream** tab, **Streamers**, then under **Add a streamer** their Discord ID under **Someone else**.",
         "Send a set to a table with **Send to table N**. The set first on a table's queue is on deck: its players may join and ready, but cannot start until the stream set ends.",
         "Open a table's card to set **Break between stream sets** (Off, 30 s, 1 min, 2 min), press **Go now** to release the next set, or use **Skip**. **Station mode** lets a stream-only streamer's game follow the table.",
         "When a table's streamer is away, **Needs you** says that table has no streamer. Press **Play off stream** or **Move to table N**.",
@@ -147,10 +147,11 @@ export const guide: Guide = {
     {
       title: "When something goes wrong",
       steps: [
+        "On the web's **Sets** tab each set has one main button, and the rest are under **More**.",
         "A game ended in a disconnect or the two games disagree: the set shows **Needs review**. Open its card and choose **Game n: <player> wins**, **Game n: a draw**, or **Void game n**. Each asks you to confirm.",
-        "A player did not show: on the web press **No-show…** (you may tick **Disqualify them from the event**). In the game open the set card, **Fix result**, then **Disqualify <player>**.",
-        "A wrong score: on the web press **Correct score**. In the game open **Fix result**, change the games, then **Save**.",
-        "A set stuck or lost its room: press **Call again**, or in **Fix result** choose **Reset the set to play it again**.",
+        "A player did not show: on the web press **More**, then **No-show…** (you may tick **Disqualify them from the event**). In the game open the set card, **Fix result**, then **Disqualify <player>**.",
+        "A wrong score: on the web press **Correct score** on the decided set. In the game open **Fix result**, change the games, then **Save**.",
+        "A set stuck or lost its room: press **Call again** (on the web it is under **More** unless the set has waited too long), or in **Fix result** choose **Reset the set to play it again**.",
         "A set against a test player: press **Enter result** on the web.",
       ],
     },
@@ -174,8 +175,9 @@ export const guide: Guide = {
       intro: "These are not part of round 1. Try them if you have time.",
       steps: [
         "Choose **Weekly or monthly series** on Create and open the series. Use **Add the next one now** to see the next event.",
-        "For a league choose **League and season** on Create, then **Add a season**. Events under 4 players give no points.",
+        "For a league choose **League and season** on Create, fill **League name** and **First season** and press **Create league**. The league's page shows **Standings**, and **Full table** opens the public one. Add a later one with **New season…** in the **Season** menu. Events under 4 players give no points.",
         "For a team event choose a team size and a team format on Create. The Entrants tab becomes **Teams**: use **Make team**, **Put in**, and **Break up**.",
+        "A standing team is kept from a finished event. Its captain finds it on the desk home under **Your teams**: **Get a team** keeps it, **Manage team** opens it.",
       ],
     },
   ],
@@ -211,7 +213,7 @@ export const guide: Guide = {
       title: "Sign-ups, Add a player, check-in and seeding order",
       steps: [
         "With sign-ups open, let two real players and one helper sign up on the public page.",
-        "On the **Entrants** tab press **Add a player** and add a helper by Discord user ID and name.",
+        "On the **Entrants** tab press **Add a player** and add a helper: a name under **Pick someone**, or their Discord user ID under **Someone else**, with a **Name**.",
         "Reorder with the arrows **Seed <name> higher** and **lower**. Reload the page.",
         "Press **Open check-in**. Let one player check in on the page. Press **Check in** on another row. Leave the helper out.",
         "Press **Check out** on the row you checked in, then **Check in** again.",
@@ -238,7 +240,7 @@ export const guide: Guide = {
       steps: [
         "On the **Sets** tab press **Enter result** on a set and type equal scores.",
         "Type different scores and save.",
-        "On another set press **No-show…**, choose who did not show, once without and once with **Disqualify them from the event**.",
+        "On another set press **More**, then **No-show…**, choose who did not show, once without and once with **Disqualify them from the event**.",
         "On a decided set press **Correct score** and change it.",
         "Look at the public bracket and the feed.",
       ],
@@ -274,9 +276,9 @@ export const guide: Guide = {
       id: "O8",
       title: "League and season (web only)",
       steps: [
-        "On Create choose **League and season**. Press **Add a season**.",
+        "On Create choose **League and season**, fill **League name** and **First season** and press **Create league**.",
         "Make an event that counts for the season and play it with 4 or more entrants.",
-        "Open **Standings**. Press **Adjust points** and give a reason.",
+        "On the league's page read **Standings**. Press **Adjust points** and give a reason.",
       ],
       pass: "points from the event appear in the season table, the adjustment shows with its reason, and an event with fewer than 4 players gives no points.",
       later: true,
@@ -289,8 +291,9 @@ export const guide: Guide = {
         "On Create choose a 2v2 team size and **Crew battle (winner stays on)**.",
         "On the **Teams** tab press **Make team**, **Put in** players, and **Enter team**.",
         "Press **Begin with default orders** and start the bracket.",
+        "Finish the event. As the team's captain open the desk home, press **Get a team**, then **Keep as a standing team**. Go back to the desk home and press **Manage team** under **Your teams**.",
       ],
-      pass: "teams are listed with their players, the bracket starts, and ties follow the default orders.",
+      pass: "teams are listed with their players, the bracket starts, ties follow the default orders, and the kept team is under **Your teams**.",
       later: true,
       tags: ["Web"],
     },
@@ -317,7 +320,7 @@ export const guide: Guide = {
         "Read the private message **Needs an organizer** and press **Handled**.",
         "Take away the bot's permission to post and look at the desk.",
       ],
-      pass: "the panels and the board edit in place, the player message has **Join in Ember**, **I'm ready** and **Problem**, your private message has **Call again**, **Hold**, **Handled** and **Open desk**, the other organizers' messages say who handled it, and the desk shows **Ember bot can't post in this channel** when permission is removed.",
+      pass: "the panels and the board edit in place, the player message has **Join in Ember**, **I'm ready** and **Problem**, your private message has **Call again**, **Hold**, **Handled** and **Open desk**, the other organizers' messages say who handled it (the report comes as that message only: the desk does not list it), and the desk shows **Ember bot can't post in this channel** when permission is removed.",
       tags: ["Web", "Discord", "Pair"],
     },
     {
@@ -365,7 +368,7 @@ export const guide: Guide = {
         "Leave a called set uncalled for 10 minutes, or have a player close Discord so the message fails.",
         "Look at **Needs you** in the game and on the web.",
         "Press **Hold** on a waiting set, then **Let go**.",
-        "On the web press **Hold** on a set that is being played, then undo it in the game with **Let the next game start**.",
+        "On the web press **More**, then **Hold**, on a set that is being played, then undo it in the game with **Let the next game start**.",
       ],
       pass: "**Needs you** shows lines such as waiting too long and **Not messaged**, each row opens the right set, a held set is not called until **Let go**, and the next game hold can be undone in the game.",
       tags: ["Game", "Web", "Record"],
@@ -398,7 +401,7 @@ export const guide: Guide = {
       title: "Streamers and tables",
       steps: [
         "In the hub select a person who is an entrant and choose **Make streamer: plays too (table 2)**. Press again to confirm.",
-        "On the desk open the event's **Stream** tab. Under **Add a streamer by Discord ID** type the **Discord user ID** of a helper who is not an entrant, a **Name to show**, the kind **Streams only** and table 3, then press **Add streamer**. The helper opens the tournament room in the game.",
+        "On the desk open the event's **Stream** tab, then **Streamers**. Under **Add a streamer** open **Someone else** and type the **Discord user ID** of a helper who is not an entrant, a **Name to show**, the kind **Streams only** and table 3, then press **Add streamer**. The helper opens the tournament room in the game.",
         "Try to give one table a second streamer, and to fill all 4 tables.",
         "Send a set with **Send to table 2**, then a replay from **Replays of this event**. Use **Move to table N** on a set not yet started.",
         "Choose **Stop streaming** for one of them in the game, and press **Remove** next to the other under **Streamers** on the desk.",
@@ -435,9 +438,9 @@ export const guide: Guide = {
       id: "O21",
       title: "OBS links, director and scene switching",
       steps: [
-        "On the **Stream** tab open **Set up OBS**. Add Scoreboard and Up next as Browser Sources.",
-        "Pin event A, then follow your live event. Press **New links**.",
-        "Try **Auto**, **Manual**, **Pin** and **Keep off in Auto** through one set.",
+        "On the **Stream** tab open **OBS setup**. Add Scoreboard and Up next as Browser Sources.",
+        "In **OBS setup** pin event A, then follow your live event. Press **New links**.",
+        "On **On stream** open **Overlays through a set** and try **Auto**, **Manual**, **Pin** and **Keep off in Auto** through one set.",
         "Turn on **Switch scenes** with scenes Game, Intermission and Podium.",
       ],
       pass: "the sources show the pinned event, after **New links** the old link is empty and the new one works, plates show and hide by phase, a pin ends with the set, and scenes switch when the Scoreboard source has Advanced access to OBS.",
@@ -478,6 +481,19 @@ export const guide: Guide = {
       ],
       pass: "with one player ready nothing is said. Once both are, the game says **<round>: <player> and <player> are both ready.** once, and the set's card has the chip **Both ready** and the line **Both players are ready at their table**. The web desk says the same sentence above the desk without a reload, and the set's row under **Sets** has the tag **Both ready**. When one takes Ready back, the chip, the line and the tag go within 20 seconds, and they come back when both are ready again, without the sentence being said a second time. Once a game starts they go. The held set shows **Held for stream** and **Both ready** together, and its line on the table's card ends with **Both ready**. After the reload and after reopening the room nothing is said again.",
       tags: ["Game", "Web", "Pair"],
+    },
+    {
+      id: "O25",
+      title: "Add a co-organizer",
+      steps: [
+        "Needs a second organizer. On an event that is not live yet open the **Settings** tab and find **Organizers**.",
+        "Under **Add an organizer** pick their name, or give their Discord ID under **Someone else**, and press **Add organizer**.",
+        "As that person open the desk and look at **Organizers** on the event.",
+        "As yourself press **Remove** next to their name, and have them reload.",
+        "Start the bracket and look at **Rules** again.",
+      ],
+      pass: "adding someone keeps what you typed in the settings above and did not save yet, each organizer who has signed in is shown by name, the event is on their desk after **Add organizer** and gone after **Remove**, and once the event is live the list of organizers is fixed.",
+      tags: ["Web", "Pair"],
     },
   ],
 };
