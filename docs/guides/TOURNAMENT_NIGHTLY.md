@@ -23,6 +23,16 @@ Nightly is a daily test build. In rooms you meet only other Nightly players.
    `https://ember-bridge.fraccie.be`. If it is not there, your Ember is not
    Nightly yet.
 
+Only tournaments use that service. Your Ember ID, public rooms, points and
+friends stay on Nightly's usual service, as for every Nightly player.
+
+## Start Nightly before you use a link
+
+The bracket site, the tournament service and the Discord bot send `ember:`
+links, such as **Join** and **Play**. An `ember:` link opens whichever Ember
+was started last on that PC. So start your Nightly once before you use one;
+if you also have Stable, a link opened after Stable goes to Stable.
+
 Brackets for test events are on `https://brackets.ember.fraccie.be`. Running
 an event, from the desk to the reported scores, is in
 [Running a tournament with Ember](TOURNAMENT_MODE.md).
@@ -35,7 +45,8 @@ links. Once your Nightly shows tournaments you can remove it: delete its
 folder and that settings folder.
 
 The Ember ID you made in the test app does not carry over. Sign in on Nightly
-as above; links you were sent for the test app do not open Nightly.
+as above. The test app's `ember-test:` links are no longer sent, and old ones
+do not open Nightly.
 
 ## Something went wrong
 
