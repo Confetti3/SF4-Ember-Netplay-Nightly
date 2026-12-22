@@ -52,6 +52,8 @@ PAGES = [
          "What is experimental, and what to expect"),
     Page("docs/guides/USER_NETPLAY.md", "Player Guide", "Playing online", "Hosting, joining, updates and day-to-day play"),
     Page("docs/guides/CUSTOM_ROOMS.md", "Custom Rooms", "Playing online", "Tables, queues, spectators and room rules"),
+    Page("docs/guides/PUBLIC_ROOMS.md", "Public Rooms", "Playing online",
+         "Quick join, the public room list, Rankings and Friends"),
     Page("docs/guides/CONTROLLER_MENUS.md", "Controllers and Menus", "Playing online",
          "Moving around Ember with a pad, stick or keyboard"),
     Page("docs/guides/V2_MENUS.md", "Ember Menus", "Playing online",

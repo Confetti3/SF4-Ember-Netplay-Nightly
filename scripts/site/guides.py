@@ -31,6 +31,7 @@ SUMMARIES = {
     "README.md": "Which download you need, and the steps from installing Ember to your first room.",
     "docs/guides/SCOPE_AND_LIMITATIONS.md": "What Ember covers and what is outside it.",
     "docs/guides/USER_NETPLAY.md": "Installing, starting the game, rooms, matches, replays and updates, step by step.",
+    "docs/guides/PUBLIC_ROOMS.md": "Finding a game in public rooms, Quick join and filters, your class on Rankings, and friends.",
     "docs/guides/CUSTOM_ROOMS.md": "How a room works: up to 16 members, four tables, spectators, chat and the host's settings.",
     "docs/guides/CONTROLLER_MENUS.md": "Getting around Ember's menus with a controller, a stick or the keyboard.",
     "docs/guides/DISCORD.md": "Showing your activity in Discord and letting friends join your room through Discord invitations.",
