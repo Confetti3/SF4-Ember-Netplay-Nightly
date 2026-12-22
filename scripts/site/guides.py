@@ -47,7 +47,7 @@ SUMMARIES = {
     "docs/guides/LINUX.md": "Installing Ember by hand under Proton on Linux.",
     "docs/guides/STEAM_DECK.md": "Installing Ember on a Steam Deck, with its own tile in the library.",
     "docs/guides/TOURNAMENT_MODE.md": "Running an online event on Challonge or start.gg from the tournament desk.",
-    "docs/guides/TOURNAMENT_TEST.md": "For developers: the tournament desk's tests and the tournament self-test.",
+    "docs/guides/TOURNAMENT_NIGHTLY.md": "Testing tournament mode on Nightly: installing, signing in, and the old test app.",
     "docs/guides/V2_MENUS.md": "A tour of Ember's menus, screen by screen.",
 }
 

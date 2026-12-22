@@ -21,7 +21,7 @@ show what you will see.
 - Optional: a Discord server where you can make a webhook, for calls.
 
 Tournament mode is in Nightly; testing it is in
-[Testing tournaments on Nightly](TOURNAMENT_TEST.md).
+[Testing tournaments on Nightly](TOURNAMENT_NIGHTLY.md).
 
 ---
 

@@ -41,6 +41,8 @@ PAGES = [
     ("docs/guides/DISCORD.md", "Discord", "Playing online"),
     ("docs/guides/CODE_OF_CONDUCT.md", "Code of Conduct", "Playing online"),
     ("docs/guides/TRAINING_LAB.md", "Training Lab", "Training"),
+    ("docs/guides/TOURNAMENT_MODE.md", "Tournament Mode", "Tournaments"),
+    ("docs/guides/TOURNAMENT_NIGHTLY.md", "Testing Tournaments on Nightly", "Tournaments"),
     ("docs/guides/INTEGRATIONS.md", "Integrations", "Integrations"),
     ("docs/guides/BLUMINT_QUICKSTART.md", "BluMint Quickstart", "Integrations"),
     ("docs/guides/TROUBLESHOOTING.md", "Troubleshooting", "Troubleshooting"),
