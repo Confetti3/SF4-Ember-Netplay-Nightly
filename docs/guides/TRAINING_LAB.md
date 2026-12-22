@@ -291,7 +291,7 @@ Training files saved before this keep their choice: an old single reply that fir
 
    ![Dummy reply](../images/guides/training_lab/reply.webp)
 
-3. Open **Reply slots** and press Select on a slot to give it a move: pick one from the list, the moves every fighter has first, then the dummy's own from its command list, with its strengths as buttons on the row that Left and Right move between (a charge move has a **Charge** row under it with the ways to hold it: `[4]6`, `[1]6` or `[1]3` for a back charge, `[2]8`, `[1]8`, `[1]7` or `[1]9` for a down charge), or press Select on **Reply moves** to type your own. Left and Right on a slot turn it on or off; **Empty this slot** removes its move. **Empty all slots** removes the moves from every slot and keeps the reply settings.
+3. Open **Reply slots** and press Select on a slot to give it a move: pick one from the list, the moves every fighter has first, then the dummy's own from its command list, with its strengths as buttons on the row that Left and Right move between (a charge move has a **Charge** row under it with the ways to hold it: `[4]6`, `[1]6` or `[1]3` for a back charge, `[2]8`, `[1]8`, `[1]7` or `[1]9` for a down charge), or press Select on **Reply moves** to type your own. Left and Right on a slot turn it on or off, as **Use this slot** on the slot's own page does; **Empty this slot** removes its move. **Empty all slots** removes the moves from every slot and keeps the reply settings.
 
    ![Reply slots 1 to 8, each Empty until it has a move](../images/guides/training_lab/reply-slots.webp)
 
