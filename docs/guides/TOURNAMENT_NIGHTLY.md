@@ -1,7 +1,7 @@
 # Testing tournaments on Nightly
 
 Tournament mode is part of Nightly now. To test it you play the normal Nightly
-build, signed in with your Ember ID. No separate test app is needed.
+build, with your Ember ID. No separate test app is needed.
 
 ## Get Nightly
 
@@ -20,14 +20,18 @@ Nightly is a daily test build. In rooms you meet only other Nightly players.
 
 1. In Ember, open **Online play › Tournaments**. The first time, it opens
    **Setup**.
-2. Select each row that says **Fix** until it is done:
-   - **Ember ID** makes your Ember ID on this PC. It then says **Done**.
-   - **Tournament service** trusts Ember's own tournament service. It then
-     says **Done**: this is your check that you are on Nightly, whose
-     tournament service is `https://ember-bridge.fraccie.be`.
-   - **Discord** links your Discord account to the tournament service. It then
-     shows your Discord name. Link it here, not on the Ember ID screen: the
-     bracket site signs you up for events by this link.
+2. Select each row until it is done, or press the **Fix all** button shown
+   at the bottom:
+   - **Ember ID** says **Fix** until Select makes your Ember ID on this PC,
+     then **Done**. Nightly uses the same Ember ID as Stable on this PC, so if
+     you already have one it says **Done** at once.
+   - **Tournament service** says **Fix** until Select trusts Ember's own
+     tournament service, then **Done**: this is your check that you are on
+     Nightly, whose tournament service is `https://ember-bridge.fraccie.be`.
+   - **Discord** says **Not connected** until you link your Discord account
+     to the tournament service; it then shows your Discord name. Link it here,
+     not on the Ember ID screen: the bracket site signs you up for events by
+     this link.
 
 Only tournaments use that service. Your Ember ID, public rooms, points and
 friends stay on Nightly's usual service, as for every Nightly player.
@@ -61,12 +65,20 @@ Before you delete them, keep what you want:
 
 - **Replays:** copy the files in `%APPDATA%\sf4e-tournament-test\replays` into
   `%APPDATA%\sf4e\replays`.
-- **The test app's Ember ID:** in the test app, open
-  **Online play › Ember ID › Backup and restore** and choose **Save backup**.
-  Copy the backup file out of `identity-backups`. On Nightly, open the same
-  screen and restore it (**Paste backup path**, then **Restore this ID**).
-  Restoring moves an Ember ID you already made on Nightly aside, so do it
-  before Setup if you want the old one.
+- **The test app's Ember ID:** only if you have no Ember ID of your own yet.
+  Nightly shares its Ember ID with Stable on this PC, and restoring the test
+  app's ID moves that one aside: sites linked to it no longer know you. If you
+  already have an Ember ID, keep it and skip this (you can first save a
+  backup of your own ID the same way).
+  1. In the test app, open **Online play › Ember ID › Backup and restore**.
+     Type a passphrase in **Backup passphrase** and again in
+     **Repeat passphrase**, then choose **Save backup**. **Last backup** shows
+     where the file is; copy it somewhere outside the test app's folders.
+  2. On Nightly, open the same screen. Copy the backup file's path (in
+     Explorer, hold Shift, right-click the file, **Copy as path**) and choose
+     **Paste backup path**. Type the passphrase in **Backup passphrase**.
+  3. Choose **Check backup**. It shows the Ember ID inside. Then choose
+     **Restore this ID**.
 
 Then delete the app's folder and the three folders above.
 
