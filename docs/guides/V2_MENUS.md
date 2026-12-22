@@ -289,7 +289,7 @@ Speech. See [Accessibility](ACCESSIBILITY.md).
 
 ## Training
 
-![Training controls](../images/guides/v2_menus/training.png)
+![The Training menu on Basic Settings, with its tabs across the top](../images/guides/v2_menus/training.png)
 
 The Training menu's pages are tabs: Basic Settings, Dummy Settings,
 Recording Settings, Reversal Settings, Screen Display and Combo check. LB and
