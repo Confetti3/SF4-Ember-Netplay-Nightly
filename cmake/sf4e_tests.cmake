@@ -37,7 +37,8 @@ set(SF4E_TEST_LOCKS loopback_udp_ports ember_processes ember_runtime d3d9_device
 #   sdk        the TypeScript SDK against the bridge (BridgeSdk)
 #   publisher  a PowerShell suite for building, packaging and publishing
 #              (BuildProvenance, NightlyPublication, NightlyPaths, PackageFiles)
-#   script     any PowerShell suite, the publisher's and the updater's
+#   script     any PowerShell suite, the publisher's and the updater's, and the
+#              guide label check (scripts/wiki/labels.py)
 #   network    needs the public Iroh relay and address lookup (SF4E_NETWORK_TESTS)
 # The area labels are given where a test links the area's library or is named
 # for it, so they select the main tests of an area rather than every test that

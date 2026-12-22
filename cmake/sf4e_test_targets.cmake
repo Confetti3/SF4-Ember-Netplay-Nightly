@@ -278,6 +278,11 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME RemotePageSyntax COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/src/tests/remote_page_test.py" "${CMAKE_SOURCE_DIR}/src/training/RemotePage.hxx" --syntax)
     set_tests_properties(RemotePageSyntax PROPERTIES SKIP_RETURN_CODE 77)
     sf4e_test_labels(LABELS training TESTS FrameData FrameDataScripts RemotePage RemotePageSyntax)
+    # The guides name the labels the menus show (scripts/wiki/labels.py). It reads src/ui and locales/en.po, so a change
+    # there that adds a Training row or renames a label fails with its own build, not in the next docs pull request.
+    add_test(NAME GuideLabels COMMAND "${Python3_EXECUTABLE}" "${CMAKE_SOURCE_DIR}/scripts/wiki/labels.py")
+    set_tests_properties(GuideLabels PROPERTIES ENVIRONMENT "PYTHONUTF8=1")
+    sf4e_test_labels(LABELS script ui TESTS GuideLabels)
 endif()
 target_link_libraries(UiRenderTest PRIVATE sf4e_ui "d3d9" "dbghelp" "psapi")
 # The UI lab (src/ui/lab/UiLab.cxx): the shell in a window of its own, for working on layouts.

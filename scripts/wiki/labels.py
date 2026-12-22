@@ -8,8 +8,9 @@ named in some guide, so a new tab or panel fails until a guide describes it, and
 Training menu read from src/ui/TrainingPage*.cxx must be named in the Training lab guide. A label of
 one word must be in bold or a step of a menu path, so it is not found by chance inside another word.
 
-Run: python3 scripts/wiki/labels.py. test_wiki.py runs it too: it fails a pull request (and a local run) and only
-warns in the wiki publish, and the wiki build prints it in its summary. coverage.py, beside it, reports the parts of
+Run: python3 scripts/wiki/labels.py. The CTest GuideLabels runs it with every build, so a change to src/ui or en.po
+fails beside the change. test_wiki.py runs it too: it fails a docs pull request and only warns in a local run and the
+wiki publish, and the wiki build prints it in its summary. coverage.py, beside it, reports the parts of
 the interface read from the source that no guide or picture shows. Both read en.po, the Training rows and whether a
 guide names a label through this file.
 """

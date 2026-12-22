@@ -270,10 +270,11 @@ readme = (build.ROOT / "README.md").read_text(encoding="utf-8").splitlines()
 assert all(h in readme for h in build.README_PART), [h for h in build.README_PART if h not in readme]
 
 # The guides name every Training tab, Settings tab and panel, and the labels labels.FEATURES lists.
-# A pull request (and a local run) fails on a missing label, so the guide is fixed with the change; the wiki's
-# publish on a push or a schedule only warns, so one undocumented row never stops the whole wiki.
+# The CTest GuideLabels runs labels.py with every build, so a code change that adds a row or renames a label fails
+# there. Here a docs pull request that drops a label fails; a local run and the wiki's publish only warn, so one
+# undocumented row never stops the whole wiki or an unrelated docs check.
 problems = labels.missing()
-if os.environ.get("GITHUB_EVENT_NAME", "pull_request") == "pull_request":
+if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
     assert not problems, "\n".join(problems)
 for line in problems:
     print("warning: guide label:", line)
