@@ -108,9 +108,10 @@ const players = (t: Tournament) => {
 /**
  * The home page: what is live, open for sign-ups and coming up, and the
  * latest results. `viewer`: the signed-in Discord name; `signIn`: whether
- * the site signs people in at all; `admin`: whether they are one, for its Admin link.
+ * the site signs people in at all; `admin`: whether they are one, for its
+ * Admin link; `me`: their Discord ID, to know the events they are in.
  */
-export function home(tournaments: Tournament[], viewer: string | null, signIn: boolean, admin = false): string {
+export function home(tournaments: Tournament[], viewer: string | null, signIn: boolean, admin = false, me: string | null = null): string {
   const by = (states: Tournament["state"][]) =>
     tournaments.filter((each) => states.includes(each.state)).sort((a, b) => (a.starts_at ?? "~").localeCompare(b.starts_at ?? "~"));
   const live = by(["live"]);
@@ -128,13 +129,18 @@ export function home(tournaments: Tournament[], viewer: string | null, signIn: b
   };
   // A full event offers no sign-up: the server would refuse it. A team event's spots are its teams'.
   const openEnd = (t: Tournament) => {
-    if (t.state === "check_in") return `<span>Check-in is open</span><span class="go">Check in →</span>`;
+    if (t.state === "check_in") {
+      // Sign-ups are over: only someone who is in has anything to do here.
+      const mine = me ? t.entrants.find((each) => each.discord === me) : undefined;
+      if (!mine) return `<span>Check-in, sign-ups are closed</span><span class="go">View</span>`;
+      return mine.checked_in ? `<span>You are checked in</span><span class="go">View</span>` : `<span>Check-in is open</span><span class="go now">Check in</span>`;
+    }
     if (t.cap === null) return `<span>Open to everyone</span><span class="go">Sign up →</span>`;
     const left = t.cap - (t.team ? (t.teams ?? []).length : t.entrants.length);
     const spot = t.team ? "team spot" : "spot";
     return isFull(t) ? `<span>Full: all ${t.cap} ${spot}s are taken</span><span class="go">Details →</span>` : `<span>${left} ${spot}${left === 1 ? "" : "s"} left</span><span class="go">Sign up →</span>`;
   };
-  const joinable = open.find((t) => !isFull(t));
+  const joinable = open.find((t) => t.state === "sign_ups" && !isFull(t));
   const group = (title: string, list: Tournament[], draw: (t: Tournament) => string, empty: string) =>
     `<div class="group"><header><h2>${title}</h2>${list.length ? `<span class="faint">${list.length}</span>` : ""}</header>${list.length ? `<div class="cards">${list.map(draw).join("")}</div>` : `<p class="empty">${empty}</p>`}</div>`;
   return `${head("Ember brackets", PUBLIC, { name: viewer, signIn, here: "/", admin })}
@@ -154,10 +160,12 @@ ${foot()}`;
  * and check-in buttons; `signIn`: whether the site signs people in at all;
  * `viewerName`: their Discord name, for the top bar; `admin`: whether they are one, for its Admin link.
  */
-/** How the page links a set to its Ember match: the bridge's ID, and whether anyone with the link may watch. */
+/** What the page links to: a set's Ember match (the bridge's ID, and whether anyone with the link may watch), and the series and season the event is part of. */
 export interface Play {
   bridgeId?: string;
   watch?: boolean;
+  series?: { id: string; title: string } | undefined;
+  season?: { league: string; id: string; title: string } | undefined;
 }
 
 export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false, testPlayers = false, play: Play = {}): string {
@@ -223,12 +231,17 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
     ["Players", players(tournament)],
     ["Check-in", tournament.check_in ? "Before the bracket" : "None"],
   ].filter((each): each is string[] => !!each);
+  const part = [
+    play.series ? `<a class="button ghost" href="/s/${encodeURIComponent(play.series.id)}">All ${escape(play.series.title)} events</a>` : "",
+    play.season ? `<a class="button ghost" href="/l/${encodeURIComponent(play.season.league)}/${encodeURIComponent(play.season.id)}">${escape(play.season.title)} table</a>` : "",
+  ].join("");
   const shared = `${tournament.title}: ${format(tournament)}, ${players(tournament)}. ${LABELS[tournament.state]}.`;
   const meta = `\n<meta property="og:title" content="${escape(tournament.title)}"><meta property="og:description" content="${escape(shared)}"><meta name="description" content="${escape(shared)}">`;
   return `${head(tournament.title, (tournament.state === "live" ? '\n<meta http-equiv="refresh" content="30">' : "") + meta + PUBLIC, { name: viewerName, signIn, here: `/t/${tournament.id}`, admin })}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Brackets</a><span aria-hidden="true">/</span><span>${escape(tournament.title)}</span></nav>
 <div class="event"><div class="lead"><div class="tags">${tag(tournament)}${tournament.official ? '<span class="tag official">Official</span>' : ""}</div><h1>${escape(tournament.title)}</h1>
 <dl class="facts">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")}</dl>
+${part ? `<p class="actions">${part}</p>` : ""}
 ${tournament.state === "live" || tournament.state === "finished" ? summary(tournament) : ""}
 ${tournament.description ? `<div class="rules"><h2>Rules</h2><p>${escape(tournament.description)}</p></div>` : ""}</div>
 ${panel(tournament, viewer, signIn, link)}</div>

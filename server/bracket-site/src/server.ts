@@ -791,7 +791,7 @@ export function bracketSite(options: Options): Server {
       }
       if (url.pathname === "/" && request.method === "GET") {
         const viewer = options.oauth?.session(request);
-        const shown = home(store.all(), viewer ? (viewer.name ?? viewer.discord) : null, !!options.oauth, !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord));
+        const shown = home(store.all(), viewer ? (viewer.name ?? viewer.discord) : null, !!options.oauth, !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord), viewer?.discord ?? null);
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }
@@ -859,7 +859,11 @@ export function bracketSite(options: Options): Server {
       if (html && request.method === "GET") {
         const viewer = options.oauth?.session(request);
         const admin = !!viewer?.discord && !!options.admin?.isAdmin(viewer.discord);
-        const shown = page(found(decodeURIComponent(html[1] ?? html[2]!)), viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null, admin, !!options.testPlayers, { ...(options.bridgeId ? { bridgeId: options.bridgeId } : {}), watch: !!options.watchLinks });
+        const tournament = found(decodeURIComponent(html[1] ?? html[2]!));
+        const league = tournament.season ? store.leagueOf(tournament.season) : undefined;
+        const season = league?.seasons.find((each) => each.id === tournament.season);
+        const part = { series: tournament.series && store.series(tournament.series.id), season: league && season && { league: league.id, id: season.id, title: season.title } };
+        const shown = page(tournament, viewer?.discord ?? null, !!options.oauth, viewer ? (viewer.name ?? viewer.discord) : null, admin, !!options.testPlayers, { ...(options.bridgeId ? { bridgeId: options.bridgeId } : {}), watch: !!options.watchLinks, ...part });
         response.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(shown);
         return;
       }

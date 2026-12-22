@@ -10,7 +10,7 @@ import { after, before, test } from "node:test";
 
 import { adminPage } from "../src/admin-page.ts";
 import { deskPage } from "../src/desk.ts";
-import { page } from "../src/page.ts";
+import { home, page } from "../src/page.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
 
@@ -135,6 +135,27 @@ test("a full event is shown as full and offers no sign-up, until a player leaves
   assert.match(await cardOf(), /<span>1 spot left<\/span><span class="go">Sign up →<\/span>/);
   assert.match(await get("/t/capped"), /<h2>Sign-ups are open<\/h2>/);
   assert.match(page(store.get("capped")!, discordId(4), true, "Player 4"), />Sign up</);
+});
+
+test("an event in check-in asks only its own players to check in, and Join never leads to one", async () => {
+  await call("org", "POST", "/tournaments", { id: "tonight", title: "Tonight", games_to_win: 2, check_in: true, starts_at: "2026-01-01T19:00:00Z" });
+  for (const action of ["plan", "open_sign_ups"]) await call("org", "PUT", "/tournaments/tonight/state", { action });
+  await call("p2", "POST", "/tournaments/tonight/entrants", {});
+  await call("org", "PUT", "/tournaments/tonight/state", { action: "open_check_in" });
+  const card = (me: string | null) => /<a class="tcard" href="\/t\/tonight">.*?<\/a>/.exec(home([store.get("tonight")!], me && "P", true, false, me))![0];
+  assert.match(card(discordId(2)), /<span class="go now">Check in<\/span>/);
+  for (const other of [discordId(3), null]) assert.match(card(other), /sign-ups are closed<\/span><span class="go">View</);
+  await call("p2", "POST", "/tournaments/tonight/check-in", {});
+  assert.match(card(discordId(2)), /You are checked in<\/span><span class="go">View</);
+  assert.doesNotMatch(home([store.get("tonight")!], null, true), />Join Tonight</);
+});
+
+test("an event leads to its series and its season's table", async () => {
+  const event = await call("org", "POST", "/series/fri/next");
+  const html = await get(`/t/${event.id}`);
+  assert.match(html, /<a class="button ghost" href="\/s\/fri">All Friday Fights events<\/a>/);
+  assert.match(await get("/t/open"), /<a class="button ghost" href="\/l\/ember\/winter">Winter table<\/a>/);
+  assert.doesNotMatch(await get("/t/live"), /href="\/[sl]\//);
 });
 
 test("the admin's tournament list is a table that folds into short rows on a phone", () => {
