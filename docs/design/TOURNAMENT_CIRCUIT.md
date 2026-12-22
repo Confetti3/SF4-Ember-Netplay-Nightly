@@ -321,9 +321,11 @@ deleted.
 ## 7. Organizer access
 
 **Now (phase 1).** Organizer access stays the operator's single-use invite.
-Wherever a player meets the invite (the game's Organize tab, the site desk's
-redeem form, `TOURNAMENT_MODE.md` "Get access") the text says: "Ask FRaccie on
-Ember's Discord: https://discord.gg/uPNqF5A5uq". The lead makes the code
+Wherever a player meets the invite, the text sends them to Ember's admins, not
+to a person: the game's Organize tab and `TOURNAMENT_MODE.md` "Get access" say
+**Ask an Ember admin** ("Ask an Ember admin in Ember's Discord server, then
+enter the invite you get below."), and the site desk's redeem form says
+"Ember's admins hand out organizer access." An admin makes the code
 (`POST /organizer-invites`) and sends it.
 
 **Later (phase 4).**
