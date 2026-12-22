@@ -112,7 +112,8 @@ public:
     bool OwnSet(const ShellView& view, const netplay::DeskSet& set) const;
     // The tournament's own page on the bracket site, to pass on; empty without one.
     std::string DeskShareLink() const;
-    // Setup's first step still to do, as a row id; empty when all are done.
+    // Setup's first step known to be still to do, as a row id; empty when none is. A Discord
+    // account not read yet, or whose latest read failed, is unknown and not reported as a step.
     std::string SetupNext(const ShellView& view) const;
     // Why a tournament match stopped, from its stable code, in words.
     static std::string TournamentFailure(const std::string& code);

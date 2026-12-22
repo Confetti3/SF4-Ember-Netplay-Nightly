@@ -588,5 +588,54 @@ void TournamentServiceSplit(){
  h.Screen("tab-account/connections");
  Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==ember,"A Connect for the tournament service moved Settings > Discord");
 }
-int main(){try{IdentityJourneys();OrganizeReadsService();TournamentServiceSplit();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
+// With no Discord account on the tournament service its site refuses the player
+// (discord_required) and it assigns them nothing: My matches, Bracket and
+// Organize say to connect Discord and lead there. A service that cannot be
+// reached keeps its own message and retry.
+void TournamentsNeedDiscord(){
+ using namespace sf4e;using netplay::IdentityOp;
+ Journey h;SplitServices(h);auto& id=h.view.identity;h.untilLimit=14;
+ const auto drain=[&]{for(int i=0;i<14;++i)h.answer();};
+ const auto leadsThere=[&](const char* detail){const auto* row=h.row("discord-connect");return row&&row->enabled&&!row->info&&row->detail==loc::T(detail);};
+ h.Screen("tm-bracket");
+ Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==TournamentsOrigin,"Bracket did not read the tournament service");
+ id.inspected=id.bridges[1];id.inspectedDesk="https://brackets.example";id.inspectedDiscord=true;h.answer();
+ Check(h.until(IdentityOp::DiscordStatus),"Bracket did not read the Discord account");
+ id.discordUser.clear();id.discordName.clear();h.answer();
+ // The site would refuse every read and each refusal would show as an error: none is sent, past the desk's own timer too.
+ const auto unasked=[&]{drain();h.Wait(11);h.Frame(0,2);return h.count(IdentityOp::DeskRead)==0;};
+ Check(unasked(),"Bracket asked the site for what it refuses");
+ Check(leadsThere("identity.connect_discord_detail")&&!h.has("dk-retry"),"Bracket took a missing Discord account for a site that cannot be reached");
+ h.Screen("tournament-desk");
+ Check(unasked(),"Organize asked the site for what it refuses");
+ Check(leadsThere("identity.connect_discord_detail")&&!h.has("dk-checking")&&!h.has("dk-retry"),"Organize did not lead to Connect Discord");
+ // The service out of reach: what was read before is not trusted, so the retry shows.
+ h.Screen("tm-bracket");
+ Check(h.until(IdentityOp::BridgeInspect),"Bracket did not read the tournament service again");
+ h.answer(false,"bridge_unreachable");
+ Check(h.has("dk-retry")&&!h.has("discord-connect"),"A service out of reach was taken for a missing Discord account");
+ Check(h.until(IdentityOp::DeskRead),"With the account unknown, the bracket site was not tried");
+ h.answer(false,"bridge_unreachable");
+ h.view.tournament.list.bridge="brg_t";
+ h.Screen("tournament-matches");drain();
+ Check(leadsThere("tournament.needs_discord_detail")&&!h.has("tm-none"),"My matches said only that there are no matches");
+ h.Choose("discord-connect");
+ Check(h.shell.Navigation().Screen()=="discord-connect","The row did not open Connect Discord");
+ Check(h.until(IdentityOp::BridgeInspect)&&h.sent().back()->origin==TournamentsOrigin,"Connect is not for the tournament service");
+ id.inspected=id.bridges[1];h.answer();
+ Check(h.until(IdentityOp::DiscordStatus),"Connect Discord did not read the account");
+ drain();h.Choose("id-discord-connect");
+ Check(h.sent().back()->op==IdentityOp::DiscordConnect,"Connect did not open Discord");
+ h.answer();h.Frame(0,300);
+ id.discordUser="274220342558756145";id.discordName="kate";
+ Check(h.until(IdentityOp::DiscordStatus),"The account was not read again");
+ h.answer();
+ // Connected: the failure from the earlier visit is not shown, and the site is read.
+ h.Screen("tm-bracket");h.Frame(0,2);
+ Check(!h.has("discord-connect")&&!h.has("dk-retry"),"A connected player is still refused, or told the site was not reached");
+ Check(h.until(IdentityOp::DeskRead),"The bracket site was not read once connected");
+ h.answer(false,"bridge_unreachable");
+ Check(h.has("dk-retry")&&!h.has("discord-connect"),"A site that cannot be reached lost its retry");
+}
+int main(){try{IdentityJourneys();OrganizeReadsService();TournamentServiceSplit();TournamentsNeedDiscord();PlayRechecks();RestartWatch();CalledSet();TournamentRoom();DiscordAccount();RoomLinks();RunDiscordConnectJourneys();RunBuiltInServiceJourneys();RunSignInSiteJourneys();std::cout<<"Identity and tournament journeys passed.\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<"\n";return 1;}}

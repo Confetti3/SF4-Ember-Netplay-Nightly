@@ -180,9 +180,9 @@ std::string IdentityPanel::SetupNext(const ShellView& v) const {
     if (v.identity.state != "ready") return "tm-id";
     const auto* ember = TournamentBridge(v);
     if (!ember) return "tm-service";
-    // A Discord account not read yet is not asked for.
+    // A Discord account not read yet, or whose latest read failed, is not asked for.
     const auto* discord = FindAccount(SignInTarget::Discord(), ember->id);
-    return discord && discord->read && discord->user.empty() ? DiscordConnectScreen : std::string();
+    return discord && discord->read && !discord->failed && discord->user.empty() ? DiscordConnectScreen : std::string();
 }
 
 // Each check says Done, or what its one press does; a done one is information only.
@@ -207,14 +207,16 @@ void IdentityPanel::SetupRows(const ShellView& v, std::vector<MenuEntry>& rows) 
 
 void IdentityPanel::OrganizeRows(const ShellView& v, std::vector<MenuEntry>& rows, bool busy) const {
     const auto& id = v.identity;
+    const auto next = SetupNext(v);
+    if (next == DiscordConnectScreen) { rows.push_back(NeedsDiscordRow()); return; }
     // A failed read is said where the screen would wait, with a retry.
-    if (deskFailed_ && (!DeskOffered(v) || !id.deskAccess.known) && SetupNext(v).empty()) {
+    if (deskFailed_ && (!DeskOffered(v) || !id.deskAccess.known) && next.empty()) {
         rows.push_back(Row("dk-retry", loc::T("desk.read_failed"), loc::T("desk.read_failed_detail")));
         return;
     }
     if (!DeskOffered(v)) {
         // Organizing needs what playing needs; Ember's own service is then read for its bracket site.
-        if (!SetupNext(v).empty()) rows.push_back(Row("tm-setup", loc::T("tm.organize.setup"), loc::T("tm.organize.setup_detail")));
+        if (!next.empty()) rows.push_back(Row("tm-setup", loc::T("tm.organize.setup"), loc::T("tm.organize.setup_detail")));
         else rows.push_back(InfoRow("dk-checking", loc::T("tm.organize.checking"), {}, loc::T("tm.organize.checking_detail")));
         return;
     }
@@ -303,7 +305,8 @@ void IdentityPanel::DeskPoll(const ShellView& v, const std::string& screen) {
     const bool hub = screen == HubScreenId && v.identity.hub.role == "organizer" && v.identity.hub.event == hubEvent_;
     if ((!DeskScreen(screen) && !hub) || now_ < deskReadAt_ || sent_ || !queue_.empty()) return;
     const auto* ember = TournamentBridge(v);
-    if (!ember) return;
+    // The site knows players by Discord and refuses every read without it (discord_required): none is sent until it is connected.
+    if (!ember || SetupNext(v) == DiscordConnectScreen) return;
     deskReadAt_ = now_ + DeskReadSeconds;
     IdentityRequest read; read.op = IdentityOp::DeskRead; read.bridge = ember->id;
     // The tournaments (each one's state, settings and moves), and the sets
@@ -332,6 +335,7 @@ void IdentityPanel::DeskRows(const ShellView& v, const std::string& screen, std:
     if (!deskOpen_.empty() && event && id.deskEvent == event->id)
         if (const auto* open = desk_board::FindSet(id.deskSets, deskOpen_)) { CardRows(v, *open, rows, busy); return; }
     if (screen == "tm-bracket") {
+        if (SetupNext(v) == DiscordConnectScreen) { rows.push_back(NeedsDiscordRow()); return; }
         if (!event && deskFailed_) rows.push_back(Row("dk-retry", loc::T("desk.read_failed"), loc::T("desk.read_failed_detail")));
         else if (!event) rows.push_back(InfoRow("dk-no-bracket", loc::T("tm.bracket.none"), {}, loc::T("tm.bracket.none_detail")));
         SetRows(v, screen, rows);

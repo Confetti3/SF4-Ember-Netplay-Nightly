@@ -35,4 +35,8 @@ inline std::string RefusalText(const ShellView& v) {
 inline std::string ServiceDetail(const netplay::IdentityBridge& bridge) {
     return bridge.builtin ? loc::Tf("identity.service_builtin", bridge.origin) : bridge.origin;
 }
+// Leads to Connect Discord, where a screen shows nothing without the account.
+inline MenuEntry NeedsDiscordRow() {
+    return Row(DiscordConnectScreen, loc::T("screen.connect_discord"), loc::T("identity.connect_discord_detail"));
+}
 } }
