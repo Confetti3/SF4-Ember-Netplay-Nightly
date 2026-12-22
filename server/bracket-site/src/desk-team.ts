@@ -22,7 +22,7 @@ async function teamPage(id) {
     + (m.discord === team.captain ? '<span class="dim" style="font-size: 13px">' + (m.role === "sub" ? "Sub" : "Player") + '</span>'
       : '<select class="chip" data-role="' + esc(m.discord) + '" aria-label="Role of ' + esc(m.name) + '"><option value="starter"' + (m.role === "starter" ? " selected" : "") + '>Player</option><option value="sub"' + (m.role === "sub" ? " selected" : "") + '>Sub</option></select><button class="chip" data-remove="' + esc(m.discord) + '" aria-label="Remove ' + esc(m.name) + '">✕</button>') + '</div>';
   const name = (team.tag ? "[" + team.tag + "] " : "") + team.name;
-  let html = '<div class="dash"><a href="#">← Desk</a><div class="head"><div><div class="kicker"><span class="tag ember">Team</span></div><h1>' + esc(name) + '</h1></div><a class="button" href="/team/' + encodeURIComponent(id) + '">Public page</a></div><div class="cols"><div class="wide" style="display: flex; flex-direction: column; gap: 16px">';
+  let html = '<div class="dash"><a class="button ghost back" href="#">← Desk</a><div class="head"><div><div class="kicker"><span class="tag ember">Team</span></div><h1>' + esc(name) + '</h1></div><a class="button" href="/team/' + encodeURIComponent(id) + '">Public page</a></div><div class="cols"><div class="wide" style="display: flex; flex-direction: column; gap: 16px">';
   html += '<section class="panel"><form id="who" class="bar" style="flex-wrap: wrap; align-items: flex-end; gap: 12px; background: none; border: 0; padding: 0"><span class="logo" aria-hidden="true">' + esc(team.tag ?? [...team.name][0] ?? "?") + '</span>'
     + '<label style="flex: 3 1 240px; flex-direction: column; align-items: stretch">Team name <input name="name" required maxlength="40" value="' + esc(team.name) + '"></label><label style="flex: 1 1 100px; flex-direction: column; align-items: stretch">Tag <input name="tag" maxlength="5" pattern="[A-Za-z0-9]{1,5}" value="' + esc(team.tag ?? "") + '"></label><button>Save</button></form>' + sizeChips(size) + '</section>';
   html += '<section class="panel"><div class="bar"><h2>Roster</h2><span class="small">' + (size ? joinedPlayers + " of " + size + " players" : plural(joinedPlayers, "player")) + ' · ' + plural(subs, "sub") + '</span></div>' + team.members.map(slot).join("")
@@ -50,7 +50,7 @@ async function teamPage(id) {
 }
 /** Standing teams are kept from an event, so the desk makes none from nothing. */
 function newTeam() {
-  $("desk").innerHTML = '<div class="dash"><a href="#">← Desk</a><h1 style="margin: 0; font-size: 30px">Standing teams</h1><section class="panel"><p>A standing team comes from an event: play a team event together, then its captain presses <b>Keep as a standing team</b> on the event page. It keeps the name, tag and roster.</p><p class="note">Entered in a later event, its members are asked again and each one accepts before playing.</p></section></div>';
+  $("desk").innerHTML = '<div class="dash"><a class="button ghost back" href="#">← Desk</a><h1 style="margin: 0; font-size: 30px">Standing teams</h1><section class="panel"><p>A standing team comes from an event: play a team event together, then its captain presses <b>Keep as a standing team</b> on the event page. It keeps the name, tag and roster.</p><p class="note">Entered in a later event, its members are asked again and each one accepts before playing.</p></section></div>';
   return Promise.resolve();
 }
 `;

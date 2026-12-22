@@ -87,7 +87,7 @@ function draw(leagues) {
     + (d.kind === "series" ? cfield("Sign-ups open (hours before)", '<input name="sign_ups_hours" type="number" min="1" max="720" value="' + d.sign_ups_hours + '">') + cfield("Check-in opens (minutes before)", '<input name="check_in_minutes" type="number" min="5" max="720" value="' + d.check_in_minutes + '">') : "")
     + cfield("Points tier", '<input name="tier" pattern="[A-Za-z0-9_-]{0,64}" placeholder="weekly" value="' + esc(d.tier) + '">') + cfield("Link name", '<input name="id" pattern="[a-z0-9-]{0,64}" placeholder="' + esc(slug(d.title || "event")) + '" value="' + esc(d.id) + '">') + '</div></details>';
   const label = { tournament: "Create and announce", series: "Create series", league: "Create league" }[d.kind];
-  $("desk").innerHTML = '<p><a href="#">← Desk</a></p><div class="titlebar"><h1>Create</h1>' + radios("kind", KINDS, d.kind, "What to create") + '</div>'
+  $("desk").innerHTML = '<a class="button ghost back" href="#">← Desk</a><div class="titlebar"><h1>Create</h1>' + radios("kind", KINDS, d.kind, "What to create") + '</div>'
     + '<form id="create" class="create" novalidate><div class="parts">'
     + '<section class="part wide">' + name + '</section><section class="part">' + format + '</section><section class="part">' + when + '</section>' + players + rules + more
     + '</div><aside class="side"><section class="part"><span class="eyebrow">' + (d.kind === "league" ? "Season" : "Discord announcement") + '</span><div id="preview" class="preview"></div></section>'

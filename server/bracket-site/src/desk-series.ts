@@ -27,7 +27,7 @@ async function seriesDash(id) {
   const local = localSchedule(s);
   const when = s.every === "monthly" ? "Day " + s.day + " of each month, " + local.time + " your time" : (s.every === "biweekly" ? "Every other " : "") + WEEKDAYS[local.weekday] + (s.every === "biweekly" ? "" : "s") + " " + local.time + " your time";
   const KIND = { weekly: "Weekly series", biweekly: "Every two weeks", monthly: "Monthly series" };
-  let html = '<div class="dash">' + (league ? '<a href="#league/' + encodeURIComponent(league.id) + '">← ' + esc(league.title) + '</a>' : '<a href="#">← Desk</a>')
+  let html = '<div class="dash">' + (league ? '<a class="button ghost back" href="#league/' + encodeURIComponent(league.id) + '">← ' + esc(league.title) + '</a>' : '<a class="button ghost back" href="#">← Desk</a>')
     + '<div class="head"><div><div class="kicker"><span class="tag ember">' + KIND[s.every] + '</span>' + (s.paused ? '<span class="tag cancelled">Paused</span>' : "") + '<span class="note">' + esc(when) + ' · ' + FORMAT_LINE[t.format] + ', first to ' + t.games_to_win + '</span></div><h1>' + esc(s.title) + '</h1></div>'
     + '<button id="pause">' + (s.paused ? "Resume series" : "Pause series") + '</button><button id="settings">Settings</button><a class="button" href="/s/' + encodeURIComponent(id) + '">Public page</a></div>';
   const n = d.now;
@@ -37,10 +37,10 @@ async function seriesDash(id) {
     + '</section>';
   const opens = (w) => new Date(Date.parse(w.starts_at) - s.sign_ups_hours * 3600000);
   const week = (w) => {
-    if (w.skipped !== null) return '<div class="wk off"><strong class="dim">' + esc(day(w.starts_at)) + '</strong><span style="color: var(--pending)">Skipped' + (w.skipped ? ": " + esc(w.skipped) : "") + '</span><span class="links"><button class="linkish" data-restore="' + esc(w.id) + '">Bring back</button></span></div>';
+    if (w.skipped !== null) return '<div class="wk off"><strong class="dim">' + esc(day(w.starts_at)) + '</strong><span style="color: var(--pending)">Skipped' + (w.skipped ? ": " + esc(w.skipped) : "") + '</span><span class="links"><button data-restore="' + esc(w.id) + '">Bring back</button></span></div>';
     const state = w.state === "sign_ups" || w.state === "check_in" ? '<span style="color: var(--success)">' + esc(STATES[w.state]) + '</span>' : '<span class="dim">' + (w.starts_at ? "Sign-ups open " + esc(day(opens(w).toISOString())) : "Planned") + '</span>';
     return '<div class="wk"><strong>#' + (w.n ?? "") + ' · ' + esc(day(w.starts_at)) + '</strong>' + state + (w.moved ? '<span style="color: var(--pending)">Moved to ' + esc(clockTime(w.starts_at)) + '</span>' : "") + (w.players ? '<span class="dim">' + plural(w.players, "player") + ' signed up</span>' : "")
-      + '<span class="links"><button class="linkish" data-move="' + esc(w.id) + '" data-at="' + esc(w.starts_at ?? "") + '">Edit time</button><button class="linkish" data-skip="' + esc(w.id) + '" data-title="' + esc(w.title) + '">Skip</button><a href="#' + encodeURIComponent(w.id) + '">Open</a></span></div>';
+      + '<span class="links"><a class="button" href="#' + encodeURIComponent(w.id) + '">Open</a><button class="ghost" data-move="' + esc(w.id) + '" data-at="' + esc(w.starts_at ?? "") + '">Edit time</button><button class="ghost" data-skip="' + esc(w.id) + '" data-title="' + esc(w.title) + '">Skip</button></span></div>';
   };
   html += '<section class="panel"><div class="bar"><h2>On the calendar</h2><span class="small">' + plural(s.weeks_ahead ?? (s.every === "monthly" ? 5 : 4), "week") + ' ahead, made by the series</span><button id="next">Add the next one now</button></div>'
     + (d.ahead.length ? '<div class="weeks">' + d.ahead.map(week).join("") + '</div>' : '<p class="note">' + (s.paused ? "Paused: the series makes no events until you resume it." : "The series makes its events within a minute.") + '</p>') + '</section>';
@@ -57,7 +57,7 @@ async function seriesDash(id) {
   ];
   const firstOpen = d.now && d.now.state !== "live" ? d.now : d.ahead.find((w) => w.state === "sign_ups" || w.state === "check_in");
   const getsCard = '<section class="panel"><div class="bar"><h2>Every event gets</h2><button id="template">Edit</button></div><ul class="plain">' + gets.map((g) => '<li>' + esc(g) + '</li>').join("") + '</ul><span class="small">A change applies to events not open yet' + (firstOpen ? "; you choose whether " + esc(firstOpen.title.replace(s.title + " ", "")) + " takes it too" : "") + '.</span></section>';
-  const discord = '<section class="panel"><h2>Discord</h2><div class="line"><span class="dot' + (t.discord ? " on" : "") + '"></span><span class="grow">' + (t.discord ? "Posting to a Discord channel" : "Not posting to Discord") + '</span><button class="linkish" id="webhook">' + (t.discord ? "Change" : "Set up") + '</button></div><span class="small">Announcement, sign-ups, check-in pings, reminder, sets and podium.</span></section>';
+  const discord = '<section class="panel"><h2>Discord</h2><div class="line"><span class="dot' + (t.discord ? " on" : "") + '"></span><span class="grow">' + (t.discord ? "Posting to a Discord channel" : "Not posting to Discord") + '</span><button id="webhook">' + (t.discord ? "Change" : "Set up") + '</button></div><span class="small">Announcement, sign-ups, check-in pings, reminder, sets and podium.</span></section>';
   const regulars = '<section class="panel"><h2>Regulars</h2><span class="dim" style="font-size: 14px">' + (d.regulars.length ? d.regulars.map((r) => esc(r.name) + " " + r.events).join(" · ") : "Nobody yet.") + '</span></section>';
   $("desk").innerHTML = html + '<div class="cols">' + pastCard + '<div class="side">' + getsCard + discord + regulars + '</div></div></div>';
 

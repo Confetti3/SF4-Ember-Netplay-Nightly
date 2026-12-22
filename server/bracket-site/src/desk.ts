@@ -20,7 +20,7 @@ export function deskPage(who: { name: string; organizer: boolean; admin?: boolea
 <form id="request"><h3 class="numbered"><span class="step">1</span>Ask the admins</h3><label class="stack">What would you like to organize? <textarea name="message" rows="4" maxlength="500" required placeholder="A weekly FT2 for the EU scene, about 16 players"></textarea></label><button class="primary">Send request</button></form>
 <form id="redeem"><h3 class="numbered"><span class="step">2</span>Or use an invite</h3><p class="note">Testing on staging? Read the <a href="/desk/qa">test guide</a>.</p><label class="stack">Invite code <input name="code" required pattern="[A-Za-z0-9_-]{1,64}" autocomplete="off" spellcheck="false"></label><button>Become an organizer</button></form></div>
 <p id="said" role="status" class="note"></p><p class="error" id="error" role="alert"></p></section><script>${REDEEM}</script>`
-      : `<p class="error" id="error" role="alert"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
+      : `<p class="toast error" id="error" role="alert"></p><p class="toast" id="said" role="status"></p><div id="desk"></div>${ASK_DIALOG}<script>const ME = ${me};
 ${DESK}</script>`;
   return `${head("Ember desk", who?.organizer ? `<style>${HOME_STYLE}${CREATE_STYLE}${STREAM_STYLE}</style>` : "", { name: who?.name ?? null, signIn: true, here: "/desk", admin: !!who?.admin })}
 ${body}
@@ -29,6 +29,8 @@ ${foot()}`;
 
 /** The fetch the desk's and the admin page's scripts share: the site's own JSON, or its error shown. `reason`: an admin's, for a change to a tournament they do not organize. */
 export const API = `const $ = (id) => document.getElementById(id);
+/** What was done, at the foot of the window for a few seconds. */
+function said(text) { $("said").textContent = text; clearTimeout(said.timer); said.timer = setTimeout(() => { $("said").textContent = ""; }, 5000); }
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 async function api(method, path, body, reason) {
   $("error").textContent = "";
@@ -112,7 +114,7 @@ async function show(id) {
   const checked = t.entrants.filter((e) => e.checked_in).length;
   // The head says what it is and when, and carries the move that takes it on; the tiles fill in as the attention list comes.
   const about = [formatName(t) + ", first to " + t.games_to_win, t.team ? t.team.size + "v" + t.team.size + " teams" : "", t.starts_at ? shortDate(t.starts_at) : "no start time yet"].filter(Boolean).map(esc).join(" · ");
-  let html = '<div class="dash event-dash">' + (foreign() ? '<a href="/admin#tournaments">← All tournaments</a>' : '<a href="#">← Desk</a>')
+  let html = '<div class="dash event-dash">' + (foreign() ? '<a class="button ghost back" href="/admin#tournaments">← All tournaments</a>' : '<a class="button ghost back" href="#">← Desk</a>')
     + '<div class="head"><div><div class="kicker">' + tag(t.state) + (t.official ? '<span class="tag official">Official</span>' : "") + '<span class="note">' + about + '</span></div><h1>' + esc(t.title) + '</h1></div>'
     + '<a class="button" href="/t/' + esc(t.id) + '">Public page</a>' + next.slice(0, 1).map((a) => '<button class="primary" data-action="' + a + '">' + esc(LABELS[a] ?? a) + '</button>').join("") + '</div>'
     + (foreign() ? '<div class="banner"><span class="tag admin">Admin</span><span class="note" style="flex: 1 1 300px">Not one of your tournaments. You can do everything its organizers can; each change asks for a reason they see.</span></div>' : "")

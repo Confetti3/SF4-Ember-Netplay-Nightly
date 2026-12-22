@@ -31,8 +31,9 @@ const BRACKET = `.rounds { display: flex; overflow-x: auto; padding: 4px 0 10px;
 
 /** The desk's dashboard language, for every page: cards with a titlebar, numbered groups, stat tiles, progress bars, labels above fields and 44 px touch targets. */
 const PARTS = `.button, button, input, select { min-height: 44px; }
-td button, li button { min-height: 36px; }
-@media (pointer: coarse) { td button, li button, .chips button { min-height: 44px; } }
+/* A row's own buttons and links: small beside a mouse, full height under a finger. */
+:is(td, li, .line, .wk) :is(button, .button) { min-height: 36px; padding: 5px 11px; font-size: 13px; }
+@media (pointer: coarse), (max-width: 640px) { :is(td, li, .line, .wk) :is(button, .button), .chips button { min-height: 44px; } }
 input[type=checkbox], input[type=radio] { min-height: 0; } label:has(> input[type=checkbox]) { flex-wrap: nowrap; } input[type=checkbox], input[type=radio] { flex: none; }
 label.stack { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; color: var(--muted); font-size: 13px; }
 label.stack > input, label.stack > select, label.stack > textarea { font-size: 15px; }
@@ -79,7 +80,16 @@ label.check { min-height: 44px; color: var(--ivory); font-size: 14px; }
 tr.in td:first-child { box-shadow: inset 3px 0 0 var(--ember); color: var(--ember-light); } tr.cut td { border-top: 2px dashed var(--button-border); }
 td .path { min-width: 220px; }
 .event-dash #enter-team { align-items: center; }
-.dash > a:first-child, #desk > p:first-child > a { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; font-weight: 600; text-decoration: none; }
+.back { align-self: flex-start; }
+/* The way on a card shows: the whole card is the link, this only looks like its button. "now" marks what waits for the reader. */
+:is(.card, .tcard) .go { display: inline-flex; align-items: center; align-self: flex-end; min-height: 36px; padding: 5px 14px; border: 1px solid var(--border); border-radius: 4px; color: var(--ivory); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+:is(.card, .tcard) .go.now { background: var(--button); border-color: var(--button-border); } :is(.card, .tcard):hover .go { border-color: var(--ember); }
+/* A row's lesser actions, opened in place under its main one. */
+.more { display: inline-block; } .more[open] { display: block; flex: 1 0 100%; } .more > .actions { padding-top: 8px; }
+.more > summary::after { content: "▾"; color: var(--muted); } .more[open] > summary::after { content: "▴"; }
+/* What went wrong or was done, in view wherever the page is scrolled. */
+.toast { position: fixed; z-index: 20; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 32px), 34rem); padding: 12px 18px; border: 1px solid var(--button-border); border-radius: var(--radius); background: var(--panel-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font-weight: 600; }
+.toast.error { border-color: #7a3a33; }
 .event-dash [role=tabpanel] table.stack { display: table; } table.stack td:last-child { white-space: normal; } table.stack td:last-child > :is(button, .button) { margin: 2px 0; }
 @media (max-width: 640px) {
   .event-dash [role=tabpanel] table.stack, table.stack tbody { display: block; min-width: 0; } table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -145,7 +155,7 @@ strong, b { font-weight: 600; }
 /** After the 44 px rule of PARTS: the header's own button is the website's small one, and what a finger presses is 44 px. */
 const HEADER_BUTTON = `.site-bar > .button, .me button { min-height: 36px; padding: 6px 14px; font-size: .9rem; }
 @media (pointer: coarse) {
-  .site-bar > .button, .me button, main .dash .chip, main .dash .linkish { min-height: 44px; } main button, main select { min-width: 44px; } main .dash .linkish { display: inline-flex; align-items: center; padding: 0 6px; }
+  .site-bar > .button, .me button, main .dash .chip { min-height: 44px; } main button, main select { min-width: 44px; }
   label:has(> input[type=checkbox]), label:has(> input[type=radio]), summary { min-height: 44px; align-content: center; } summary { padding: 10px 0; }
   .site-footer .columns div { gap: 0; } .site-footer .columns a { display: inline-flex; align-items: center; min-height: 44px; }
 }`;
@@ -162,6 +172,7 @@ input, select, textarea { font: inherit; color: var(--ivory); background: var(--
 input:focus, select:focus, textarea:focus { border-color: var(--ember); }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-color: var(--ember); }
 textarea { width: 100%; resize: vertical; }
+/* One "primary" a screen, for the thing to do now; a plain button for the other things to do; "ghost" for going somewhere else or a lesser choice; "danger" for what takes something away. A link that does one of these is an <a class="button">. */
 .button, button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 18px; border: 1px solid var(--button-border); border-radius: 4px; background: var(--button); color: var(--ivory);
   font: inherit; font-size: .9375rem; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; white-space: nowrap; }
 .button:hover, button:hover { background: var(--button-hover); border-color: var(--ember); color: var(--ivory); }
@@ -180,7 +191,6 @@ th { color: var(--muted); font-size: .8125rem; font-weight: 600; white-space: no
 tbody tr:hover td { background: rgba(255, 255, 255, .015); }
 .table { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
 .table tr:last-child td { border-bottom: 0; }
-td button, li button { padding: 5px 11px; font-size: 13px; }
 #desk, .hero { width: 100%; } #desk { display: flex; flex-direction: column; gap: 16px; }
 .hero { padding: 32px; gap: 14px; align-items: flex-start; }
 .hero p { color: var(--muted); max-width: 62ch; }
@@ -249,7 +259,7 @@ a.card[style*="column"] { justify-content: flex-start; }
 .code { font-size: 18px; letter-spacing: .06em; color: var(--success); word-break: break-all; }
 dialog { background: var(--panel); color: var(--ivory); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; max-width: 480px; width: calc(100% - 32px); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
 dialog::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(2px); } dialog form { padding: 0; border: 0; background: none; }
-.crumbs { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: .875rem; color: var(--faint); } .crumbs a { color: var(--muted); } .crumbs a:hover { color: var(--ivory); } .crumbs > * { flex: none; } .crumbs > :last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs { display: flex; gap: 8px; align-items: center; min-width: 0; margin: -11px 0; font-size: .875rem; color: var(--faint); } .crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); } .crumbs a:hover { color: var(--ivory); } .crumbs > * { flex: none; } .crumbs > :last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { border: 1px dashed var(--border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); background: rgba(0, 0, 0, .12); }
 .empty b { display: block; color: var(--ivory); font-size: 16px; margin-bottom: 4px; }
 ${BRACKET}
@@ -283,7 +293,7 @@ ${me(nav)}</div></header>
 
 function me(nav: Nav | undefined): string {
   if (!nav?.signIn) return "";
-  if (!nav.name) return `<a class="button primary" href="/signin?back=${encodeURIComponent(nav.here)}" style="gap: 0">Sign in<span class="wide-only">&nbsp;with Discord</span></a>`;
+  if (!nav.name) return `<a class="button" href="/signin?back=${encodeURIComponent(nav.here)}" style="gap: 0">Sign in<span class="wide-only">&nbsp;with Discord</span></a>`;
   return `<div class="me"><span class="avatar" aria-hidden="true">${escape([...nav.name][0]!.toUpperCase())}</span><span class="name">${escape(nav.name)}</span><form method="post" action="/signout"><button class="ghost">Sign out</button></form></div>`;
 }
 

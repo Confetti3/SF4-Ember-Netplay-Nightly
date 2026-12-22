@@ -159,7 +159,7 @@ test("a browser signs in on the site's page and signs up from it, only from the 
 
 test("the home page lists what is on, and signs a browser in and out", async () => {
   const signedOut = await (await get(`${site}/`)).text();
-  assert.match(signedOut, /<a class="button primary" href="\/signin\?back=%2F" style="gap: 0">Sign in<span class="wide-only">&nbsp;with Discord<\/span><\/a>/);
+  assert.match(signedOut, /<a class="button" href="\/signin\?back=%2F" style="gap: 0">Sign in<span class="wide-only">&nbsp;with Discord<\/span><\/a>/);
   assert.match(signedOut, /<a class="tcard" href="\/t\/weekly"><span class="top-row"><span class="tag sign_ups">Sign-ups open<\/span>[^]*?<strong>Weekly<\/strong>/);
   assert.match(signedOut, /No results yet/);
   // Without `back`, a sign-in comes home.

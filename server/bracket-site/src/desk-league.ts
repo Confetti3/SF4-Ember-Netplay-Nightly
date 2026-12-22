@@ -21,8 +21,7 @@ const DASH_CSS = '<style id="dash-css">'
   + '.dash ul.plain { margin: 0; padding-left: 18px; list-style: disc; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 4px; } .dash ul.plain li { background: none; border: 0; padding: 0; }'
   + '.dash .line { display: flex; gap: 10px; align-items: center; font-size: 14px; } .dash .line > .grow { flex: 1; min-width: 0; }'
   + '.dash .weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }'
-  + '.dash .wk { background: var(--deep); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; } .dash .wk.off { border-style: dashed; } .dash .wk .links { display: flex; gap: 12px; }'
-  + '.dash .linkish { background: none; border: 0; padding: 0; min-height: 0; color: var(--ember); font: inherit; cursor: pointer; } .dash .linkish:hover { color: var(--ember-light); background: none; }'
+  + '.dash .wk { background: var(--deep); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; } .dash .wk.off { border-style: dashed; } .dash .wk .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }'
   + '.dash .chart { display: flex; align-items: flex-end; gap: 6px; height: 70px; } .dash .chart i { flex: 1; background: var(--button-hover); border-radius: 3px; min-height: 3px; } .dash .chart i.last { background: var(--ember); }'
   + '.dash .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); } .dash .dot.on { background: var(--success); }'
   + '.dash .mslot { display: flex; flex-direction: row; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }'
@@ -75,7 +74,7 @@ async function leagueDash(id, seasonId) {
   const others = d.league.organizers.filter((o) => o !== ME.discord).length;
   const runBy = d.league.organizers.includes(ME.discord) ? (others ? "You and " + plural(others, "other organizer") + " run it" : "You run it") : plural(d.league.organizers.length, "organizer") + " run it";
   const seasonPick = d.seasons.length ? '<label style="flex-direction: column; align-items: stretch; gap: 4px; font-size: 12px; color: var(--faint)">Season<select id="season-pick">' + d.seasons.map((x) => '<option value="' + esc(x.id) + '"' + (s && x.id === s.id ? " selected" : "") + '>' + esc(x.title) + (x.state === "running" ? " (now)" : x.state === "upcoming" ? " (planned)" : x.state === "closed" ? " (closed)" : "") + '</option>').join("") + '<option value="+">New season…</option></select></label>' : "";
-  let html = '<div class="dash"><a href="#">← Desk</a>'
+  let html = '<div class="dash"><a class="button ghost back" href="#">← Desk</a>'
     + '<div class="head"><div><div class="kicker"><span class="tag good">League</span><span class="note">' + esc(runBy) + '</span></div><h1>' + esc(d.league.title) + '</h1></div>' + seasonPick
     + (s ? '<a class="button" href="/l/' + encodeURIComponent(id) + '/' + encodeURIComponent(s.id) + '">Public page</a>' : "")
     + '<a class="button primary" href="#create/tournament?league=' + encodeURIComponent(id) + (s ? "&season=" + encodeURIComponent(s.id) : "") + '">Add an event</a></div>';

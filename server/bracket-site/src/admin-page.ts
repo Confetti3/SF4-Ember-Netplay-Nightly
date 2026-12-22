@@ -14,8 +14,8 @@ export function adminPage(who: { name: string; admin: boolean } | null): string 
       : `<div id="admin" style="width: 100%; display: flex; flex-direction: column; gap: 16px">
 <div class="titlebar"><div><span class="eyebrow">Ember tournaments</span><h1>Admin</h1></div><span class="tag" id="admins"></span></div>
 <nav class="tabs" aria-label="Admin sections">${SECTIONS.map(([key, label]) => `<a href="#${key}" data-section="${key}">${label}</a>`).join("")}</nav>
-<p class="error" id="error" role="alert"></p>
-<div id="said" role="status" class="note"></div>
+<p class="toast error" id="error" role="alert"></p>
+<p class="toast" id="said" role="status"></p>
 <div id="section" style="display: flex; flex-direction: column; gap: 16px"></div></div>
 <dialog id="ask"><form method="dialog" id="ask-form" style="display: flex; flex-direction: column; gap: 12px">
 <h2 id="ask-title" style="margin: 0; font-size: 18px; color: var(--ivory); letter-spacing: 0; text-transform: none"></h2>
@@ -43,7 +43,6 @@ const T = (id) => "/tournaments/" + encodeURIComponent(id);
 const tag = (cls, text) => '<span class="tag ' + esc(cls) + '">' + esc(text) + '</span>';
 const when = (at) => at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 const who = (p) => esc(p.name || p.discord);
-const said = (text) => { $("said").textContent = text; };
 /** Asks for a reason in the dialog; null when cancelled. */
 function ask(title, text, required, ok) {
   return new Promise((resolve) => {
