@@ -28,7 +28,8 @@ Nightly is a daily test build. In rooms you meet only other Nightly players.
    at the bottom:
    - **Ember ID** says **Fix** until Select makes your Ember ID on this PC,
      then **Done**. Nightly uses the same Ember ID as Stable on this PC, so if
-     you already have one it says **Done** at once.
+     you already have one it says **Done** at once. If your Ember ID is
+     protected by a passphrase, it says **Fix** until you enter it.
    - **Tournament service** says **Fix** until Select trusts Ember's own
      tournament service, then **Done**: this is your check that you are on
      Nightly, whose tournament service is `https://ember-bridge.fraccie.be`.
