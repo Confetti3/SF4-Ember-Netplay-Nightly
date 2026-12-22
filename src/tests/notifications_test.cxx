@@ -141,8 +141,22 @@ void Again() {
     }
 }
 
+// The render test ends the cards said before its last picture; what came after stays up, and the ended stay listed.
+void Ended() {
+    Notifications n;
+    n.Say(Words("You left the room."), 0);
+    const unsigned last = n.Last();
+    n.Say(Words("Combo kept"), 1);
+    EXPECT(n.Saying("You left the room.") == last && n.Saying("Nothing") == 0);
+    n.EndCards(last, 2);
+    const auto cards = n.Cards(2);
+    EXPECT(cards.size() == 1 && cards.front()->text == "Combo kept");
+    EXPECT(n.Cards(1.5).size() == 2);
+}
+
 int main() {
     OneOffs();
+    Ended();
     Sourced();
     Again();
     if (TEST_FAILURES()) std::printf("%d failure(s)\n", TEST_FAILURES());

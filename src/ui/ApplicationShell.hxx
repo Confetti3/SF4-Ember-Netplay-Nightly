@@ -158,6 +158,12 @@ public:
     }
     // What Notifications holds: the cards, the tab and the waiting it counts.
     const Notifications& Notices() const { return notices_; }
+    // The cards of everything said up to id `upTo` end now, with the status line's notice (the render test's
+    // pictures show only what their own scene said).
+    void EndNotices(unsigned upTo) {
+        notices_.EndCards(upTo, clock_.Now());
+        if (notices_.Saying(notice_) <= upTo) noticeUntil_ = (std::min)(noticeUntil_, clock_.Now());
+    }
     // The game's battle log, opened from Replays, is back at the main menu: Replays again.
     void ShowReplays() { ReplaysPanel::Show(menu_.navigation); }
     // The public archive's sets of one player, on Replays' Archive tab (ArchiveTab::OpenFor);

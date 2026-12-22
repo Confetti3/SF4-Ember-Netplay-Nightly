@@ -79,6 +79,20 @@ public:
         std::string Head() const { return text.substr(0, text.find('\n')); }
     };
 
+    // The newest id given, said or published.
+    unsigned Last() const { return count_; }
+    // The cards of everything up to id `upTo` end at `now`; the items stay listed.
+    void EndCards(unsigned upTo, double now) {
+        for (auto& item : items_)
+            if (item.id <= upTo && item.Card(now)) { item.until = now; item.unseen = false; }
+    }
+    // The id of the newest item that says `text`, or 0.
+    unsigned Saying(const std::string& text) const {
+        unsigned id = 0;
+        for (const auto& item : items_) if (item.text == text) id = (std::max)(id, item.id);
+        return id;
+    }
+
     // A one-off, said at `now`: a card at once. Returns its id.
     unsigned Say(Item item, double now) {
         item.id = ++count_;

@@ -805,7 +805,10 @@ int main(int argc, char** argv) {
             std::optional<uilab::ModerationLab> moderationDoor;
             GameMenu recoveryMenu;recoveryMenu.navigation=RecoveryNavigation(false);ProblemReportPanel reportPanel;platform::ServiceSnapshot reportState;
             platform::ServiceSnapshot recoveryState;bool recoveryUpdates=false;ChannelPick recoveryPick;RecoveryReport recoveryReport;std::string recoveryMessage=RecoveryFolderMessage;
+            // A README picture shows only what its own scene said: the cards said before the last picture end at the next.
+            unsigned noticesBefore=0;
             const auto draw=[&](const char* shot=nullptr,unsigned buttons=0,int settle=3){
+                if(readmeShots&&shot)shell.EndNotices(noticesBefore);
                 for(int i=0;i<settle;++i){
                     if(art)art->Pump();SetMenuInput({buttons,0});
                     if(mode==1){const ImGuiKey keys[]={ImGuiKey_UpArrow,ImGuiKey_DownArrow,ImGuiKey_LeftArrow,ImGuiKey_RightArrow,ImGuiKey_Enter,ImGuiKey_Escape};
@@ -882,6 +885,7 @@ int main(int argc, char** argv) {
                              ((size.w==1280&&size.dpi==1) || (size.w==1920&&size.dpi==1.5f) || size.w==640))))
                         renderer.Capture(output+shot+"-"+localePass.name+"-"+std::to_string(size.w)+"-"+std::to_string(static_cast<int>(size.dpi*100))+".bmp",size.w,size.h,mode==1||mode==2,(mode==1||mode==2)&&training_rows::HasPage(TrainingNavigation().Screen())&&!TrainingNavigation().Reading()?Background::FullWindow:mode==1&&TrainingNavigation().Confirming()?Background::ModalDim:Background::Plain);
                 }
+                if(shot)noticesBefore=shell.Notices().Last();
             };
             // A Settings panel's screen ("tab-gameplay/defaults") is shot without its slash.
             const auto page=[&](const char* screen){shell.Navigation().Home();if(std::string(screen)!="home")shell.Navigation().Push(screen);
