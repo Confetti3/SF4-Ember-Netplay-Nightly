@@ -46,3 +46,12 @@ test("adding or removing an organizer draws the Organizers panel again and nothi
   assert.deepEqual(calls.at(-2), ["PATCH", "/tournaments/cup", { organizers: [ME, BO] }], "from the list as it is now");
   assert.doesNotMatch(els.organizers.outerHTML, /<b>Ann</);
 });
+
+test("a live event's organizers can be added to, not removed", () => {
+  const { desk } = panel({ id: "cup", organizers: [ME, ANN] });
+  const shown = (state: string) => desk.organizersPanel({ id: "cup", state, organizers: [ME, ANN] }, []) as string;
+  assert.match(shown("planned"), /data-org-remove.*id="organizer-add"/);
+  assert.match(shown("live"), /nobody can be removed.*id="organizer-add"/);
+  assert.doesNotMatch(shown("live"), /data-org-remove/);
+  assert.doesNotMatch(shown("finished"), /data-org-remove|organizer-add/);
+});

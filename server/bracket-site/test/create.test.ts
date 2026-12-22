@@ -110,7 +110,7 @@ test("who organizes an event is changed from the desk only where the server take
   assert.match(mine, new RegExp(`<optgroup label="Organizes with you"><option value="${friend}">Kai</option></optgroup><optgroup label="Players of your events"><option value="${player}">Ann</option></optgroup>`));
   assert.ok(!mine.includes(`<option value="${me}"`));
   assert.ok(!panel({ state: "planned", organizers: [me, friend] }, known).includes(`<option value="${friend}"`), "who organizes it already is not offered");
-  for (const [state, organizers, why] of [["live", [me, friend], "Fixed once the event is live."], ["finished", [me, friend], "Fixed once"], ["sign_ups", [friend], "Only its own organizers can change this list."]] as const) {
+  for (const [state, organizers, why] of [["finished", [me, friend], "Fixed: the event is over."], ["live", [friend], "Only its own organizers can change this list."], ["sign_ups", [friend], "Only its own organizers can change this list."]] as const) {
     const fixed = panel({ state, organizers }, known);
     assert.ok(fixed.includes(why) && fixed.includes("Kai"), `${state}: ${why}`);
     assert.doesNotMatch(fixed, /<button|<form|<select/);

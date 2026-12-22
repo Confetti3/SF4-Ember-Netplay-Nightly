@@ -526,8 +526,11 @@ export function bracketSite(options: Options): Server {
         const who = signedIn(request);
         return [200, seen(request, change(id!, request, (tournament) => {
           // Its Discord channel and Ready may change any time; the rest, rules text included, is fixed once it is live, so players play by what they signed up for.
-          if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook" && key !== "ready_check")) throw new Conflict(`its settings and rules are fixed while ${tournament.state}`);
+          // Someone may still join its organizers then, for when a helper drops out; nobody is removed.
+          const helped = tournament.state === "live" ? tournament.organizers : null;
+          if (!beforeLive(tournament) && Object.keys(body).some((key) => key !== "discord_webhook" && key !== "ready_check" && !(helped && key === "organizers"))) throw new Conflict(`its settings and rules are fixed while ${tournament.state}`);
           settings(tournament, body, who.operator ? null : who.discord);
+          if (helped?.some((each) => !tournament.organizers.includes(each))) throw new Conflict("organizers can be added while it is live, not removed");
           if (tournament.season && !store.leagueOf(tournament.season)) throw new Invalid(`no season ${tournament.season}`);
         }))];
       },

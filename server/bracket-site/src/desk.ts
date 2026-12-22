@@ -301,15 +301,16 @@ function setButtonsOf(t, s, who) {
   const rest = all.filter((each) => each !== first).map(([, , html]) => html).join("");
   return (first ? first[2] : "") + (rest ? ' <details class="more"><summary class="button ghost" aria-label="More for ' + esc(who) + '">More</summary><div class="actions">' + rest + '</div></details>' : "");
 }
-/** Who runs the event. The server takes a change from one of them only, before it is live, and never one that leaves the asker out. */
+/** Who runs the event. The server takes a change from one of them only, never one that leaves the asker out, and once it is live only an added name. */
 const orgName = (discord, known) => discord === ME.discord ? "You" : known.find((p) => p.discord === discord)?.name ?? "Organizer without a name here (ID ends in " + discord.slice(-4) + ")";
 const personOption = (p) => '<option value="' + esc(p.discord) + '">' + esc(p.name ?? orgName(p.discord, [])) + '</option>';
 function organizersPanel(t, known) {
-  const fixed = !EDITABLE.includes(t.state) ? "Fixed once the event is live." : foreign() ? "Only its own organizers can change this list." : "";
-  const rows = t.organizers.map((d) => '<li class="row"><span class="grow"><b>' + esc(orgName(d, known)) + '</b></span>' + (fixed || d === ME.discord ? "" : '<button class="danger" data-org-remove="' + esc(d) + '" aria-label="Remove ' + esc(orgName(d, known)) + '">Remove</button>') + '</li>').join("");
+  const live = t.state === "live";
+  const fixed = !live && !EDITABLE.includes(t.state) ? "Fixed: the event is over." : foreign() ? "Only its own organizers can change this list." : "";
+  const rows = t.organizers.map((d) => '<li class="row"><span class="grow"><b>' + esc(orgName(d, known)) + '</b></span>' + (fixed || live || d === ME.discord ? "" : '<button class="danger" data-org-remove="' + esc(d) + '" aria-label="Remove ' + esc(orgName(d, known)) + '">Remove</button>') + '</li>').join("");
   const others = known.filter((p) => p.discord !== ME.discord && !t.organizers.includes(p.discord));
   const group = (label, list) => list.length ? '<optgroup label="' + label + '">' + list.map(personOption).join("") + '</optgroup>' : "";
-  return '<section class="panel" id="organizers"><h2>Organizers</h2><p class="note">' + (fixed || "Organizers can change and run this event as you can. You can add people from your own events here. They can only run it if Ember's admins have given them organizer access.") + '</p><ul>' + rows + '</ul>'
+  return '<section class="panel" id="organizers"><h2>Organizers</h2><p class="note">' + (fixed || "Organizers can change and run this event as you can. You can add people from your own events here. They can only run it if Ember's admins have given them organizer access." + (live ? " While the event is live nobody can be removed." : "")) + '</p><ul>' + rows + '</ul>'
     + (fixed ? "" : '<form id="organizer-add" class="inline">' + pickSomeone(group("Organizes with you", others.filter((p) => p.organizer)) + group("Players of your events", others.filter((p) => !p.organizer)), "Add an organizer") + '<button>Add organizer</button></form>') + '</section>';
 }
 /** After a change only this panel is drawn again: the settings above it may hold what is not saved yet. */
@@ -329,7 +330,7 @@ function organizerHandlers(t) {
   const form = $("organizer-add");
   if (!form) return;
   bindPick(form);
-  form.onsubmit = async (e) => { e.preventDefault(); const added = form.discord.value; save([...t.organizers, added], (await nameOf(added)) + " added.").catch(() => {}); };
+  form.onsubmit = async (e) => { e.preventDefault(); const added = form.discord.value, who = await nameOf(added); if (t.state === "live" && !confirm("Add " + who + " as an organizer? You cannot remove them while the event is live.")) return; save([...t.organizers, added], who + " added.").catch(() => {}); };
 }
 /** The buttons a set row or a "Needs you" line carries; bound again whenever either is drawn. */
 function setButtons(t, name) {

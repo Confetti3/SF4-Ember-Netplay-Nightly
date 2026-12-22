@@ -92,7 +92,7 @@ test("/me/people names the people of what an organizer manages, and nobody else'
   assert.deepEqual((await people("org")).map(([n]: [number]) => n), [1, 2, 3, 4, 5]);
 });
 
-test("co-organizers: an event's organizers add and remove them before it is live, never themselves; nobody else may", async () => {
+test("co-organizers: an event's organizers add and remove them before it is live and only add them after, never themselves; nobody else may", async () => {
   event("shared", "planned");
   const list = (organizers: number[], token: string) => call("PATCH", "/tournaments/shared", token, { organizers: organizers.map(discordId) });
   assert.equal((await list([1, 9], "other")).status, 403, "not theirs");
@@ -101,7 +101,9 @@ test("co-organizers: an event's organizers add and remove them before it is live
   assert.equal((await list([1, 9], "org")).status, 200);
   assert.equal((await list([9], "other")).status, 200, "added, they run it, and may take the first one off");
   assert.equal((await list([1, 9], "org")).status, 403, "taken off, they no longer may");
-  assert.equal((await call("PATCH", "/tournaments/run", "org", { organizers: [discordId(1), discordId(9)] })).status, 409, "fixed once live");
+  const running = (organizers: number[]) => call("PATCH", "/tournaments/run", "org", { organizers: organizers.map(discordId) });
+  assert.equal((await running([1, 9])).status, 200, "a helper joins while it is live");
+  assert.equal((await running([1])).status, 409, "nobody is taken off then");
 });
 
 test("leagues and series are found from every page's menu, and a season names its events and series but no draft", async () => {

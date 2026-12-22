@@ -492,7 +492,7 @@ export const guide: Guide = {
         "As yourself press **Remove** next to their name, and have them reload.",
         "Start the bracket and look at **Rules** again.",
       ],
-      pass: "adding someone keeps what you typed in the settings above and did not save yet, each organizer who has signed in is shown by name, the event is on their desk after **Add organizer** and gone after **Remove**, and once the event is live the list of organizers is fixed.",
+      pass: "adding someone keeps what you typed in the settings above and did not save yet, each organizer who has signed in is shown by name, the event is on their desk after **Add organizer** and gone after **Remove**, and once the event is live you can still add someone, after a question, but nobody has **Remove**.",
       tags: ["Web", "Pair"],
     },
   ],
