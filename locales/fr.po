@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Aucun service de tournoi"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Utilisez d'abord Connecter Discord, pour que le service de tournois d'Ember vous trouve et vous appelle à vos matchs. Les sites partenaires comme BluMint l'utilisent aussi."
+msgstr "Utilisez d'abord Connecter Discord, pour que le service de tournois d'Ember vous trouve et vous appelle à vos matchs. Les sites partenaires comme BluMint l'utilisent aussi. Si un site vous a donné un code d'association, utilisez plutôt Comptes associés."
 
 msgid "tournament.match"
 msgstr "Match"

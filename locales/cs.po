@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Žádná turnajová služba"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Nejprve použijte Připojit Discord, aby vás turnajová služba Emberu mohla najít a volat vás k zápasům. Používají to i partnerské weby, například BluMint."
+msgstr "Nejprve použijte Připojit Discord, aby vás turnajová služba Emberu mohla najít a volat vás k zápasům. Používají to i partnerské weby, například BluMint. Pokud vám web dal kód propojení, použijte místo toho část Propojené účty."
 
 msgid "tournament.match"
 msgstr "Zápas"

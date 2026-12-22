@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "대회 서비스 없음"
 
 msgid "tournament.needs_discord_detail"
-msgstr "먼저 Discord 연결을 사용하세요. 그러면 Ember 대회 서비스가 나를 찾아 경기에 부를 수 있습니다. BluMint 같은 파트너 사이트도 이것을 사용합니다."
+msgstr "먼저 Discord 연결을 사용하세요. 그러면 Ember 대회 서비스가 나를 찾아 경기에 부를 수 있습니다. BluMint 같은 파트너 사이트도 이것을 사용합니다. 연동 코드를 받은 사이트라면 대신 연동된 계정을 사용하세요."
 
 msgid "tournament.match"
 msgstr "경기"

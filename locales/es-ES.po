@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Ningún servicio de torneos"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Primero usa Conectar Discord para que el servicio de torneos de Ember pueda encontrarte y llamarte a tus partidas. Las webs asociadas como BluMint también lo usan."
+msgstr "Primero usa Conectar Discord para que el servicio de torneos de Ember pueda encontrarte y llamarte a tus partidas. Las webs asociadas como BluMint también lo usan. Si una web te ha dado un código de vínculo, usa Cuentas vinculadas en su lugar."
 
 msgid "tournament.match"
 msgstr "Partida"

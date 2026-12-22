@@ -6328,7 +6328,7 @@ msgid "tournament.needs_service"
 msgstr "No tournament service"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Connect Discord first, so Ember's tournament service can find you and call your matches. Partner sites such as BluMint use it too."
+msgstr "Connect Discord first, so Ember's tournament service can find you and call your matches. Partner sites such as BluMint use it too. A site that gave you a link code uses Linked accounts instead."
 
 msgid "tournament.match"
 msgstr "Match"

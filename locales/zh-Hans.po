@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "没有赛事服务"
 
 msgid "tournament.needs_discord_detail"
-msgstr "请先使用“关联 Discord”，以便 Ember 的赛事服务找到你并叫你参加对局。BluMint 等合作网站也会用到它。"
+msgstr "请先使用“关联 Discord”，以便 Ember 的赛事服务找到你并叫你参加对局。BluMint 等合作网站也会用到它。如果网站给了你绑定码，请改用“已绑定账号”。"
 
 msgid "tournament.match"
 msgstr "对局"

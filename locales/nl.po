@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "Geen toernooidienst"
 
 msgid "tournament.needs_discord_detail"
-msgstr "Gebruik eerst Discord koppelen, zodat Embers toernooidienst je kan vinden en je voor je wedstrijden kan oproepen. Partnersites zoals BluMint gebruiken het ook."
+msgstr "Gebruik eerst Discord koppelen, zodat Embers toernooidienst je kan vinden en je voor je wedstrijden kan oproepen. Partnersites zoals BluMint gebruiken het ook. Heeft een site je een koppelcode gegeven, gebruik dan Gekoppelde accounts."
 
 msgid "tournament.match"
 msgstr "Wedstrijd"

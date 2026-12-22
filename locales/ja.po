@@ -6744,7 +6744,7 @@ msgid "tournament.needs_service"
 msgstr "大会サービスがありません"
 
 msgid "tournament.needs_discord_detail"
-msgstr "先に「Discordを連携」を使ってください。Emberの大会サービスがあなたを見つけ、試合に呼べるようになります。BluMintなどのパートナーサイトもこれを使います。"
+msgstr "先に「Discordを連携」を使ってください。Emberの大会サービスがあなたを見つけ、試合に呼べるようになります。BluMintなどのパートナーサイトもこれを使います。連携コードを受け取ったサイトの場合は、代わりに「連携アカウント」を使います。"
 
 msgid "tournament.match"
 msgstr "試合"
