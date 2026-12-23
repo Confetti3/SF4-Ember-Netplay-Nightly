@@ -15,14 +15,33 @@ function Write-Json([string]$name, $value) { $path = Join-Path $Work $name; $val
 # The example in the obs-websocket 5 protocol document (Creating an authentication string).
 Check ((Get-ObsAuth 'supersecretpassword' 'lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=' '+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=') -eq '1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=') 'auth string of the protocol document'
 
-# OBS's websocket settings.
-Throws { Read-ObsWebsocketConfig (Join-Path $Work 'none.json') } 'no websocket settings' 'no OBS settings'
-$off = Write-Json 'off.json' @{ server_enabled = $false; server_port = 4455; auth_required = $true; server_password = 'x' }
-Throws { Read-ObsWebsocketConfig $off } 'websocket is off' 'websocket off'
-$on = Read-ObsWebsocketConfig (Write-Json 'on.json' @{ server_enabled = $true; server_port = 4460; auth_required = $true; server_password = 'pw' })
+# OBS's websocket settings, from an OBS settings folder: config.json
+# (OBS 30 and later), else the [OBSWebSocket] section of global.ini (OBS 28, 29).
+function New-ObsFolder([string]$name, $config, [string]$ini) {
+    $folder = Join-Path $Work $name
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    if ($config) {
+        $plugin = New-Item -ItemType Directory -Force -Path (Join-Path $folder 'plugin_config\obs-websocket')
+        $config | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $plugin.FullName 'config.json') -Encoding UTF8
+    }
+    if ($ini) { Set-Content -LiteralPath (Join-Path $folder 'global.ini') -Value $ini -Encoding UTF8 }
+    $folder
+}
+Throws { Read-ObsWebsocketConfig (New-ObsFolder 'obs-none') } 'no websocket settings' 'no OBS settings'
+Throws { Read-ObsWebsocketConfig (New-ObsFolder 'obs-old' $null "[General]`r`nLastVersion=1`r`n[WebsocketAPI]`r`nServerEnabled=true") } 'no websocket settings' 'obs-websocket 4 settings only'
+Throws { Read-ObsWebsocketConfig (New-ObsFolder 'obs-off' @{ server_enabled = $false; server_port = 4455; auth_required = $true; server_password = 'x' }) } 'websocket is off' 'websocket off'
+$on = Read-ObsWebsocketConfig (New-ObsFolder 'obs-on' @{ server_enabled = $true; server_port = 4460; auth_required = $true; server_password = 'pw' })
 Check ($on.port -eq 4460 -and $on.password -eq 'pw') 'port and password read'
-$open = Read-ObsWebsocketConfig (Write-Json 'open.json' @{ server_enabled = $true; server_port = 4455; auth_required = $false; server_password = 'pw' })
+$open = Read-ObsWebsocketConfig (New-ObsFolder 'obs-open' @{ server_enabled = $true; server_port = 4455; auth_required = $false; server_password = 'pw' })
 Check ($open.password -eq '') 'no password when OBS asks for none'
+$ini29 = "[General]`r`nPw=no`r`n[OBSWebSocket]`r`nFirstLoad=false`r`nServerEnabled=true`r`nServerPort=4461`r`nAlertsEnabled=false`r`nAuthRequired=true`r`nServerPassword=a=b c`r`n[Video]`r`nServerPort=1"
+$old = Read-ObsWebsocketConfig (New-ObsFolder 'obs-29' $null $ini29)
+Check ($old.port -eq 4461 -and $old.password -eq 'a=b c') "OBS 29: port and password from global.ini (got $($old.port) '$($old.password)')"
+Throws { Read-ObsWebsocketConfig (New-ObsFolder 'obs-29-off' $null "[OBSWebSocket]`r`nServerEnabled=false`r`nServerPort=4455") } 'websocket is off' 'OBS 29: websocket off'
+$plain = Read-ObsWebsocketConfig (New-ObsFolder 'obs-29-open' $null "[OBSWebSocket]`r`nServerEnabled=true`r`nAuthRequired=false`r`nServerPassword=pw")
+Check ($plain.port -eq 4455 -and $plain.password -eq '') 'OBS 29: default port, no password when OBS asks for none'
+$both = Read-ObsWebsocketConfig (New-ObsFolder 'obs-30' @{ server_enabled = $true; server_port = 4462; auth_required = $false } $ini29)
+Check ($both.port -eq 4462) 'config.json wins over an old global.ini section'
 
 # The link Ember writes, as platform/ObsLinkFile.cxx does.
 Throws { Read-ObsLinkFile (Join-Path $Work 'none.json') } 'no overlay link' 'no link file'
@@ -131,7 +150,7 @@ $runner = [PowerShell]::Create()
 [void]$runner.AddScript($fake).AddArgument($listener).AddArgument('secret').AddArgument($obs).AddArgument($log)
 $running = $runner.BeginInvoke()
 try {
-    $config = Write-Json 'obs-config.json' @{ server_enabled = $true; server_port = $port; auth_required = $true; server_password = 'secret' }
+    $config = New-ObsFolder 'obs-fake' @{ server_enabled = $true; server_port = $port; auth_required = $true; server_password = 'secret' }
     Throws { Invoke-ObsSetup $linkPath $config 'localhost' } 'OBS is not running' 'OBS not running'
 
     $first = Invoke-ObsSetup $linkPath $config 'localhost' -Running
@@ -155,10 +174,10 @@ try {
     $third = Invoke-ObsSetup $moved $config 'localhost' -Running
     Check ($third.changes -eq 6 -and @($log | Where-Object { $_ -eq 'SetInputSettings' }).Count -eq 6 -and -not ($log | Where-Object { $_ -like 'Create*' })) "new table: six updates ($($log -join ','))"
 
-    $wrong = Write-Json 'wrong.json' @{ server_enabled = $true; server_port = $port; auth_required = $true; server_password = 'other' }
+    $wrong = New-ObsFolder 'obs-wrong' @{ server_enabled = $true; server_port = $port; auth_required = $true; server_password = 'other' }
     Throws { Invoke-ObsSetup $linkPath $wrong 'localhost' -Running } 'refused the password' 'wrong password'
     $free = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0); $free.Start(); $nobody = $free.LocalEndpoint.Port; $free.Stop()
-    $closed = Write-Json 'closed.json' @{ server_enabled = $true; server_port = $nobody; auth_required = $false }
+    $closed = New-ObsFolder 'obs-closed' @{ server_enabled = $true; server_port = $nobody; auth_required = $false }
     Throws { Invoke-ObsSetup $linkPath $closed '127.0.0.1' -Running } 'does not answer' 'nothing on the port'
     Check (-not ($log | Where-Object { $_ -like 'error:*' })) "the fake had no errors ($($log -join ','))"
 } finally {

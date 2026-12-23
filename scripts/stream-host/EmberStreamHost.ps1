@@ -225,7 +225,7 @@ function Set-UpObs {
         # Ember writes the link to %APPDATA%\sf4e\stream-host, where this script normally is.
         $link = Join-Path $here 'obs-link.json'
         if (-not (Test-Path -LiteralPath $link)) { $link = Join-Path $env:APPDATA 'sf4e\stream-host\obs-link.json' }
-        $result = Invoke-ObsSetup $link (Join-Path $env:APPDATA 'obs-studio\plugin_config\obs-websocket\config.json') -Running:(Test-ObsRunning)
+        $result = Invoke-ObsSetup $link (Join-Path $env:APPDATA 'obs-studio') -Running:(Test-ObsRunning)
         foreach ($line in $result.lines) { Say "OBS: $line" }
         $obsLabel.Text = if ($result.failed) { "OBS: $($result.failed) step(s) failed, see below" } elseif ($result.changes) { "OBS: set up {0:HH:mm}" -f (Get-Date) } else { "OBS: already set up ({0:HH:mm})" -f (Get-Date) }
     } catch {

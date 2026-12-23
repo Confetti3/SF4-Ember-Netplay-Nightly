@@ -46,8 +46,8 @@ and the game fresh without anyone at the PC.
   1920x1080; the scoreboard gets Advanced access so it can switch scenes. A
   source of that name already there is updated, never doubled or deleted, and
   your own scenes are not touched, so press it again after a new table or
-  event. OBS must be running with **Tools, WebSocket Server Settings, Enable
-  WebSocket server** ticked. Add the Game Capture of `SSFIV.exe` to Game
+  event. OBS 28 or later must be running with **Tools, WebSocket Server
+  Settings, Enable WebSocket server** ticked. Add the Game Capture of `SSFIV.exe` to Game
   yourself, and the caster dock by hand (OBS has no way to add it from
   outside).
 - **Send logs** packs the last two days of logs, the three newest small crash

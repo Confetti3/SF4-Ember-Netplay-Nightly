@@ -34,15 +34,33 @@ function Get-ObsAuth([string]$password, [string]$salt, [string]$challenge) {
     } finally { $sha.Dispose() }
 }
 
-# OBS's own websocket settings (Tools, WebSocket Server Settings). Throws a
+# OBS's own websocket settings (Tools, WebSocket Server Settings), from the
+# OBS settings folder `folder` (%APPDATA%\obs-studio): obs-websocket 5.3 and
+# later (OBS 30) keep them in plugin_config\obs-websocket\config.json, 5.0 to
+# 5.2 (OBS 28 and 29) in the [OBSWebSocket] section of global.ini. Throws a
 # message for the panel when there are none or the server is off.
-function Read-ObsWebsocketConfig([string]$path) {
-    if (-not (Test-Path -LiteralPath $path)) { throw 'OBS has no websocket settings on this PC (OBS 28 or later needed)' }
-    $config = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
-    if (-not $config.server_enabled) { throw 'the OBS websocket is off: in OBS, Tools, WebSocket Server Settings, tick Enable WebSocket server' }
-    $port = if ($config.server_port) { [int]$config.server_port } else { 4455 }
-    $password = if ($config.auth_required -and $config.server_password) { [string]$config.server_password } else { '' }
-    @{ port = $port; password = $password }
+function Read-ObsWebsocketConfig([string]$folder) {
+    $json = Join-Path $folder 'plugin_config\obs-websocket\config.json'
+    $ini = Join-Path $folder 'global.ini'
+    if (Test-Path -LiteralPath $json) {
+        $config = Get-Content -LiteralPath $json -Raw -Encoding UTF8 | ConvertFrom-Json
+        $enabled = [bool]$config.server_enabled; $port = $config.server_port
+        $auth = [bool]$config.auth_required; $password = [string]$config.server_password
+    } else {
+        $section = @{}
+        if (Test-Path -LiteralPath $ini) {
+            $inside = $false
+            foreach ($line in Get-Content -LiteralPath $ini -Encoding UTF8) {
+                if ($line -match '^\s*\[(.+)\]\s*$') { $inside = $Matches[1] -eq 'OBSWebSocket' }
+                elseif ($inside -and $line -match '^\s*([^=]+?)\s*=(.*)$') { $section[$Matches[1]] = $Matches[2] }
+            }
+        }
+        if (-not $section.Count) { throw 'OBS has no websocket settings on this PC (OBS 28 or later needed)' }
+        $enabled = $section['ServerEnabled'] -eq 'true'; $port = $section['ServerPort']
+        $auth = $section['AuthRequired'] -eq 'true'; $password = [string]$section['ServerPassword']
+    }
+    if (-not $enabled) { throw 'the OBS websocket is off: in OBS, Tools, WebSocket Server Settings, tick Enable WebSocket server' }
+    @{ port = $(if ($port) { [int]$port } else { 4455 }); password = $(if ($auth) { $password } else { '' }) }
 }
 
 # The overlay links for each source from the file Ember writes. Ember's link
@@ -173,10 +191,10 @@ function Test-ObsRunning { [bool](Get-Process -Name obs64, obs32, obs -ErrorActi
 
 # Sets OBS up; returns the lines to show. Throws a plain message when OBS is
 # not running, its websocket is off or refuses, or there is no link file.
-function Invoke-ObsSetup([string]$linkPath, [string]$configPath, [string]$server = '127.0.0.1', [switch]$Running) {
+function Invoke-ObsSetup([string]$linkPath, [string]$obsFolder, [string]$server = '127.0.0.1', [switch]$Running) {
     $link = Read-ObsLinkFile $linkPath
     if (-not $Running) { throw 'OBS is not running: start OBS, then press Set up OBS' }
-    $config = Read-ObsWebsocketConfig $configPath
+    $config = Read-ObsWebsocketConfig $obsFolder
     $obs = Connect-Obs $server $config.port $config.password
     try {
         $scenes = @((Invoke-ObsRequest $obs 'GetSceneList').data.scenes | ForEach-Object { $_.sceneName })
