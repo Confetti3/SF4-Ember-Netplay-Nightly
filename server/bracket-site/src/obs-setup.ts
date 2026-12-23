@@ -56,7 +56,7 @@ function obsPlan(snapshot, sources) {
 }`;
 
 export const OBS_CLIENT = `
-const OBS_UNREACHABLE = "OBS did not answer at " + OBS_URL + ". Open OBS on this PC, then Tools, WebSocket Server Settings: Enable WebSocket server, port 4455.";
+const OBS_UNREACHABLE = "OBS did not answer at " + OBS_URL + ". Open OBS on this PC, then Tools, WebSocket Server Settings: Enable WebSocket server, port 4455. If OBS opened in safe mode, its WebSocket is off: restart OBS normally.";
 const OBS_WRONG_PASSWORD = "OBS refused the password. Copy it from Tools, WebSocket Server Settings, Show Connect Info.";
 const OBS_BLOCKED = "This browser does not let the site reach apps on this PC. Allow it in the site settings (the icon left of the address: Apps on this device, or Local network access), then press again.";
 /** Whether the browser lets the page reach this PC: granted, prompt (it asks on connect) or denied. A browser without the permission answers prompt. */

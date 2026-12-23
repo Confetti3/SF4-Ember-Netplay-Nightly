@@ -178,7 +178,7 @@ function Connect-Obs([string]$server, [int]$port, [string]$password, [int]$timeo
     try { $connected = $connect.Wait($timeout) } catch {}
     if (-not $connected -or $obs.socket.State -ne 'Open') {
         $obs.socket.Dispose()
-        throw "OBS does not answer on port ${port}: in OBS, Tools, WebSocket Server Settings, tick Enable WebSocket server"
+        throw "OBS does not answer on port ${port}: in OBS, Tools, WebSocket Server Settings, tick Enable WebSocket server. If OBS opened in safe mode, its WebSocket is off: restart OBS normally."
     }
     try {
         $hello = Receive-ObsMessage $obs
