@@ -237,9 +237,15 @@ test("the Set up OBS card has Add to OBS, the download, the table pick and pairi
   const html: string = draw({ key, pinned: null, showing: null, devices: [{ id: "dev123456789", stream: 2, at: "2026-12-22T12:00:00.000Z" }] }, t);
   assert.match(html, /<button class="primary" id="obs-go">Add to OBS<\/button>/);
   assert.match(html, /id="obs-password" type="password"/);
+  // One thing to do, first; what most never need is folded away.
+  const guide = html.slice(0, html.indexOf('id="stream-streamers"'));
+  assert.equal(guide.match(/class="primary"/g)?.length, 1);
+  const order = ['id="obs-go"', "Event on your overlays", 'id="obs-pairing"', 'data-stream-fold="hand">', "data-stream-copy=", "data-stream-rotate"].map((part) => guide.indexOf(part));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), String(order));
+  assert.equal(guide.match(/id="stream-link-dock"/g)?.length, 1);
   assert.match(html, new RegExp(`href="/overlays/${key}/obs-collection.json" download>Download for OBS`));
   assert.match(html, /<select data-stream-table><option value="1" selected>Table 1 \(yours\)<\/option><option value="2">Table 2 \(Hel\)<\/option><\/select>/);
-  assert.match(html, /OBS waiting to pair: code <input name="code"[^>]*><\/label><label>Stream table <select name="stream">/);
+  assert.match(html, /<label>Code <input name="code"[^>]*><\/label><label>Stream table <select name="stream">/);
   assert.match(html, /brackets\.example\/overlay\/dock/);
   assert.match(html, /Table 2 <span class="note">paired .*data-obs-unpair="dev123456789"/);
   assert.match(html, /<option value="300000000000000004">Ann \(entrant\)<\/option><option value="1">Discord account …1 \(co-organizer\)<\/option>/);

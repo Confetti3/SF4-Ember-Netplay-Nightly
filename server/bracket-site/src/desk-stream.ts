@@ -198,7 +198,7 @@ function streamDirectorPanel(t, s) {
     + '<div class="row"><span class="note">Keep off in Auto:</span>' + kinds.map(([kind, title]) => '<label><input type="checkbox" data-director-hide="' + kind + '"' + (d.hidden.includes(kind) ? " checked" : "") + '> ' + esc(title) + '</label>').join("") + '</div>'
     + '<p class="note">Add every overlay of OBS setup to your scene once and leave them on in OBS; Auto fades each in and out. With Switch scenes on, the Scoreboard also switches OBS to Game in a game, Intermission between sets and Podium at the end.</p></details>';
 }
-/** The setup guide: options that rebuild the links, the links with Copy buttons, the layout and the dock. */
+/** OBS setup: Add to OBS first, the event shown, pairing another PC, and the links to paste folded away. */
 function streamGuide(t) {
   const o = streamOptions;
   const select = (key, label, options) => '<label>' + label + ' <select data-stream-opt="' + key + '">' + options.map(([v, l]) => '<option value="' + esc(v) + '"' + (String(o[key]) === v ? " selected" : "") + '>' + esc(l) + '</option>').join("") + '</select></label>';
@@ -207,29 +207,32 @@ function streamGuide(t) {
   const target = streamMine ? { follow: streamMine.key } : t.id;
   const table = streamTable(t);
   const row = (kind, title, note, id = target, prefix = "") => '<li class="row"><span class="grow"><b>' + esc(title) + '</b> <span class="note">' + esc(note) + '</span><br><input readonly class="stream-link" id="stream-link-' + prefix + kind + '" value="' + esc(streamLink(location.origin, id, kind, { ...o, stream: table })) + '" aria-label="' + esc(title) + ' link"></span><button data-stream-copy="' + prefix + kind + '">Copy</button></li>';
-  const pinnedHere = streamMine && streamMine.pinned === t.id;
-  const follows = streamMine ? '<div class="panel" style="background: var(--deep)"><p><b>Set these once in OBS.</b> These links are yours and not tied to one event: they show the event you pin here, else your live event, else nothing. Switching events needs no change in OBS.</p>'
-    + '<p class="row"><span class="grow note">Your overlays now show: ' + (streamMine.showing ? '<b>' + esc(streamMine.showing.title) + '</b>' : "nothing (no live event)") + '</span>'
-    + (pinnedHere ? '<button data-stream-pin="">Follow my live event</button>' : '<button class="primary" data-stream-pin="' + esc(t.id) + '">Show this event</button>')
-    + '<button class="danger" data-stream-rotate>New links</button></p><p class="note">New links stop the old ones, for when a link got out. Then paste the new ones in OBS.</p></div>' : '<p class="note">Loading your own overlay links…</p>';
+  const fold = (key, title, note, body) => ' data-stream-fold="' + key + '"' + (streamFolds[key] ? " open" : "") + '><summary><b>' + title + '</b> <span class="note">' + note + '</span></summary><div class="fold">' + body + '</div></details>';
+  const options = '<details' + fold("look", "Look and options", "language, size, scene switching",
+    '<div class="row">' + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
+    + check("scenes", "Switch scenes: Game in a game, Intermission between sets, Podium at the end") + check("clip", "Save the replay buffer on an upset")
+    + (o.clip ? '<p class="note">Turn on the replay buffer in OBS: Settings, Output, Replay Buffer.</p>' : "")
+    + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + check("safe", "Keep the scoreboard 2.5% in from the edges (for a TV or capture that crops them)")
+    + '<p class="note">After a change, press Add to OBS again.</p>');
+  const follows = '<section class="panel"><h2>Event on your overlays</h2>' + (streamMine
+    ? '<p class="row"><span class="grow">' + (streamMine.showing ? 'Showing <b>' + esc(streamMine.showing.title) + '</b>' : "Showing nothing: you have no live event") + '</span>'
+      + (streamMine.pinned === t.id ? '<button data-stream-pin="">Follow my live event</button>' : '<button data-stream-pin="' + esc(t.id) + '">Show this event</button>') + '</p>'
+      + '<p class="note">OBS is set up once. Your overlays show the event you pick here, else your live event, so a new event needs no change in OBS.</p>'
+    : '<p class="note">Loading your own overlay links…</p>') + '</section>';
   const big = t.format === "swiss" || t.format === "round_robin" ? "Standings" : "Bracket";
-  return '<section class="panel" id="stream-guide"><h2>Set up OBS</h2><ol class="steps">'
-    + '<li>Add to OBS below puts the links into OBS for you. By hand, copy a link below and paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080. Leave the background transparent. Every link is public and shows only what the public bracket page shows.</li>'
+  const byHand = '<details class="panel"' + fold("hand", "Set up by hand", "links to copy, the caster dock",
+    '<ol class="steps"><li>Copy a link below and paste it as the URL of an OBS Browser Source: Sources, +, Browser, width 1920, height 1080, background transparent. Every link is public and shows only what the public bracket page shows.</li>'
     + '<li>Scene "Game": a Game Capture of SSFIV.exe on the stream PC, which watches the stream set in Ember as a spectator. Above it the Scoreboard and the Ticker.</li>'
     + '<li>Scene "Intermission": the ' + big + ' with Up next on top.</li>'
-    + '<li>Three Browser Sources in all (Scoreboard, Up next, ' + big + '), each 1920x1080; add the Podium for the end.</li></ol>'
-    + '<div class="row">' + obsTableSelect(t, table, "data-stream-table") + select("theme", "Look", STREAM_THEMES) + select("lang", "Language", STREAM_LANGS) + select("scale", "Size", STREAM_SCALES.map((v) => [v, Math.round(Number(v) * 100) + "%"])) + '</div>'
-    + '<div class="row">' + check("motion", "Reduce motion") + check("chroma", "Green background (for a chroma key instead of transparency)") + check("safe", "Keep the scoreboard 2.5% in from the edges (for a TV or capture that crops them)") + '</div>'
-    + '<div class="row">' + check("scenes", "Switch scenes: Game in a game, Intermission between sets, Podium at the end") + check("clip", "Save the replay buffer on an upset") + '</div>'
-    + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS" and name your scenes \' + STREAM_SCENES.live + \', \' + STREAM_SCENES.break + \' and \' + STREAM_SCENES.end : '"Basic access to OBS"') + (o.clip ? ', and turn on the replay buffer (Settings, Output, Replay Buffer)' : "") + '. Only the Scoreboard link carries these, so they happen once.</p>' : "")
-    + follows
-    + obsDeskAdd(t)
+    + '<li>Scene "Podium": the Podium, for the end.</li></ol>'
+    + (o.scenes || o.clip ? '<p class="note">On the Scoreboard source, set Page permissions to ' + (o.scenes ? '"Advanced access to OBS"' : '"Basic access to OBS"') + '. Only the Scoreboard link switches scenes and saves the replay buffer, so they happen once.</p>' : "")
     // Your own links serve every event, so every kind; this event's only the kinds its format has.
-    + '<ul>' + (streamMine ? STREAM_KINDS : streamKinds(t)).map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
-    + (streamMine ? '<details><summary>Links for this event only</summary><p class="note">They always show ' + esc(t.title) + ', whatever you pin.</p><ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note, t.id, "event-")).join("") + '</ul></details>' : "")
-    + '<h3>Caster dock</h3><p class="note">The stream queue and the next set beside OBS. In OBS: Docks, Custom Browser Docks, give it a name, paste this link, Apply.</p>'
-    + '<p class="note">OBS has no way to add a dock from a page, so this one stays a link to paste.</p>'
-    + '<ul>' + row("dock", "Dock", "For OBS's Custom Browser Docks.") + '</ul>' + obsDeskPair(t) + '</section>';
+    + '<ul>' + (streamMine ? STREAM_KINDS : streamKinds(t)).filter(([kind]) => kind !== "dock").map(([kind, title, note]) => row(kind, title, note)).join("") + '</ul>'
+    + (streamMine ? '<details><summary>Links for this event only</summary><p class="note">They always show ' + esc(t.title) + ', whatever you pick above.</p><ul>' + streamKinds(t).map(([kind, title, note]) => row(kind, title, note, t.id, "event-")).join("") + '</ul></details>' : "")
+    + '<h3>Caster dock</h3><p class="note">The stream queue and the next set beside OBS. A page cannot add a dock, so paste this one: Docks, Custom Browser Docks, give it a name, paste the link, Apply.</p>'
+    + '<ul>' + row("dock", "Dock", "For OBS's Custom Browser Docks.") + '</ul>'
+    + (streamMine ? '<h3>A link got out?</h3><p class="row"><span class="grow note">New links stop the old ones. Then press Add to OBS again, or paste the new ones.</span><button class="danger" data-stream-rotate>New links</button></p>' : ""));
+  return '<div class="stream-view" id="stream-guide">' + obsDeskAdd(t, obsTableSelect(t, table, "data-stream-table"), options) + follows + obsDeskPair(t) + byHand + '</div>';
 }
 /** Binds the Stream tab's buttons; again() redraws the tournament. */
 function streamHandlers(t, again) {
@@ -305,18 +308,25 @@ function streamHandlers(t, again) {
   for (const el of document.querySelectorAll("[data-stream-opt]")) el.onchange = () => {
     streamOptions = { ...streamOptions, [el.dataset.streamOpt]: el.type === "checkbox" ? el.checked : el.value };
     streamRemember();
+    redrawGuide();
+  };
+  // A password typed and not used yet stays through the redraw.
+  const redrawGuide = () => {
     const guide = $("stream-guide");
+    if (!guide) return;
+    const typed = $("obs-password").value, remember = $("obs-remember").checked;
     guide.outerHTML = streamGuide(t);
+    $("obs-password").value = typed;
+    $("obs-remember").checked = remember;
     streamHandlers(t, again);
   };
-  const redrawGuide = () => { const guide = $("stream-guide"); if (guide) { guide.outerHTML = streamGuide(t); streamHandlers(t, again); } };
   const mineAgain = (answer) => { streamMine = answer; redrawGuide(); };
   obsDeskHandlers(t, mineAgain, redrawGuide);
   if (!streamMine) api("GET", "/me/overlay").then(mineAgain, () => {});
   for (const b of document.querySelectorAll("[data-stream-pin]")) b.onclick = () => act("PUT", "/me/overlay", { pinned: b.dataset.streamPin || null }).then(mineAgain, () => {});
   const rotate = document.querySelector("[data-stream-rotate]");
   if (rotate) rotate.onclick = async () => {
-    if (!confirm("Make new overlay links? The ones in OBS now stop working until you paste the new ones.")) return;
+    if (!confirm("Make new overlay links? The ones in OBS now stop working until you press Add to OBS again or paste the new ones.")) return;
     act("POST", "/me/overlay/rotate", {}).then(mineAgain, () => {});
   };
   for (const b of document.querySelectorAll("[data-stream-copy]")) b.onclick = () => {
@@ -330,5 +340,8 @@ function streamHandlers(t, again) {
 export const STREAM_STYLE = `
 .stream-link { width: 100%; margin-top: 4px; font-family: ui-monospace, monospace; font-size: 13px; }
 .stream-view { display: flex; flex-direction: column; gap: 14px; }
+.stream-view .fold, #obs-add { display: flex; flex-direction: column; gap: 12px; } .fold { padding-top: 10px; }
+/* Nothing under a closed fold, and no gap for results not there yet. */
+details.panel:not([open]) { gap: 0; } #obs-results:empty { margin-top: -12px; }
 .steps { padding-left: 1.4em; list-style: decimal; } .stream-view .steps li { padding: 4px 0; border: 0; }
 `;

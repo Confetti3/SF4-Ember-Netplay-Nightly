@@ -122,11 +122,11 @@ export const guide: Guide = {
     {
       title: "Set up the stream (optional)",
       steps: [
-        "On the event's **Stream** tab open **OBS setup**. With OBS open on this PC, type its websocket password and press **Add to OBS**: it adds the scenes Game, Intermission and Podium and the overlays (Scoreboard, Up next, Bracket, Standings, Podium, Ticker). The Dock goes in by hand under OBS's **Docks**, **Custom Browser Docks**. If the browser cannot reach OBS, use **Download for OBS** and import it as a Scene Collection.",
+        "On the event's **Stream** tab open **OBS setup**. With OBS open on this PC, type its websocket password and press **Add to OBS**: it adds the scenes Game, Intermission and Podium and the overlays (Scoreboard, Up next, Bracket, Standings, Podium, Ticker). The Dock goes in by hand: copy its link under **Set up by hand** into OBS's **Docks**, **Custom Browser Docks**. If the browser cannot reach OBS, use **Download for OBS** and import it as a Scene Collection.",
         "For a streamer's OBS on another PC: they add `/overlay/dock` as a Custom Browser Dock, read you its code, and you type it under **OBS on another PC**, pick their table and press **Pair**.",
-        "Your own links follow the event you pin, or your live event. **New links** gives new keys and stops the old links.",
+        "Your overlays show the event you pick with **Show this event**, or your live event. **New links** under **Set up by hand** gives new keys and stops the old links.",
         "On the **On stream** view open **Overlays through a set** and choose **Auto** or **Manual**. **Pin** shows one overlay alone until the set on stream ends.",
-        "To switch OBS scenes, tick **Switch scenes** before **Add to OBS**; it gives the Scoreboard source Advanced access to OBS.",
+        "To switch OBS scenes, open **Look and options** and tick **Switch scenes** before **Add to OBS**; it gives the Scoreboard source Advanced access to OBS.",
         "The **Streamers** view lists who runs each table, with **Remove**. Under **Add a streamer** choose a name under **Pick someone**: your entrants, the people in the tournament room and your co-organizers. Or give a Discord ID under **Someone else**. The queues of tables 2 to 4 are run from the game only; their streamer's OBS pairs with a code as above.",
       ],
     },
@@ -441,9 +441,9 @@ export const guide: Guide = {
       steps: [
         "On the **Stream** tab open **OBS setup** and press **Add to OBS** with OBS open on this PC. Press it again.",
         "Pair a second OBS: add `/overlay/dock` as its Custom Browser Dock, type its code under **OBS on another PC**, table 2, **Pair**. Then **Remove** it under **Paired OBS**.",
-        "In **OBS setup** pin event A, then follow your live event. Press **New links**.",
+        "In **OBS setup** on event A press **Show this event**, then **Follow my live event**. Open **Set up by hand** and press **New links**.",
         "On **On stream** open **Overlays through a set** and try **Auto**, **Manual**, **Pin** and **Keep off in Auto** through one set.",
-        "Turn on **Switch scenes** with scenes Game, Intermission and Podium.",
+        "Under **Look and options** turn on **Switch scenes**, press **Add to OBS** again, with scenes Game, Intermission and Podium.",
       ],
       pass: "**Add to OBS** lists what it added and a second press only **Already right**, the paired dock turns into table 2's dock and goes empty after **Remove**, the sources show the pinned event, after **New links** the old link is empty and the new one works, plates show and hide by phase, a pin ends with the set, and scenes switch when the Scoreboard source has Advanced access to OBS.",
       tags: ["Web", "OBS"],

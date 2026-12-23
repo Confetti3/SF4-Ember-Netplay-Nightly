@@ -28,23 +28,24 @@ function obsTableSelect(t, chosen, attribute, value) {
   const tables = streamerTables(t).filter((each) => each.n === 0 || each.streamer || each.table === chosen);
   return '<label>Stream table <select ' + attribute + (value === undefined ? "" : '="' + esc(value) + '"') + '>' + tables.map((each) => '<option value="' + each.table + '"' + (each.table === chosen ? " selected" : "") + '>Table ' + each.table + (each.streamer ? " (" + esc(each.streamer.name) + ")" : each.n === 0 ? " (yours)" : "") + '</option>').join("") + '</select></label>';
 }
-/** Add to OBS and the download, on this PC. */
-function obsDeskAdd(t) {
-  const from = obsFrom(t);
+/** Add to OBS and the download, on this PC; table and options: the select and the fold it is drawn with. */
+function obsDeskAdd(t, table, options) {
   const query = obsQuery(obsOptions(t));
-  return '<div class="panel" id="obs-one-click"><h3>Add to OBS</h3>'
-    + '<p class="note">With OBS open on this PC: makes the scenes ' + STREAM_SCENES.live + ', ' + STREAM_SCENES.break + ' and ' + STREAM_SCENES.end + ' when they are missing and adds the overlays below as Browser Sources named Ember and the kind. Press it again after a change: it updates their links and never adds a second copy. Your own scenes stay as they are.</p>'
-    + obsAddHtml()
-    + '<p class="note">OBS not reachable from this browser? <a href="' + esc(from + "/obs-collection.json" + (query ? "?" + query : "")) + '" download>Download for OBS</a>, then in OBS: Scene Collection, Import, and switch to it.</p></div>';
+  return '<section class="panel" id="obs-one-click"><h2>Add to OBS</h2>'
+    + '<p>Open OBS on this PC and turn on Tools, WebSocket Server Settings, Enable WebSocket server. Show Connect Info there has the password.</p>'
+    + table + obsAddHtml()
+    + '<p class="note">Makes the scenes ' + STREAM_SCENES.live + ', ' + STREAM_SCENES.break + ' and ' + STREAM_SCENES.end + ' with the overlays in them. Your own scenes stay as they are, and pressing it again only updates the links.</p>'
+    + options
+    + '<p class="row"><span class="grow note">OBS not reachable from this browser? Download the scenes, then in OBS: Scene Collection, Import, and switch to it.</span><a class="button ghost" href="' + esc(obsFrom(t) + "/obs-collection.json" + (query ? "?" + query : "")) + '" download>Download for OBS</a></p></section>';
 }
 /** Pairing an OBS on another PC, and the paired ones; only for an organizer, who has their own links. */
 function obsDeskPair(t) {
   if (!streamMine) return "";
   const devices = streamMine.devices || [];
-  return '<section id="obs-pairing"><h3>OBS on another PC</h3>'
-    + '<p class="note">For a streamer\\'s or caster\\'s PC, with no link to send: in OBS there, Docks, Custom Browser Docks, add <b>' + esc(location.host) + '/overlay/dock</b>, Apply. The dock shows a code.</p>'
-    + '<form id="obs-pair" class="row"><label>OBS waiting to pair: code <input name="code" maxlength="8" size="9" placeholder="K7Q-4MD" autocomplete="off" autocapitalize="characters" required></label>' + obsTableSelect(t, streamTable(t), "name", "stream") + '<button class="primary">Pair</button></form>'
-    + '<p class="note">A paired OBS shows that table of the event you pin, else your live event, and follows your next events. Its dock then has Set up OBS on this PC, the same Add to OBS.</p>'
+  return '<section class="panel" id="obs-pairing"><h2>OBS on another PC</h2>'
+    + '<p class="note">For a streamer or caster, with no link to send. In OBS there: Docks, Custom Browser Docks, add <b>' + esc(location.host) + '/overlay/dock</b>, Apply. The dock shows a code to type here.</p>'
+    + '<form id="obs-pair"><div class="row"><label>Code <input name="code" maxlength="8" size="9" placeholder="K7Q-4MD" autocomplete="off" autocapitalize="characters" required></label>' + obsTableSelect(t, streamTable(t), "name", "stream") + '<button>Pair</button></div></form>'
+    + '<p class="note">It shows that table of the event on your overlays, and of your next events. Its dock then has its own Add to OBS, under Set up OBS on this PC.</p>'
     + (devices.length ? '<h3>Paired OBS</h3><ul>' + devices.map((d) => '<li class="row"><span class="grow">Table ' + d.stream + ' <span class="note">paired ' + esc(new Date(d.at).toLocaleString()) + '</span></span><button class="danger" data-obs-unpair="' + esc(d.id) + '">Remove</button></li>').join("") + '</ul>' : "")
     + '</section>';
 }

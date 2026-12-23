@@ -64,7 +64,7 @@ async function pair() {
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "the site answered " + r.status);
     p = await r.json();
   } catch (e) { box.innerHTML = '<p class="note">No code: ' + esc(e.message) + '. Trying again in 30 s.</p>'; setTimeout(pair, 30000); return; }
-  box.innerHTML = '<p class="code">' + esc(p.code) + '</p><p>On the tournament desk, open your event, then <b>Stream</b>, <b>OBS on another PC</b>. Type this code, pick the stream table and press <b>Pair</b>.</p>'
+  box.innerHTML = '<p class="code">' + esc(p.code) + '</p><p>On the tournament desk, open your event, then <b>Stream</b>, <b>OBS setup</b>, <b>OBS on another PC</b>. Type this code, pick the stream table and press <b>Pair</b>.</p>'
     + '<p class="note">The code works once, for 10 minutes; then a new one shows. Once paired, this dock follows the organizer\\'s next events by itself.</p>';
   poll(p.token);
 }

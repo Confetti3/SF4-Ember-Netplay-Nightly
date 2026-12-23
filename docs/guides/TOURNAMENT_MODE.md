@@ -293,9 +293,9 @@ sets wait until you choose, for example **Play off stream**.
 On the desk's **Stream** tab, **Add a streamer** picks from your entrants,
 the people in the tournament room now and your co-organizers. An account the
 event does not know yet (a station PC's second account) goes in by Discord
-user ID under **Add by Discord user ID instead**.
+user ID under **Someone else**.
 
-**Set up OBS** puts the overlays into OBS for you. On the PC with OBS open,
+**OBS setup** on that tab puts the overlays into OBS for you. On the PC with OBS open,
 pick the **Stream table**, type the OBS websocket password (Tools, WebSocket
 Server Settings, Show Connect Info; tick **Remember** to keep it in this
 browser only) and press **Add to OBS**. It makes the scenes Game,
@@ -306,7 +306,9 @@ updated, found right or could not do. Add the Game Capture of the game
 yourself. Your browser may ask to let the site reach apps on this device:
 allow it. If the browser cannot reach OBS, **Download for OBS** gives a
 Scene Collection to import in OBS (Scene Collection, Import). The caster dock
-still goes in by hand: Docks, Custom Browser Docks, paste the link.
+still goes in by hand: open **Set up by hand**, copy its link and paste it in
+OBS under Docks, Custom Browser Docks. The language, the size and switching
+scenes are under **Look and options**.
 
 For OBS on another PC, a streamer's or a caster's, nobody sends a link. In
 OBS there add a Custom Browser Dock with the site's address and

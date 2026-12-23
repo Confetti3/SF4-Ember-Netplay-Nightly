@@ -233,7 +233,7 @@ page without the permission does nothing.
 
 ### Add to OBS, the download and pairing
 
-The desk's Set up OBS card writes the overlays into OBS itself
+The desk's OBS setup view writes the overlays into OBS itself
 (`src/obs-setup.ts`, `src/desk-obs.ts`). Its **Add to OBS** connects, only on
 the press, to obs-websocket 5 at `ws://127.0.0.1:4455` on the browser's own
 PC; the password is typed there and, with **Remember**, kept in that
