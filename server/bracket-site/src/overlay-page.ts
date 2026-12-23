@@ -208,7 +208,7 @@ export function overlayPage(id: string | { follow: string }, options: OverlayOpt
 <html lang="${options.lang}" class="${classes}" style="--scale: ${options.scale}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Ember ${options.kind}</title>
 <style>${OVERLAY_STYLE}</style></head>
-<body><div id="stage"></div>${typeof id !== "string" && options.kind === "dock" ? dockSetup(id.follow, options.lang) : ""}
+<body><div id="stage"></div>
 <script>const O = ${inline(settings)};
 const T = ${inline(textFor(options.lang))};
 const FIGHTERS = ${inline(FIGHTERS)};
@@ -216,5 +216,6 @@ ${RENDER}
 ${PHASE}
 ${FIT}
 ${LOOP}</script>
+${/* After the main script: Set up OBS uses its esc at once. */ typeof id !== "string" && options.kind === "dock" ? dockSetup(id.follow, options.lang) : ""}
 </body></html>`;
 }

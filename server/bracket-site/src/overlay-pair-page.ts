@@ -23,7 +23,7 @@ const SETUP_STYLE = `#obs-setup { margin-top: 10px; font-size: max(14px, .9em); 
 #obs-setup li { border: 0; padding: 2px 0; }
 .pair .code { font-size: 2.4em; letter-spacing: .12em; font-weight: 800; color: var(--accent); margin: 8px 0; }`;
 
-/** Put into a key's dock page: Add to OBS with the key's sources, and pairing again once the key is gone. */
+/** Put into a key's dock page after its main script, whose `esc` it uses: Add to OBS with the key's sources, and pairing again once the key is gone. */
 export function dockSetup(key: string, lang: string): string {
   return `<style>${SETUP_STYLE}</style><details id="obs-setup"><summary>Set up OBS on this PC</summary><div id="obs-setup-body"></div></details>
 <script>${OBS_LOGIC}

@@ -8,6 +8,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import vm from "node:vm";
 import { after, before, test } from "node:test";
 
 import { overlayOptions } from "../src/overlay-page.ts";
@@ -65,6 +66,35 @@ async function liveEvent(token: string, id: string) {
   for (const action of ["plan", "open_sign_ups"]) await call("PUT", `/tournaments/${id}/state`, token, { action });
   for (const n of [4, 5]) assert.equal((await call("POST", `/tournaments/${id}/entrants`, BOT, {}, { "x-discord-user": discordId(n) })).status, 201);
   assert.equal((await call("PUT", `/tournaments/${id}/state`, token, { action: "start" })).status, 200);
+}
+/**
+ * Runs a page's inline scripts in order in one shared scope, as a browser does, with stub page objects.
+ * Each script's error is kept, as a browser logs it and goes on with the next.
+ */
+async function runPage(html: string) {
+  const elements = new Map<string, any>();
+  const element = (id: string) => {
+    if (!elements.has(id)) elements.set(id, { id, innerHTML: "", textContent: "", value: "", checked: false, style: {}, classList: { toggle() {}, add() {}, remove() {} }, querySelector: () => null, querySelectorAll: () => [], setAttribute() {}, appendChild() {} });
+    return elements.get(id);
+  };
+  const fetched: string[] = [];
+  const answer = { ok: true, status: 200, headers: { get: () => null }, json: async () => ({ idle: true, sources: [] }), text: async () => "{}" };
+  const errors: string[] = [];
+  const stub = () => 0;
+  const context = vm.createContext({
+    document: { getElementById: element, querySelector: () => null, querySelectorAll: () => [], documentElement: element("html"), body: element("body"), createElement: () => element(`new${elements.size}`), addEventListener() {}, hidden: false },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    navigator: { permissions: { query: async () => ({ state: "denied" }) } },
+    location: { origin: base, search: "", host: "", replace() {} },
+    fetch: async (url: string) => { fetched.push(String(url)); return answer; },
+    setTimeout: stub, setInterval: stub, clearTimeout: stub, clearInterval: stub, requestAnimationFrame: stub, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
+    innerWidth: 1920, innerHeight: 1080, console,
+  });
+  for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    try { vm.runInContext(script!, context); } catch (error) { errors.push(String(error)); }
+  }
+  await new Promise((resolve) => setImmediate(resolve));
+  return { element, fetched, errors };
 }
 const ask = async () => (await call("POST", "/overlay/pair")).body as { code: string; token: string; expires_at: string };
 
@@ -133,6 +163,12 @@ test("an organizer pairs a waiting OBS to a table; the poll gives its key until 
   assert.match(page.headers.get("content-security-policy")!, /ws:\/\/127\.0\.0\.1:4455/);
   assert.match(page.body as string, /Set up OBS on this PC/);
   for (const [, script] of (page.body as string).matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(script!);
+  // The page's scripts run as a browser runs them, in order in one scope: Set up OBS draws its button, which asks for the key's sources.
+  const dockRun = await runPage(page.body as string);
+  assert.deepEqual(dockRun.errors, []);
+  assert.match(dockRun.element("obs-setup-body").innerHTML, /id="obs-go"/);
+  await dockRun.element("obs-go").onclick();
+  assert.ok(dockRun.fetched.some((url) => url.startsWith(`/overlays/${encodeURIComponent(key)}/obs-sources?`)), dockRun.fetched.join(" "));
 
   // Listed for the organizer, not for another; the organizer's own key is another one.
   const mine = (await call("GET", "/me/overlay", "a")).body;
