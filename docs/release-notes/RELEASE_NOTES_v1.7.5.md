@@ -32,6 +32,14 @@
 - Input delay is chosen from 1 to 5 frames (2 to 5 with Lower input lag on). 0 is no longer offered, because with under one frame of combined delay your opponent's game stutters.
 - Battle setup has a new Opponent's delay row under Input delay: the least delay you ask your opponent to play at. It starts on Safe, one frame (two with Lower input lag on), and can be set from 1 to 5 (2 to 5 with Lower input lag on). Rooms on this build and older builds do not mix: everyone in a room needs this build.
 
+## Tournaments
+
+- My matches, Bracket and Organize offer Connect Discord when your Discord account is not linked yet. They used to say "No matches" or that the tournament site could not be reached.
+- When a match arrives while you are on My matches, Left goes to its Play button.
+- The connection panel of a tournament set shows the route and ping to your opponent. In a room opened by a player already online it could stay on "Measuring" for the whole set. Other private rooms had the same fault in their ping.
+- The Stream Host panel has a new Set up OBS row. It adds the scenes Game, Intermission and Podium and Ember's overlays to OBS 28 or later, for the table that PC streams. Pressing it again updates them, and your own scenes are left alone. It names the event and says when its link is old.
+- What was tested: the local suite, and one tournament set played between two PCs on one home network. The steps behind Set up OBS were run against a real OBS on one PC, but not by clicking the row. Play over the internet, watching a set and opening a match from a link on the site were not tried on this build.
+
 ## Training: a new menu
 
 - Tap Start in Training to open the Training menu, and tap it again to close it. Hold Start for half a second to get the game's own pause menu instead; a bar on the screen fills while you hold. F6 still opens the menu on the keyboard.
