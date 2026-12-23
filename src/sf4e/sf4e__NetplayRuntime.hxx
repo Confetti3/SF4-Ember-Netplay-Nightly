@@ -25,6 +25,7 @@
 #include "../Dimps/Dimps.hxx"
 #include "../Dimps/Dimps__Pad.hxx"
 #include "../platform/HelperClient.hxx"
+#include "../platform/ObsLinkFile.hxx"
 #include "../session/IrohRoom.hxx"
 #include "../session/IrohMatchSession.hxx"
 #include "../session/RoomRecoveryRuntime.hxx"
@@ -158,6 +159,8 @@ struct Runtime {
     ULONGLONG discordLastPublish = 0;
     PresenceKey discordPresenceKey{};
     bool discordPresenceKeyValid=false;
+    // The Stream Host's obs-link.json, kept in step with the table this player streams.
+    platform::obs_link::File obsLink{platform::obs_link::DefaultPath()};
 
     input::Assignment input;
     bool inputInitialized = false;

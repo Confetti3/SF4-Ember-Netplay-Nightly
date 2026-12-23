@@ -87,7 +87,7 @@ void IdentityPanel::OpenHub(const std::string& event, MenuNavigation& nav) {
 
 bool IdentityPanel::KeepsTable(const ShellView& v) const {
     const auto& h = v.identity.hub;
-    return !hubEvent_.empty() && h.event == hubEvent_ && h.myStream > 0 && h.Stream(h.myStream);
+    return !hubEvent_.empty() && h.event == hubEvent_ && h.myStream > 0 && h.Mine();
 }
 
 void IdentityPanel::HubPoll(const ShellView& v, const std::string& screen) {
@@ -201,7 +201,7 @@ void IdentityPanel::HubRows(const ShellView& v, std::vector<MenuEntry>& rows, st
                 row.value = Score(s); row.userText = true; row.group = group(s);
                 // A streamer puts a set under way on their table; for anyone else a card informs.
                 const bool played = !s.matchId.empty() && s.state != "done";
-                if (streamer && played && h.Stream(h.myStream)) row.hint = loc::T("hub.show_on_stream");
+                if (streamer && played && h.Mine()) row.hint = loc::T("hub.show_on_stream");
                 else row.info = true;
                 rows.push_back(std::move(row));
             }
@@ -310,7 +310,7 @@ bool IdentityPanel::HubActivate(const MenuAction& a, const ShellView& v, MenuNav
     if (Starts(a.id, "hb-set:")) {
         // A streamer's A: the set goes on their table now, and they watch it, following that table.
         const auto* s = desk_board::FindSet(h.sets, After(a.id, "hb-set:"));
-        if (!s || h.role != "streamer" || !h.Stream(h.myStream) || s->matchId.empty()) return true;
+        if (!s || h.role != "streamer" || !h.Mine() || s->matchId.empty()) return true;
         SendItem(v, h.myStream, s->id, "now");
         HubWatch(v, h.event, s->id, s->matchId, h.myStream);
         hubReadAt_ = 0;

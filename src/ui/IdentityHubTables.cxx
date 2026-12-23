@@ -194,7 +194,7 @@ void IdentityPanel::AwayRows(const ShellView& v, std::vector<MenuEntry>& rows) c
 void IdentityPanel::ReplayRows(const ShellView& v, std::vector<MenuEntry>& rows) const {
     const auto& h = v.identity.hub;
     const bool organizer = h.role == "organizer";
-    if (!organizer && !(h.role == "streamer" && h.Stream(h.myStream))) return;
+    if (!organizer && !(h.role == "streamer" && h.Mine())) return;
     const std::string group = loc::T("hub.replays_event");
     for (const auto& r : h.replays) {
         const auto pick = replayGame_.find(r.set);

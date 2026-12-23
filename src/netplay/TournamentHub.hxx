@@ -125,5 +125,7 @@ struct Hub {
         for (const auto& s : streams) if (s.n == n) return &s;
         return nullptr;
     }
+    // The stream table the asker runs, or null.
+    const HubStream* Mine() const { return Stream(myStream); }
 };
 } }

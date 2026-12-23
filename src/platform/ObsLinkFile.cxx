@@ -8,36 +8,36 @@
 
 namespace sf4e { namespace platform { namespace obs_link {
 
-std::optional<Link> For(const netplay::Hub& hub, const std::string& discordUser) {
-    int n = hub.myStream;
-    if (n < 0 && !discordUser.empty())
-        for (const auto& s : hub.streams) if (s.streamerDiscord == discordUser) { n = s.n; break; }
-    if (n < 0 && hub.role == "organizer") n = 0;
-    const auto* stream = n >= 0 ? hub.Stream(n) : nullptr;
+std::optional<Link> For(const netplay::Hub& hub) {
+    const auto* stream = hub.Mine();
     if (!stream || stream->overlayUrl.empty() || hub.event.empty()) return std::nullopt;
-    return Link{hub.event, stream->overlayUrl, stream->n + 1};
+    return Link{hub.event, stream->overlayUrl, stream->table};
 }
 
 std::string Text(const Link& link) {
     return nlohmann::json{{"event", link.event}, {"overlay", link.overlay}, {"table", link.table}}.dump(2) + "\n";
 }
 
-Kept File::Keep(const Link& link) {
+Kept File::Keep(const Link& link, std::uint64_t nowMs) {
+    if (path_.empty() || held_ == link) return Kept::Unchanged;
+    if (failed_ == link && nowMs - failedAt_ < RetryMs) return Kept::Waiting;
     const auto text = Text(link);
-    if (text == held_ || text == failed_ || path_.empty()) return Kept::Unchanged;
     // The first look reads the file, so a start with the same link writes nothing.
-    if (held_.empty()) {
+    if (!looked_) {
+        looked_ = true;
         const auto read = durable::ReadBounded(path_, 64 * 1024);
-        if (read.status == durable::ReadStatus::Read) held_.assign(read.bytes.begin(), read.bytes.end());
-        if (text == held_) return Kept::Unchanged;
+        if (read.status == durable::ReadStatus::Read && std::string(read.bytes.begin(), read.bytes.end()) == text) {
+            held_ = link;
+            return Kept::Unchanged;
+        }
     }
     std::error_code error;
     std::filesystem::create_directories(path_.parent_path(), error);
     if (error || !durable::PublishReplace(path_, durable::PartialPath(path_), text.data(), text.size())) {
-        failed_ = text;
+        failed_ = link; failedAt_ = nowMs;
         return Kept::Failed;
     }
-    held_ = text; failed_.clear();
+    held_ = link; failed_.reset();
     return Kept::Written;
 }
 

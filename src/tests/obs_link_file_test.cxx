@@ -1,5 +1,5 @@
-// The Stream Host's OBS link file: which table's overlay link the asker
-// streams, and a file written only when that link changes.
+// The Stream Host's OBS link file: the overlay link of the table the site says
+// the asker streams, and a file written only when that link changes.
 #include "../platform/ObsLinkFile.hxx"
 #include "test_support.hxx"
 #include <nlohmann/json.hpp>
@@ -26,19 +26,16 @@ netplay::Hub Sample(const std::string& role, int myStream) {
 
 void Tables() {
     using platform::obs_link::For;
-    const auto own = For(Sample("streamer", 1), "");
+    // The table is the site's my_stream, as Hub::Mine reads it.
+    const auto own = For(Sample("streamer", 1));
     CHECK(own && own->overlay == Two && own->table == 2 && own->event == "larps");
-    // The streamer named by Discord account, when the hub gives no own table.
-    const auto named = For(Sample("player", -1), "22");
-    CHECK(named && named->table == 2);
-    const auto organizer = For(Sample("organizer", -1), "");
+    const auto organizer = For(Sample("organizer", 0));
     CHECK(organizer && organizer->overlay == One && organizer->table == 1);
-    CHECK(!For(Sample("player", -1), "33") && !For(Sample("viewer", -1), ""));
+    CHECK(!For(Sample("player", -1)) && !For(Sample("organizer", -1)));
     auto bare = Sample("streamer", 1); bare.streams[1].overlayUrl.clear();
-    CHECK(!For(bare, ""));
-    auto missing = Sample("streamer", 3);
-    CHECK(!For(missing, ""));
-    CHECK(!For(netplay::Hub{}, ""));
+    CHECK(!For(bare));
+    CHECK(!For(Sample("streamer", 3)));
+    CHECK(!For(netplay::Hub{}));
 }
 
 struct Folder {
@@ -63,26 +60,35 @@ void Files() {
     const auto path = folder.root / "stream-host" / "obs-link.json";
     const platform::obs_link::Link one{"larps", One, 1}, two{"larps", Two, 2};
     platform::obs_link::File file(path);
-    CHECK(file.Keep(one) == Kept::Written);
+    CHECK(file.Keep(one, 0) == Kept::Written);
     const auto json = nlohmann::json::parse(Read(path));
     CHECK(json["overlay"] == One && json["table"] == 1 && json["event"] == "larps");
-    CHECK(file.Keep(one) == Kept::Unchanged);
-    CHECK(file.Keep(two) == Kept::Written && Read(path) == platform::obs_link::Text(two));
+    CHECK(file.Keep(one, 0) == Kept::Unchanged);
+    CHECK(file.Keep(two, 0) == Kept::Written && Read(path) == platform::obs_link::Text(two));
     // A new run finds the same link there and writes nothing.
     const auto before = fs::last_write_time(path);
     platform::obs_link::File again(path);
-    CHECK(again.Keep(two) == Kept::Unchanged && fs::last_write_time(path) == before);
-    CHECK(again.Keep(one) == Kept::Written);
+    CHECK(again.Keep(two, 0) == Kept::Unchanged && fs::last_write_time(path) == before);
+    CHECK(again.Keep(one, 0) == Kept::Written);
     // No temporary is left beside it.
     int files = 0;
     for (const auto& entry : fs::directory_iterator(path.parent_path())) { (void)entry; ++files; }
     CHECK(files == 1);
 
-    // A folder that cannot be made fails once, then waits for another link.
-    { std::ofstream blocker(folder.root / "taken"); blocker << "x"; }
-    platform::obs_link::File blocked(folder.root / "taken" / "obs-link.json");
-    CHECK(blocked.Keep(one) == Kept::Failed && blocked.Keep(one) == Kept::Unchanged && blocked.Keep(two) == Kept::Failed);
-    CHECK(platform::obs_link::File(fs::path()).Keep(one) == Kept::Unchanged);
+    // A failed link waits, then is tried again: once the folder can be made, it is written.
+    const auto taken = folder.root / "taken";
+    { std::ofstream blocker(taken); blocker << "x"; }
+    platform::obs_link::File blocked(taken / "obs-link.json");
+    const auto retry = platform::obs_link::File::RetryMs;
+    CHECK(blocked.Keep(one, 1000) == Kept::Failed);
+    CHECK(blocked.Keep(one, 1000 + retry - 1) == Kept::Waiting);
+    CHECK(blocked.Keep(two, 1000) == Kept::Failed);
+    CHECK(blocked.Keep(two, 1000 + retry) == Kept::Failed);
+    CHECK(fs::remove(taken));
+    CHECK(blocked.Keep(two, 1000 + retry + 1) == Kept::Waiting);
+    CHECK(blocked.Keep(two, 1000 + 2 * retry) == Kept::Written && Read(taken / "obs-link.json") == platform::obs_link::Text(two));
+    CHECK(blocked.Keep(two, 1000 + 2 * retry) == Kept::Unchanged);
+    CHECK(platform::obs_link::File(fs::path()).Keep(one, 0) == Kept::Unchanged);
 }
 }
 
