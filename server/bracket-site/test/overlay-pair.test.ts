@@ -236,3 +236,11 @@ test("wrong codes are limited per organizer, so a waiting OBS's code is not gues
   clock += 60_000;
   assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: pair.code })).status, 200);
 });
+
+test("the pairing code stays on one line in a narrow new dock", () => {
+  // A new Custom Browser Dock opens about 96 px wide; the code wrapped one character per line there.
+  const css = /\.pair \.code \{([^}]*)\}/.exec(pairPage(overlayOptions("dock", new URLSearchParams())));
+  assert.ok(css);
+  assert.match(css[1]!, /white-space: nowrap/);
+  assert.match(css[1]!, /font-size: clamp\(/);
+});
