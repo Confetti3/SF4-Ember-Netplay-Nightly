@@ -239,3 +239,35 @@ test("the Set up OBS card has Add to OBS, the download, the table pick and pairi
   assert.ok(!theirs.includes("obs-pair"));
   assert.match(theirs, /href="\/tournaments\/cup\/obs-collection.json" download>/);
 });
+
+test("the streamer pick: read once, then only its options change; after Add streamer it is read again", async () => {
+  const T = (id: string) => "/tournaments/" + encodeURIComponent(id);
+  const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+  const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
+  const asked: string[] = [];
+  let answers = [[{ discord: "300000000000000004", name: "Ann", why: "entrant" }], []];
+  const api = async (method: string, path: string) => {
+    asked.push(`${method} ${path}`);
+    return path.endsWith("/hub/people") ? { people: answers.shift() } : new Promise(() => {});
+  };
+  const form: any = { who: { innerHTML: "", value: "", selectedOptions: [] }, discord: { value: "" }, name: { value: "" }, kind: { value: "stream_only" }, table: { value: "1" } };
+  const page = { getElementById: (id: string) => (id === "streamer-add" ? form : id === "error" ? { textContent: "" } : null), querySelector: () => null, querySelectorAll: () => [] };
+  const run = new Function("esc", "T", "bySet", "act", "api", "location", "localStorage", "ME", "document", "$", `${script}\nreturn (t, again) => streamHandlers(t, again);`)(
+    esc, T, () => 0, async () => ({}), api, { origin: ORIGIN }, { getItem: () => null, setItem() {} }, { discord: "1" }, page, page.getElementById);
+  const t = { id: "cup", entrants: [], organizers: ["1"], stream: { set: null, queue: [], casters: [] }, streams: [] };
+  let redraws = 0;
+  run(t, () => redraws++);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(form.who.innerHTML, /<option value="300000000000000004">Ann \(entrant\)<\/option>/);
+  assert.equal(redraws, 0);
+  assert.deepEqual(asked.filter((each) => each.endsWith("/me/overlay")).length, 1, "the answer binds nothing again");
+  // Ann is added: the redraw reads the pick again, without her.
+  form.who.selectedOptions = [{ value: "300000000000000004" }];
+  form.onsubmit({ preventDefault() {} });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(redraws, 1);
+  run(t, () => redraws++);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(asked.filter((each) => each.endsWith("/hub/people")).length, 2);
+  assert.doesNotMatch(form.who.innerHTML, /Ann/);
+});
