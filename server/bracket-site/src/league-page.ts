@@ -8,7 +8,7 @@ import { escape, isFull, PUBLIC, tag, when } from "./page.ts";
 import { aheadWeeks, type Series } from "./series.ts";
 import { foot, head, type Nav } from "./style.ts";
 import type { Team } from "./team.ts";
-import type { Tournament } from "./tournament.ts";
+import { upcoming as upcomingOf, type Tournament } from "./tournament.ts";
 
 const EVERY: Record<Series["every"], string> = { weekly: "Every week", biweekly: "Every two weeks", monthly: "Every month" };
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -55,7 +55,7 @@ function eventCard(t: Tournament): string {
 export function seriesPage(series: Series, events: Tournament[], season: { league: League; season: Season } | null, nav: Nav): string {
   const schedule = series.every === "monthly" ? `${EVERY.monthly}, the ${ordinal(series.day!)}` : `${EVERY[series.every]}, ${DAYS[series.weekday!]}`;
   // Events are made in start order; an organizer may move one, so order by start.
-  const upcoming = events.filter((each) => ["planned", "sign_ups", "check_in", "live"].includes(each.state)).sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""));
+  const upcoming = upcomingOf(events);
   const next = upcoming[0];
   const later = upcoming.slice(1);
   const joinable = next?.state === "sign_ups" && !isFull(next);

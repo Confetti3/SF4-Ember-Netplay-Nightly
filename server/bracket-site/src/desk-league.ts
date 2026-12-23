@@ -140,10 +140,10 @@ async function leagueDash(id, seasonId) {
     again();
   };
 }
-/** The season's finals, picked by title; the one set now stays in the list when it is not among the events coming up. */
+/** The season's finals, picked by title; the one set now stays in the list when it is not among the asker's events still to start. */
 function finalsPick(d) {
   const now = d.season.finals?.tournament ?? "";
-  const events = d.coming.map((t) => [t.id, t.title]);
+  const events = d.finals_choices.map((t) => [t.id, t.title]);
   if (now && !events.some(([id]) => id === now)) events.push([now, d.finals?.title ?? now]);
   return '<select name="finals"><option value="">None</option>' + events.map(([id, title]) => '<option value="' + esc(id) + '"' + (id === now ? " selected" : "") + '>' + esc(title) + '</option>').join("") + '</select>';
 }

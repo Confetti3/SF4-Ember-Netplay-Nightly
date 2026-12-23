@@ -5,7 +5,7 @@ import type { IncomingMessage } from "node:http";
 import { seasonAwards } from "./awards.ts";
 import { Conflict } from "./bracket.ts";
 import { DISCORD_ID, fail, readJson, SLUG, text, WEBHOOK, whole, type Json, type Route } from "./http.ts";
-import { DEFAULT_MIN_ENTRANTS, DEFAULT_POINTS, seasonState, standings, TIEBREAKERS, type Adjustment, type League, type Season, type Tiebreaker } from "./league.ts";
+import { currentSeason, DEFAULT_MIN_ENTRANTS, DEFAULT_POINTS, seasonState, standings, TIEBREAKERS, type Adjustment, type League, type Season, type Tiebreaker } from "./league.ts";
 import { push } from "./live.ts";
 import { advance, applyTemplate, dueStarts, spawn, seasonFor, type Series, type Template } from "./series.ts";
 import type { Store } from "./store.ts";
@@ -53,7 +53,7 @@ export function leagueRoutes(context: Context): Route[] {
         return [201, league];
       },
     ],
-    ["GET", /^\/leagues$/, () => [200, { leagues: store.leagues().map(({ feed: _, ...league }) => league) }]],
+    ["GET", /^\/leagues$/, () => [200, { leagues: store.leagues().map(({ feed: _, ...league }) => ({ ...league, current: currentSeason(league, now())?.id ?? null })) }]],
     [
       "GET",
       /^\/leagues\/([^/]+)$/,

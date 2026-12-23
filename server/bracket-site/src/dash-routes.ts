@@ -3,16 +3,15 @@
 import type { IncomingMessage } from "node:http";
 
 import { fail, readJson, type Route } from "./http.ts";
-import { counted, finishedAt, placements, seasonState, standings, type League, type Season } from "./league.ts";
+import { counted, currentSeason, finishedAt, placements, seasonState, standings, type League, type Season } from "./league.ts";
 import { events, type Context } from "./league-routes.ts";
 import type { Series } from "./series.ts";
 import type { Store } from "./store.ts";
-import { move, type Tournament } from "./tournament.ts";
+import { beforeLive, byStart, move, type Tournament } from "./tournament.ts";
 
 const DAY = 86_400_000;
 const OVER = ["finished", "archived", "cancelled"];
 const short = (t: Tournament) => ({ id: t.id, title: t.title, state: t.state, starts_at: t.starts_at, players: t.team ? (t.teams ?? []).length : t.entrants.length });
-const byStart = (a: Tournament, b: Tournament) => (a.starts_at ?? "~").localeCompare(b.starts_at ?? "~");
 
 export function dashRoutes(context: Context): Route[] {
   const { store, now } = context;
@@ -32,7 +31,10 @@ export function dashRoutes(context: Context): Route[] {
       (request, [id], url) => {
         const league = store.league(id!) ?? fail(404, `no league ${id}`);
         managing(request, league);
-        return [200, leagueDashboard(store, league, url.searchParams.get("season"), now())];
+        const who = context.signedIn(request);
+        // The finals may be any event of theirs still to start, one of the league's or not.
+        const finals_choices = store.all().filter((each) => beforeLive(each) && context.manages(who, each)).sort(byStart).map(({ id, title }) => ({ id, title }));
+        return [200, { ...leagueDashboard(store, league, url.searchParams.get("season"), now()), finals_choices }];
       },
     ],
     [
@@ -93,14 +95,14 @@ export function dashRoutes(context: Context): Route[] {
 
 /**
  * A league's dashboard for one season (`season`, or the one running now,
- * else the latest): how far the season is, its numbers, the top of its
+ * else as `currentSeason` picks): how far the season is, its numbers, the top of its
  * table with each player's last 3 results, what is coming and its series.
  */
 export function leagueDashboard(store: Store, league: League, seasonId: string | null, now: string) {
   const seasons = league.seasons.map((each) => ({ id: each.id, title: each.title, state: seasonState(each, now), starts_at: each.starts_at ?? null, ends_at: each.ends_at ?? null }));
   const season: Season | undefined = seasonId
     ? (league.seasons.find((each) => each.id === seasonId) ?? fail(404, `no season ${seasonId}`))
-    : (league.seasons.find((each) => seasonState(each, now) === "running") ?? league.seasons.at(-1));
+    : currentSeason(league, now);
   const all = store.all();
   const leagueSeries = store.allSeries().filter((each) => each.league === league.id);
   const ofLeague = (t: Tournament) => (t.season !== null && league.seasons.some((each) => each.id === t.season)) || leagueSeries.some((each) => each.id === t.series?.id);

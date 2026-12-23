@@ -10,7 +10,7 @@ import { setLabel, status, type BracketSet } from "./bracket.ts";
 import { matchPage } from "./ember-link.ts";
 import { isDouble } from "./group.ts";
 import { playedSets } from "./league.ts";
-import { byHand, type Tournament } from "./tournament.ts";
+import { byHand, byTime, type Tournament } from "./tournament.ts";
 
 const BRIDGE_ID = /^brg_[A-Za-z0-9_-]{1,64}$/;
 const MATCH_ID = /^emt_[A-Za-z0-9-]{1,64}$/;
@@ -22,6 +22,12 @@ export function playUrl(bridgeId: string | undefined, ember_match: string | unde
 
 /** A 1v1 set (or a team event's leg) being played through Ember: both players known, not decided, its Ember match made, no test player. */
 export const playable = (set: BracketSet) => !set.winner && status(set) === "open" && !!set.ember_match && !byHand(set) && !!set.entries[0] && !!set.entries[1];
+
+/** The set `ember` has to play now (a team event's: their leg): one being played through Ember, else the first with both players known. */
+export function currentSet(tournament: Tournament, ember: string): BracketSet | undefined {
+  const sets = playedSets(tournament).filter((set) => !set.winner && set.entries.includes(ember) && set.entries.every((entry) => entry));
+  return sets.find(playable) ?? sets[0];
+}
 
 /** Who reads a tournament's JSON: their Ember ID in it, and whether they are its staff (an organizer or a streamer). */
 export interface Viewer {
@@ -79,7 +85,7 @@ export function nowAndNext(tournament: Tournament, link: Linking, name: (id: str
   const mine = (set: BracketSet) => !!link.me && set.entries.includes(link.me);
   const sets = playedSets(tournament)
     .filter((set) => !set.winner && status(set) === "open" && set.entries[0] && set.entries[1])
-    .sort((a, b) => Number(mine(b)) - Number(mine(a)) || Number(b.underway) - Number(a.underway) || (a.open_since ?? "~").localeCompare(b.open_since ?? "~"))
+    .sort((a, b) => Number(mine(b)) - Number(mine(a)) || Number(b.underway) - Number(a.underway) || byTime(a.open_since, b.open_since))
     .slice(0, 8);
   if (!sets.length) return "";
   const rows = sets.map((set) => {

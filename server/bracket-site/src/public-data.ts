@@ -3,11 +3,11 @@
 // to do next. Drafts are left out: only their organizers know of them.
 import { setLabel } from "./bracket.ts";
 import { isDouble } from "./group.ts";
-import { playedSets, seasonState, standings, type League, type Season, type SeasonState } from "./league.ts";
-import { playable, playUrl } from "./page-matches.ts";
+import { currentSeason, seasonState, standings, type League, type Season, type SeasonState } from "./league.ts";
+import { currentSet, playable, playUrl } from "./page-matches.ts";
 import type { Series } from "./series.ts";
 import type { Store } from "./store.ts";
-import type { Tournament } from "./tournament.ts";
+import { byStart, upcoming, type Tournament } from "./tournament.ts";
 
 /** A league as a card: its season running now, else its last one. */
 export interface LeagueCard {
@@ -43,12 +43,9 @@ export interface HomeExtra {
   series?: SeriesCard[];
 }
 
-const UPCOMING: Tournament["state"][] = ["live", "check_in", "sign_ups", "planned"];
-const byStart = (a: Tournament, b: Tournament) => (a.starts_at ?? "~").localeCompare(b.starts_at ?? "~");
-
 export function leagueCards(store: Store, all: Tournament[], now: string): LeagueCard[] {
   return store.leagues().flatMap((league) => {
-    const season = league.seasons.find((each) => seasonState(each, now) === "running") ?? league.seasons.findLast((each) => seasonState(each, now) !== "upcoming") ?? league.seasons[0];
+    const season = currentSeason(league, now);
     if (!season) return [];
     const top = standings(season, all).slice(0, 3).map(({ name, points }) => ({ name, points }));
     return [{ id: league.id, title: league.title, season: { id: season.id, title: season.title, state: seasonState(season, now), ends_at: season.ends_at ?? null }, top }];
@@ -61,7 +58,7 @@ export function seriesCards(store: Store, all: Tournament[], league?: string): S
     .allSeries()
     .filter((series) => league === undefined || series.league === league)
     .map((series) => {
-      const next = all.filter((each) => series.made.includes(each.id) && UPCOMING.includes(each.state)).sort(byStart)[0];
+      const next = upcoming(all.filter((each) => series.made.includes(each.id)))[0];
       return {
         id: series.id,
         title: series.title,
@@ -84,9 +81,9 @@ export interface SeasonLinks {
 
 export function seasonLinks(store: Store, all: Tournament[], league: League, season: Season): SeasonLinks {
   const events = all.filter((each) => each.season === season.id && each.state !== "draft").sort(byStart);
-  const coming = (each: Tournament) => UPCOMING.includes(each.state);
+  const coming = upcoming(events);
   return {
-    events: [...events.filter(coming), ...events.filter((each) => !coming(each)).reverse()],
+    events: [...coming, ...events.filter((each) => !coming.includes(each)).reverse()],
     finals: all.find((each) => each.id === season.finals?.tournament && each.state !== "draft") ?? null,
     series: seriesCards(store, all, league.id),
     seasons: league.seasons.filter((each) => each !== season).map(({ id, title }) => ({ id, title })),
@@ -97,13 +94,12 @@ export function seasonLinks(store: Store, all: Tournament[], league: League, sea
 export function nextSteps(store: Store, all: Tournament[], me: string, bridgeId?: string): Step[] {
   const steps: Step[] = [];
   const nameOf = (t: Tournament, by: "discord" | "ember_id", id: string | null | undefined) => t.entrants.find((each) => each[by] === id)?.name ?? "?";
-  for (const t of all.filter((each) => UPCOMING.includes(each.state)).sort(byStart)) {
+  for (const t of upcoming(all)) {
     const { id, title, starts_at } = t;
     const entrant = t.entrants.find((each) => each.discord === me);
     if (t.state === "live") {
       const ember = entrant && !entrant.out ? entrant.ember_id : null;
-      const sets = ember ? playedSets(t).filter((set) => !set.winner && set.entries.includes(ember) && set.entries.every((entry) => entry)) : [];
-      const set = sets.find(playable) ?? sets[0];
+      const set = ember ? currentSet(t, ember) : undefined;
       if (set) steps.push({ kind: "match", id, title, round: setLabel(set, t.rounds, isDouble(t)), opponent: nameOf(t, "ember_id", set.entries.find((entry) => entry !== ember)), held: !!set.held, join: playable(set) ? playUrl(bridgeId, set.ember_match) : null });
       continue;
     }

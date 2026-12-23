@@ -218,9 +218,9 @@ test("a team event's leg not reached shows on the desk without the bracket set's
 test("the desk has words for a player the bot did not reach", () => {
   const desk = deskPage({ name: "Organizer", organizer: true, discord: discordId(1) });
   const why = /const WHY = \{([\s\S]*?)\n\};/.exec(desk)?.[1] ?? "";
-  // The desk's home lists every event's reasons: one without words there would leave the page empty.
-  const home = /const WHY = \{(.*)\};/.exec(desk)?.[1] ?? "";
-  for (const words of [why, home]) for (const reason of ["review", "waiting", "held", "not_reached"]) assert.match(words, new RegExp(`\\b${reason}: \\[`), reason);
+  // The desk's home reads the same words: a reason without them would leave that page empty.
+  assert.equal(desk.split("const WHY = {").length, 2);
+  for (const reason of ["review", "waiting", "held", "not_reached"]) assert.match(why, new RegExp(`\\b${reason}: \\[`), reason);
 });
 
 test("a player presses Ready from their message when the tournament asks for it", async () => {

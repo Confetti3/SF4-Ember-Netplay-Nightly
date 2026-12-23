@@ -9,7 +9,7 @@ import { isDouble, overall } from "./group.ts";
 import { isPrivate } from "./live.ts";
 import { placements } from "./league.ts";
 import { directorOf, isReplay, itemSet, parseItem, streamable, streamAt, type Plate, type Stream } from "./stream.ts";
-import type { Tournament } from "./tournament.ts";
+import { byTime, type Tournament } from "./tournament.ts";
 
 export interface PlayerView {
   name: string;
@@ -160,7 +160,7 @@ function queue(tournament: Tournament, set: BracketSet | null, table: Stream): B
   const begun = new Set((tournament.ties ?? []).filter((tie) => tie.legs.length).map((tie) => tie.set));
   const next = sets
     .filter((each) => status(each) === "open" && !each.underway && !begun.has(each.id) && each.id !== set?.id && !queued.includes(each))
-    .sort((a, b) => (a.open_since ?? "~").localeCompare(b.open_since ?? "~") || order(tournament)(a, b));
+    .sort((a, b) => byTime(a.open_since, b.open_since) || order(tournament)(a, b));
   return [...queued, ...next].slice(0, QUEUE_SHOWN);
 }
 

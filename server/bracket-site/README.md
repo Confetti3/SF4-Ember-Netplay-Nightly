@@ -122,7 +122,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `DELETE /tournaments/{id}/votes/{category}/{discord}` | its organizers | voids a vote |
 | `POST /tournaments/{id}/vote/close` | its organizers | closes it before its time; its winners get their awards, and the counts go into the report |
 | `POST /leagues` | organizer | `{ "id", "title" }` |
-| `GET /leagues`, `GET /leagues/{id}` | anyone | the leagues, or one and its seasons |
+| `GET /leagues`, `GET /leagues/{id}` | anyone | the leagues, each with the ID of its `current` season (the one running, else the last that has begun, else the first to come), or one and its seasons |
 | `POST /leagues/{id}/seasons` | its organizers | `{ "id", "title", "points", "best_of", "starts_at", "ends_at", "tiers", "min_entrants", "tiebreakers", "finals" }`; a season ID is unique on the site |
 | `PATCH /leagues/{id}/seasons/{season}` | its organizers | the same settings, until it is closed |
 | `POST /leagues/{id}/seasons/{season}/adjustments` | its organizers | `{ "discord", "name", "points", "reason", "tournament"? }`: a public points change |

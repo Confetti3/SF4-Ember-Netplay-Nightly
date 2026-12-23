@@ -6,11 +6,7 @@ export const HOME_DESK = `
 const owns = (x) => ME.admin || (x.organizers || []).includes(ME.discord);
 const shortDate = (iso) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const ORDINAL = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th");
-/** The season running now, else the last one still open. */
-function seasonNow(league, at) {
-  const open = league.seasons.filter((s) => !s.closed_at);
-  return open.find((s) => (!s.starts_at || Date.parse(s.starts_at) <= at) && (!s.ends_at || Date.parse(s.ends_at) >= at)) ?? open.at(-1) ?? null;
-}
+const seasonNow = (league) => league.seasons.find((s) => s.id === league.current) ?? null;
 const hubNew = (look) => '<p class="actions"><a class="button' + look + '" href="#create/series">New series</a><a class="button' + look + '" href="#create/league">New league</a></p>';
 const WHEN = { live: 0, check_in: 1, sign_ups: 2, planned: 3, draft: 4, finished: 5, archived: 6, cancelled: 7 };
 const FILTERS = [["now", "Live and upcoming", ["live", "check_in", "sign_ups", "planned"]], ["done", "Finished", ["finished", "archived", "cancelled"]], ["draft", "Drafts", ["draft"]]];
@@ -24,12 +20,11 @@ async function home() {
   // What needs them: each running event's attention list, and seasons past their end that are still open.
   const running = tournaments.filter((t) => t.state === "live" || t.state === "check_in");
   const attention = await Promise.all(running.map((t) => api("GET", "/tournaments/" + encodeURIComponent(t.id) + "/attention").then((a) => [t, a]).catch(() => [t, null])));
-  const WHY = { review: ["bad", "Needs review", "a game waits for your decision", "Open games"], waiting: ["planned", "Not started", "", "Open sets"], held: ["", "Held", "you are holding it", "Open sets"], not_reached: ["planned", "Not messaged", "the bot could not send the match link privately", "Open sets"] };
   const needs = [];
   for (const [t, a] of attention) {
     if (!a) continue;
     for (const p of a.problems) needs.push(["bad", "Problem reported", esc(t.title), esc(p.round_label) + ", " + esc(p.from) + ": " + esc(p.text), "#" + encodeURIComponent(t.id) + "?tab=sets", "Open sets"]);
-    for (const s of a.sets) needs.push([WHY[s.reason][0], WHY[s.reason][1], esc(t.title), esc(s.round_label) + ": " + esc(s.players.join(" vs ")) + (s.reason === "waiting" && s.since ? ", waiting " + ago(s.since) : WHY[s.reason][2] ? ", " + WHY[s.reason][2] : ""), "#" + encodeURIComponent(t.id) + "?tab=sets", WHY[s.reason][3]]);
+    for (const s of a.sets) needs.push([...WHY[s.reason].slice(0, 2), esc(t.title), esc(s.round_label) + ": " + esc(s.players.join(" vs ")) + (s.reason === "waiting" && s.since ? ", waiting " + ago(s.since) : ""), "#" + encodeURIComponent(t.id) + "?tab=sets", s.reason === "review" ? "Open games" : "Open sets"]);
     if (a.not_checked_in.length) needs.push(["planned", "Not checked in", esc(t.title), a.not_checked_in.length + " of " + t.entrants.length + " players", "#" + encodeURIComponent(t.id) + "?tab=entrants", "Entrants"]);
     if (a.no_team?.length) needs.push(["planned", "No team", esc(t.title), a.no_team.length + " players without a team", "#" + encodeURIComponent(t.id) + "?tab=entrants", "Teams"]);
     if (a.unlinked.length) needs.push([a.test_players ? "planned" : "bad", "No Ember ID", esc(t.title), esc(a.unlinked.join(", ")) + (a.test_players ? " joins as a test player" : " would be left out at the start"), "#" + encodeURIComponent(t.id) + "?tab=entrants", "Entrants"]);
@@ -38,9 +33,9 @@ async function home() {
     needs.push(["", "Season over", esc(l.title) + " · " + esc(s.title), "ended " + new Date(s.ends_at).toLocaleDateString() + "; close it to freeze the table and fill the finals", "#league/" + encodeURIComponent(l.id), "Close season"]);
   }
   // A league card shows its season's top 3.
-  const tables = await Promise.all(myLeagues.map((l) => { const s = seasonNow(l, at); return s ? api("GET", "/leagues/" + encodeURIComponent(l.id) + "/seasons/" + encodeURIComponent(s.id) + "/standings").catch(() => null) : null; }));
+  const tables = await Promise.all(myLeagues.map((l) => { const s = seasonNow(l); return s ? api("GET", "/leagues/" + encodeURIComponent(l.id) + "/seasons/" + encodeURIComponent(s.id) + "/standings").catch(() => null) : null; }));
   const leagueCard = (l, i) => {
-    const s = seasonNow(l, at);
+    const s = seasonNow(l);
     const from = s && s.starts_at ? Date.parse(s.starts_at) : null, to = s && s.ends_at ? Date.parse(s.ends_at) : null;
     const share = from !== null && to !== null && to > from ? Math.max(0, Math.min(1, (at - from) / (to - from))) : null;
     const top = (tables[i]?.standings ?? []).slice(0, 3);

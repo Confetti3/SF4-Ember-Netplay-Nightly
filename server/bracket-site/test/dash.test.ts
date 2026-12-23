@@ -99,6 +99,11 @@ test("the league dashboard: season progress, its numbers, standings with each pl
   assert.deepEqual(dash.coming.map((each: { id: string }) => each.id), ["ff-1", "ff-2", "ff-3", "ff-4"]);
   assert.deepEqual([dash.next.id, dash.series], ["ff-1", [{ id: "ff", title: "Friday Fights", every: "weekly", tier: null, paused: false, events: 4 }]]);
   assert.equal(dash.closable, false, "not before its end");
+  // The finals may be an event outside the league, a draft too; a finished one or another organizer's is not offered.
+  store.add({ ...finished("grand", null, [3, 4, 5, 6], "2027-02-06T19:00:00.000Z"), state: "draft" });
+  store.add({ ...finished("theirs", null, [3, 4, 5, 6], "2027-02-06T19:00:00.000Z"), state: "planned", organizers: [discordId(9)] });
+  const choices = (await org("GET", "/leagues/lg/dashboard")).body.finals_choices.map((each: { id: string }) => each.id);
+  assert.deepEqual([choices.includes("ff-1"), choices.at(-1), choices.includes("theirs"), choices.includes("w-1")], [true, "grand", false, false]);
   const autumn = (await org("GET", "/leagues/lg/dashboard?season=a26")).body;
   assert.deepEqual([autumn.season.id, autumn.tiles.events_counted, autumn.closable], ["a26", 0, true]);
   assert.equal((await org("GET", "/leagues/lg/dashboard?season=nope")).status, 404);
@@ -256,7 +261,7 @@ test("a captain who does not organize keeps a finished event's team, and nobody 
 
 test("the team screens: a refusal draws no team data, a team is got from a kept one or an event, and each role has its own card", async () => {
   const refused = await desk(() => {
-    throw new Error("only the team's captain may");
+    throw Object.assign(new Error("refused, in any words"), { status: 403 });
   });
   await refused.teamPage("emb");
   assert.match(refused.html(), /Only the team's captain can manage it\..*<a class="button" href="\/team\/emb">Team page<\/a>/);
@@ -290,7 +295,7 @@ test("the team screens: a refusal draws no team data, a team is got from a kept 
 
 test("the season's finals are picked by title, and one not coming up stays in the list", async () => {
   const { finalsPick } = await desk(() => ({}));
-  const coming = [{ id: "cup", title: "Winter Cup" }];
-  assert.equal(finalsPick({ season: {}, coming, finals: null }), '<select name="finals"><option value="">None</option><option value="cup">Winter Cup</option></select>');
-  assert.match(finalsPick({ season: { finals: { tournament: "old" } }, coming, finals: { title: null } }), /<option value="old" selected>old<\/option>/);
+  const finals_choices = [{ id: "cup", title: "Winter Cup" }];
+  assert.equal(finalsPick({ season: {}, finals_choices, finals: null }), '<select name="finals"><option value="">None</option><option value="cup">Winter Cup</option></select>');
+  assert.match(finalsPick({ season: { finals: { tournament: "old" } }, finals_choices, finals: { title: null } }), /<option value="old" selected>old<\/option>/);
 });

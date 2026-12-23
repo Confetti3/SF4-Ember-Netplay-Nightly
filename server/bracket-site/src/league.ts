@@ -88,6 +88,12 @@ export function seasonState(season: Season, now: string): SeasonState {
   return "running";
 }
 
+/** The season a league shows first: the one running now, else the last that has begun, else the first to come. */
+export function currentSeason(league: Pick<League, "seasons">, now: string): Season | undefined {
+  const seasons = [...league.seasons].sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""));
+  return seasons.find((each) => seasonState(each, now) === "running") ?? seasons.findLast((each) => seasonState(each, now) !== "upcoming") ?? seasons[0];
+}
+
 /** The 1v1 sets a tournament's players played: a team event's legs, or its bracket. */
 export function playedSets(tournament: Tournament): BracketSet[] {
   return tournament.team ? (tournament.ties ?? []).flatMap((tie) => tie.legs) : tournament.sets;

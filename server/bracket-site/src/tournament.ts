@@ -144,6 +144,14 @@ const MOVES: Record<Action, [State[], State]> = {
 
 export const ACTIONS = Object.keys(MOVES) as Action[];
 
+/** Orders two ISO times, the earlier first; without one last. */
+export const byTime = (a: string | null | undefined, b: string | null | undefined) => (a && b ? a.localeCompare(b) : Number(!a) - Number(!b));
+/** In start order; without a start last. */
+export const byStart = (a: Tournament, b: Tournament) => byTime(a.starts_at, b.starts_at);
+
+/** On now or still to come, in start order; a draft is only its organizers'. */
+export const upcoming = (tournaments: Tournament[]) => tournaments.filter((each) => ["planned", "sign_ups", "check_in", "live"].includes(each.state)).sort(byStart);
+
 /** Before the bracket is made: entrants and settings may change. */
 export function beforeLive(tournament: Tournament): boolean {
   return ["draft", "planned", "sign_ups", "check_in"].includes(tournament.state);
