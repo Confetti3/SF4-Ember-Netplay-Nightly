@@ -7,14 +7,20 @@
 // follows their pinned or live event (`overlay-follow.ts`). A code lasts 10
 // minutes and pairs once; removing the OBS on the desk stops its links.
 import { randomBytes, randomInt } from "node:crypto";
+import type { IncomingMessage } from "node:http";
+import { isIP } from "node:net";
 
 import { fail, readJson, type Route } from "./http.ts";
 import { newKey } from "./overlay-follow.ts";
 import type { OverlayContext } from "./overlay-routes.ts";
 
 export const PAIR_MS = 10 * 60_000;
-/** At most this many codes wait at once, so nobody fills the table. */
+/** Codes one address may ask for per PAIR_MS: a dock asks again only when its code lapses or it reloads. */
+export const ASKS_PER_ADDRESS = 10;
+/** At most this many codes wait at once, a backstop behind the limit per address. */
 export const MAX_WAITING = 500;
+/** Wrong codes an organizer may type per minute, so codes are not guessed. */
+export const MISSES_PER_MINUTE = 10;
 /** No 0/O or 1/I: the code is read off a screen and typed. */
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const TOKEN = /^[A-Za-z0-9_-]{32}$/;
@@ -29,16 +35,48 @@ export function codeOf(typed: unknown): string | null {
 }
 export const shownCode = (code: string) => `${code.slice(0, 3)}-${code.slice(3)}`;
 
+/**
+ * Who asks: the one X-Real-IP the proxy sets (nginx overwrites the client's),
+ * else the connection's address. Without a proxy in front the header could be
+ * made up, and then only MAX_WAITING holds.
+ */
+export function askerOf(request: IncomingMessage): string {
+  const real = request.headers["x-real-ip"];
+  return typeof real === "string" && isIP(real.trim()) ? real.trim() : (request.socket.remoteAddress ?? "");
+}
+
+/** Times per key within `span` ms, at most `most` each, in memory (a restart forgets them), for at most KEYS keys. */
+const KEYS = 4096;
+export function windowed(span: number, most: number) {
+  const seen = new Map<string, number[]>();
+  const recent = (key: string, at: number) => (seen.get(key) ?? []).filter((each) => at - each < span);
+  return {
+    /** Whether key has used up its window at `at`. */
+    full: (key: string, at: number) => recent(key, at).length >= most,
+    /** Counts one for key at `at`; false when the table holds KEYS other keys still in their window. */
+    note(key: string, at: number): boolean {
+      if (!seen.has(key) && seen.size >= KEYS) for (const [other] of seen) if (!recent(other, at).length) seen.delete(other);
+      if (!seen.has(key) && seen.size >= KEYS) return false;
+      seen.set(key, [...recent(key, at), at]);
+      return true;
+    },
+  };
+}
+
 export function pairRoutes(context: OverlayContext): Route[] {
   const { store } = context;
   const now = () => new Date(context.now());
+  const asks = windowed(PAIR_MS, ASKS_PER_ADDRESS);
+  const misses = windowed(60_000, MISSES_PER_MINUTE);
   return [
     [
       "POST",
       /^\/overlay\/pair$/,
-      () => {
-        // Public: the OBS asking is signed in nowhere.
+      (request) => {
+        // Public: the OBS asking is signed in nowhere, so it is limited by its address.
         const at = now();
+        const asker = askerOf(request);
+        if (asks.full(asker, at.getTime()) || !asks.note(asker, at.getTime())) fail(429, "this network asked for many codes; try again in a few minutes");
         if (store.pairsWaiting(at.toISOString()) >= MAX_WAITING) fail(429, "too many OBS wait to pair; try again in a few minutes");
         const expires = new Date(at.getTime() + PAIR_MS).toISOString();
         for (let tries = 0; tries < 5; tries++) {
@@ -75,7 +113,13 @@ export function pairRoutes(context: OverlayContext): Route[] {
         const code = codeOf(body.code) ?? fail(400, "code is the 6 letters and digits the OBS shows, such as K7Q-4MD");
         const stream = body.stream ?? 1;
         if (!Number.isInteger(stream) || (stream as number) < 1 || (stream as number) > 4) fail(400, "stream is the stream table, 1 to 4");
-        const pair = store.pairOf("code", code) ?? fail(404, "no OBS waits with that code; check it in the OBS dock");
+        const at = now().getTime();
+        if (misses.full(discord, at)) fail(429, "too many wrong codes; wait a minute, then check the code in the OBS dock");
+        const pair = store.pairOf("code", code);
+        if (!pair) {
+          misses.note(discord, at);
+          fail(404, "no OBS waits with that code; check it in the OBS dock");
+        }
         if (pair.key) fail(409, "that code already paired an OBS");
         if (pair.expires < now().toISOString()) fail(410, "that code lapsed; the OBS shows a new one");
         const device = { id: randomBytes(9).toString("base64url"), key: newKey(), discord, stream: stream as number, at: now().toISOString() };

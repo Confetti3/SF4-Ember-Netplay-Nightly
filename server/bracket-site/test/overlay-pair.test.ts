@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 
-import { codeOf, PAIR_MS } from "../src/overlay-pair.ts";
+import { ASKS_PER_ADDRESS, codeOf, MISSES_PER_MINUTE, PAIR_MS } from "../src/overlay-pair.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
 
@@ -158,4 +158,23 @@ test("the Scene Collection download carries the key's links and the director's s
   const file2 = (await call("GET", "/tournaments/pa1/obs-collection.json?scenes=1&stream=2")).body;
   assert.deepEqual(asked.body.sources.map((s: { settings: object }) => s.settings), file2.sources.filter((s: { id: string }) => s.id === "browser_source").map((s: { settings: object }) => s.settings));
   assert.equal((await call("GET", "/tournaments/nope/obs-sources")).status, 404);
+});
+
+test("codes are limited per address, so nobody blocks pairing for everyone; the window passes", async () => {
+  const from = (address: string) => call("POST", "/overlay/pair", undefined, undefined, { "x-real-ip": address });
+  for (let i = 0; i < ASKS_PER_ADDRESS; i++) assert.equal((await from("203.0.113.7")).status, 201);
+  assert.equal((await from("203.0.113.7")).status, 429);
+  assert.equal((await from("198.51.100.2")).status, 201, "another address still gets a code");
+  assert.equal((await from("not an address")).status, 201, "a header that is no address counts as the connection's");
+  clock += PAIR_MS;
+  assert.equal((await from("203.0.113.7")).status, 201);
+});
+
+test("wrong codes are limited per organizer, so a waiting OBS's code is not guessed", async () => {
+  const pair = await ask();
+  for (let i = 0; i < MISSES_PER_MINUTE; i++) assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: "AAA-AAA" })).status, 404);
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: pair.code })).status, 429, "even the right code waits");
+  assert.equal((await call("POST", "/tournaments/pb1/stream/pair", "b", { code: "AAA-AAA" })).status, 404, "another organizer is not held");
+  clock += 60_000;
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: pair.code })).status, 200);
 });

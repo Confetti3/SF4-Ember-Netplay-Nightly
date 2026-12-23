@@ -28,8 +28,10 @@
 # and each secret is the first line of its file under $SITE_DATA/secrets
 # (0600). None of them goes into the repository.
 #
-# The site reads no client address, so the proxy's (10.10.10.1) needs no
-# setting; it only has to pass the Host and the whole path through.
+# The proxy (10.10.10.1) passes the Host and the whole path through, and
+# sets X-Real-IP to the client's address (Nginx Proxy Manager does by
+# default). The site reads that header only to limit OBS pairing codes per
+# address (src/overlay-pair.ts).
 services:
   site:
     image: ember-bracket-site
