@@ -84,7 +84,7 @@ void IdentityPanel::SeatTick(const ShellView& v, MenuNavigation& nav) {
     // A streamer who plays waits for their own set queued later on their own table, like a linked
     // player: by their table's kind, so an organizer who also plays on a table of their own does too.
     // An organizer's own table 1 is theirs without being its streamer, so it counts only when named.
-    const auto* mine = h.Stream(h.myStream);
+    const auto* mine = h.Mine();
     const bool theirs = mine && (h.role == "streamer" || h.myStream > 0 || (!v.identity.discordUser.empty() && mine->streamerDiscord == v.identity.discordUser));
     if (!seatWait_ && read && theirs && !h.meMatch.empty() && h.meSeat.state == HubSeat::State::Wait && h.meSeat.n == h.myStream)
         if (const auto* t = mine; t->streamerPlays)

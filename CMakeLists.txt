@@ -340,6 +340,7 @@ add_library(sf4e STATIC
     "src/sf4e/sf4e__NetplayRuntime__Social.cxx"
     "src/sf4e/sf4e__NetplayRuntime__RandomFighter.cxx"
     "src/sf4e/sf4e__NetplayRuntime__Status.cxx"
+    "src/platform/ObsLinkFile.cxx"
     "src/sf4e/sf4e__NetplayPresentation.cxx"
     "src/sf4e/sf4e__RuntimeBridge.hxx"
     "src/sf4e/sf4e__RuntimeBridge.cxx"

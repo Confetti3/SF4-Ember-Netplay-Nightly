@@ -273,6 +273,15 @@ static void PublishDiscordPresence(const RuntimeSnapshot& snapshot) {
     }
 }
 
+// The overlay link of the table this player streams, for the Stream Host's Set up OBS.
+static void PublishObsLink(const netplay::IdentityView& identity) {
+    const auto link = platform::obs_link::For(identity.hub);
+    if (!link) return;
+    const auto kept = runtime->obsLink.Keep(*link, GetTickCount64());
+    if (kept == platform::obs_link::Kept::Written) spdlog::info("Stream host: OBS link for table {} written", link->table);
+    else if (kept == platform::obs_link::Kept::Failed) spdlog::warn("Stream host: OBS link for table {} not written", link->table);
+}
+
 static void TraceSnapshot(const RuntimeSnapshot& snapshot) {
     {
         diag::ScopedTimer traceTimer(diag::OP_TRACE_ENQUEUE);
@@ -774,6 +783,7 @@ PostPublishState Publish() {
     snapshot.inviteOrigin = runtime->discordInvite.From();
     snapshot.discordStatus = loc::T(runtime->discordStatusId);
 	PublishDiscordPresence(snapshot);
+	PublishObsLink(snapshot.identity);
 	TraceSnapshot(snapshot);
     PostPublishState result{snapshot.session,snapshot.discordCanSwitch,snapshot.canOpenRoom};
     bridge::PublishRuntime(std::make_shared<const RuntimeSnapshot>(std::move(snapshot)));
