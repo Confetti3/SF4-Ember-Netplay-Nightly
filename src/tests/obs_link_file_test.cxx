@@ -57,9 +57,10 @@ std::string Read(const fs::path& path) {
 void Files() {
     Folder folder;
     // The panel's folder may not exist yet: the file makes it.
-    const auto path = folder.root / "stream-host" / "obs-link.json";
+    const auto dir = folder.root / "stream-host";
+    const auto path = dir / "obs-link.json";
     const platform::obs_link::Link one{"larps", One, 1}, two{"larps", Two, 2};
-    platform::obs_link::File file(path);
+    platform::obs_link::File file(dir);
     CHECK(file.Keep(one, 0) == Kept::Written);
     const auto json = nlohmann::json::parse(Read(path));
     CHECK(json["overlay"] == One && json["table"] == 1 && json["event"] == "larps");
@@ -67,7 +68,7 @@ void Files() {
     CHECK(file.Keep(two, 0) == Kept::Written && Read(path) == platform::obs_link::Text(two));
     // A new run finds the same link there and writes nothing.
     const auto before = fs::last_write_time(path);
-    platform::obs_link::File again(path);
+    platform::obs_link::File again(dir);
     CHECK(again.Keep(two, 0) == Kept::Unchanged && fs::last_write_time(path) == before);
     CHECK(again.Keep(one, 0) == Kept::Written);
     // No temporary is left beside it.
@@ -78,7 +79,7 @@ void Files() {
     // A failed link waits, then is tried again: once the folder can be made, it is written.
     const auto taken = folder.root / "taken";
     { std::ofstream blocker(taken); blocker << "x"; }
-    platform::obs_link::File blocked(taken / "obs-link.json");
+    platform::obs_link::File blocked(taken);
     const auto retry = platform::obs_link::File::RetryMs;
     CHECK(blocked.Keep(one, 1000) == Kept::Failed);
     CHECK(blocked.Keep(one, 1000 + retry - 1) == Kept::Waiting);

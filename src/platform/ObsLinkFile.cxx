@@ -1,10 +1,7 @@
 #include "ObsLinkFile.hxx"
 #include "DurableFile.hxx"
 #include "../common/BoundedRead.hxx"
-#include "../common/DataFolder.hxx"
 #include <nlohmann/json.hpp>
-#include <windows.h>
-#include <shlobj.h>
 
 namespace sf4e { namespace platform { namespace obs_link {
 
@@ -39,14 +36,6 @@ Kept File::Keep(const Link& link, std::uint64_t nowMs) {
     }
     held_ = link; failed_.reset();
     return Kept::Written;
-}
-
-std::filesystem::path DefaultPath() {
-    PWSTR appData = nullptr;
-    if (SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appData) != S_OK) return {};
-    std::filesystem::path path = std::filesystem::path(appData) / SF4E_DATA_FOLDER / L"stream-host" / L"obs-link.json";
-    CoTaskMemFree(appData);
-    return path;
 }
 
 } } }

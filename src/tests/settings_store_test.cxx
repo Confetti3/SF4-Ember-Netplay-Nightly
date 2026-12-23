@@ -445,6 +445,9 @@ int main() {
     CHECK(std::filesystem::create_directory(root));
     const auto path = root / L"migration";
     CHECK(std::filesystem::create_directory(path));
+    // The Stream Host panel's folder, for the launcher and the game alike (a path only, nothing read).
+    const auto data = sf4e::netplay::SettingsStore::DefaultDirectory();
+    CHECK(!data.empty() && sf4e::netplay::SettingsStore::StreamHostFolder() == (Path(data) / L"stream-host").wstring());
     const Json launcher = {{"displayName", "Saved player"}, {"inputDelay", 3}, {"roundCount", 7},
         {"roundTimeIntegral", 300}, {"editionSelect", 1}, {"sessionPort", 23456},
         {"relayHostSecret", "old-test-secret"}, {"relayRoomCode", "OLD1"}, {"relaySessionPort", 30001},

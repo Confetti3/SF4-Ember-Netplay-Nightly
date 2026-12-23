@@ -422,7 +422,7 @@ set_property(SOURCE src/platform/ApplicationServices.cxx src/platform/ReportWork
 # with its own launcher lock and link mailboxes (the game's end in NetplayRuntime and BackgroundPlay).
 # A define on the files that read it, as the version above.
 if(SF4E_TOURNAMENT_TEST)
-    set_property(SOURCE src/launcher/launcher.cxx src/launcher/netplay/netplay_persist.cxx src/launcher/StreamHostFiles.cxx
+    set_property(SOURCE src/launcher/launcher.cxx src/launcher/netplay/netplay_persist.cxx
         src/netplay/SettingsStore.cxx src/platform/ReplayFiles.cxx src/sf4e/sf4e__Platform.cxx src/training/TrainingCapture.cxx
         src/sf4e/sf4e__NetplayRuntime.cxx src/sf4e/sf4e__BackgroundPlay.cxx
         src/sidecar/sidecar.cxx src/launcher/update/github_release_client.cxx
