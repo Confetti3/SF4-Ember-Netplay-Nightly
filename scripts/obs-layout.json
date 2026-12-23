@@ -1,0 +1,14 @@
+{
+  "scenes": ["Game", "Intermission", "Podium"],
+  "sources": [
+    { "kind": "scoreboard", "name": "Ember scoreboard", "scenes": ["Game"] },
+    { "kind": "ticker", "name": "Ember ticker", "scenes": ["Game"] },
+    { "kind": "queue", "name": "Ember queue", "scenes": ["Game", "Intermission"] },
+    { "kind": "bracket", "name": "Ember bracket", "scenes": ["Intermission"] },
+    { "kind": "standings", "name": "Ember standings", "scenes": ["Intermission"] },
+    { "kind": "podium", "name": "Ember podium", "scenes": ["Podium"] }
+  ],
+  "width": 1920,
+  "height": 1080,
+  "fps": 30
+}

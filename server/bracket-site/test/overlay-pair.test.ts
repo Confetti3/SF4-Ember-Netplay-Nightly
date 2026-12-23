@@ -151,7 +151,7 @@ test("the Scene Collection download carries the key's links and the director's s
   assert.ok(!event.body.sources.some((s: { name: string }) => s.name === "Ember standings"), "an elimination event has no standings");
   assert.equal((await call("GET", "/overlays/AAAAAAAAAAAAAAAAAAAAAAAA/obs-collection.json")).status, 404);
   const sources = (await call("GET", `/overlays/${key}/obs-sources?scenes=1`)).body.sources;
-  assert.deepEqual(sources.map((s: { name: string }) => s.name), ["Ember scoreboard", "Ember queue", "Ember bracket", "Ember standings", "Ember podium", "Ember ticker"]);
+  assert.deepEqual(sources.map((s: { name: string }) => s.name), ["Ember scoreboard", "Ember ticker", "Ember queue", "Ember bracket", "Ember standings", "Ember podium"]);
   // The desk's Add to OBS for one event asks the site too: the same sources as that event's file.
   const asked = await call("GET", "/tournaments/pa1/obs-sources?scenes=1&stream=2");
   assert.equal(asked.status, 200);

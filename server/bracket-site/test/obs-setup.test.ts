@@ -2,11 +2,12 @@
 // requests from what OBS has, the client against a fake OBS, and the Scene
 // Collection file built from the same sources.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { obsCollection, obsSourcesFor } from "../src/obs-collection.ts";
 import { OBS_CLIENT, OBS_LOGIC } from "../src/obs-setup.ts";
-import { obsOptionsOf, obsQuery, obsSources as typedSources, STREAM_KINDS } from "../src/overlay-links.ts";
+import { OBS_LAYOUT, OBS_SIZE, obsOptionsOf, obsQuery, obsScenes, obsSources as typedSources, STREAM_KINDS } from "../src/overlay-links.ts";
 
 const ORIGIN = "https://brackets.example";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
@@ -68,11 +69,11 @@ test("the auth string is the protocol doc's: base64(sha256(base64(sha256(passwor
 test("the sources: one per kind in the director's scenes, the scoreboard with the page permission its options need", () => {
   const sources = obsSources(ORIGIN, { follow: "k".repeat(24) }, { scenes: true, stream: 2 });
   assert.deepEqual(sources.map((s: any) => [s.name, s.scenes]), [
-    ["Ember scoreboard", ["Game"]], ["Ember queue", ["Intermission", "Game"]], ["Ember bracket", ["Intermission"]],
-    ["Ember standings", ["Intermission"]], ["Ember podium", ["Podium"]], ["Ember ticker", ["Game"]],
+    ["Ember scoreboard", ["Game"]], ["Ember ticker", ["Game"]], ["Ember queue", ["Game", "Intermission"]],
+    ["Ember bracket", ["Intermission"]], ["Ember standings", ["Intermission"]], ["Ember podium", ["Podium"]],
   ]);
   assert.deepEqual(sources[0].settings, { url: `${ORIGIN}/overlay/o/${"k".repeat(24)}/scoreboard?stream=2&scenes=1&live_scene=Game&break_scene=Intermission&end_scene=Podium`, width: 1920, height: 1080, fps: 30, webpage_control_level: 4 });
-  assert.equal(sources[1].settings.webpage_control_level, undefined);
+  assert.equal(sources[2].settings.webpage_control_level, undefined);
   assert.equal(obsSources(ORIGIN, "cup", { clip: true })[0].settings.webpage_control_level, 3, "Basic access saves the replay buffer");
   assert.equal(obsSources(ORIGIN, "cup", {})[0].settings.webpage_control_level, undefined, "no permission asked when nothing needs it");
 });
@@ -83,7 +84,7 @@ test("the plan: empty OBS gets the scenes and every source, all present gives no
   const empty = obsPlan({ scenes: ["My scene"], inputs: {}, items: {} }, sources);
   assert.deepEqual(empty.filter((s: any) => s.scene).map((s: any) => s.requests[0]), [["CreateScene", { sceneName: "Game" }], ["CreateScene", { sceneName: "Intermission" }], ["CreateScene", { sceneName: "Podium" }]]);
   const queue = empty.find((s: any) => s.name === "Ember queue");
-  assert.deepEqual([queue.did, queue.requests.map((r: any) => [r[0], r[1].sceneName])], ["added", [["CreateInput", "Intermission"], ["CreateSceneItem", "Game"]]]);
+  assert.deepEqual([queue.did, queue.requests.map((r: any) => [r[0], r[1].sceneName])], ["added", [["CreateInput", "Game"], ["CreateSceneItem", "Intermission"]]]);
   const touched = empty.flatMap((s: any) => s.requests.map((r: any) => r[1].sceneName)).filter(Boolean);
   assert.ok(!touched.includes("My scene"));
   assert.ok(empty.every((s: any) => s.requests.every((r: any) => !/^Remove|^Delete/.test(r[0]))));
@@ -116,7 +117,7 @@ test("Add to OBS against a fake OBS: it identifies with the password, adds, and 
   assert.equal(first.error, undefined);
   assert.deepEqual(first.results.map((r: any) => r.did), Array(9).fill("added"));
   assert.deepEqual(fake.state.scenes["My scene"], ["Webcam"], "the streamer's scene is as it was");
-  assert.deepEqual(fake.state.scenes.Game, ["Ember scoreboard", "Ember queue", "Ember ticker"]);
+  assert.deepEqual(fake.state.scenes.Game, ["Ember scoreboard", "Ember ticker", "Ember queue"]);
   assert.equal(fake.state.inputs["Ember scoreboard"]!.settings.webpage_control_level, 4);
   const second = await obsAdd(sources, "supersecretpassword", fake.socket);
   assert.deepEqual(second.results.map((r: any) => r.did), Array(6).fill("right"));
@@ -161,7 +162,7 @@ test("the Scene Collection has the three scenes with their sources as items and 
   assert.equal(file.current_scene, "Game");
   const scenes = file.sources.filter((s: any) => s.id === "scene");
   assert.deepEqual(scenes.map((s: any) => [s.name, s.settings.items.map((i: any) => i.name)]), [
-    ["Game", ["Ember scoreboard", "Ember queue", "Ember ticker"]], ["Intermission", ["Ember queue", "Ember bracket"]], ["Podium", ["Ember podium"]],
+    ["Game", ["Ember scoreboard", "Ember ticker", "Ember queue"]], ["Intermission", ["Ember queue", "Ember bracket"]], ["Podium", ["Ember podium"]],
   ]);
   const inputs = file.sources.filter((s: any) => s.id === "browser_source");
   assert.deepEqual(inputs.map((s: any) => s.settings), sources.map((s) => s.settings));
@@ -171,4 +172,18 @@ test("the Scene Collection has the three scenes with their sources as items and 
   // A paired OBS's links name no table: the key holds it.
   const paired = obsSourcesFor(ORIGIN, { follow: "k".repeat(24) }, null, new URLSearchParams("stream=3"), { stream: 3 });
   assert.ok(paired.every((s) => !String(s.settings.url).includes("stream=")));
+});
+
+test("both tools make the same OBS: the layout is scripts/obs-layout.json, which the Stream Host is tested against too", () => {
+  const layout = JSON.parse(readFileSync(new URL("../../../scripts/obs-layout.json", import.meta.url), "utf8"));
+  assert.deepEqual(Object.entries(OBS_LAYOUT).map(([kind, scenes]) => ({ kind, name: `Ember ${kind}`, scenes })), layout.sources);
+  assert.deepEqual(OBS_SIZE, { width: layout.width, height: layout.height, fps: layout.fps });
+  // The sources come out in that order, in those scenes. The site leaves out the kinds an event does not use
+  // (one elimination event has no standings); the order of the rest stays.
+  const sources = obsSources(ORIGIN, { follow: "k".repeat(24) }, {});
+  assert.deepEqual(sources.map((s: any) => ({ kind: s.kind, name: s.name, scenes: s.scenes })), layout.sources);
+  assert.deepEqual(obsScenes(sources), layout.scenes);
+  for (const s of sources) assert.deepEqual([s.settings.width, s.settings.height, s.settings.fps], [layout.width, layout.height, layout.fps]);
+  const elimination = obsSourcesFor(ORIGIN, "cup", { format: "double" }, new URLSearchParams(), null);
+  assert.deepEqual(elimination.map((s) => s.kind), layout.sources.map((s: any) => s.kind).filter((kind: string) => kind !== "standings"));
 });

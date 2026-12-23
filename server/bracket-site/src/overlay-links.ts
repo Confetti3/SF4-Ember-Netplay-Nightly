@@ -115,16 +115,22 @@ export function obsOptionsOf(get: (key: string) => string | null): LinkOptions {
   };
 }
 
-/** Which of the director's scenes each overlay goes in, first scene first: it is made there and added to the others. */
+/**
+ * Which of the director's scenes each overlay goes in, first scene first (it
+ * is made there, then added to the others), in the order the sources are
+ * made, so later ones sit on top. The same layout as the Stream Host's
+ * $ObsSources (scripts/stream-host/EmberStreamHostObs.ps1); both are tested
+ * against scripts/obs-layout.json.
+ */
 export const OBS_LAYOUT: Record<string, string[]> = {
   scoreboard: ["Game"],
-  queue: ["Intermission", "Game"],
+  ticker: ["Game"],
+  queue: ["Game", "Intermission"],
   bracket: ["Intermission"],
   standings: ["Intermission"],
   podium: ["Podium"],
-  ticker: ["Game"],
 };
-/** Every Browser Source's size and frame rate. */
+/** Every Browser Source's size and frame rate (scripts/obs-layout.json too). */
 export const OBS_SIZE = { width: 1920, height: 1080, fps: 30 };
 
 export interface ObsSource {
