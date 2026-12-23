@@ -34,7 +34,7 @@ async function api(method, path, body, reason) {
   const r = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
   const t = await r.text();
   const v = t ? JSON.parse(t) : {};
-  if (!r.ok) { $("error").textContent = v.error || "Failed (" + r.status + ")"; throw new Error(v.error); }
+  if (!r.ok) { $("error").textContent = v.error || "Failed (" + r.status + ")"; throw Object.assign(new Error(v.error), { status: r.status }); }
   return v;
 }`;
 
@@ -245,7 +245,7 @@ async function show(id) {
 }
 /** What Start asks: how many it leaves out, and why. */
 function startAsks(t) {
-  const why = [["not checked in", (e) => t.check_in && !e.checked_in], ["no Ember ID", (e) => !e.ember_id && !t.test_players], ["in no team", (e) => t.team && !e.team]];
+  const why = [["not checked in", (e) => t.check_in && !e.checked_in], ["no Ember ID, unless connected since", (e) => !e.ember_id && !t.test_players], ["in no team", (e) => t.team && !e.team]];
   const out = t.entrants.filter((e) => why.some(([, is]) => is(e)));
   return "Start " + t.title + " now?" + (out.length ? " " + plural(out.length, "player") + (out.length === 1 ? " is" : " are") + " left out: " + why.filter(([, is]) => out.some(is)).map(([label]) => label).join(", ") + "." : "");
 }

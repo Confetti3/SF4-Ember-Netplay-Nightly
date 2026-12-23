@@ -39,7 +39,7 @@ export function meRoutes(context: Context & { names: () => Map<string, string> }
       "GET",
       /^\/me\/people$/,
       (request) => {
-        // Only people the asker reads on their own desk already: of what they manage, never the site's whole list.
+        // Only people the asker may read already: of what they manage, which for an admin is every event.
         const who = context.signedIn(request);
         if (!who.organizer) fail(403, "only organizers may");
         const people = new Map<string, Person>();

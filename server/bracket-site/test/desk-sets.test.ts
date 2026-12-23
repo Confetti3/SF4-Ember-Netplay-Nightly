@@ -58,7 +58,7 @@ test("the filter starts on what is to do, else on every set", () => {
 
 test("Start says how many it leaves out and why", () => {
   const t = { title: "Cup", check_in: true, entrants: [{ ember_id: "a", checked_in: true }, { ember_id: null, checked_in: true }, { ember_id: "c", checked_in: false }] };
-  assert.equal(desk.startAsks(t), "Start Cup now? 2 players are left out: not checked in, no Ember ID.");
+  assert.equal(desk.startAsks(t), "Start Cup now? 2 players are left out: not checked in, no Ember ID, unless connected since.");
   assert.equal(desk.startAsks({ ...t, entrants: t.entrants.slice(0, 1) }), "Start Cup now?");
   assert.equal(desk.startAsks({ ...t, check_in: false, test_players: true }), "Start Cup now?", "test players play");
 });

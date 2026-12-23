@@ -51,8 +51,7 @@ function eventTeamHandlers(t, again) {
   const TT = (team) => T(t.id) + "/teams/" + encodeURIComponent(team);
   for (const s of document.querySelectorAll("[data-team-role]")) s.onchange = async () => { const [team, d] = s.dataset.teamRole.split("/"); await act("PUT", TT(team) + "/members/" + d, { role: s.value }); again(); };
   for (const b of document.querySelectorAll("[data-team-out]")) b.onclick = async () => { if (!confirm("Take " + b.dataset.name + " out of the team?")) return; const [team, d] = b.dataset.teamOut.split("/"); await act("DELETE", TT(team) + "/members/" + d); again(); };
-  // Asked before the handler that breaks it up (teamHandlers) hears the press.
-  for (const b of document.querySelectorAll("[data-withdraw]")) b.addEventListener("click", (e) => { if (!confirm("Break up " + b.dataset.name + "? Its players stay signed up, in no team.")) e.stopImmediatePropagation(); });
+  for (const b of document.querySelectorAll("[data-withdraw]")) b.onclick = async () => { if (!confirm("Break up " + b.dataset.name + "? Its players stay signed up, in no team.")) return; await act("DELETE", TT(b.dataset.withdraw)); again(); };
   for (const f of document.querySelectorAll("[data-team-place]")) f.onsubmit = async (e) => { e.preventDefault(); await act("PUT", TT(f.dataset.teamPlace) + "/members/" + f.who.value, {}); again(); };
   for (const s of document.querySelectorAll("[data-place-pick]")) s.onchange = async () => { if (s.value) { await act("PUT", TT(s.value) + "/members/" + s.dataset.placePick, {}); again(); } };
   if ($("make-team")) $("make-team").onsubmit = async (e) => { e.preventDefault(); const f = e.target; await act("POST", T(t.id) + "/teams", { name: f.name.value, ...(f.tag.value ? { tag: f.tag.value } : {}), captain: f.captain.value }); again(); };

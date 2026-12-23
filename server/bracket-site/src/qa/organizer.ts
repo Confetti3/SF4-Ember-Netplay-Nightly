@@ -115,7 +115,7 @@ export const guide: Guide = {
       steps: [
         "On the **Run** tab pick a **Seeding**: **As listed under Entrants**, **Random** or **Season points** (only inside a league season).",
         "Press **Start the bracket**. Players who are not checked in, or have no Ember link, are left out and the feed says so.",
-        "The **Settings** tab is now called **Rules** and is read only. Only the Discord channel and the Ready check can still change. The organizers can no longer change either.",
+        "The **Settings** tab is now called **Rules** and is read only. Only the Discord channel and the Ready check can still change. Organizers can still be added, not removed.",
         "In the game you can also press **Start the bracket** on the event's screen. It always seeds **As listed**.",
       ],
     },

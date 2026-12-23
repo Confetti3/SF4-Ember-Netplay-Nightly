@@ -50,6 +50,5 @@ function teamHandlers(t, again) {
     }).catch(() => {});
     $("enter-team").onsubmit = async (e) => { e.preventDefault(); await act("POST", T(t.id) + "/teams", { team: e.target.team.value }); again(); };
   }
-  for (const b of document.querySelectorAll("[data-withdraw]")) b.onclick = async () => { await act("DELETE", T(t.id) + "/teams/" + encodeURIComponent(b.dataset.withdraw)); again(); };
   for (const b of document.querySelectorAll("[data-begin]")) b.onclick = async () => { await act("POST", T(t.id) + "/ties/" + b.dataset.begin + "/begin", {}); again(); };
 }`;

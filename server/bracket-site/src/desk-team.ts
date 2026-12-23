@@ -13,7 +13,7 @@ async function teamPage(id) {
   if (id === null || id === "new") return newTeam();
   const T_ = "/teams/" + encodeURIComponent(id);
   // Someone else's team, or none: the refusal is said on the screen, and none of the team's data is drawn.
-  const d = await api("GET", T_ + "/manage").catch((e) => { if (!/captain|^no team /.test(e.message)) throw e; return null; });
+  const d = await api("GET", T_ + "/manage").catch((e) => { if (e.status !== 403 && e.status !== 404) throw e; return null; });
   if (!d) {
     $("error").textContent = "";
     $("desk").innerHTML = '<div class="dash"><a class="button ghost back" href="#">← Desk</a><p>Only the team\\'s captain can manage it.</p><p class="actions"><a class="button" href="/team/' + encodeURIComponent(id) + '">Team page</a></p></div>';
