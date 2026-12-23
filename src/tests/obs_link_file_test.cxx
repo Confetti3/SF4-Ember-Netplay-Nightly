@@ -76,19 +76,21 @@ void Files() {
     for (const auto& entry : fs::directory_iterator(path.parent_path())) { (void)entry; ++files; }
     CHECK(files == 1);
 
-    // A failed link waits, then is tried again: once the folder can be made, it is written.
+    // A failed link says why once, waits, and is tried again: once the folder
+    // can be made, it is written. Failed retries stay Waiting.
     const auto taken = folder.root / "taken";
     { std::ofstream blocker(taken); blocker << "x"; }
     platform::obs_link::File blocked(taken);
     const auto retry = platform::obs_link::File::RetryMs;
     CHECK(blocked.Keep(one, 1000) == Kept::Failed);
+    CHECK(blocked.LastError().rfind("folder: Windows error ", 0) == 0);
     CHECK(blocked.Keep(one, 1000 + retry - 1) == Kept::Waiting);
     CHECK(blocked.Keep(two, 1000) == Kept::Failed);
-    CHECK(blocked.Keep(two, 1000 + retry) == Kept::Failed);
+    CHECK(blocked.Keep(two, 1000 + retry) == Kept::Waiting && !blocked.LastError().empty());
     CHECK(fs::remove(taken));
     CHECK(blocked.Keep(two, 1000 + retry + 1) == Kept::Waiting);
     CHECK(blocked.Keep(two, 1000 + 2 * retry) == Kept::Written && Read(taken / "obs-link.json") == platform::obs_link::Text(two));
-    CHECK(blocked.Keep(two, 1000 + 2 * retry) == Kept::Unchanged);
+    CHECK(blocked.LastError().empty() && blocked.Keep(two, 1000 + 2 * retry) == Kept::Unchanged);
     CHECK(platform::obs_link::File(fs::path()).Keep(one, 0) == Kept::Unchanged);
 }
 }

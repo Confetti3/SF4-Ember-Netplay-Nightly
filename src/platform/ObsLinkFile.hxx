@@ -27,23 +27,28 @@ std::optional<Link> For(const netplay::Hub& hub);
 // The file's text: {"event", "overlay", "table"}.
 std::string Text(const Link& link);
 
-// Unchanged: the file holds it (or there is no folder). Waiting: this link
-// failed less than RetryMs ago and is tried again after that.
+// Unchanged: the file holds it (or there is no folder). Failed: the first
+// failure of this link, LastError says why. Waiting: it failed before and is
+// tried again every RetryMs.
 enum class Kept { Unchanged, Written, Failed, Waiting };
 
-// Keeps obs-link.json in `folder` in step with the link. It writes only when the link differs
-// from what the file holds, and tries a link that failed again every RetryMs.
+// Keeps obs-link.json in `folder` in step with the link. It writes only when
+// the link differs from what the file holds, and tries a link that failed
+// again every RetryMs.
 class File {
 public:
     static constexpr std::uint64_t RetryMs = 10000;
     explicit File(const std::filesystem::path& folder) : path_(folder.empty() ? folder : folder / L"obs-link.json") {}
     // `nowMs`: a millisecond tick (GetTickCount64).
     Kept Keep(const Link& link, std::uint64_t nowMs);
+    // Why the last write failed: the step and the Windows error.
+    const std::string& LastError() const { return error_; }
 private:
     std::filesystem::path path_;
     std::optional<Link> held_, failed_;
     std::uint64_t failedAt_ = 0;
     bool looked_ = false;
+    std::string error_;
 };
 
 } } }

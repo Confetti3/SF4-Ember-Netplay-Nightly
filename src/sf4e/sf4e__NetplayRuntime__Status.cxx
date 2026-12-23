@@ -279,7 +279,7 @@ static void PublishObsLink(const netplay::IdentityView& identity) {
     if (!link) return;
     const auto kept = runtime->obsLink.Keep(*link, GetTickCount64());
     if (kept == platform::obs_link::Kept::Written) spdlog::info("Stream host: OBS link for table {} written", link->table);
-    else if (kept == platform::obs_link::Kept::Failed) spdlog::warn("Stream host: OBS link for table {} not written", link->table);
+    else if (kept == platform::obs_link::Kept::Failed) spdlog::warn("Stream host: OBS link for table {} not written ({}), trying again every {} s", link->table, runtime->obsLink.LastError(), platform::obs_link::File::RetryMs / 1000);
 }
 
 static void TraceSnapshot(const RuntimeSnapshot& snapshot) {
