@@ -41,9 +41,8 @@ const step = (i, title) => '<h2><span class="step">' + i + '</span>' + title + '
 async function create(kind, query) {
   const league = new URLSearchParams(query || "").get("league");
   if (!draft || (kind && kind !== draft.kind)) draft = { ...fresh(kind || "tournament", league), ...(draft ? { title: draft.title, format: draft.format, games_to_win: draft.games_to_win, size: draft.size, cap: draft.cap, check_in: draft.check_in, description: draft.description } : {}), kind: kind || "tournament" };
-  if (league) draft.league = league;
-  const season = new URLSearchParams(query || "").get("season");
-  if (season) draft.season = season;
+  // A link from a league decides both: without a season, none of the league's can take an event, and another league's must not stay.
+  if (league) { draft.league = league; draft.season = new URLSearchParams(query).get("season") ?? ""; }
   const { leagues } = await api("GET", "/leagues");
   const mine = leagues.filter(owns);
   draw(mine);

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { leagueDashboard } from "../src/dash-routes.ts";
+import { CREATE_DESK } from "../src/desk-create.ts";
 import { TEAM_DESK } from "../src/desk-leagues.ts";
 import { page } from "../src/page.ts";
 import { nextSteps, seriesCards } from "../src/public-data.ts";
@@ -94,4 +95,14 @@ test("Break up asks once, and does nothing when the organizer says no", async ()
 test("a set with no opening time is listed after those that have one", () => {
   const t = event("late", "live", { entrants: [player(2), player(3), player(4), player(5)], sets: [set("a", 2, 3), set("b", 4, 5, { position: 1, open_since: NOW })] });
   assert.match(page(t, null, true), /<ul class="next"[^>]*>.*P4 vs P5.*P2 vs P3/);
+});
+
+test("Create opened from a league whose seasons are over drops the season of the league before it", async () => {
+  const form = new Function("api", "owns", "localInput", "two", `${CREATE_DESK}\ndraw = () => {};\nreturn { create, held: () => [draft.league, draft.season] };`)(
+    async () => ({ leagues: [] }), () => true, () => "", String,
+  ) as { create: (kind: string, query: string) => Promise<void>; held: () => string[] };
+  await form.create("tournament", "league=a&season=a1");
+  assert.deepEqual(form.held(), ["a", "a1"]);
+  await form.create("tournament", "league=b");
+  assert.deepEqual(form.held(), ["b", ""]);
 });
