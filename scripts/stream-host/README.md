@@ -48,9 +48,12 @@ and the game fresh without anyone at the PC.
   (`scripts/obs-layout.json`), except that the site may leave out a kind the
   event does not use, such as standings in an elimination event. A source of
   that name already there is updated, never doubled or deleted, and your own
-  scenes are not touched, so press it again after a new table or event. OBS
-  28 or later must be running with **Tools, WebSocket Server Settings, Enable
-  WebSocket server** ticked. Add the Game Capture of `SSFIV.exe` to Game
+  scenes are not touched, so press it again after a new table or event. The
+  result names the event and table and says how long ago Ember wrote the
+  link; a link older than six hours is flagged, as it is likely from an
+  earlier event (open the new event's hub in Ember first). OBS 28 or later
+  must be running with **Tools, WebSocket Server Settings, Enable WebSocket
+  server** ticked. Add the Game Capture of `SSFIV.exe` to Game
   yourself, and the caster dock by hand (OBS has no way to add it from
   outside).
 - **Send logs** packs the last two days of logs, the three newest small crash

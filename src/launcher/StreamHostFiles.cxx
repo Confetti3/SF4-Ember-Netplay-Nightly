@@ -1,8 +1,7 @@
 #include "StreamHostFiles.hxx"
-#include "../common/DataFolder.hxx"
+#include "../netplay/SettingsStore.hxx"
 #include "../platform/Utf8.hxx"
 #include <windows.h>
-#include <shlobj.h>
 #include <filesystem>
 #include <fstream>
 #include "StreamHostScripts.hxx"
@@ -17,10 +16,8 @@ bool WriteBytes(const std::filesystem::path& file, const void* bytes, size_t siz
 }
 
 std::wstring WriteStreamHostFiles() {
-    PWSTR appData = nullptr;
-    if (SHGetKnownFolderPath(FOLDERID_RoamingAppData, 0, nullptr, &appData) != S_OK) return {};
-    const std::filesystem::path folder = std::filesystem::path(appData) / SF4E_DATA_FOLDER / L"stream-host";
-    CoTaskMemFree(appData);
+    const std::filesystem::path folder = netplay::SettingsStore::StreamHostFolder();
+    if (folder.empty()) return {};
     wchar_t module[MAX_PATH] = {};
     const DWORD length = GetModuleFileNameW(nullptr, module, MAX_PATH);
     if (!length || length >= MAX_PATH) return {};

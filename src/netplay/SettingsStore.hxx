@@ -13,6 +13,9 @@ class SettingsStore {
 public:
     explicit SettingsStore(std::wstring directory);
     static std::wstring DefaultDirectory();
+    // DefaultDirectory()\stream-host: the Stream Host panel's folder, which the
+    // launcher writes and the game's obs-link.json goes in. Empty when there is none.
+    static std::wstring StreamHostFolder();
 
     bool LoadLauncher(nlohmann::json& settings, std::string& error) const;
     bool SaveLauncher(const nlohmann::json& settings, std::string& error) const;

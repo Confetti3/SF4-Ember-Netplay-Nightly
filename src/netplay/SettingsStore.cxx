@@ -116,6 +116,11 @@ std::wstring SettingsStore::DefaultDirectory() {
     return path.wstring();
 }
 
+std::wstring SettingsStore::StreamHostFolder() {
+    const auto root = DefaultDirectory();
+    return root.empty() ? root : (Path(root) / L"stream-host").wstring();
+}
+
 bool SettingsStore::Access(bool overlay, const Json* update, Json* output, std::string& error) const {
     error.clear();
     if (directory_.empty() || (update && !update->is_object())) {

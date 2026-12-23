@@ -160,7 +160,7 @@ struct Runtime {
     PresenceKey discordPresenceKey{};
     bool discordPresenceKeyValid=false;
     // The Stream Host's obs-link.json, kept in step with the table this player streams.
-    platform::obs_link::File obsLink{platform::obs_link::DefaultPath()};
+    platform::obs_link::File obsLink{netplay::SettingsStore::StreamHostFolder()};
 
     input::Assignment input;
     bool inputInitialized = false;
