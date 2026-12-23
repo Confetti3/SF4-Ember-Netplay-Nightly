@@ -220,7 +220,7 @@ test("the Set up OBS card has Add to OBS, the download, the table pick and pairi
   assert.match(html, /id="obs-password" type="password"/);
   assert.match(html, new RegExp(`href="/overlays/${key}/obs-collection.json" download>Download for OBS`));
   assert.match(html, /<select data-stream-table><option value="1" selected>Table 1 \(yours\)<\/option><option value="2">Table 2 \(Hel\)<\/option><\/select>/);
-  assert.match(html, /OBS waiting to pair: code <input name="code"/);
+  assert.match(html, /OBS waiting to pair: code <input name="code"[^>]*><\/label><label>Stream table <select name="stream">/);
   assert.match(html, /brackets\.example\/overlay\/dock/);
   assert.match(html, /Table 2 <span class="note">paired .*data-obs-unpair="dev123456789"/);
   assert.match(html, /<option value="300000000000000004">Ann \(entrant\)<\/option><option value="1">Discord account …1 \(co-organizer\)<\/option>/);

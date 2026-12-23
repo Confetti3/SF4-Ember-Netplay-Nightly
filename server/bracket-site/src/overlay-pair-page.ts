@@ -6,6 +6,7 @@
 // with nothing copied. Only these pages may reach OBS's websocket on this PC.
 import { OBS_CLIENT, OBS_LOGIC } from "./obs-setup.ts";
 import type { OverlayOptions } from "./overlay-page.ts";
+import { ESC } from "./overlay-render.ts";
 import { OVERLAY_STYLE } from "./overlay-style.ts";
 
 /** Where the dock keeps its key. */
@@ -44,6 +45,7 @@ export function pairPage(options: OverlayOptions): string {
 <style>${OVERLAY_STYLE}${SETUP_STYLE}</style></head>
 <body><div id="stage"><section class="pair" aria-live="polite"><h2>Pair this OBS with Ember</h2><div id="pair"><p class="note">Asking the site for a code…</p></div></section></div>
 <script>const KEPT = ${JSON.stringify(KEPT)};
+${ESC}
 const box = document.getElementById("pair");
 const dock = (key) => location.replace("/overlay/o/" + encodeURIComponent(key) + "/dock" + location.search);
 async function kept() {
@@ -61,8 +63,8 @@ async function pair() {
     const r = await fetch("/overlay/pair", { method: "POST" });
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "the site answered " + r.status);
     p = await r.json();
-  } catch (e) { box.innerHTML = '<p class="note">No code: ' + String(e.message).replace(/[<&]/g, "") + '. Trying again in 30 s.</p>'; setTimeout(pair, 30000); return; }
-  box.innerHTML = '<p class="code">' + p.code + '</p><p>On the tournament desk, open your event, then <b>Stream</b>, <b>OBS on another PC</b>. Type this code, pick the stream table and press <b>Pair</b>.</p>'
+  } catch (e) { box.innerHTML = '<p class="note">No code: ' + esc(e.message) + '. Trying again in 30 s.</p>'; setTimeout(pair, 30000); return; }
+  box.innerHTML = '<p class="code">' + esc(p.code) + '</p><p>On the tournament desk, open your event, then <b>Stream</b>, <b>OBS on another PC</b>. Type this code, pick the stream table and press <b>Pair</b>.</p>'
     + '<p class="note">The code works once, for 10 minutes; then a new one shows. Once paired, this dock follows the organizer\\'s next events by itself.</p>';
   poll(p.token);
 }

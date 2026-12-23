@@ -34,6 +34,11 @@ export function codeOf(typed: unknown): string | null {
   return code.length === 6 && [...code].every((each) => ALPHABET.includes(each)) ? code : null;
 }
 export const shownCode = (code: string) => `${code.slice(0, 3)}-${code.slice(3)}`;
+/** The stream table asked for, 1 to 4 (1 when left out); null when it is none. */
+export function tableOf(asked: unknown): number | null {
+  const table = asked ?? 1;
+  return typeof table === "number" && Number.isInteger(table) && table >= 1 && table <= 4 ? table : null;
+}
 
 /**
  * Who asks: the one X-Real-IP the proxy sets (nginx overwrites the client's),
@@ -103,13 +108,14 @@ export function pairRoutes(context: OverlayContext): Route[] {
       "POST",
       /^\/tournaments\/([^/]+)\/stream\/pair$/,
       async (request, [id]) => {
-        // One of the event's organizers pairs the OBS to themselves and one table.
+        // One of the event's organizers pairs the OBS to themselves and one table. Not the site's `manages`
+        // rule: the OBS gets the asker's own key, which shows only events the asker organizes (`followed`),
+        // so an admin who does not organize this event would get an OBS that never shows it.
         const discord = context.organizer(request) ?? fail(403, "only an organizer pairs an OBS");
         if (!context.found(id!).organizers.includes(discord)) fail(403, "only its organizers may");
         const body = await readJson(request);
         const code = codeOf(body.code) ?? fail(400, "code is the 6 letters and digits the OBS shows, such as K7Q-4MD");
-        const stream = body.stream ?? 1;
-        if (!Number.isInteger(stream) || (stream as number) < 1 || (stream as number) > 4) fail(400, "stream is the stream table, 1 to 4");
+        const stream = tableOf(body.stream) ?? fail(400, "stream is the stream table, 1 to 4");
         const at = now().getTime();
         if (misses.full(discord, at)) fail(429, "too many wrong codes; wait a minute, then check the code in the OBS dock");
         const pair = store.pairOf("code", code);
@@ -119,7 +125,7 @@ export function pairRoutes(context: OverlayContext): Route[] {
         }
         if (pair.key) fail(409, "that code already paired an OBS");
         if (pair.expires < now().toISOString()) fail(410, "that code lapsed; the OBS shows a new one");
-        const device = { id: randomBytes(9).toString("base64url"), key: newKey(), discord, stream: stream as number, at: now().toISOString() };
+        const device = { id: randomBytes(9).toString("base64url"), key: newKey(), discord, stream, at: now().toISOString() };
         if (!store.pairClaim(code, device)) fail(409, "that code already paired an OBS");
         return [200, { id: device.id, stream: device.stream, at: device.at }];
       },

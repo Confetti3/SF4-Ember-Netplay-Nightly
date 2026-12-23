@@ -10,7 +10,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 
-import { ASKS_PER_ADDRESS, codeOf, MISSES_PER_MINUTE, PAIR_MS } from "../src/overlay-pair.ts";
+import { overlayOptions } from "../src/overlay-page.ts";
+import { ASKS_PER_ADDRESS, codeOf, MISSES_PER_MINUTE, PAIR_MS, tableOf } from "../src/overlay-pair.ts";
+import { pairPage } from "../src/overlay-pair-page.ts";
 import { bracketSite, type Actor } from "../src/server.ts";
 import { Store } from "../src/store.ts";
 
@@ -72,6 +74,21 @@ test("a code is read as typed: dash, spaces and case do not matter, look-alike l
   assert.equal(codeOf("K7Q-4M0"), null, "no 0");
   assert.equal(codeOf("K7Q4M"), null);
   assert.equal(codeOf(42), null);
+});
+
+test("a stream table is a whole number 1 to 4, 1 when left out", () => {
+  assert.deepEqual([tableOf(undefined), tableOf(null), tableOf(1), tableOf(4)], [1, 1, 1, 4]);
+  for (const bad of [0, 5, 2.5, "2", true]) assert.equal(tableOf(bad), null, String(bad));
+});
+
+test("the pairing page escapes what the site answers", async () => {
+  const script = pairPage(overlayOptions("dock", new URLSearchParams())).match(/<script>([\s\S]*?)<\/script>/)![1]!;
+  const box = { innerHTML: "" };
+  const answers = [{ ok: true, status: 201, json: async () => ({ code: "<i>K7Q-4MD", token: "t" }) }];
+  const fetch = async () => answers.shift() ?? new Promise(() => {});
+  new Function("document", "fetch", "localStorage", "location", "setTimeout", script)({ getElementById: () => box }, fetch, { getItem: () => null }, { search: "" }, () => {});
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.match(box.innerHTML, /<p class="code">&#60;i&#62;K7Q-4MD<\/p>/);
 });
 
 test("an organizer pairs a waiting OBS to a table; the poll gives its key until the code lapses; it shows that table of their event until removed", async () => {

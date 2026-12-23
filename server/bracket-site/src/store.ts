@@ -79,7 +79,7 @@ export class Store {
     if (own) return { ...own, stream: null };
     const sql = "SELECT d.discord AS discord, k.pinned AS pinned, d.stream AS stream FROM overlay_devices d LEFT JOIN overlay_keys k ON k.discord = d.discord WHERE d.key = ?";
     const device = this.db.prepare(sql).get(key) as { discord: string; pinned: string | null; stream: number } | undefined;
-    return device && { ...device };
+    return device;
   }
 
   /** A new pairing code for an OBS that waits (`overlay-pair.ts`); false when the code or token is taken. Lapsed ones go first. */

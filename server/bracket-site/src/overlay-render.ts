@@ -4,7 +4,10 @@
 // (overlay-text.ts), `O` its options, `FIGHTERS` the fighter names (fighters.ts).
 // Every value from the JSON goes through esc().
 
-export const RENDER = String.raw`const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+/** The overlay pages' HTML escape, also in the pairing page (overlay-pair-page.ts). */
+export const ESC = String.raw`const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");`;
+
+export const RENDER = String.raw`${ESC}
 const fill = (s, n) => String(s).split("{n}").join(String(n));
 const DOT = " · ";
 
