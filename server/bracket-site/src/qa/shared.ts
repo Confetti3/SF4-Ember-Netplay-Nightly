@@ -83,7 +83,7 @@ export interface Guide {
 
 /** The landing page, `/desk/qa`. */
 export interface Landing {
-  /** The label testers' results carry, such as "Build 11". */
+  /** The label testers' results carry, such as "1.7.5 Nightly". */
   build: string;
   title: string;
   intro: Text[];
@@ -159,7 +159,7 @@ export interface Registry {
 export function renderLanding({ landing, guides }: Registry, nav: Nav, origin?: string): string {
   const totals = Object.fromEntries(ROLES.map((role) => [role, guides[role].tests.length]));
   const zip = landing.zip;
-  const download = zip.url ? `<a class="button primary big" href="${escape(zip.url)}">Download the test build${zip.size ? ` (${escape(zip.size)})` : ""}</a>` : '<span class="tag planned">The download is not published yet</span>';
+  const download = zip.url ? `<a class="button primary big" href="${escape(zip.url)}">Download ${escape(landing.build)}${zip.size ? ` (${escape(zip.size)})` : ""}</a>` : '<span class="tag planned">The download is not published yet</span>';
   const cards = ROLES.map((role) => {
     const guide = guides[role];
     return `<a class="panel card qa-card" href="/desk/qa/${role}" data-role="${role}"><span class="eyebrow">${ROLE_INFO[role].name}</span><b>${escape(guide.title)}</b><span class="note">${rich(landing.cards[role].summary)}</span>

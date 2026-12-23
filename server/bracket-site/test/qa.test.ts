@@ -89,7 +89,7 @@ test("a placeholder guide says so, and an empty zip link and hash are said to be
   const empty = renderLanding({ ...REGISTRY, landing: { ...REGISTRY.landing, zip: { url: "", sha256: "" } } }, nav);
   assert.match(empty, /not published yet/);
   const set = renderLanding({ ...REGISTRY, landing: { ...REGISTRY.landing, zip: { url: "https://x.example/b.zip", sha256: "ab12", size: "126 MB" } } }, nav);
-  assert.match(set, /href="https:\/\/x.example\/b.zip"[^>]*>Download the test build \(126 MB\)/);
+  assert.match(set, /href="https:\/\/x.example\/b.zip"[^>]*>Download 1.7.5 Nightly \(126 MB\)/);
   assert.match(set, /<code class="qa-hash">ab12<\/code>/);
 });
 

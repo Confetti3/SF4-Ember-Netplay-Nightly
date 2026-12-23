@@ -9,7 +9,7 @@ export const guide: Guide = {
   intro: [
     "An admin looks after the tournament site while the test runs. You hand out organizer access, answer requests, watch for events that are stuck, and step into another organizer's event when it needs help. Everything you do as an admin is on the website, on the **Admin** page.",
     "You are also an organizer of every event on the site. The difference: when you change someone else's event, the site asks you for a reason and writes it in the admin log. Your own events ask for nothing.",
-    "This guide walks through the Admin page once, then lists 15 tests. Build 11 decides who may be in a tournament room: players and staff only. As an admin you count as staff.",
+    "This guide walks through the Admin page once, then lists 15 tests. Only players and staff may be in a tournament room. As an admin you count as staff.",
   ],
   access: [
     "An admin is a Discord account named in the site's settings. You cannot add yourself and no button makes you one. If the **Admin** link is missing from the site's top bar after you sign in, ask the person who runs the test to add your Discord ID.",
@@ -133,7 +133,7 @@ export const guide: Guide = {
       title: "You in the game",
       steps: [
         "Open the game. Link your Ember ID and Discord in **Online play**, **Tournaments**, **Setup**. Use **Fix all** if it offers it.",
-        "Open the **Organize** tab. In build 11 an admin counts as an organizer in the game, so you should see **New tournament** and not the row **Ask an Ember admin**.",
+        "Open the **Organize** tab. An admin counts as an organizer in the game, so you should see **New tournament** and not the row **Ask an Ember admin**.",
         "On **Organize** only your own events are listed. For anyone else's, use **Open in browser** or the site.",
         "On **My matches** you have a row **Tournament room: <event title>** for every event in check-in or live, your own or not, and the room opens for you. An account that is neither a player nor staff of the event gets no row and is refused; test V11 in the [Spectator guide](/desk/qa/spectator) covers that.",
       ],

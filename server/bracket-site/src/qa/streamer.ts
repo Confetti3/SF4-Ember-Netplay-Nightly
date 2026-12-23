@@ -14,14 +14,14 @@ export const guide: Guide = {
     "You do not sign up for this role. The organizer opens the tournament room in the game, finds your name under **People**, presses it, and chooses **Make streamer: plays too (table N)** or **Make streamer: stream only (table N)**. The button asks you to press again to confirm.",
     "The organizer finds you under **People** only if you are signed up to the event. Anyone else cannot open the room before they have the role, so the organizer adds them on the website: on the event's **Stream** tab, under **Streamers**, **Add a streamer** picks from the entrants, the people in the tournament room and the co-organizers, or takes a Discord ID under **Someone else**, and needs no sign-up. A station account (a second Discord account for an unattended PC) is added by Discord ID, as **Streams only**. See test O18 in the [Organizer guide](/desk/qa/organizer).",
     "Nobody sends you a message when you get the role, so ask the organizer to tell you out loud or on Discord.",
-    "You need the build 11 test build with Setup done (see the [Player guide](/desk/qa/player), section 1), and OBS on the PC that streams.",
+    "You need Ember 1.7.5 Nightly with Setup done (see the [Player guide](/desk/qa/player), section 1), and OBS on the PC that streams.",
   ],
   time: "60 to 75 minutes",
   people: "an organizer, 2 players, OBS; a second PC for Station mode",
   warnings: [
     {
       title: "The tournament room is for players and staff",
-      text: "In build 11 the room is only for players and staff. You count as staff, so you are always in, even if you do not play. A person who is neither is refused.",
+      text: "The room is only for players and staff. You count as staff, so you are always in, even if you do not play. A person who is neither is refused.",
     },
     {
       title: "Add to OBS is new",
@@ -97,7 +97,7 @@ export const guide: Guide = {
         "Move an item with Left or Right. Remove one with Y, then confirm on **Remove from table N**.",
         "Press **Skip** to move the table on to the next item.",
         "Set **Break between stream sets** to 30 s, 1 min or 2 min with Left and Right. Off means every set waits for **Go now**.",
-        "Press **Go now** to start the held set at once: the set waiting on your table first, else the set on deck. Build 11 lets a streamer do this on their own table. A set the organizer held by hand is the organizer's to start: **Go now** stays lit for it and the site refuses your press.",
+        "Press **Go now** to start the held set at once: the set waiting on your table first, else the set on deck. A streamer may do this on their own table. A set the organizer held by hand is the organizer's to start: **Go now** stays lit for it and the site refuses your press.",
         "The other tables are read only for you: you see their items but cannot change them. Only the organizer can use **Move to table N**.",
       ],
     },

@@ -5,10 +5,10 @@
 import type { Landing } from "./shared.ts";
 
 export const landing: Landing = {
-  build: "Build 11",
+  build: "1.7.5 Nightly",
   title: "Ember tournaments: test with us",
   intro: [
-    "This is a test of Ember's tournaments: a website where events are made and run, a Discord bot that calls the players, and a test build of Ember that plays the sets. It runs on a test site, apart from the real service. Nothing here counts, and test data may be wiped between rounds.",
+    "This is a test of Ember's tournaments: a website where events are made and run, a Discord bot that calls the players, and Ember 1.7.5 Nightly, which plays the sets. It runs on a test site, apart from the real service. Nothing here counts, and test data may be wiped between rounds.",
     "Pick the guide for your role. Each one has a walk-through and numbered tests. You do not have to do them all: every test you mark helps.",
   ],
   zip: { url: "", sha256: "", size: "" },
@@ -16,18 +16,18 @@ export const landing: Landing = {
     admin: { summary: "Hand out organizer access, watch the events and step into another organizer's event. All on the website." },
     organizer: { summary: "Make an event, take sign-ups, run the bracket and fix what goes wrong. On the web first, then in the game." },
     streamer: { summary: "Run a stream table from the game: its queue, replays, OBS and Station mode." },
-    player: { summary: "Sign up, check in, get called and play your sets in the test build." },
+    player: { summary: "Sign up, check in, get called and play your sets in Nightly." },
     spectator: { summary: "Follow an event on the site, in Discord and on the stream. No game needed." },
   },
   install: [
     "Download the zip below and compare its SHA-256 with the value on this page. In PowerShell, `Get-FileHash` followed by the file's name prints it.",
-    "Unpack it into a new folder of its own. Do not unpack it over your normal Ember.",
-    "Close your normal Ember before you start the test build. The game runs once, so only one Ember can play at a time.",
-    "The test build keeps its own Ember ID, settings and replays. It does not read or change those of your normal Ember.",
-    "The test build does not update itself. A new round comes with a new zip.",
+    "Unpack it into a new folder of its own. Do not unpack it over your Stable Ember.",
+    "Close any other Ember before you start Nightly. The game runs once, so only one Ember can play at a time.",
+    "Nightly uses the same Ember ID, settings and replays as Stable on this PC. Did you test with the old **Ember Tournament Test** app? Read [Testing tournaments on Nightly](https://ember.fraccie.be/docs/testing-tournaments-on-nightly) before you remove it.",
+    "Both players of a match need this same build, so do not update Ember during a test round. A new round comes with a new zip.",
   ],
   setup: [
-    "Start the test build and open **Online play**, then **Tournaments**. A fresh install opens on the **Setup** tab, titled **Ready for tournaments**.",
+    "Start Nightly and open **Online play**, then **Tournaments**. The first time it opens on the **Setup** tab, titled **Ready for tournaments**.",
     "Press **Fix all**. It does **Ember ID**, **Tournament service** and **Discord** in order. Finish the Discord sign-in in the browser, then return to the game.",
     "Wait until the three rows read **Done**.",
     "Sign in on this site with the same Discord account.",
@@ -46,8 +46,8 @@ export const landing: Landing = {
       text: "Swiss, round robin, team events, series and leagues work on the website only. Their tests are tagged Later.",
     },
     {
-      title: "Links open the test build",
-      text: "The test build has its own link type, `ember-test:`, and leaves `ember:` links to your normal Ember. The links on this site and in its Discord messages open the test build. If one opens the wrong Ember or nothing, close the other Ember, start the test build and use **Paste match link**, then say so in your note.",
+      title: "Links open the Ember you started last",
+      text: "The links on this site and in its Discord messages are `ember:` links. They open whichever Ember was started last on that PC, so start Nightly once before you use one. If a link opens the wrong Ember or nothing, close the other Ember, start Nightly and use **Paste match link**, then say so in your note.",
     },
     {
       title: "Leaving during a game",
@@ -61,7 +61,7 @@ export const landing: Landing = {
   ],
 };
 
-/** Names the test build's download; throws on anything but an https link with the zip's sha256 (lowercase hex). */
+/** Names the build's download; throws on anything but an https link with the zip's sha256 (lowercase hex). */
 export function setZip(url: string, sha256: string, size: string): void {
   if (!/^https:\/\/[^\s"<>]+$/.test(url)) throw new Error("QA_ZIP_URL is an https link");
   if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error("QA_ZIP_SHA256 is the zip's sha256 in lowercase hex; QA_ZIP_URL needs it");

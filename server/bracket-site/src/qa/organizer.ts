@@ -7,16 +7,16 @@ export const guide: Guide = {
   title: "Organizer guide",
   intro: [
     "An organizer runs an event from start to finish: makes it, takes sign-ups, starts the bracket, keeps it moving, fixes what goes wrong, and sets up the stream. You may also play in your own event.",
-    "This guide has two halves. The first half works on the website only (the desk at `/desk`). The second half needs the Ember test build, where you run a live event from the tournament hub. Settings and creating are best done on the website. Running a live event is best done in the game, because the website desk does not refresh by itself.",
-    "Build 11 works like this. The tournament room (the hub) is for players and staff only. Players who are out keep the room and the chat until the event ends. Watching a set by people outside the event is off. Links such as **Join in Ember** open this test build, because the test build has its own `ember-test:` link type. The Ready check is on. In game we test single and double elimination. Swiss, round robin, teams, series and leagues are web only, and their tests are marked Later.",
+    "This guide has two halves. The first half works on the website only (the desk at `/desk`). The second half needs Ember 1.7.5 Nightly, where you run a live event from the tournament hub. Settings and creating are best done on the website. Running a live event is best done in the game, because the website desk does not refresh by itself.",
+    "The tournament room (the hub) is for players and staff only. Players who are out keep the room and the chat until the event ends. Watching a set by people outside the event is off. Links such as **Join in Ember** open the Ember that was started last on that PC, so start Nightly once first. The Ready check is on. In game we test single and double elimination. Swiss, round robin, teams, series and leagues are web only, and their tests are marked Later.",
   ],
   access: [
     "Only an admin can make you an organizer. Sign in at [the desk](/desk) with Discord. Under **Become an organizer** (below **Your teams** when you captain a team), either press **Send request** under **1 Ask the admins**, or type an invite code under **2 Or use an invite** and press **Become an organizer**. An admin gives you a code, or presses **Make organizer** on your request.",
     "Nobody is told when you are approved, declined or given a code. Ask the admin on Discord, then reload the desk.",
-    "To run the game side you also need the test build, an Ember ID, and a Discord account linked to it. A helper with no build can still sign up on the website as a test player, but their sets never reach the game and you must report them by hand.",
+    "To run the game side you also need Nightly, an Ember ID, and a Discord account linked to it. A helper with no build can still sign up on the website as a test player, but their sets never reach the game and you must report them by hand.",
   ],
   time: "60 to 90 minutes on the web, 60 more in the game",
-  people: "one organizer, 2 or 3 helpers; 2 real players with the test build for the game part",
+  people: "one organizer, 2 or 3 helpers; 2 real players with Nightly for the game part",
   warnings: [
     {
       title: "Co-organizers are added on the web",
@@ -70,7 +70,7 @@ export const guide: Guide = {
         "Open [the test page](/desk/qa), unpack the zip into a new folder and check the hash, as the page says. Run only one Ember at a time.",
         "In the game open **Online play**, then **Tournaments**, then **Setup**. Press X (**Fix all**) until every row shows Done. The rows are **Ember ID**, **Tournament service**, **Discord**, **Network** and **Linked accounts**.",
         "Sign in at `/desk` with the same Discord account.",
-        "Find two real players with the test build and a Discord account each. Helpers without a build can sign up as test players.",
+        "Find two real players with Nightly and a Discord account each. Helpers without a build can sign up as test players.",
       ],
     },
     {
@@ -328,7 +328,7 @@ export const guide: Guide = {
       id: "O12",
       title: "Setup and Organize in the game",
       steps: [
-        "On a PC with the test build open **Online play**, **Tournaments**, **Setup**.",
+        "On a PC with Nightly open **Online play**, **Tournaments**, **Setup**.",
         "Press X (**Fix all**).",
         "Open the **Organize** tab.",
         "Press **Open in browser** and sign in with Discord.",

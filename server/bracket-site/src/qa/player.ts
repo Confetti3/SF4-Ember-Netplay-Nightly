@@ -10,8 +10,8 @@ export const guide: Guide = {
     "This guide takes you from the install to the end of your first set. Then run the tests in pairs and mark each one Pass, Fail or Blocked. Round 1 covers single and double elimination in the game. Other formats are web only and are tested by organizers.",
   ],
   access: [
-    "Sign up to the event the organizer tells you about. You need a Discord account, and the same account must be linked to your Ember ID in the test build (section 1).",
-    "Two players need two different real Discord accounts, each on its own PC with the test build. A site-only account with no Ember link plays as a Test player: the organizer reports its sets by hand and they never reach the game. If your opponent is tagged Test player, do not wait in the game.",
+    "Sign up to the event the organizer tells you about. You need a Discord account, and the same account must be linked to your Ember ID in Nightly (section 1).",
+    "Two players need two different real Discord accounts, each on its own PC with this Nightly. A site-only account with no Ember link plays as a Test player: the organizer reports its sets by hand and they never reach the game. If your opponent is tagged Test player, do not wait in the game.",
     "For the Discord messages you must share a server with the Ember bot and allow private messages from server members.",
   ],
   time: "30 to 45 minutes",
@@ -19,19 +19,19 @@ export const guide: Guide = {
   warnings: [
     {
       title: "The tournament room is for players and staff",
-      text: "In build 11 only players and staff can use the tournament room. A person who never signed up gets no **Tournament room** row, and the site refuses to show them the room. Watching a set from outside is off in this test. If you are knocked out, you keep the room and its chat until the event ends. Subs on a team count as players. If you are dropped at the start because you did not check in, you lose the room too.",
+      text: "Only players and staff can use the tournament room. A person who never signed up gets no **Tournament room** row, and the site refuses to show them the room. Watching a set from outside is off in this test. If you are knocked out, you keep the room and its chat until the event ends. Subs on a team count as players. If you are dropped at the start because you did not check in, you lose the room too.",
     },
     {
       title: "Sign up outside the game",
       text: "There is no sign-up, check-in, forfeit or leave button in the game. Use the event page in a browser, or the buttons in the Discord panel. To connect Discord in the game use **Online play**, **Tournaments**, **Setup**, **Discord**. Other texts may name a different path; report them.",
     },
     {
-      title: "Join in Ember opens the test build",
-      text: "The test build uses its own `ember-test:` links. **Join in Ember** in Discord and **Join your match** on the site open the test build, not your normal Ember. Your browser may ask once whether to open it; allow it. A running Ember takes any link you press, whichever build it is, and asks you before it acts, so close your normal Ember first. If a link opens nothing or the wrong Ember, use **Play** in **My matches** or **Paste match link**, and record which message or page the link came from.",
+      title: "Join in Ember opens the Ember you started last",
+      text: "**Join in Ember** in Discord and **Join your match** on the site open whichever Ember was started last on this PC, so start Nightly once first. Your browser may ask once whether to open it; allow it. A running Ember takes any link you press, whichever build it is, and asks you before it acts, so close your Stable Ember first. If a link opens nothing or the wrong Ember, use **Play** in **My matches** or **Paste match link**, and record which message or page the link came from.",
     },
     {
       title: "One install per Discord account",
-      text: "Linking Discord moves that account's staging link to the test build's Ember ID. If you link the same account in a second install of the test build, the first one loses it. Close your normal Ember first: run one Ember at a time.",
+      text: "Linking Discord moves that account's link on the test service to this PC's Ember ID. If you link the same account on a second PC with another Ember ID, the first one loses it. Run one Ember at a time.",
     },
     {
       title: "Ready in Discord is only a signal",
@@ -43,7 +43,7 @@ export const guide: Guide = {
     },
     {
       title: "Leaving a game",
-      text: "If one fighter leaves during a game and the other stays, the one who left loses that game and the set goes on. If both leave, the game counts for nobody and is played again. Leaving between games costs nothing. Build 11 says so on the screen: **Leave room** warns that leaving during a game gives that game to your opponent, or that between games it costs you nothing, and the player who stayed reads that a game the opponent left goes to them. If a screen says something different from this, record the exact text.",
+      text: "If one fighter leaves during a game and the other stays, the one who left loses that game and the set goes on. If both leave, the game counts for nobody and is played again. Leaving between games costs nothing. Ember says so on the screen: **Leave room** warns that leaving during a game gives that game to your opponent, or that between games it costs you nothing, and the player who stayed reads that a game the opponent left goes to them. If a screen says something different from this, record the exact text.",
     },
     {
       title: "Your turn on a stream table",
@@ -54,7 +54,7 @@ export const guide: Guide = {
     {
       title: "Install and set up (once)",
       steps: [
-        "Unpack the test build zip into its own folder and start the Ember Tournament Test shortcut. Close your normal Ember first.",
+        "Unpack the zip into its own folder and start Ember from there. Close your Stable Ember first.",
         "In the game open **Online play**, then **Tournaments**. A fresh install lands on the **Setup** tab, titled **Ready for tournaments**.",
         "Press **Fix all**. It does **Ember ID**, **Tournament service** and **Discord** in order. Finish the Discord sign-in in the browser, then return to the game.",
         "Wait until the three rows read **Done** and the **Discord** row shows your account name.",
@@ -161,7 +161,7 @@ export const guide: Guide = {
       id: "P1",
       title: "Install and Setup",
       steps: [
-        "Unpack the test build and start it with no normal Ember running.",
+        "Unpack the zip and start it with no other Ember running.",
         "Open **Online play**, then **Tournaments**.",
         "On the **Setup** tab press **Fix all** and finish the Discord sign-in in the browser.",
         "Open **Tournaments** again.",
@@ -225,7 +225,7 @@ export const guide: Guide = {
         "Paste a junk text into **Paste match link**.",
         "Press **Play** on the set in **My matches**.",
       ],
-      pass: "the Discord button and the site button open the test build (not your normal Ember) and bring you to the set, the copied link contains `scheme=ember-test` and **Paste match link** opens the room with it, a junk text reads **That is not a match link. Copy it again from the tournament site.**, and **Play** works. Record what each way did, including any prompt from the browser.",
+      pass: "the Discord button and the site button open Nightly (not your Stable Ember) and bring you to the set, **Paste match link** opens the room with the copied link, a junk text reads **That is not a match link. Copy it again from the tournament site.**, and **Play** works. Record what each way did, including any prompt from the browser.",
       tags: ["Discord", "Web", "Game", "Record"],
     },
     {

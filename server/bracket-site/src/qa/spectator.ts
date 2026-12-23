@@ -9,12 +9,12 @@ export const guide: Guide = {
   intro: [
     "A spectator follows a tournament without playing in it. There is nothing to sign up for. You use the event's page on the website, the Discord channel and the stream.",
     "This guide checks that an outsider can follow an event, that nothing private leaks to them, and that the game explains itself when it has nothing to show. It has 14 tests.",
-    "Build 11 decides the rules for the tournament room: it is for players and staff only. Watching a set in the game is off for outsiders in this test. You follow on the site, in Discord and on the stream.",
+    "The tournament room is for players and staff only. Watching a set in the game is off for outsiders in this test. You follow on the site, in Discord and on the stream.",
   ],
   access: [
     "No role is needed. Open the event's link from Discord or from the site's home page. You do not have to sign in to read.",
     "A player who is already out of the event also uses this guide. Out players keep the tournament room and its chat until the event ends, so they test the Player guide for that.",
-    "For the game tests you need the test build with an Ember ID and Discord linked. For the Discord tests you need to be in the test Discord server.",
+    "For the game tests you need Nightly with an Ember ID and Discord linked. For the Discord tests you need to be in the test Discord server.",
   ],
   time: "20 minutes",
   people: "alone, no game needed",
