@@ -5,7 +5,10 @@
 # settings. It makes the director's scenes Game, Intermission and Podium when
 # missing and the "Ember <kind>" browser sources, found by name: a source there
 # is updated, never duplicated or deleted, and no other scene is touched. The
-# site's Add to OBS (server/bracket-site) does the same with the same names.
+# site's Add to OBS (server/bracket-site) does the same with the same names:
+# scripts/obs-layout.json holds the layout both follow, and both tests check
+# it. The site leaves out a kind its event does not use (standings in an
+# elimination event); this file always adds all six.
 # EmberStreamHost.ps1 loads this file; it only defines functions. Windows
 # PowerShell 5.1.
 

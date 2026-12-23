@@ -43,11 +43,14 @@ and the game fresh without anyone at the PC.
   director switches) when missing, and the browser sources Ember scoreboard
   and Ember ticker in Game, Ember queue in Game and Intermission, Ember
   bracket and Ember standings in Intermission and Ember podium in Podium, each
-  1920x1080; the scoreboard gets Advanced access so it can switch scenes. A
-  source of that name already there is updated, never doubled or deleted, and
-  your own scenes are not touched, so press it again after a new table or
-  event. OBS 28 or later must be running with **Tools, WebSocket Server
-  Settings, Enable WebSocket server** ticked. Add the Game Capture of `SSFIV.exe` to Game
+  1920x1080; the scoreboard gets Advanced access so it can switch scenes.
+  This is the layout the site's **Add to OBS** makes too
+  (`scripts/obs-layout.json`), except that the site may leave out a kind the
+  event does not use, such as standings in an elimination event. A source of
+  that name already there is updated, never doubled or deleted, and your own
+  scenes are not touched, so press it again after a new table or event. OBS
+  28 or later must be running with **Tools, WebSocket Server Settings, Enable
+  WebSocket server** ticked. Add the Game Capture of `SSFIV.exe` to Game
   yourself, and the caster dock by hand (OBS has no way to add it from
   outside).
 - **Send logs** packs the last two days of logs, the three newest small crash

@@ -12,6 +12,18 @@ function Throws([scriptblock]$block, [string]$text, [string]$case) {
 }
 function Write-Json([string]$name, $value) { $path = Join-Path $Work $name; $value | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $path -Encoding UTF8; $path }
 
+# The layout the site's Add to OBS makes too (server/bracket-site obs-setup.ts
+# reads the same scripts/obs-layout.json): scenes, names, their scenes and order, size.
+$layout = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'obs-layout.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+Check (($ObsScenes -join ',') -eq ($layout.scenes -join ',')) 'scenes as in obs-layout.json'
+Check ($ObsSources.Count -eq @($layout.sources).Count) 'as many sources as obs-layout.json'
+for ($i = 0; $i -lt $ObsSources.Count; $i++) {
+    $want = @($layout.sources)[$i]; $have = $ObsSources[$i]
+    Check ($have.kind -eq $want.kind -and $have.name -eq $want.name -and ($have.scenes -join ',') -eq ($want.scenes -join ',')) "source $i ($($have.name)) as in obs-layout.json"
+}
+$sized = Get-ObsSourceSettings $ObsSources[1] @{}
+Check ($sized.width -eq $layout.width -and $sized.height -eq $layout.height -and $sized.fps -eq $layout.fps) 'size and fps as in obs-layout.json'
+
 # The example in the obs-websocket 5 protocol document (Creating an authentication string).
 Check ((Get-ObsAuth 'supersecretpassword' 'lM1GncleQOaCu9lT1yeUZhFYnqhsLLP1G5lAGo3ixaI=' '+IxH4CnCiqpX1rM9scsNynZzbOe4KhDeYcTNS3PDaeY=') -eq '1Ct943GAT+6YQUUX47Ia/ncufilbe6+oD6lY+5kaCu4=') 'auth string of the protocol document'
 
