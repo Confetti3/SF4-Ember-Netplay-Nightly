@@ -1,7 +1,8 @@
 // Pairing an OBS on another PC (overlay-pair.ts): the dock asks for a code,
 // an organizer of the event pairs it to a table, the poll hands the OBS its
-// own key once; a code lapses after 10 minutes and pairs once; the key shows
-// its table of the organizer's event and stops when removed.
+// own key until the code lapses; a code lapses after 10 minutes and pairs
+// once; the key shows its table of the organizer's event and stops when
+// removed.
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
@@ -73,7 +74,7 @@ test("a code is read as typed: dash, spaces and case do not matter, look-alike l
   assert.equal(codeOf(42), null);
 });
 
-test("an organizer pairs a waiting OBS to a table; the poll gives its key once; it shows that table of their event until removed", async () => {
+test("an organizer pairs a waiting OBS to a table; the poll gives its key until the code lapses; it shows that table of their event until removed", async () => {
   await liveEvent("a", "pa1");
   await liveEvent("b", "pb1");
   const dock = await call("GET", "/overlay/dock");
@@ -102,7 +103,8 @@ test("an organizer pairs a waiting OBS to a table; the poll gives its key once; 
   assert.equal(got.body.state, "paired");
   assert.match(got.body.key, /^[A-Za-z0-9_-]{24}$/);
   assert.equal(got.body.stream, 3);
-  assert.equal((await call("GET", `/overlay/pair/${pair.token}`)).status, 410, "the key is handed over once");
+  // A lost answer is not lost for good: the token fetches the same key until the pairing lapses.
+  assert.deepEqual((await call("GET", `/overlay/pair/${pair.token}`)).body, got.body);
   const key = got.body.key as string;
 
   // Bound to the table: whatever the link asks, it shows table 3 of the organizer's live event.
@@ -129,9 +131,12 @@ test("an organizer pairs a waiting OBS to a table; the poll gives its key once; 
   assert.equal((await call("GET", `/overlay/o/${key}/dock`)).status, 404);
 });
 
-test("a code lapses after 10 minutes, for the organizer and the poll", async () => {
+test("a code lapses after 10 minutes, for the organizer and the poll, paired or not", async () => {
   const pair = await ask();
+  const paired = await ask();
+  assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: paired.code })).status, 200);
   clock += PAIR_MS + 1000;
+  assert.equal((await call("GET", `/overlay/pair/${paired.token}`)).status, 410);
   assert.equal((await call("POST", "/tournaments/pa1/stream/pair", "a", { code: pair.code })).status, 410);
   assert.equal((await call("GET", `/overlay/pair/${pair.token}`)).status, 410);
   assert.equal((await call("GET", "/overlay/pair/not-a-token")).status, 404);

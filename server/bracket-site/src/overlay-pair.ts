@@ -3,7 +3,7 @@
 // /overlay/pair), shows it and polls with its token. An organizer types the
 // code on the desk's Stream tab, picks a stream table and presses Pair (POST
 // /tournaments/{id}/stream/pair). The next poll hands the OBS its own overlay
-// key, bound to that organizer and table; like the organizer's own key it
+// key, bound to that organizer and table, until the code lapses; like the organizer's own key it
 // follows their pinned or live event (`overlay-follow.ts`). A code lasts 10
 // minutes and pairs once; removing the OBS on the desk stops its links.
 import { randomBytes, randomInt } from "node:crypto";
@@ -91,14 +91,11 @@ export function pairRoutes(context: OverlayContext): Route[] {
       "GET",
       /^\/overlay\/pair\/([^/]+)$/,
       (_request, [token]) => {
-        // The waiting OBS's poll: its key once, after an organizer paired it.
+        // The waiting OBS's poll: its key once an organizer paired it, again on each poll until the pairing lapses,
+        // so a lost answer leaves no paired OBS that no OBS holds. The token is the secret.
         const pair = (TOKEN.test(token!) && store.pairOf("token", token!)) || fail(404, "no such pairing");
-        if (pair.delivered) fail(410, "this code already paired an OBS; ask for a new one");
-        if (pair.key) {
-          store.pairDelivered(pair.token);
-          return [200, { state: "paired", key: pair.key, stream: pair.stream }];
-        }
         if (pair.expires < now().toISOString()) fail(410, "the code lapsed; ask for a new one");
+        if (pair.key) return [200, { state: "paired", key: pair.key, stream: pair.stream }];
         return [200, { state: "waiting", code: shownCode(pair.code), expires_at: pair.expires }];
       },
     ],
