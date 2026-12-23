@@ -78,7 +78,7 @@ async function leagueDash(id, seasonId) {
   let html = '<div class="dash"><a class="button ghost back" href="#">← Desk</a>'
     + '<div class="head"><div><div class="kicker"><span class="tag good">League</span><span class="note">' + esc(runBy) + '</span></div><h1>' + esc(d.league.title) + '</h1></div>' + seasonPick
     + (s ? '<a class="button" href="/l/' + encodeURIComponent(id) + '/' + encodeURIComponent(s.id) + '">Season page</a>' : "")
-    + '<a class="button primary" href="#create/tournament?league=' + encodeURIComponent(id) + (s ? "&season=" + encodeURIComponent(s.id) : "") + '">Add an event</a></div>';
+    + '<a class="button primary" href="#create/tournament?league=' + encodeURIComponent(id) + (d.new_events ? "&season=" + encodeURIComponent(d.new_events) : "") + '">Add an event</a></div>';
   if (!s) {
     $("desk").innerHTML = html + '<section class="panel hot"><h2>No season yet</h2><p class="note">A season holds the points: events in its dates count for its table.</p><p><button class="primary" id="new-season">Add a season</button></p></section></div>';
     $("new-season").onclick = () => newSeason(id);

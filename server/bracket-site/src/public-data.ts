@@ -9,7 +9,7 @@ import type { Series } from "./series.ts";
 import type { Store } from "./store.ts";
 import { byStart, upcoming, type Tournament } from "./tournament.ts";
 
-/** A league as a card: its season running now, else its last one. */
+/** A league as a card, with the season `currentSeason` picks. */
 export interface LeagueCard {
   id: string;
   title: string;

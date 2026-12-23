@@ -94,6 +94,14 @@ export function currentSeason(league: Pick<League, "seasons">, now: string): Sea
   return seasons.find((each) => seasonState(each, now) === "running") ?? seasons.findLast((each) => seasonState(each, now) !== "upcoming") ?? seasons[0];
 }
 
+/** The season a new event counts for: `shown` unless it is over, else the one running, else the next to come; none when all are over. */
+export function seasonForNew(league: Pick<League, "seasons">, shown: Season | undefined, now: string): Season | undefined {
+  const open = (each: Season) => ["running", "upcoming"].includes(seasonState(each, now));
+  if (shown && open(shown)) return shown;
+  const seasons = league.seasons.filter(open).sort((a, b) => (a.starts_at ?? "").localeCompare(b.starts_at ?? ""));
+  return seasons.find((each) => seasonState(each, now) === "running") ?? seasons[0];
+}
+
 /** The 1v1 sets a tournament's players played: a team event's legs, or its bracket. */
 export function playedSets(tournament: Tournament): BracketSet[] {
   return tournament.team ? (tournament.ties ?? []).flatMap((tie) => tie.legs) : tournament.sets;

@@ -23,10 +23,10 @@ export function playUrl(bridgeId: string | undefined, ember_match: string | unde
 /** A 1v1 set (or a team event's leg) being played through Ember: both players known, not decided, its Ember match made, no test player. */
 export const playable = (set: BracketSet) => !set.winner && status(set) === "open" && !!set.ember_match && !byHand(set) && !!set.entries[0] && !!set.entries[1];
 
-/** The set `ember` has to play now (a team event's: their leg): one being played through Ember, else the first with both players known. */
+/** The set `ember` has to play now (a team event's: their leg): one being played through Ember, else the first with both players known, one on hold last. */
 export function currentSet(tournament: Tournament, ember: string): BracketSet | undefined {
   const sets = playedSets(tournament).filter((set) => !set.winner && set.entries.includes(ember) && set.entries.every((entry) => entry));
-  return sets.find(playable) ?? sets[0];
+  return sets.find(playable) ?? sets.find((set) => !set.held) ?? sets[0];
 }
 
 /** Who reads a tournament's JSON: their Ember ID in it, and whether they are its staff (an organizer or a streamer). */

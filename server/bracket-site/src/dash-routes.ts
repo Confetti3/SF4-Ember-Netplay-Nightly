@@ -3,7 +3,7 @@
 import type { IncomingMessage } from "node:http";
 
 import { fail, readJson, type Route } from "./http.ts";
-import { counted, currentSeason, finishedAt, placements, seasonState, standings, type League, type Season } from "./league.ts";
+import { counted, currentSeason, finishedAt, placements, seasonForNew, seasonState, standings, type League, type Season } from "./league.ts";
 import { events, type Context } from "./league-routes.ts";
 import type { Series } from "./series.ts";
 import type { Store } from "./store.ts";
@@ -109,7 +109,7 @@ export function leagueDashboard(store: Store, league: League, seasonId: string |
   const coming = all.filter((t) => ofLeague(t) && !OVER.includes(t.state) && t.state !== "draft").sort(byStart).slice(0, 8).map(short);
   const series = leagueSeries.map((each) => ({ id: each.id, title: each.title, every: each.every, tier: each.template.tier ?? null, paused: each.paused, events: each.made.length }));
   const next = coming.find((t) => t.state !== "live") ?? null;
-  if (!season) return { league: { id: league.id, title: league.title, organizers: league.organizers }, seasons, season: null, coming, series, next };
+  if (!season) return { league: { id: league.id, title: league.title, organizers: league.organizers }, seasons, season: null, new_events: null, coming, series, next };
 
   const events = counted(season, all).sort((a, b) => finishedAt(a)!.localeCompare(finishedAt(b)!));
   const table = standings(season, all);
@@ -147,6 +147,7 @@ export function leagueDashboard(store: Store, league: League, seasonId: string |
       per_event: players.length ? Math.round((players.reduce((sum, n) => sum + n, 0) / players.length) * 10) / 10 : 0,
     },
     next,
+    new_events: seasonForNew(league, season, now)?.id ?? null,
     standings: table.map((row) => ({ ...row, last: last.get(row.discord) ?? [] })),
     finals: season.finals ? { ...season.finals, title: finals?.title ?? null, starts_at: finals?.starts_at ?? null, format: finals?.format ?? "single" } : null,
     coming,

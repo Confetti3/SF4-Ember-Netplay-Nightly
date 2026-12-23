@@ -44,12 +44,23 @@ test("a held set is on hold on both pages, without a join button in the panel", 
   store.close();
 });
 
+test("an open set comes before a held one, also while neither has its Ember match", () => {
+  const store = new Store(":memory:");
+  const t = event("two", "live", { entrants: [player(2), player(3), player(4)], sets: [set("a", 2, 3, { held: true }), set("b", 2, 4, { position: 1 })] });
+  assert.partialDeepStrictEqual(nextSteps(store, [t], discordId(2))[0], { opponent: "P4", held: false });
+  assert.match(page(t, discordId(2), true, "P2"), /Your set is up<\/h2><p class="state">vs P4</);
+  store.close();
+});
+
 test("between seasons the dashboard shows the one that has begun, whatever order they were made in", () => {
   const store = new Store(":memory:");
   const season = (id: string, starts_at: string, ends_at: string) => ({ id, title: id, points: { "*": 1 }, best_of: null, starts_at, ends_at });
-  const league = { id: "lg", title: "League", organizers: [], seasons: [season("next", "2027-01-10T00:00:00Z", "2027-03-01T00:00:00Z"), season("last", "2026-09-01T00:00:00Z", "2026-12-01T00:00:00Z"), season("first", "2026-05-01T00:00:00Z", "2026-08-01T00:00:00Z")] } as League;
+  const league = { id: "lg", title: "League", organizers: [], seasons: [season("next", "2027-01-10T00:00:00Z", "2027-03-01T00:00:00Z"), season("last", "2026-09-01T00:00:00Z", "2026-12-01T00:00:00Z"), season("first", "2026-05-01T00:00:00Z", "2026-08-01T00:00:00Z")] } as unknown as League;
   store.putLeague(league, true);
-  assert.equal(leagueDashboard(store, league, null, NOW).season?.id, "last");
+  const dash = leagueDashboard(store, league, null, NOW);
+  assert.deepEqual([dash.season?.id, dash.new_events], ["last", "next"], "a new event goes to the one to come, where it earns points");
+  assert.equal(leagueDashboard(store, { ...league, seasons: league.seasons.slice(1) }, null, NOW).new_events, null, "every season is over");
+  assert.equal(leagueDashboard(store, league, "next", "2026-10-01T00:00:00.000Z").new_events, "next", "the coming season, when that is the one shown");
   store.close();
 });
 
