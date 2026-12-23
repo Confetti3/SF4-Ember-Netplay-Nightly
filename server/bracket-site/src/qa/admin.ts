@@ -33,7 +33,7 @@ export const guide: Guide = {
     },
     {
       title: "Official is only a tag",
-      text: "**Make official** puts an Official tag on the event. In this build it does not change points, titles or awards. Do not promise players anything from it.",
+      text: "**Make official** (under **More** on the event's row) puts an Official tag on the event. In this build it does not change points, titles or awards. Do not promise players anything from it.",
     },
     {
       title: "Close it cannot be undone",
@@ -62,8 +62,8 @@ export const guide: Guide = {
       intro: "Do this once before the tests.",
       steps: [
         "Open the site and press **Sign in with Discord**. Use the account that is named as an admin.",
-        "Check the top bar now shows **Brackets**, **Desk** and **Admin**. A non-admin never sees **Admin**.",
-        "Press **Admin**. The page is titled Admin and has four tabs: **Overview**, **Organizers**, **All tournaments** and **Admin log**.",
+        "Check the top bar now shows **Brackets**, **Leagues**, **Desk** and **Admin**. A non-admin never sees **Admin**.",
+        "Press **Admin**. The page is titled Admin and has five tabs: **Overview**, **Organizers**, **All tournaments**, **Admin log** and **Test results**.",
         "Read the line **Admins:** under the title. It names the admins who have signed in.",
         "Open each tab once without pressing anything else.",
       ],
@@ -96,7 +96,7 @@ export const guide: Guide = {
         "Open **Overview**. The four tiles count organizers, tournaments live, events in sign-ups and events that need an admin.",
         "Read **Needs an admin**. A **Quiet** tag means a live event with nothing happening for over an hour; press **Open** to look. A **Stale** tag means an event still in draft, planned, sign-ups or check-in more than 3 days after its start time; **Close it** cancels it. The empty message is **Nothing waits for an admin.**",
         "Open **All tournaments**. Use the chips All, Live, Sign-ups, Drafts, Finished and Cancelled, the **Organizer** menu and the **Find** box (title or player).",
-        "Press **Their tournaments** on the **Organizers** tab to see one organizer's events.",
+        "Press **Tournaments** on the **Organizers** tab to see one organizer's events.",
       ],
     },
     {
@@ -114,9 +114,9 @@ export const guide: Guide = {
     {
       title: "Official, close and delete",
       steps: [
-        "On **All tournaments** press **Make official** on an event that is not finished. Reason is optional. An Official tag shows on the desk, the public page and the list.",
-        "Press **Revoke official**. A reason is required.",
-        "Press **Close it** (stale events only) or use **Cancel the tournament** on the **Run** tab of an open event. A reason is required.",
+        "On **All tournaments** press **More** on an event that is not finished, then **Make official**. Reason is optional. An Official tag shows on the desk, the public page and the list.",
+        "Press **More**, then **Revoke official**. A reason is required.",
+        "Press **Close it** on **Overview**, or **More** then **Close** on **All tournaments** (stale events only), or use **Cancel the tournament** on the **Run** tab of an open event. A reason is required.",
         "A draft of someone else's can be removed with **Delete** on its Desk page. Only drafts show the button.",
       ],
     },
@@ -145,13 +145,13 @@ export const guide: Guide = {
       title: "Sign in as admin; others are refused",
       steps: [
         "Sign in as the admin and open `/admin`.",
-        "Check the top bar shows **Admin** and the four tabs load.",
+        "Check the top bar shows **Admin** and the five tabs load.",
         "Read the line **Admins:**.",
         "Sign out and open `/admin` again.",
         "Sign in with a non-admin account and open `/admin`.",
         "With that account, type `/admin/overview` in the address bar.",
       ],
-      pass: "the admin sees the four tabs and a name in **Admins:**, a signed-out visitor sees **Sign in with Discord**, a non-admin sees **Admins only** and **Back to the desk**, and the overview address answers with an error.",
+      pass: "the admin sees the five tabs and a name in **Admins:**, a signed-out visitor sees **Sign in with Discord**, a non-admin sees **Admins only** and **Back to the desk**, and the overview address answers with an error.",
       tags: ["Web"],
     },
     {
@@ -236,9 +236,9 @@ export const guide: Guide = {
         "Open **All tournaments** and press each chip: All, Live, Sign-ups, Drafts, Finished, Cancelled.",
         "Pick one name in the **Organizer** menu.",
         "Type part of a title, then a player name, in **Find**.",
-        "On **Organizers** press **Their tournaments** for one organizer.",
+        "On **Organizers** press **Tournaments** for one organizer.",
       ],
-      pass: "each list shows only what its chip, menu or search says, and **Their tournaments** opens the list filtered to that organizer.",
+      pass: "each list shows only what its chip, menu or search says, and **Tournaments** opens the list filtered to that organizer.",
       tags: ["Web"],
     },
     {
@@ -272,10 +272,10 @@ export const guide: Guide = {
       id: "A11",
       title: "Make official and Revoke official",
       steps: [
-        "On **All tournaments** press **Make official** on a draft, with no reason.",
-        "Press **Make official** on a live event with a reason.",
+        "On **All tournaments** press **More** on a draft, then **Make official**, with no reason.",
+        "Do the same on a live event with a reason.",
         "Check the Official tag on the Desk, the public page and the list.",
-        "Press **Revoke official** with the reason empty, then with a reason.",
+        "Press **More**, then **Revoke official**, with the reason empty, then with a reason.",
         "Look for anything else that changed on the event, such as points or titles.",
       ],
       pass: "the tag appears and goes, revoking needs a reason, the log has rows, and you wrote down that nothing else changed.",

@@ -22,7 +22,7 @@ export function teamManageRoutes(context: Context): Route[] {
       "GET",
       /^\/teams\/([^/]+)\/manage$/,
       async (request, [id]) => {
-        // Everything the builder shows: Ember links and the events this team may enter.
+        // Everything the builder shows: Ember links, the events this team may enter, and who its captain may invite by name.
         const team = teamOf(id!);
         captains(request, team);
         const linked = await context.lookup(team.members.map((member) => member.discord));
@@ -34,7 +34,13 @@ export function teamManageRoutes(context: Context): Route[] {
           .all()
           .filter((t) => t.teams?.some((each) => each.id === team.id))
           .map((t) => ({ id: t.id, title: t.title, state: t.state, starts_at: t.starts_at }));
-        return [200, { team, linked: Object.fromEntries(team.members.map((member) => [member.discord, linked.has(member.discord)])), events, entered }];
+        // Those who were in an event's team with the captain, the latest name last; the event's page shows both already.
+        const played = new Map<string, string>();
+        for (const t of store.all().filter((each) => ["live", "finished", "archived"].includes(each.state))) {
+          const mates = new Set((t.teams ?? []).filter((each) => each.players.includes(team.captain)).flatMap((each) => each.players));
+          for (const each of t.entrants) if (mates.has(each.discord) && each.discord !== team.captain) played.set(each.discord, each.name);
+        }
+        return [200, { team, linked: Object.fromEntries(team.members.map((member) => [member.discord, linked.has(member.discord)])), events, entered, played: [...played].map(([discord, name]) => ({ discord, name })) }];
       },
     ],
     [

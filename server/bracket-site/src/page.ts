@@ -5,7 +5,9 @@ import { withoutTeam } from "./event-teams.ts";
 import { groupSection } from "./group-page.ts";
 import { isDouble } from "./group.ts";
 import { playedSets } from "./league.ts";
+import { leagueCard, seriesCard } from "./league-page.ts";
 import { isPrivate, stats, type FeedItem } from "./live.ts";
+import type { HomeExtra, Step } from "./public-data.ts";
 import type { Report } from "./report.ts";
 import { cardButton, MATCHES_CSS, nowAndNext, playable, playUrl, type Linking } from "./page-matches.ts";
 import { streamerOf } from "./stream.ts";
@@ -42,12 +44,15 @@ export const PUBLIC = `<style>${MATCHES_CSS}
 .tcard strong { font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
 .tcard .meta { color: var(--muted); font-size: .875rem; }
 .tcard .end { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .875rem; color: var(--muted); }
-.tcard .go { color: var(--ember); font-weight: 600; } .tcard:hover .go { color: var(--ember-light); }
 .progress { height: 6px; border-radius: 999px; background: var(--deep); overflow: hidden; flex: 1; } .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--ember), var(--ember-light)); border-radius: inherit; }
 .trophy { color: var(--ember-light); font-weight: 600; }
 .event { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
-.event .lead { display: flex; flex-direction: column; gap: 14px; }
+.event :is(.lead, .about) { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* An event: the title, then what the reader can do, then the rest, so on a phone the button is not under the rules. On a wide screen the panel stands beside both. */
+.event.full { grid-template-rows: auto 1fr; gap: 14px 24px; } .event.full .join { grid-column: 2; grid-row: 1 / 3; } .event.full .about { grid-column: 1; }
 .event .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.next .who span:not(.faint) { color: var(--muted); font-size: .9375rem; }
+.actions .button { white-space: normal; }
 .facts { display: flex; flex-wrap: wrap; gap: 1px; margin: 4px 0 0; background: var(--line); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .facts div { flex: 1 1 140px; padding: 12px 16px; background: var(--panel); }
 .facts dt { color: var(--muted); font-size: .8125rem; font-weight: 600; } .facts dd { margin: 2px 0 0; font-weight: 600; }
@@ -61,6 +66,7 @@ export const PUBLIC = `<style>${MATCHES_CSS}
 .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .players li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .players .who { flex: 1; min-width: 0; } .players .who b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.players .who a { display: block; line-height: 44px; overflow: hidden; text-overflow: ellipsis; }
 .players .who span { font-size: .8125rem; color: var(--faint); } .players .who span.warn { color: var(--pending); }
 .players .seed { color: var(--faint); font-size: .8125rem; font-variant-numeric: tabular-nums; width: 2ch; text-align: right; }
 .players li.me { border-color: var(--button-border); background: linear-gradient(90deg, var(--ember-glow), transparent), var(--panel); }
@@ -83,7 +89,7 @@ export const PUBLIC = `<style>${MATCHES_CSS}
 .path span { display: inline-flex; gap: 6px; align-items: center; padding: 2px 9px; border-radius: 4px; font-size: .8125rem; background: var(--deep); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 .path span b { font-weight: 600; } .path .w b { color: var(--success); } .path .l b { color: var(--error); }
 .place-cell { font-weight: 600; font-variant-numeric: tabular-nums; } .place-cell.p1 { color: var(--ember-light); }
-@media (max-width: 900px) { .intro, .event, .split { grid-template-columns: 1fr; } .join { position: static; } }
+@media (max-width: 900px) { .intro, .event, .split { grid-template-columns: 1fr; } .join { position: static; } .event.full { grid-template-rows: none; } .event.full :is(.join, .about) { grid-area: auto; } }
 </style>`;
 
 const FORFEIT_SHORT = { no_show: "NS", dq: "DQ", withdrew: "WD", conceded: "FF" } as const;
@@ -105,12 +111,55 @@ const players = (t: Tournament) => {
   return `${t.entrants.length}${cap ? ` / ${cap}` : ""} player${t.entrants.length === 1 && !cap ? "" : "s"}`;
 };
 
+/** A row of "Your next step": what waits, and its one button. Only the first thing to do is orange; an event one is just in asks for nothing. */
+function stepRow(step: Step, first: boolean): string {
+  const event = `/t/${encodeURIComponent(step.id)}`;
+  let state: string;
+  let text: string;
+  let label = "Open match";
+  let href = event;
+  switch (step.kind) {
+    case "match":
+      state = step.held ? '<span class="tag">On hold</span>' : '<span class="tag live">Your set is up</span>';
+      text = step.held ? "The organizers are holding this set." : `${escape(step.round)} vs ${escape(step.opponent)}`;
+      if (step.join && !step.held) [label, href] = ["Join your match", escape(step.join)];
+      break;
+    case "check_in":
+      state = '<span class="tag check_in">Check-in open</span>';
+      text = step.starts_at ? `Starts ${when(step.starts_at)}` : "Check in to play.";
+      label = "Check in";
+      break;
+    case "team_request":
+      state = '<span class="tag sign_ups">Team request</span>';
+      text = `${escape(step.captain)} asks you to join ${escape(step.team)} for ${escape(step.title)}`;
+      [label, href] = ["Answer", `${event}#team-box`];
+      break;
+    case "team_invite":
+      state = '<span class="tag sign_ups">Team invite</span>';
+      text = `You are invited to ${escape(step.title)}`;
+      [label, href] = ["Answer", `/team/${encodeURIComponent(step.id)}`];
+      break;
+    case "signed_up":
+      state = '<span class="tag">Signed up</span>';
+      text = [
+        step.starts_at ? `Starts ${when(step.starts_at)}.` : "",
+        step.check_in ? "Check in when it opens." : "",
+        step.linked ? "" : "Connect Discord in Ember first: Online play, Tournaments, Setup, Discord.",
+      ].filter(Boolean).join(" ");
+      label = "Open";
+      break;
+  }
+  const kind = step.kind === "signed_up" ? " ghost" : first ? " primary" : "";
+  return `<li>${state}<span class="who"><b>${escape(step.title)}</b><span>${text}</span></span><a class="button${kind} play" href="${href}">${label}</a></li>`;
+}
+
 /**
  * The home page: what is live, open for sign-ups and coming up, and the
- * latest results. `viewer`: the signed-in Discord name; `signIn`: whether
- * the site signs people in at all; `admin`: whether they are one, for its Admin link.
+ * latest results. Above it all, what waits for a signed-in player. `viewer`: the signed-in Discord name; `signIn`: whether
+ * the site signs people in at all; `admin`: whether they are one, for its
+ * Admin link; `me`: their Discord ID, to know the events they are in.
  */
-export function home(tournaments: Tournament[], viewer: string | null, signIn: boolean, admin = false): string {
+export function home(tournaments: Tournament[], viewer: string | null, signIn: boolean, admin = false, me: string | null = null, extra: HomeExtra = {}): string {
   const by = (states: Tournament["state"][]) =>
     tournaments.filter((each) => states.includes(each.state)).sort((a, b) => (a.starts_at ?? "~").localeCompare(b.starts_at ?? "~"));
   const live = by(["live"]);
@@ -124,28 +173,39 @@ export function home(tournaments: Tournament[], viewer: string | null, signIn: b
     `<a class="tcard" href="/t/${encodeURIComponent(t.id)}${path}"><span class="top-row">${tag(t)}${t.starts_at ? when(t.starts_at) : ""}</span><strong>${escape(t.title)}</strong><span class="meta">${format(t)} · ${players(t)}</span><span class="end">${end}</span></a>`;
   const liveEnd = (t: Tournament) => {
     const done = t.sets.filter((set) => set.winner).length;
-    return `<span class="progress" aria-hidden="true"><i style="width: ${t.sets.length ? Math.round((100 * done) / t.sets.length) : 0}%"></i></span><span>${done} of ${t.sets.length} sets</span>`;
+    return `<span class="progress" aria-hidden="true"><i style="width: ${t.sets.length ? Math.round((100 * done) / t.sets.length) : 0}%"></i></span><span>${done} of ${t.sets.length} sets</span><span class="go">Watch bracket</span>`;
   };
   // A full event offers no sign-up: the server would refuse it. A team event's spots are its teams'.
   const openEnd = (t: Tournament) => {
-    if (t.state === "check_in") return `<span>Check-in is open</span><span class="go">Check in →</span>`;
-    if (t.cap === null) return `<span>Open to everyone</span><span class="go">Sign up →</span>`;
+    if (t.state === "check_in") {
+      // Sign-ups are over: only someone who is in has anything to do here.
+      const mine = me ? t.entrants.find((each) => each.discord === me) : undefined;
+      if (!mine) return `<span>Check-in, sign-ups are closed</span><span class="go">View</span>`;
+      return mine.checked_in ? `<span>You are checked in</span><span class="go">View</span>` : `<span>Check-in is open</span><span class="go now">Check in</span>`;
+    }
+    if (t.cap === null) return `<span>Open to everyone</span><span class="go">Sign up</span>`;
     const left = t.cap - (t.team ? (t.teams ?? []).length : t.entrants.length);
     const spot = t.team ? "team spot" : "spot";
-    return isFull(t) ? `<span>Full: all ${t.cap} ${spot}s are taken</span><span class="go">Details →</span>` : `<span>${left} ${spot}${left === 1 ? "" : "s"} left</span><span class="go">Sign up →</span>`;
+    return isFull(t) ? `<span>Full: all ${t.cap} ${spot}s are taken</span><span class="go">Details</span>` : `<span>${left} ${spot}${left === 1 ? "" : "s"} left</span><span class="go">Sign up</span>`;
   };
-  const joinable = open.find((t) => !isFull(t));
+  const joinable = open.find((t) => t.state === "sign_ups" && !isFull(t));
   const group = (title: string, list: Tournament[], draw: (t: Tournament) => string, empty: string) =>
     `<div class="group"><header><h2>${title}</h2>${list.length ? `<span class="faint">${list.length}</span>` : ""}</header>${list.length ? `<div class="cards">${list.map(draw).join("")}</div>` : `<p class="empty">${empty}</p>`}</div>`;
+  // A request to join a team says more than "signed up" for the same event; only the first three of those are shown.
+  const asked = new Set((extra.steps ?? []).filter((step) => step.kind === "team_request").map((step) => step.id));
+  let signedUp = 0;
+  const steps = (extra.steps ?? []).filter((step) => step.kind !== "signed_up" || (!asked.has(step.id) && ++signedUp <= 3));
+  const elsewhere = [...(extra.leagues ?? []).slice(0, 3).map(leagueCard), ...(extra.series ?? []).slice(0, 3).map(seriesCard)];
   return `${head("Ember brackets", PUBLIC, { name: viewer, signIn, here: "/", admin })}
-<div class="intro"><div><span class="eyebrow">Ultra Street Fighter IV · Ember Netplay</span><h1>Tournaments you play right in the game</h1>
+${steps.length ? `<section class="group" aria-labelledby="next"><header><h2 id="next">Your next step</h2></header><ul class="next">${steps.map((step, index) => stepRow(step, index === 0)).join("")}</ul></section>\n` : ""}<div class="intro"><div><span class="eyebrow">Ultra Street Fighter IV · Ember Netplay</span><h1>Tournaments you play right in the game</h1>
 <p>Sign up with Discord, play your sets in Ember with rollback, and the bracket fills itself in as games end.</p>
-<p class="actions">${joinable ? `<a class="button primary big" href="/t/${encodeURIComponent(joinable.id)}">Join ${escape(joinable.title)}</a>` : ""}<a class="button big ghost" href="/desk">Run a tournament</a></p></div>
-<ol class="steps"><li><p><b>Sign in with Discord</b><span>The same account you connected in Ember.</span></p></li><li><p><b>Sign up and check in</b><span>One click on the tournament's page.</span></p></li><li><p><b>Play your sets in Ember</b><span>Results report themselves, no screenshots.</span></p></li></ol></div>
+<p class="actions">${joinable && !steps.length ? `<a class="button primary big" href="/t/${encodeURIComponent(joinable.id)}">Join ${escape(joinable.title)}</a>` : ""}<a class="button big ghost" href="/desk">Run a tournament</a></p></div>
+${steps.length ? "" : `<ol class="steps"><li><p><b>Sign in with Discord</b><span>The same account you connected in Ember.</span></p></li><li><p><b>Sign up and check in</b><span>One click on the tournament's page.</span></p></li><li><p><b>Play your sets in Ember</b><span>Results report themselves, no screenshots.</span></p></li></ol>`}</div>
 ${live.length ? group("Live now", live, (t) => card(t, "", liveEnd(t)), "") : ""}
 ${group("Open for sign-ups", open, (t) => card(t, "", openEnd(t)), "No tournament is open for sign-ups right now.")}
-${soon.length ? group("Coming up", soon, (t) => card(t, "", `<span>Sign-ups open soon</span><span class="go">Details →</span>`), "") : ""}
-${group("Results", finished, (t) => card(t, "/report", `<span class="trophy">🏆 ${escape(t.report!.podium[0]?.name ?? "")}</span><span class="go">Results →</span>`), "No results yet.")}
+${soon.length ? group("Coming up", soon, (t) => card(t, "", `<span>Sign-ups open soon</span><span class="go">Details</span>`), "") : ""}
+${elsewhere.length ? `<div class="group"><header><h2>Leagues and series</h2></header><div class="cards">${elsewhere.join("")}</div><p class="actions"><a class="button ghost" href="/l">All leagues and series</a></p></div>` : ""}
+${group("Results", finished, (t) => card(t, "/report", `<span class="trophy">🏆 ${escape(t.report!.podium[0]?.name ?? "")}</span><span class="go">Results</span>`), "No results yet.")}
 ${foot()}`;
 }
 
@@ -154,10 +214,12 @@ ${foot()}`;
  * and check-in buttons; `signIn`: whether the site signs people in at all;
  * `viewerName`: their Discord name, for the top bar; `admin`: whether they are one, for its Admin link.
  */
-/** How the page links a set to its Ember match: the bridge's ID, and whether anyone with the link may watch. */
+/** What the page links to: a set's Ember match (the bridge's ID, and whether anyone with the link may watch), and the series and season the event is part of. */
 export interface Play {
   bridgeId?: string;
   watch?: boolean;
+  series?: { id: string; title: string } | undefined;
+  season?: { league: string; id: string; title: string } | undefined;
 }
 
 export function page(tournament: Tournament, viewer: string | null, signIn: boolean, viewerName: string | null = null, admin = false, testPlayers = false, play: Play = {}): string {
@@ -223,15 +285,20 @@ export function page(tournament: Tournament, viewer: string | null, signIn: bool
     ["Players", players(tournament)],
     ["Check-in", tournament.check_in ? "Before the bracket" : "None"],
   ].filter((each): each is string[] => !!each);
+  const part = [
+    play.series ? `<a class="button ghost" href="/s/${encodeURIComponent(play.series.id)}">All ${escape(play.series.title)} events</a>` : "",
+    play.season ? `<a class="button ghost" href="/l/${encodeURIComponent(play.season.league)}/${encodeURIComponent(play.season.id)}">${escape(play.season.title)} table</a>` : "",
+  ].join("");
   const shared = `${tournament.title}: ${format(tournament)}, ${players(tournament)}. ${LABELS[tournament.state]}.`;
   const meta = `\n<meta property="og:title" content="${escape(tournament.title)}"><meta property="og:description" content="${escape(shared)}"><meta name="description" content="${escape(shared)}">`;
   return `${head(tournament.title, (tournament.state === "live" ? '\n<meta http-equiv="refresh" content="30">' : "") + meta + PUBLIC, { name: viewerName, signIn, here: `/t/${tournament.id}`, admin })}
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Brackets</a><span aria-hidden="true">/</span><span>${escape(tournament.title)}</span></nav>
-<div class="event"><div class="lead"><div class="tags">${tag(tournament)}${tournament.official ? '<span class="tag official">Official</span>' : ""}</div><h1>${escape(tournament.title)}</h1>
-<dl class="facts">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")}</dl>
+<div class="event full"><div class="lead"><div class="tags">${tag(tournament)}${tournament.official ? '<span class="tag official">Official</span>' : ""}</div><h1>${escape(tournament.title)}</h1></div>
+${panel(tournament, viewer, signIn, link)}
+<div class="about"><dl class="facts">${facts.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`).join("")}</dl>
+${part ? `<p class="actions">${part}</p>` : ""}
 ${tournament.state === "live" || tournament.state === "finished" ? summary(tournament) : ""}
-${tournament.description ? `<div class="rules"><h2>Rules</h2><p>${escape(tournament.description)}</p></div>` : ""}</div>
-${panel(tournament, viewer, signIn, link)}</div>
+${tournament.description ? `<div class="rules"><h2>Rules</h2><p>${escape(tournament.description)}</p></div>` : ""}</div></div>
 ${nowAndNext(tournament, link, name)}
 ${tournament.group ? groupSection(tournament) : ""}
 ${seeded && (!tournament.group || tournament.rounds > 0) ? `<div class="group"><header><h2>${tournament.group ? "Top cut" : "Bracket"}</h2>${tournament.state === "live" ? '<span class="faint">Updates every 30 seconds</span>' : ""}</header>${bracket}</div>` : ""}
@@ -307,8 +374,8 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean, l
   const button = (label: string, method: string, to: string, kind = "primary big", ask = "") =>
     `<button class="${kind}" data-method="${method}" data-path="${to}"${ask ? ` data-confirm="${escape(ask)}"` : ""}>${label}</button>`;
   const fine = '<p class="fine">You play your sets in Ember. Connect the same Discord account in the game (Online play, Tournaments, Setup, Discord) so the bracket can place you.</p>';
-  const said = '<p id="said" role="status" class="error"></p>';
-  const leave = viewer ? button("Leave", "DELETE", `${path}/entrants/${viewer}`, "ghost") : "";
+  const said = '<p id="said" role="alert" class="toast error"></p>';
+  const leave = viewer ? button("Leave", "DELETE", `${path}/entrants/${viewer}`, "danger", "Leave this tournament?") : "";
   // A team event's cap counts teams; its players sign up on their own and form them (the team box).
   const full = !tournament.team && isFull(tournament);
   const taken = `<h2>It is full</h2><p>All ${tournament.cap} spots are taken. A spot opens again if a player leaves.</p>`;
@@ -350,8 +417,8 @@ function panel(tournament: Tournament, viewer: string | null, signIn: boolean, l
           : `<h2>In progress</h2><p>${entrant ? "You have no set to play right now." : "Follow the bracket below; it updates on its own."}</p>`;
       // A singles player can give up this set (they stay in) or the whole event; a team event's are its organizers' to decide.
       if (entrant && !entrant.out && !tournament.team) {
-        const give = mine ? button("Forfeit this set", "POST", `${path}/sets/${encodeURIComponent(mine.id)}/concede`, "ghost", `Forfeit this set? ${name} goes on and the bracket shows FF. You stay in the tournament.`) : "";
-        const quit = button("Leave the tournament", "DELETE", `${path}/entrants/${viewer}`, "ghost", "Leave the tournament? Every set you have left goes to your opponent. Your results so far stay.");
+        const give = mine ? button("Forfeit this set", "POST", `${path}/sets/${encodeURIComponent(mine.id)}/concede`, "danger", `Forfeit this set? ${name} goes on and the bracket shows FF. You stay in the tournament.`) : "";
+        const quit = button("Leave the tournament", "DELETE", `${path}/entrants/${viewer}`, "danger", "Leave the tournament? Every set you have left goes to your opponent. Your results so far stay.");
         body += `<div class="row">${give}${quit}</div>${said}`;
       }
       break;
@@ -411,6 +478,8 @@ function ties(tournament: Tournament): string {
 /** The signed-in player's team in a team event (team-box.ts), filled in by its script. */
 function teamBoxSection(id: string): string {
   return `<style>${TEAM_BOX_CSS}</style><div class="group" id="team-box" hidden></div><script>${TEAM_BOX}
-teamBox(document.getElementById("team-box"), ${JSON.stringify(id).replace(/</g, "\\u003c")});
+const teamRoot = document.getElementById("team-box");
+// The box is drawn after the page, so a link to it from the home page scrolls here.
+teamBox(teamRoot, ${JSON.stringify(id).replace(/</g, "\\u003c")}).then(() => { if (location.hash === "#team-box") teamRoot.scrollIntoView(); });
 </script>`;
 }

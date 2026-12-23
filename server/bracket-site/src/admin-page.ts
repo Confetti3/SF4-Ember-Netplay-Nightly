@@ -14,8 +14,8 @@ export function adminPage(who: { name: string; admin: boolean } | null): string 
       : `<div id="admin" style="width: 100%; display: flex; flex-direction: column; gap: 16px">
 <div class="titlebar"><div><span class="eyebrow">Ember tournaments</span><h1>Admin</h1></div><span class="tag" id="admins"></span></div>
 <nav class="tabs" aria-label="Admin sections">${SECTIONS.map(([key, label]) => `<a href="#${key}" data-section="${key}">${label}</a>`).join("")}</nav>
-<p class="error" id="error" role="alert"></p>
-<div id="said" role="status" class="note"></div>
+<p class="toast error" id="error" role="alert"></p>
+<p class="toast" id="said" role="status"></p>
 <div id="section" style="display: flex; flex-direction: column; gap: 16px"></div></div>
 <dialog id="ask"><form method="dialog" id="ask-form" style="display: flex; flex-direction: column; gap: 12px">
 <h2 id="ask-title" style="margin: 0; font-size: 18px; color: var(--ivory); letter-spacing: 0; text-transform: none"></h2>
@@ -24,10 +24,13 @@ export function adminPage(who: { name: string; admin: boolean } | null): string 
 <p class="actions" style="justify-content: flex-end"><button value="cancel" formnovalidate class="ghost">Cancel</button><button value="ok" class="primary" id="ask-ok">Confirm</button></p>
 </form></dialog>
 <script>${SCRIPT}</script>`;
-  return `${head("Ember admin", "", { name: who?.name ?? null, signIn: true, here: "/admin", admin: !!who?.admin })}
+  return `${head("Ember admin", `<style>${STYLE}</style>`, { name: who?.name ?? null, signIn: true, here: "/admin", admin: !!who?.admin })}
 ${body}
 ${foot()}`;
 }
+
+/** On a phone Open and More stay in every tournament's row, and an open More takes a line of its own. */
+const STYLE = `.log a { display: inline-flex; align-items: center; min-height: 44px; } @media (max-width: 640px) { main table.brief td:last-child:not(:has(button)) { display: block; } main table.brief td:last-child:has(.more[open]) { flex-basis: 100%; } }`;
 
 const SECTIONS: [string, string][] = [
   ["overview", "Overview"],
@@ -43,7 +46,6 @@ const T = (id) => "/tournaments/" + encodeURIComponent(id);
 const tag = (cls, text) => '<span class="tag ' + esc(cls) + '">' + esc(text) + '</span>';
 const when = (at) => at ? new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "";
 const who = (p) => esc(p.name || p.discord);
-const said = (text) => { $("said").textContent = text; };
 /** Asks for a reason in the dialog; null when cancelled. */
 function ask(title, text, required, ok) {
   return new Promise((resolve) => {
@@ -79,8 +81,8 @@ async function overview() {
   };
   $("section").innerHTML = '<div class="stats">' + box(o.counts.organizers, "organizers") + box(o.counts.live, "tournaments live") + box(o.counts.sign_ups, "in sign-ups") + box(o.attention.length, "need an admin", o.attention.length > 0) + '</div>'
     + '<section class="panel' + (o.attention.length ? " hot" : "") + '"><h2>Needs an admin</h2>' + (o.attention.length ? '<ul>' + o.attention.map(item).join("") + '</ul>' : '<p class="note">Nothing waits for an admin.</p>') + '</section>'
-    + '<section class="panel"><h2>Latest from admins</h2>' + (o.log.length ? '<ul>' + o.log.map((r) => '<li><b>' + esc(r.by_name) + '</b> ' + logLine(r) + (r.note ? ': <span class="note">' + esc(r.note) + '</span>' : "") + ' <span class="note">· ' + esc(when(r.at)) + '</span></li>').join("") + '</ul>' : '<p class="note">No admin changes yet.</p>')
-    + '<p><a href="#log">The whole admin log</a></p></section>';
+    + '<section class="panel"><h2>Latest from admins</h2>' + (o.log.length ? '<ul class="log">' + o.log.map((r) => '<li><b>' + esc(r.by_name) + '</b> ' + logLine(r) + (r.note ? ': <span class="note">' + esc(r.note) + '</span>' : "") + ' <span class="note">· ' + esc(when(r.at)) + '</span></li>').join("") + '</ul>' : '<p class="note">No admin changes yet.</p>')
+    + '<p class="actions"><a class="button ghost" href="#log">Whole admin log</a></p></section>';
   bindClose();
 }
 
@@ -98,13 +100,13 @@ async function organizers() {
   const row = (g) => '<tr><td><b>' + who(g) + '</b> ' + (g.admin ? tag("admin", "Admin") : "") + (g.removed ? tag("bad", "Removed") : "") + '<br><span class="note">' + esc(g.discord) + '</span></td>'
     + '<td class="note">' + esc(when(g.since)) + (g.added_by ? '<br>by ' + esc(g.added_by) : "") + (g.removed ? '<br>removed by ' + esc(g.removed.by) + ': ' + esc(g.removed.note) : "") + '</td>'
     + '<td>' + g.tournaments + '</td><td>' + g.live + '</td><td class="note">' + esc(when(g.last_active)) + '</td>'
-    + '<td style="text-align: right; white-space: nowrap"><a href="#tournaments?organizer=' + esc(g.discord) + '">Their tournaments</a> '
+    + '<td style="text-align: right; white-space: nowrap"><a class="button" href="#tournaments?organizer=' + esc(g.discord) + '">Tournaments</a> '
     + (g.admin ? "" : g.removed ? '<button data-restore="' + esc(g.discord) + '" data-name="' + who(g) + '">Give access back</button>' : '<button class="danger" data-remove="' + esc(g.discord) + '" data-name="' + who(g) + '">Remove access</button>') + '</td></tr>';
   $("section").innerHTML = '<div class="row" style="align-items: stretch">'
     + '<form id="invite" class="grow"><h2 style="margin: 0">Invite an organizer</h2><p class="note">A code works once. Send it on Discord; they enter it on the Desk or in the game.</p>'
     + '<label class="stack">For <input name="note" maxlength="120" placeholder="their Discord name"></label><button class="primary">Make a code</button><div id="code"></div></form>'
     + '<section class="grow"><h2 style="margin: 0">Codes not used yet</h2>' + (o.invites.length ? o.invites.map((i) => '<div class="row"><span class="grow">' + (i.note ? "for " + esc(i.note) : "No note") + ' <span class="note">· by ' + esc(i.made_by) + ', ' + esc(when(i.made_at)) + '</span></span><button class="danger" data-withdraw="' + esc(i.id) + '">Withdraw</button></div>').join("") : '<p class="note">None.</p>') + '</section></div>'
-    + (o.requests.length ? '<section class="panel hot"><h2>Asking to organize</h2><ul>' + o.requests.map((q) => '<li class="row"><span class="grow"><b>' + esc(q.name) + '</b> <span class="note">· ' + esc(when(q.at)) + '</span><br>' + esc(q.message) + '</span><button class="primary" data-restore="' + esc(q.discord) + '" data-name="' + esc(q.name) + '" data-new="1">Make organizer</button><button class="danger" data-decline="' + esc(q.discord) + '" data-name="' + esc(q.name) + '">Decline</button></li>').join("") + '</ul></section>' : "")
+    + (o.requests.length ? '<section class="panel hot"><h2>Asking to organize</h2><ul>' + o.requests.map((q, i) => '<li class="row"><span class="grow"><b>' + esc(q.name) + '</b> <span class="note">· ' + esc(when(q.at)) + '</span><br>' + esc(q.message) + '</span><button class="' + (i ? "" : "primary") + '" data-restore="' + esc(q.discord) + '" data-name="' + esc(q.name) + '" data-new="1">Make organizer</button><button class="danger" data-decline="' + esc(q.discord) + '" data-name="' + esc(q.name) + '">Decline</button></li>').join("") + '</ul></section>' : "")
     + '<section class="panel"><h2>Organizers</h2><div class="wide" style="display: block"><table><thead><tr><th>Organizer</th><th>Since</th><th>Tournaments</th><th>Live now</th><th>Last active</th><th><span class="note" style="position: absolute; left: -9999px">Actions</span></th></tr></thead><tbody>'
     + o.organizers.map(row).join("") + '</tbody></table></div>'
     + '<p class="note">Removing access stops them making or changing tournaments. Their live ones keep running; an admin finishes or closes them.</p></section>';
@@ -137,15 +139,19 @@ async function tournaments(params) {
   const q = new URLSearchParams(params);
   const o = await api("GET", "/admin/tournaments?" + q);
   const state = q.get("state") || "";
+  // The row's main action is Open; the rest open in place under More, left out when there is nothing in it.
+  const more = (t) => {
+    const of = '" data-title="' + esc(t.title) + '">';
+    const actions = (t.official ? '<button class="danger" data-unofficial="' + esc(t.id) + of + 'Revoke official</button>' : ["finished", "archived", "cancelled"].includes(t.state) ? "" : '<button data-official="' + esc(t.id) + of + 'Make official</button>')
+      + (["draft", "planned", "sign_ups", "check_in", "live"].includes(t.state) && t.stale ? '<button class="danger" data-close="' + esc(t.id) + of + 'Close</button>' : "");
+    return actions ? ' <details class="more"><summary class="button ghost" aria-label="More for ' + esc(t.title) + '">More</summary><div class="actions">' + actions + '</div></details>' : "";
+  };
   const row = (t) => '<tr><td><a href="/desk#' + esc(t.id) + '"><b>' + esc(t.title) + '</b></a><br><span class="note">' + ({ double: "Double elim", swiss: "Swiss", round_robin: "Round robin" }[t.format] ?? "Single elim") + ' · FT' + t.games_to_win + '</span> ' + (t.official ? tag("official", "Official") : "") + '</td>'
     + '<td>' + t.organizers.map(who).join(", ") + '</td>'
     + '<td>' + tag(t.state, STATES[t.state] || t.state) + (t.stale ? " " + tag("", "Stale") : "") + '</td>'
     + '<td data-unit="players">' + t.entrants + (t.cap ? " / " + t.cap : "") + '</td><td data-unit="sets">' + (t.sets.all ? t.sets.done + " / " + t.sets.all : '<span class="note">-</span>') + '</td>'
     + '<td class="note">' + esc(when(t.starts_at)) + '</td>'
-    + '<td style="text-align: right; white-space: nowrap">'
-    + (t.official ? '<button class="danger" data-unofficial="' + esc(t.id) + '" data-title="' + esc(t.title) + '">Revoke official</button> ' : ["finished", "archived", "cancelled"].includes(t.state) ? "" : '<button data-official="' + esc(t.id) + '" data-title="' + esc(t.title) + '">Make official</button> ')
-    + (["draft", "planned", "sign_ups", "check_in", "live"].includes(t.state) && t.stale ? '<button class="danger" data-close="' + esc(t.id) + '" data-title="' + esc(t.title) + '">Close</button> ' : "")
-    + '<a class="button open" href="/desk#' + esc(t.id) + '">Open</a></td></tr>';
+    + '<td style="text-align: right; white-space: nowrap"><a class="button" href="/desk#' + esc(t.id) + '">Open</a>' + more(t) + '</td></tr>';
   $("section").innerHTML = '<div class="row"><div class="chips" role="group" aria-label="State">' + FILTERS.map(([key, label]) => '<button data-state="' + key + '" aria-pressed="' + (key === state) + '">' + label + '</button>').join("") + '</div>'
     + '<label class="stack" style="margin-left: auto">Organizer <select id="org"><option value="">Everyone</option>' + o.organizers.map((g) => '<option value="' + esc(g.discord) + '"' + (q.get("organizer") === g.discord ? " selected" : "") + '>' + who(g) + '</option>').join("") + '</select></label>'
     + '<label class="stack">Find <input id="find" placeholder="Title or player" value="' + esc(q.get("q") || "") + '"></label></div>'

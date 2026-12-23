@@ -159,6 +159,9 @@ guild.
   `X-Discord-User`); Problem opens a short form whose text is
   `POST /tournaments/<id>/sets/<set>/problem`, which adds an `alert` feed
   item only the bot reads (not on the page, the overlay or the public feed).
+  Its organizers and the admins also see it on the desk (`problems` in
+  `/attention`) until one presses Problem handled there or the set ends;
+  Handled in Discord does not reach the site.
   The notifier sends each organizer of the event a private message for it
   (`server/ember/notifier/src/alerts.rs`, sent and retried with the set
   messages): who reported what, and Call again, Hold, Handled and Open

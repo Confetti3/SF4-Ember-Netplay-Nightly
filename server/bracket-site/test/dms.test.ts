@@ -218,7 +218,9 @@ test("a team event's leg not reached shows on the desk without the bracket set's
 test("the desk has words for a player the bot did not reach", () => {
   const desk = deskPage({ name: "Organizer", organizer: true, discord: discordId(1) });
   const why = /const WHY = \{([\s\S]*?)\n\};/.exec(desk)?.[1] ?? "";
-  for (const reason of ["review", "waiting", "held", "not_reached"]) assert.match(why, new RegExp(`\\b${reason}: \\[`), reason);
+  // The desk's home lists every event's reasons: one without words there would leave the page empty.
+  const home = /const WHY = \{(.*)\};/.exec(desk)?.[1] ?? "";
+  for (const words of [why, home]) for (const reason of ["review", "waiting", "held", "not_reached"]) assert.match(words, new RegExp(`\\b${reason}: \\[`), reason);
 });
 
 test("a player presses Ready from their message when the tournament asks for it", async () => {
@@ -242,7 +244,7 @@ test("a player presses Ready from their message when the tournament asks for it"
   assert.equal((await s.call("GET", "/tournaments/cup")).body.sets.find((set: { id: string }) => set.id === linked.id).ready, undefined, "kept off the public view");
 });
 
-test("a player's problem becomes an alert only the bot reads", async () => {
+test("a player's problem is an alert in the bot's feed and on the desk until handled, and nowhere public", async () => {
   const s = await site();
   const { linked } = await liveCup(s);
   await s.connector(`/tournaments/cup/ember/sets/${linked.id}/underway`, { ember_match: "emt_first" });
@@ -260,6 +262,41 @@ test("a player's problem becomes an alert only the bot reads", async () => {
   assert.ok(!overlay.feed.some((item: { kind: string }) => item.kind === "alert"), "nor on stream");
   const page = (await s.call("GET", "/t/cup")).body as string;
   assert.ok(!page.includes("reports a problem"), "nor on the page");
+  assert.ok(!JSON.stringify((await s.call("GET", "/tournaments/cup")).body).includes("Cannot connect"), "nor in the public tournament");
+
+  const player = Number(one.discord.slice(-2));
+  const problems = async () => (await s.org("GET", "/tournaments/cup/attention")).body.problems.map((each: { text: string }) => each.text);
+  assert.equal((await s.as(player, "GET", "/tournaments/cup/attention")).status, 403, "its organizers' list");
+  assert.deepEqual(await problems(), ["Cannot connect, tried twice"]);
+  const old = alert.alert.id;
+  await new Promise((resolve) => setTimeout(resolve, 2)); // A report's ID holds its millisecond.
+  assert.equal((await s.as(player, "POST", path, { text: "Still not" })).status, 204);
+  assert.deepEqual(await problems(), ["Still not"], "a player's last word on the set");
+  assert.equal((await s.as(player, "POST", `/tournaments/cup/problems/${old}/handled`)).status, 403);
+  assert.equal((await s.call("POST", `/tournaments/cup/problems/${old}/handled`)).status, 401);
+  assert.equal((await s.org("POST", "/tournaments/cup/problems/problem-none/handled")).status, 404);
+  assert.equal((await s.org("POST", `/tournaments/cup/problems/${old}/handled`)).status, 204);
+  assert.deepEqual(await problems(), ["Still not"], "what was written after the handled one stays");
+  const newer = (await feed(s, BOT)).at(-1).alert.id;
+  assert.equal((await s.org("POST", `/tournaments/cup/problems/${newer}/handled`)).status, 204);
+  assert.deepEqual(await problems(), []);
+  assert.equal((await s.as(player, "POST", path, { text: "Again" })).status, 204);
+  assert.deepEqual(await problems(), ["Again"]);
+  const [a, b] = linked.entries as [string, string];
+  assert.equal((await s.org("POST", `/tournaments/cup/sets/${linked.id}/result`, { winner: a, scores: { [a]: 2, [b]: 0 } })).status, 200);
+  assert.deepEqual(await problems(), [], "over with its set");
+});
+
+test("a live event's organizers may gain a name, never lose one", async () => {
+  const s = await site();
+  await liveCup(s);
+  const patch = (organizers: number[], extra: object = {}) => s.org("PATCH", "/tournaments/cup", { organizers: organizers.map(discordId), ...extra });
+  assert.equal((await s.as(2, "PATCH", "/tournaments/cup", { organizers: [discordId(1), discordId(2)] })).status, 403);
+  assert.equal((await patch([1, 7])).status, 200);
+  assert.equal((await patch([1])).status, 409, "nobody is removed");
+  assert.equal((await patch([1, 8])).status, 409, "nor swapped");
+  assert.equal((await patch([1, 7, 8], { title: "Other" })).status, 409, "the rest stays fixed");
+  assert.deepEqual((await s.call("GET", "/tournaments/cup")).body.organizers, [discordId(1), discordId(7)]);
 });
 
 test("a set's result in the feed has names, games, fighters and where each player goes, for Discord's result post", async () => {

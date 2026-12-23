@@ -97,6 +97,12 @@ export function playRoutes(ctx: PlayContext): Route[] {
           .slice(-3)
           .reverse()
           .map((item) => ({ set: item.set!, at: item.at }));
+        // What players of the sets still open reported, newest first: each player's last word on a set, until it is handled.
+        const problems = (tournament.state === "live" ? (tournament.feed ?? []).filter((item) => item.alert && !item.alert.handled) : [])
+          .reverse()
+          .filter(({ alert }, at, all) => all.findIndex((other) => other.alert!.set === alert!.set && other.alert!.from === alert!.from) === at)
+          .filter(({ alert }) => playedSets(tournament).some((set) => set.id === alert!.set && status(set) === "open"))
+          .map(({ at, alert }) => ({ id: alert!.id, set: alert!.set, round_label: alert!.round_label, players: alert!.players, from: alert!.from, text: alert!.text, since: at }));
         // What players gave up on the site lately: nothing to decide, but its organizers should know.
         const since = Date.parse(now()) - GAVE_UP_MINUTES * 60_000;
         const recent = (at: string | undefined) => tournament.state === "live" && !!at && Date.parse(at) >= since;
@@ -104,7 +110,21 @@ export function playRoutes(ctx: PlayContext): Route[] {
           ...tournament.sets.filter((set) => set.forfeit === "conceded" && recent(set.forfeited_at)).map((set) => ({ ...item(set, "conceded", null), since: set.forfeited_at!, name: name(set.entries.find((entry) => entry !== set.winner) ?? null) })),
           ...tournament.entrants.filter((each) => each.out?.why === "withdrew" && each.out.by === each.discord && recent(each.out.at)).map((each) => ({ name: each.name, reason: "left", since: each.out!.at })),
         ].sort((a, b) => b.since.localeCompare(a.since));
-        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], gave_up: gaveUp, ...(tournament.discord_problem ? { discord_problem: tournament.discord_problem } : {}), unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES, messages, done }];
+        return [200, { sets: [...review.filter((each) => each !== null), ...waiting, ...held, ...notReached], problems, gave_up: gaveUp, ...(tournament.discord_problem ? { discord_problem: tournament.discord_problem } : {}), unlinked, ...(ctx.testPlayers ? { test_players: true } : {}), not_checked_in: absent, no_team: alone, waiting_minutes: WAITING_MINUTES, messages, done }];
+      },
+    ],
+    [
+      "POST",
+      /^\/tournaments\/([^/]+)\/problems\/([^/]+)\/handled$/,
+      (request, [id, problem]) => {
+        change(id!, request, (tournament) => {
+          const feed = tournament.feed ?? [];
+          const last = feed.findLastIndex((item) => item.alert?.id === problem);
+          const { set, from } = feed[last]?.alert ?? fail(404, "no such problem report");
+          // What the player wrote before it about the set is answered too; what came after it is not.
+          for (const { alert } of feed.slice(0, last + 1)) if (alert && alert.set === set && alert.from === from) alert.handled = true;
+        });
+        return [204];
       },
     ],
     [

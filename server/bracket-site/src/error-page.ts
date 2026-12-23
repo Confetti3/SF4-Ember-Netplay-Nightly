@@ -15,7 +15,7 @@ function wantsPage(request: IncomingMessage): boolean {
 export function errorPage(status: number, message: string, nav?: Nav): string {
   const title = status === 404 ? "Nothing at this address" : "That did not work";
   return `${head(title, "", nav)}
-<section class="hero"><h1>${title}</h1><p>${escape(message.charAt(0).toUpperCase() + message.slice(1))}.</p><a class="button primary" href="/">See the brackets</a></section>
+<section class="hero"><h1>${title}</h1><p>${escape(message.charAt(0).toUpperCase() + message.slice(1))}.</p><a class="button primary" href="/">See the brackets</a>${nav?.name ? '<a class="button ghost" href="/desk">Desk</a>' : ""}</section>
 ${foot()}`;
 }
 

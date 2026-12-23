@@ -236,6 +236,23 @@ test("the public pages: a series, a season's table, a team, and a team event's t
   assert.match(season.body, /<td><b>P4<\/b><\/td><td><b>370<\/b>/);
   assert.match(season.body, /Season champion/);
   assert.match(season.body, /P5<\/b> \+5: ran the stream/);
+  assert.match(season.body, /<a href="\/l">Leagues<\/a>/);
+  assert.match(season.body, /<h2>Events<\/h2>.*<a class="tcard" href="\/t\//s);
+  assert.equal((await organizer("PATCH", "/series/fri", { league: "ember", season: "q4" })).status, 200);
+  assert.match((await call("GET", "/l/ember/q4")).body, /<h2>Series<\/h2>.*<a class="tcard" href="\/s\/fri">/s);
+  const counting = (await call("GET", "/s/fri")).body;
+  assert.match(season.body, /Top \d+ qualify</);
+  assert.match(counting, /<a href="\/l">Leagues<\/a>/);
+  assert.match(counting, /<a class="button ghost" href="\/l\/ember\/q4">[^<]* table<\/a>/);
+  // A draft of the season is its organizers' alone.
+  assert.equal((await organizer("POST", "/tournaments", { id: "hidden", title: "Hidden Draft", season: "q4" })).status, 201);
+  assert.doesNotMatch((await call("GET", "/l/ember/q4")).body, /Hidden Draft/);
+  // Declining is the invited player's own choice, offered to them alone.
+  assert.equal((await organizer("POST", "/teams", { id: "gamma", name: "Gamma", captain: discordId(3), members: [{ discord: discordId(2), name: "Two" }] })).status, 201);
+  const invited = (await player("GET", "/team/gamma")).body as string;
+  assert.match(invited, new RegExp(`<button class="ghost" id="decline" data-path="/teams/gamma/members/${discordId(2)}"`));
+  for (const other of [(await call("GET", "/team/gamma")).body, (await organizer("GET", "/team/gamma")).body]) assert.doesNotMatch(other as string, /id="decline"/);
+  assert.equal((await player("DELETE", `/teams/gamma/members/${discordId(2)}`)).status, 200);
   const team = await call("GET", "/team/alpha");
   assert.equal(team.status, 200);
   assert.match(team.body, /\[ALP\] Alpha/);

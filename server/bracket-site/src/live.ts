@@ -69,6 +69,8 @@ export interface Alert {
   text?: string;
   /** Its organizers, by Discord user ID. */
   organizers: string[];
+  /** An organizer marked it handled on the desk. */
+  handled?: true;
 }
 
 /** Items only the bot's notifier reads: organizer alerts. */

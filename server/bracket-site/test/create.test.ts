@@ -96,3 +96,23 @@ test("the desk page carries the home and the Create page, and its script parses"
   assert.ok(html.includes(`<span class="seg" role="group" aria-label="Show">' + FILTERS.map(([key, label]) => '<button type="button" data-filter="' + key + '" aria-pressed="' + (key === homeFilter) + '">'`));
   assert.match(html, /\.seg button\[aria-pressed=true\]/);
 });
+
+test("who organizes an event is changed from the desk only where the server takes it", () => {
+  const me = discordId(1), friend = discordId(2), player = discordId(3), lost = "300000000000009876";
+  const html = deskPage({ name: "Organizer", organizer: true, admin: true, discord: me });
+  // The desk's script without its start, on a tournament put in its hands.
+  const script = /<script>(const ME[\s\S]*?)\nonhashchange = route;/.exec(html)![1]!;
+  const panel = new Function("t", "known", `${script}\ncurrent = t; return organizersPanel(t, known);`) as (t: object, known: object[]) => string;
+  const known = [{ discord: me, name: "Organizer", organizer: true }, { discord: friend, name: "Kai", organizer: true }, { discord: player, name: "Ann", organizer: false }];
+  const mine = panel({ state: "sign_ups", organizers: [me, lost] }, known);
+  assert.match(mine, /<b>You<\/b><\/span><\/li>/, "no Remove on yourself");
+  assert.match(mine, /ID ends in 9876.*data-org-remove="300000000000009876"/);
+  assert.match(mine, new RegExp(`<optgroup label="Organizes with you"><option value="${friend}">Kai</option></optgroup><optgroup label="Players of your events"><option value="${player}">Ann</option></optgroup>`));
+  assert.ok(!mine.includes(`<option value="${me}"`));
+  assert.ok(!panel({ state: "planned", organizers: [me, friend] }, known).includes(`<option value="${friend}"`), "who organizes it already is not offered");
+  for (const [state, organizers, why] of [["finished", [me, friend], "Fixed: the event is over."], ["live", [friend], "Only its own organizers can change this list."], ["sign_ups", [friend], "Only its own organizers can change this list."]] as const) {
+    const fixed = panel({ state, organizers }, known);
+    assert.ok(fixed.includes(why) && fixed.includes("Kai"), `${state}: ${why}`);
+    assert.doesNotMatch(fixed, /<button|<form|<select/);
+  }
+});

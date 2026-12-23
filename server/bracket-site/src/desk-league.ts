@@ -21,8 +21,7 @@ const DASH_CSS = '<style id="dash-css">'
   + '.dash ul.plain { margin: 0; padding-left: 18px; list-style: disc; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; gap: 4px; } .dash ul.plain li { background: none; border: 0; padding: 0; }'
   + '.dash .line { display: flex; gap: 10px; align-items: center; font-size: 14px; } .dash .line > .grow { flex: 1; min-width: 0; }'
   + '.dash .weeks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }'
-  + '.dash .wk { background: var(--deep); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; } .dash .wk.off { border-style: dashed; } .dash .wk .links { display: flex; gap: 12px; }'
-  + '.dash .linkish { background: none; border: 0; padding: 0; min-height: 0; color: var(--ember); font: inherit; cursor: pointer; } .dash .linkish:hover { color: var(--ember-light); background: none; }'
+  + '.dash .wk { background: var(--deep); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; } .dash .wk.off { border-style: dashed; } .dash .wk .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }'
   + '.dash .chart { display: flex; align-items: flex-end; gap: 6px; height: 70px; } .dash .chart i { flex: 1; background: var(--button-hover); border-radius: 3px; min-height: 3px; } .dash .chart i.last { background: var(--ember); }'
   + '.dash .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); } .dash .dot.on { background: var(--success); }'
   + '.dash .mslot { display: flex; flex-direction: row; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); }'
@@ -31,7 +30,8 @@ const DASH_CSS = '<style id="dash-css">'
   + '.dash .tag.good { color: var(--success); border-color: #3d5a3a; } .dash .tag.wait { color: var(--pending); border-color: #6e5a35; } .dash .tag.bad { color: var(--error); border-color: #7a3a33; } .dash .tag.ember { color: var(--ember-light); border-color: var(--button-border); }'
   + '.dash .results[hidden] { display: none; } .dash .results { background: var(--deep); border: 1px solid var(--border); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; } .dash .results button { justify-content: flex-start; gap: 10px; background: none; border: 0; text-align: left; min-height: 40px; } .dash .results button:hover, .dash .results button:focus-visible { background: var(--ember-glow); }'
   + '.dash .logo { width: 64px; height: 64px; border-radius: 12px; background: var(--button-hover); display: grid; place-items: center; font-weight: 700; font-size: 18px; flex: none; }'
-  + '@media (max-width: 700px) { .dash .head h1 { font-size: 26px; } .dash .panel { padding: 14px; } .dash .narrow-off { display: none; } }'
+  + '@media (pointer: coarse), (max-width: 640px) { .dash .chip { min-height: 44px; } }'
+  + '@media (max-width: 700px) { .dash .head h1 { font-size: 26px; } .dash .panel { padding: 14px; } .dash .narrow-off { display: none; } .dash .table > table:has(th:nth-child(6)) { min-width: 0; } }'
   + '</style>';
 /** The dashboards' styles, once per page. */
 const dashStyles = () => { if (!$("dash-css")) document.head.insertAdjacentHTML("beforeend", DASH_CSS); };
@@ -75,9 +75,9 @@ async function leagueDash(id, seasonId) {
   const others = d.league.organizers.filter((o) => o !== ME.discord).length;
   const runBy = d.league.organizers.includes(ME.discord) ? (others ? "You and " + plural(others, "other organizer") + " run it" : "You run it") : plural(d.league.organizers.length, "organizer") + " run it";
   const seasonPick = d.seasons.length ? '<label style="flex-direction: column; align-items: stretch; gap: 4px; font-size: 12px; color: var(--faint)">Season<select id="season-pick">' + d.seasons.map((x) => '<option value="' + esc(x.id) + '"' + (s && x.id === s.id ? " selected" : "") + '>' + esc(x.title) + (x.state === "running" ? " (now)" : x.state === "upcoming" ? " (planned)" : x.state === "closed" ? " (closed)" : "") + '</option>').join("") + '<option value="+">New season…</option></select></label>' : "";
-  let html = '<div class="dash"><a href="#">← Desk</a>'
+  let html = '<div class="dash"><a class="button ghost back" href="#">← Desk</a>'
     + '<div class="head"><div><div class="kicker"><span class="tag good">League</span><span class="note">' + esc(runBy) + '</span></div><h1>' + esc(d.league.title) + '</h1></div>' + seasonPick
-    + (s ? '<a class="button" href="/l/' + encodeURIComponent(id) + '/' + encodeURIComponent(s.id) + '">Public page</a>' : "")
+    + (s ? '<a class="button" href="/l/' + encodeURIComponent(id) + '/' + encodeURIComponent(s.id) + '">Season page</a>' : "")
     + '<a class="button primary" href="#create/tournament?league=' + encodeURIComponent(id) + (s ? "&season=" + encodeURIComponent(s.id) : "") + '">Add an event</a></div>';
   if (!s) {
     $("desk").innerHTML = html + '<section class="panel hot"><h2>No season yet</h2><p class="note">A season holds the points: events in its dates count for its table.</p><p><button class="primary" id="new-season">Add a season</button></p></section></div>';
@@ -98,11 +98,11 @@ async function leagueDash(id, seasonId) {
   const rule = [s.best_of ? "best " + s.best_of + " results count" : "every result counts", q ? "top " + q + " go to the finals" : ""].filter(Boolean).join(" · ");
   const table = rows.length ? '<div class="table"><table><thead><tr><th>#</th><th>Player</th><th>Points</th><th class="narrow-off">Events</th><th class="narrow-off">Won</th><th>Last 3</th></tr></thead><tbody>' + shown.map((r, i) => row(r, i, false)).join("") + (out ? row(out, q, true) : "") + '</tbody></table></div>' : '<p class="note">No points yet. Finished events in the season\\'s dates count here.</p>';
   const standingsCard = '<section class="panel wide"><div class="bar"><h2>Standings</h2><span class="small">' + esc(rule) + '</span></div>' + table
-    + '<div class="bar"><a class="grow" href="/l/' + encodeURIComponent(id) + '/' + encodeURIComponent(s.id) + '">All ' + plural(rows.length, "player") + ', adjustments and tiebreaks</a>' + (s.state !== "closed" ? '<button id="adjust">Adjust points</button>' : "") + '</div></section>';
+    + '<div class="bar"><a class="button ghost" href="/l/' + encodeURIComponent(id) + '/' + encodeURIComponent(s.id) + '">Full table</a>' + (s.state !== "closed" ? '<button id="adjust">Adjust points</button>' : "") + '</div></section>';
   const RUN_LABEL = { live: "Run", check_in: "Run" };
-  const coming = '<section class="panel"><h2>Coming up</h2>' + (d.coming.length ? d.coming.map((t) => '<div class="line">' + tag(t.state) + '<span class="grow">' + esc(t.title) + (t.starts_at ? ' · ' + esc(day(t.starts_at)) : "") + '</span><a href="#' + encodeURIComponent(t.id) + '">' + (RUN_LABEL[t.state] ?? "Open") + '</a></div>').join("") : '<p class="note">Nothing planned in this league.</p>') + '</section>';
+  const coming = '<section class="panel"><h2>Coming up</h2>' + (d.coming.length ? d.coming.map((t) => '<div class="line">' + tag(t.state) + '<span class="grow">' + esc(t.title) + (t.starts_at ? ' · ' + esc(day(t.starts_at)) : "") + '</span><a class="button" href="#' + encodeURIComponent(t.id) + '">' + (RUN_LABEL[t.state] ?? "Open") + '</a></div>').join("") : '<p class="note">Nothing planned in this league.</p>') + '</section>';
   const EVERY = { weekly: "weekly", biweekly: "every two weeks", monthly: "monthly" };
-  const series = '<section class="panel"><h2>Series in this league</h2>' + d.series.map((x) => '<a class="line" href="#series/' + encodeURIComponent(x.id) + '" style="color: var(--ivory)"><span class="grow">' + esc(x.title) + ' <span class="small">' + EVERY[x.every] + (x.tier ? ", " + esc(x.tier) + " tier" : "") + (x.paused ? ", paused" : "") + '</span></span><span class="dim">' + plural(x.events, "event") + '</span></a>').join("")
+  const series = '<section class="panel"><h2>Series in this league</h2>' + d.series.map((x) => '<div class="line"><span class="grow">' + esc(x.title) + ' <span class="small">' + EVERY[x.every] + (x.tier ? ", " + esc(x.tier) + " tier" : "") + (x.paused ? ", paused" : "") + '</span></span><span class="dim">' + plural(x.events, "event") + '</span><a class="button" href="#series/' + encodeURIComponent(x.id) + '" aria-label="Open ' + esc(x.title) + '">Open</a></div>').join("")
     + '<a class="button" href="#create/series?league=' + encodeURIComponent(id) + '">New series in this league</a></section>';
   const pts = (table) => Object.entries(table).sort(([a], [b]) => (a === "*" ? 1e9 : Number(a)) - (b === "*" ? 1e9 : Number(b))).slice(0, 4).map(([, v]) => v).join(", ") + "…";
   const rules = '<section class="panel"><div class="bar"><h2>Season rules</h2>' + (s.state !== "closed" ? '<button id="edit-rules">Edit</button>' : "") + '</div><ul class="plain">'
@@ -133,12 +133,19 @@ async function leagueDash(id, seasonId) {
       + '<div class="row" style="gap: 12px"><label style="flex-direction: column; align-items: stretch; flex: 1">Starts <input name="starts_at" type="date" value="' + esc((s.starts_at ?? "").slice(0, 10)) + '"></label><label style="flex-direction: column; align-items: stretch; flex: 1">Ends <input name="ends_at" type="date" value="' + esc((s.ends_at ?? "").slice(0, 10)) + '"></label></div>'
       + '<label style="flex-direction: column; align-items: stretch">Points by place <input name="points" required value="' + esc(table(s.points)) + '"><span class="small">place:points, … and *:points for everyone else</span></label>'
       + '<div class="row" style="gap: 12px"><label style="flex-direction: column; align-items: stretch; flex: 1">Best results that count <input name="best_of" type="number" min="1" max="100" placeholder="all" value="' + (s.best_of ?? "") + '"></label><label style="flex-direction: column; align-items: stretch; flex: 1">Smallest event that gives points <input name="min_entrants" type="number" min="2" max="1024" placeholder="any size" value="' + (s.min_entrants ?? "") + '"></label></div>'
-      + '<div class="row" style="gap: 12px"><label style="flex-direction: column; align-items: stretch; flex: 2">Finals event ID <input name="finals" pattern="[A-Za-z0-9_-]{1,64}" placeholder="none" value="' + esc(s.finals?.tournament ?? "") + '"></label><label style="flex-direction: column; align-items: stretch; flex: 1">Top who qualify <input name="qualify" type="number" min="2" max="256" value="' + (s.finals?.qualify ?? 8) + '"></label></div>');
+      + '<div class="row" style="gap: 12px"><label style="flex-direction: column; align-items: stretch; flex: 2">Finals event ' + finalsPick(d) + '</label><label style="flex-direction: column; align-items: stretch; flex: 1">Top who qualify <input name="qualify" type="number" min="2" max="256" value="' + (s.finals?.qualify ?? 8) + '"></label></div>');
     if (!f) return;
     const points = Object.fromEntries(f.points.value.split(",").map((x) => x.split(":").map((y) => y.trim())).filter(([k, v]) => k && v).map(([k, v]) => [k, Number(v)]));
     await api("PATCH", S, { title: f.title.value, starts_at: f.starts_at.value ? f.starts_at.value + "T00:00:00Z" : null, ends_at: f.ends_at.value ? f.ends_at.value + "T00:00:00Z" : null, points, best_of: f.best_of.value ? Number(f.best_of.value) : null, min_entrants: f.min_entrants.value ? Number(f.min_entrants.value) : null, finals: f.finals.value ? { tournament: f.finals.value, qualify: Number(f.qualify.value) } : null });
     again();
   };
+}
+/** The season's finals, picked by title; the one set now stays in the list when it is not among the events coming up. */
+function finalsPick(d) {
+  const now = d.season.finals?.tournament ?? "";
+  const events = d.coming.map((t) => [t.id, t.title]);
+  if (now && !events.some(([id]) => id === now)) events.push([now, d.finals?.title ?? now]);
+  return '<select name="finals"><option value="">None</option>' + events.map(([id, title]) => '<option value="' + esc(id) + '"' + (id === now ? " selected" : "") + '>' + esc(title) + '</option>').join("") + '</select>';
 }
 async function newSeason(league) {
   const f = await formDialog("New season", "Events that finish between its dates count for its table.", '<label style="flex-direction: column; align-items: stretch">Title <input name="title" maxlength="100" required placeholder="Spring 2027"></label>'

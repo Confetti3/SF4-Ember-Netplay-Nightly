@@ -87,7 +87,7 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `POST /tournaments` | organizer | `{ "title", "format" ("single", "double", "swiss" or "round_robin"), "group_rule" ({ rounds, pools, cut, cut_format: "double" (default) or "single" }), "games_to_win", "check_in", "cap", "starts_at", "season", "id" }`, all but `title` optional |
 | `GET /tournaments` | signed in | the tournaments they manage |
 | `GET /tournaments/{id}` | anyone | the tournament, with the `actions` its state allows |
-| `PATCH /tournaments/{id}` | its organizers | settings, and `organizers`, before it is live |
+| `PATCH /tournaments/{id}` | its organizers | settings, and `organizers`, before it is live; while it is live `organizers` may only gain names |
 | `PATCH /tournaments/{id}` `{ "description" }` | its organizers | its rules, up to 4000 characters of plain text shown on its page, or null; fixed once it is live |
 | `PATCH /tournaments/{id}` `{ "discord_webhook" }` | its organizers | its own Discord channel (a Discord webhook, or null), changeable while live too; never shown back (`discord`: true or false), only listed in `/live` to the bot, whose notifier posts the feed there too |
 | `PUT /tournaments/{id}/state` | its organizers | `{ "action": "<action>" }`; `start` takes `"seeding": "join"` (the entrants' order, which organizers may change), `"random"` or `"points"` (its season's standings); entrants left out at the start are named in the feed |
@@ -100,7 +100,8 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `POST /tournaments/{id}/sets/{set}/concede` | that set's player | gives up their own open set in a singles event: the other goes on, the bracket shows FF, standings count it as a full win (first to 2: 2-0), and the player stays in. Discord pings the opponent; the connector ends the Ember match, telling the players a player forfeited it; the desk lists it under Needs you for 30 minutes, as does a player leaving with `DELETE .../entrants/{discord}`. |
 | `POST /tournaments/{id}/entrants/{discord}/dq` | its organizers | `{ "reason"? }`: out of the live event; every set left to them is a walkover, and they earn no season points from it |
 | `PUT /tournaments/{id}/entrants/order` | its organizers | `{ "order": [<discord>, ...] }` before it is live, every entrant once: the seeding when the bracket is made in listed order |
-| `GET /tournaments/{id}/attention` | its organizers | what needs them now: sets with a game in review (asked of the bridge), sets not started 10 minutes after both players were known, held sets; before the start, who has no Ember account linked or has not checked in |
+| `GET /tournaments/{id}/attention` | its organizers | what needs them now: sets with a game in review (asked of the bridge), sets not started 10 minutes after both players were known, held sets; before the start, who has no Ember account linked or has not checked in; `problems`: what players of open sets reported, until handled |
+| `POST /tournaments/{id}/problems/{problem}/handled` | its organizers | takes that report, and what the same player wrote about the set before it, off `problems` |
 | `POST /tournaments/{id}/sets/{set}/call` | its organizers | calls its players again, in the feed Discord shows |
 | `GET /tournaments/{id}/sets/{set}/games` | its organizers | the set's Ember match on the bridge: `{ "revision", "games": [{ "attempt_id", "seq", "outcome", "state" }] }`; `409` before the connector started it |
 | `POST /tournaments/{id}/sets/{set}/adjudications` | its organizers | the bridge's adjudication body (`kind` `game_result` with `winner_slot` or `draw: true`, and `attempt_id` for a played game waiting; or `void_game` with `attempt_id`; `reason`, `expected_revision`), sent to the bridge for the set's match; its refusal comes back as it is. The site's bridge credential needs the organizer role on the connector's connection |
@@ -133,6 +134,8 @@ A challenge lives 60 seconds; one Ember ID may hold 10 at once and the site
 | `POST /series/{id}/next` | its organizers | makes its next event now, past the weeks kept ahead |
 | `POST /teams` | signed in | `{ "id"?, "name", "tag"?, "members"? }`; the maker is its captain |
 | `GET /teams`, `GET /teams/{id}` | anyone | the teams, or one with the tournaments it entered |
+| `GET /me/teams` | signed in | their own standing teams with their `role`, the finished events whose team they may still `keep`, and the team events `open` for sign-ups |
+| `GET /me/people` | organizer | the people of the events, leagues and series they manage: `{ "discord", "name", "organizer" }`, for picking by name |
 | `PATCH /teams/{id}`, `POST /teams/{id}/members` | its captain | name, tag, captain; `{ "discord", "name", "role": "starter"/"sub" }` |
 | `DELETE /teams/{id}/members/{discord}` | its captain, or the member leaving | |
 | `POST /tournaments/{id}/teams` | the team's captain, its organizers | `{ "team" }`: enters it in a team event (`"team": { "size", "mode": "crew"/"points" }` on the tournament); its roster is copied in |

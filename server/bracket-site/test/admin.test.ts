@@ -136,6 +136,7 @@ test("an admin changes someone else's tournament only with a reason, which the l
   assert.equal((await call("admin", "PATCH", `/tournaments/${made.id}`, { title: "Renamed" }, reason("title had a slur")))[0], 200);
   assert.equal((await call("p1", "PATCH", `/tournaments/${made.id}`, { title: "Mine" }))[0], 200, "its organizer needs none");
   const [, log] = await call("admin", "GET", `/admin/log?tournament=${made.id}`);
+  assert.deepEqual((await call("admin", "GET", "/admin/overview"))[1].log[0], log.log[0], "the overview names what the log names");
   assert.deepEqual(log.log.map((r: { action: string; target: string; note: string }) => [r.action, r.target, r.note]), [["tournament.change", "PATCH /", "title had a slur"]]);
   const [, own] = await call("admin", "GET", "/tournaments");
   assert.ok(!own.tournaments.some((t: { id: string }) => t.id === made.id), "the desk lists an admin's own tournaments only");
@@ -210,4 +211,11 @@ test("an admin in the game: watching asks for no reason, any other change is log
   assert.equal((await call("game", "PUT", `${url}/stream`, { casters: ["Typed"] }, reason("typed reason")))[0], 200, "a reason that is given wins");
   const [, log] = await call("admin", "GET", `/admin/log?tournament=${live.id}`);
   assert.deepEqual(log.log.map((r: { note: string }) => r.note), ["typed reason", "from the game"]);
+});
+
+test("the admin page's actions are buttons, and a tournament row keeps the rest under More", async () => {
+  const { adminPage } = await import("../src/admin-page.ts");
+  const page = adminPage({ name: "Admin", admin: true });
+  for (const part of ['<a class="button ghost" href="#log">Whole admin log</a>', ">Tournaments</a>", '<details class="more"><summary class="button ghost" aria-label="More for ']) assert.ok(page.includes(part), part);
+  assert.doesNotMatch(page, /Their tournaments|class="button open"/);
 });

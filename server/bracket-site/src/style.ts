@@ -31,8 +31,9 @@ const BRACKET = `.rounds { display: flex; overflow-x: auto; padding: 4px 0 10px;
 
 /** The desk's dashboard language, for every page: cards with a titlebar, numbered groups, stat tiles, progress bars, labels above fields and 44 px touch targets. */
 const PARTS = `.button, button, input, select { min-height: 44px; }
-td button, li button { min-height: 36px; }
-@media (pointer: coarse) { td button, li button, .chips button { min-height: 44px; } }
+/* A row's own buttons and links: small beside a mouse, full height under a finger. */
+:is(td, li, .line, .wk) :is(button, .button) { min-height: 36px; padding: 5px 11px; font-size: 13px; }
+@media (pointer: coarse), (max-width: 640px) { :is(td, li, .line, .wk) :is(button, .button), .chips button { min-height: 44px; } }
 input[type=checkbox], input[type=radio] { min-height: 0; } label:has(> input[type=checkbox]) { flex-wrap: nowrap; } input[type=checkbox], input[type=radio] { flex: none; }
 label.stack { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; color: var(--muted); font-size: 13px; }
 label.stack > input, label.stack > select, label.stack > textarea { font-size: 15px; }
@@ -79,7 +80,16 @@ label.check { min-height: 44px; color: var(--ivory); font-size: 14px; }
 tr.in td:first-child { box-shadow: inset 3px 0 0 var(--ember); color: var(--ember-light); } tr.cut td { border-top: 2px dashed var(--button-border); }
 td .path { min-width: 220px; }
 .event-dash #enter-team { align-items: center; }
-.dash > a:first-child, #desk > p:first-child > a { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; font-weight: 600; text-decoration: none; }
+.back { align-self: flex-start; }
+/* The way on a card shows: the whole card is the link, this only looks like its button. "now" marks what waits for the reader. */
+:is(.card, .tcard) .go { display: inline-flex; align-items: center; align-self: flex-end; min-height: 36px; padding: 5px 14px; border: 1px solid var(--border); border-radius: 4px; color: var(--ivory); font-size: .875rem; font-weight: 600; white-space: nowrap; }
+:is(.card, .tcard) .go.now { background: var(--button); border-color: var(--button-border); } :is(.card, .tcard):hover .go { border-color: var(--ember); }
+/* A row's lesser actions, opened in place under its main one. */
+.more { display: inline-block; } .more[open] { display: block; flex: 1 0 100%; } .more > .actions { padding-top: 8px; }
+.more > summary::after { content: "▾"; color: var(--muted); } .more[open] > summary::after { content: "▴"; }
+/* What went wrong or was done, in view wherever the page is scrolled. */
+.toast { position: fixed; z-index: 20; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: min(calc(100% - 32px), 34rem); padding: 12px 18px; border: 1px solid var(--button-border); border-radius: var(--radius); background: var(--panel-2); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); font-weight: 600; }
+.toast.error { border-color: #7a3a33; }
 .event-dash [role=tabpanel] table.stack { display: table; } table.stack td:last-child { white-space: normal; } table.stack td:last-child > :is(button, .button) { margin: 2px 0; }
 @media (max-width: 640px) {
   .event-dash [role=tabpanel] table.stack, table.stack tbody { display: block; min-width: 0; } table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -145,7 +155,7 @@ strong, b { font-weight: 600; }
 /** After the 44 px rule of PARTS: the header's own button is the website's small one, and what a finger presses is 44 px. */
 const HEADER_BUTTON = `.site-bar > .button, .me button { min-height: 36px; padding: 6px 14px; font-size: .9rem; }
 @media (pointer: coarse) {
-  .site-bar > .button, .me button, main .dash .chip, main .dash .linkish { min-height: 44px; } main button, main select { min-width: 44px; } main .dash .linkish { display: inline-flex; align-items: center; padding: 0 6px; }
+  .site-bar > .button, .me button, main .dash .chip { min-height: 44px; } main button, main select { min-width: 44px; }
   label:has(> input[type=checkbox]), label:has(> input[type=radio]), summary { min-height: 44px; align-content: center; } summary { padding: 10px 0; }
   .site-footer .columns div { gap: 0; } .site-footer .columns a { display: inline-flex; align-items: center; min-height: 44px; }
 }`;
@@ -162,6 +172,7 @@ input, select, textarea { font: inherit; color: var(--ivory); background: var(--
 input:focus, select:focus, textarea:focus { border-color: var(--ember); }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-color: var(--ember); }
 textarea { width: 100%; resize: vertical; }
+/* One "primary" a screen, for the thing to do now; a plain button for the other things to do; "ghost" for going somewhere else or a lesser choice; "danger" for what takes something away. A link that does one of these is an <a class="button">. */
 .button, button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 18px; border: 1px solid var(--button-border); border-radius: 4px; background: var(--button); color: var(--ivory);
   font: inherit; font-size: .9375rem; font-weight: 600; line-height: 1.2; text-align: center; cursor: pointer; white-space: nowrap; }
 .button:hover, button:hover { background: var(--button-hover); border-color: var(--ember); color: var(--ivory); }
@@ -172,7 +183,7 @@ button:disabled { opacity: .5; cursor: default; }
 .ghost:hover, .button.ghost:hover { background: var(--panel-2); color: var(--ivory); }
 .danger { border-color: #7a3a33; color: var(--error); background: none; } .danger:hover { background: #3a201c; color: var(--error); }
 .big { min-height: 52px; font-size: 1.0625rem; padding: 12px 26px; }
-form > button, form p > button { align-self: flex-start; }
+form > button, form p > button { align-self: flex-start; } form.inline > button { align-self: flex-end; }
 .wide, .sets { overflow-x: auto; }
 .scroll:focus-visible { outline-offset: -2px; }
 table { border-collapse: collapse; width: 100%; } .table > table { min-width: 520px; } .table > table:has(th:nth-child(6)) { min-width: 820px; } .table td:first-child:has(a) { min-width: 10rem; } a.line { text-decoration: none; } td a { text-decoration: none; font-weight: 600; } td, th { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -180,7 +191,6 @@ th { color: var(--muted); font-size: .8125rem; font-weight: 600; white-space: no
 tbody tr:hover td { background: rgba(255, 255, 255, .015); }
 .table { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
 .table tr:last-child td { border-bottom: 0; }
-td button, li button { padding: 5px 11px; font-size: 13px; }
 #desk, .hero { width: 100%; } #desk { display: flex; flex-direction: column; gap: 16px; }
 .hero { padding: 32px; gap: 14px; align-items: flex-start; }
 .hero p { color: var(--muted); max-width: 62ch; }
@@ -237,19 +247,19 @@ a.card[style*="column"] { justify-content: flex-start; }
   table.brief td:first-child { order: 0; flex: 1 1 0; min-width: 50%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } table.brief td:first-child br { display: none; }
   table.brief td:first-child > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; }
   table.brief td:nth-child(3) { order: 3; } table.brief td[data-unit]::after { content: " " attr(data-unit); }
-  table.brief td:last-child { order: 1; } table.brief td:last-child:not(:has(button)), table.brief .open { display: none; }
+  table.brief td:last-child { order: 1; } table.brief td:last-child:not(:has(button)) { display: none; }
 }
 .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 4px; background: var(--deep); }
 .seg button { min-height: 36px; padding: 6px 14px; border: 0; border-radius: 3px; background: none; color: var(--muted); font-size: .875rem; }
 .seg button:hover { background: none; color: var(--ivory); } .seg button[aria-pressed=true] { background: var(--button); color: var(--ivory); }
 .seg button:focus-visible { outline-offset: -2px; }
-@media (pointer: coarse) { .seg button { min-height: 44px; } }
+@media (pointer: coarse), (max-width: 640px) { .seg button { min-height: 44px; } }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips button { border-radius: 999px; background: none; border-color: var(--border); color: var(--muted); font-size: .875rem; padding: 6px 14px; }
 .chips button[aria-pressed=true] { border-color: var(--ember); background: var(--button); color: var(--ivory); }
 .code { font-size: 18px; letter-spacing: .06em; color: var(--success); word-break: break-all; }
 dialog { background: var(--panel); color: var(--ivory); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; max-width: 480px; width: calc(100% - 32px); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); }
 dialog::backdrop { background: rgba(0, 0, 0, .6); backdrop-filter: blur(2px); } dialog form { padding: 0; border: 0; background: none; }
-.crumbs { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: .875rem; color: var(--faint); } .crumbs a { color: var(--muted); } .crumbs a:hover { color: var(--ivory); } .crumbs > * { flex: none; } .crumbs > :last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crumbs { display: flex; gap: 8px; align-items: center; min-width: 0; margin: -11px 0; font-size: .875rem; color: var(--faint); } .crumbs a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); } .crumbs a:hover { color: var(--ivory); } .crumbs > * { flex: none; } .crumbs > :last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty { border: 1px dashed var(--border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--muted); background: rgba(0, 0, 0, .12); }
 .empty b { display: block; color: var(--ivory); font-size: 16px; margin-bottom: 4px; }
 ${BRACKET}
@@ -265,10 +275,14 @@ export interface Nav {
   admin?: boolean;
 }
 
-/** The page's head and top bar, up to the opening of its main column. */
-/** One subtitle on every page, so the menu never moves; the menu shows where the reader is. */
+/**
+ * The page's head and top bar, up to the opening of its main column. One
+ * subtitle on every page, so the menu never moves; the menu shows where the
+ * reader is, on a league's or series' own page too.
+ */
 export const head = (title: string, extra = "", nav?: Nav) => {
-  const link = (path: string, label: string) => `<a href="${path}"${nav?.here === path ? ' aria-current="page"' : ""}>${label}</a>`;
+  const at = nav && /^\/[ls](\/|$)/.test(nav.here) ? "/l" : nav?.here;
+  const link = (path: string, label: string) => `<a href="${path}"${at === path ? ' aria-current="page"' : ""}>${label}</a>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)}</title><meta name="color-scheme" content="dark"><meta name="theme-color" content="#141312"><link rel="icon" href="/assets/ember-emblem.png">
@@ -276,14 +290,14 @@ export const head = (title: string, extra = "", nav?: Nav) => {
 <style>${STYLE}</style></head><body>
 <a class="skip" href="#main">Skip to the page</a>
 <header class="site-header"><div class="site-bar"><a class="brand" href="/" aria-label="Ember Tournaments home"><img src="/assets/ember-emblem.png" alt="" width="36" height="36"><span class="brand-text"><span class="brand-name">EMBER</span><span class="brand-sub">Tournaments</span></span></a>
-<nav class="site-nav" aria-label="Site">${link("/", "Brackets")}${link("/desk", "Desk")}${nav?.admin ? link("/admin", "Admin") : ""}<a class="out" href="${emberWebsite()}/" rel="noopener">Ember site</a></nav>
+<nav class="site-nav" aria-label="Site">${link("/", "Brackets")}${link("/l", "Leagues")}${link("/desk", "Desk")}${nav?.admin ? link("/admin", "Admin") : ""}<a class="out" href="${emberWebsite()}/" rel="noopener">Ember site</a></nav>
 ${me(nav)}</div></header>
 <main id="main">`;
 };
 
 function me(nav: Nav | undefined): string {
   if (!nav?.signIn) return "";
-  if (!nav.name) return `<a class="button primary" href="/signin?back=${encodeURIComponent(nav.here)}" style="gap: 0">Sign in<span class="wide-only">&nbsp;with Discord</span></a>`;
+  if (!nav.name) return `<a class="button" href="/signin?back=${encodeURIComponent(nav.here)}" style="gap: 0">Sign in<span class="wide-only">&nbsp;with Discord</span></a>`;
   return `<div class="me"><span class="avatar" aria-hidden="true">${escape([...nav.name][0]!.toUpperCase())}</span><span class="name">${escape(nav.name)}</span><form method="post" action="/signout"><button class="ghost">Sign out</button></form></div>`;
 }
 
@@ -295,7 +309,7 @@ export const foot = (): string => {
   const site = emberWebsite();
   return `</main>
 <footer class="site-footer"><div class="columns">
-<div><h2>Tournaments</h2><a href="/">Brackets</a><a href="/desk">Run a tournament</a></div>
+<div><h2>Tournaments</h2><a href="/">Brackets</a><a href="/l">Leagues and series</a><a href="/desk">Run a tournament</a></div>
 <div><h2>Play</h2><a href="${site}/rooms" rel="noopener">Public rooms</a><a href="${site}/rankings" rel="noopener">Rankings</a><a href="https://github.com/Confetti3/SF4-Ember-Netplay/releases/latest" rel="noopener">Download</a></div>
 <div><h2>Learn</h2><a href="${site}/docs/install" rel="noopener">Install</a><a href="${site}/docs/player-guide" rel="noopener">Player guide</a><a href="${site}/docs/troubleshooting" rel="noopener">Troubleshooting</a></div>
 <div><h2>Community</h2><a href="https://discord.gg/uPNqF5A5uq" rel="noopener">Discord</a><a href="${site}/docs/code-of-conduct" rel="noopener">Code of conduct</a><a href="https://github.com/Confetti3/SF4-Ember-Netplay/issues" rel="noopener">Report a bug</a></div>

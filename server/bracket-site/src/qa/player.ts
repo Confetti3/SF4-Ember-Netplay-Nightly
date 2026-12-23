@@ -386,5 +386,16 @@ export const guide: Guide = {
       pass: "the page buttons are reachable on the phone without sideways scrolling, and every row and button in the game can be reached and pressed with a controller or on the Deck, with typing needed only for chat.",
       tags: ["Web", "Game"],
     },
+    {
+      id: "P20",
+      title: "Your next step, and your standing team",
+      steps: [
+        "Sign in and open the home page while your set is ready, while check-in is open, and while someone has asked you to join a team. Read **Your next step** each time and press its button.",
+        "Get invited to a standing team, open the team's page from **Your next step** and press **Decline**.",
+        "As the captain of a standing team who is not an organizer, open the team's page and press **Manage team**.",
+      ],
+      pass: "**Your next step** shows the ready set, the open check-in and the team request, each button leads to it, **Decline** removes the invitation, and the captain can manage the team without organizer access.",
+      tags: ["Web", "Pair"],
+    },
   ],
 };

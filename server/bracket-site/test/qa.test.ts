@@ -72,6 +72,8 @@ test("the landing and the five guides are public, share one look, and their scri
   }
   const landing = await (await fetch(`${base}/desk/qa`)).text();
   for (const role of ROLES) assert.ok(landing.includes(`href="/desk/qa/${role}"`), `the landing links ${role}`);
+  assert.equal(landing.match(/<span class="go">Open guide<\/span>/g)?.length, ROLES.length);
+  assert.match(await (await fetch(`${base}/desk/qa/player`)).text(), /<a class="button" href="\/desk\/qa\/player\/check">Open the check-off page<\/a>/);
   // The guides' links are links drawn as tabs, the page shown marked: no button look for navigation.
   assert.match(landing, /<nav class="qa-nav tabs" aria-label="Guides"><a href="\/desk\/qa" aria-current="page">Start here<\/a><a href="\/desk\/qa\/admin">Admin<\/a>/);
   assert.match(await (await fetch(`${base}/desk/qa/player`)).text(), /<a href="\/desk\/qa">Start here<\/a>.*<a href="\/desk\/qa\/player" aria-current="page">Player<\/a>/);

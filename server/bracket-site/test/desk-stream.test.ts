@@ -115,6 +115,7 @@ test("the Stream tab draws the stream set, the queue, the casters and a link per
     ],
     stream: { set: "s1", queue: ["s2"], casters: ["Dee <3"] },
   };
+  const views = (html: string) => Object.fromEntries(html.split('<div class="stream-view" data-stream-view="').slice(1).map((view) => [view.slice(0, view.indexOf('"')), view]));
   const name = (e: string | null) => (e ? esc(entrants.find((x) => x.ember_id === e)?.name ?? e) : "TBD");
   const html: string = panel(t, name);
   assert.match(html, /tag live">On stream<\/span><span class="grow">Winners round 1: Ann vs Bo/);
@@ -123,6 +124,22 @@ test("the Stream tab draws the stream set, the queue, the casters and a link per
   assert.ok(html.includes('value="Dee &#60;3"'));
   for (const kind of ["scoreboard", "queue", "bracket", "podium", "ticker", "dock"]) assert.ok(html.includes(`value="${ORIGIN}/overlay/cup/${kind}"`), kind);
   assert.ok(!html.includes("/overlay/cup/standings"));
+
+  // Three views, one shown; the first has one thing to do next: the queue's first set.
+  assert.match(html, /role="group" aria-label="Stream"[^>]*>(<button type="button" data-stream-show="\w+" aria-pressed="(true|false)">(On stream|Streamers|OBS setup)<\/button>){3}/);
+  assert.deepEqual([...html.matchAll(/data-stream-view="(\w+)"( hidden)?>/g)].map(([, key, hidden]) => [key, !!hidden]), [["air", false], ["streamers", true], ["obs", true]]);
+  const { air } = views(html);
+  assert.equal(air!.match(/class="primary"/g)?.length, 1);
+  assert.match(air!, /<h2>Next<\/h2>.*?<button class="primary" data-stream-on="s2">Put on stream<\/button>/);
+  assert.match(air!, /<h2>Other sets<\/h2>.*?<button data-stream-on="s2">Put on stream<\/button>/, "a queued set is not queued twice");
+  // With the queue empty the set being played is next; the others are queued from their row, six at first.
+  const more = Array.from({ length: 8 }, (_, i) => ({ id: `m${i}`, round: 2, position: i, status: "pending", round_label: "Round 2", entries: [null, null] }));
+  const { air: idle } = views(panel({ ...t, sets: [...t.sets, ...more], stream: { set: null, queue: [], casters: [] } }, name));
+  assert.match(idle!, /<h2>Next<\/h2>.*?data-stream-on="s1"/);
+  assert.match(idle!, /<button data-stream-queue="s2">Queue<\/button><details class="more"><summary class="button ghost" aria-label="More for Winners round 1: Cy vs TBD">/);
+  assert.equal(idle!.match(/<li class="row" hidden>/g)?.length, 4);
+  assert.match(idle!, /id="stream-all">Show all sets</);
+  assert.match(idle!, /data-stream-fold="casters" open>/, "nothing is set yet");
 });
 
 test("the desk's links are read back by the overlay pages as picked, in every overlay language", () => {
@@ -179,7 +196,8 @@ test("the Stream tab lists the streamers and offers the add form for the free ta
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
   const panel = new Function("esc", "T", "bySet", "act", "location", "localStorage", "ME", `${script}\nreturn streamersPanel;`)(esc, T, () => 0, async () => ({}), { origin: ORIGIN }, { getItem: () => null, setItem() {} }, { discord: "1" });
-  const t = { id: "cup", stream: { set: null, queue: [], casters: [] }, streams: [{ streamer: { discord: "300000000000000008", name: "Hel<p>er", kind: "stream_only" } }] };
+  const entrants = [{ discord: "300000000000000008", name: "Hel<p>er" }, { discord: "300000000000000002", name: "Ann" }];
+  const t = { id: "cup", entrants, stream: { set: null, queue: [], casters: [] }, streams: [{ streamer: { discord: "300000000000000008", name: "Hel<p>er", kind: "stream_only" } }] };
   const html: string = panel(t);
   assert.match(html, /Table 2: <b>Hel&#60;p&#62;er<\/b>/);
   assert.match(html, /data-streamer-remove="1"/);
@@ -187,7 +205,8 @@ test("the Stream tab lists the streamers and offers the add form for the free ta
   assert.match(html, /<option value="stream_only">Streams only<\/option><option value="plays">Plays and streams<\/option>/);
   assert.match(html, /<option value="0">Table 1<\/option><option value="2" selected>Table 3<\/option><option value="3">Table 4<\/option>/);
   assert.ok(!html.includes('<option value="1"'), "table 2 has its streamer");
-  const full = panel({ id: "cup", stream: { streamer: { discord: "300000000000000001", name: "A", kind: "plays" } }, streams: [1, 2, 3].map((n) => ({ streamer: { discord: `30000000000000000${n + 1}`, name: "B", kind: "plays" } })) });
+  assert.match(html, /<select name="pick"><option value="">Choose…<\/option><option value="300000000000000002">Ann<\/option><\/select>/, "who is a streamer already is not offered");
+  const full = panel({ id: "cup", entrants, stream: { streamer: { discord: "300000000000000001", name: "A", kind: "plays" } }, streams: [1, 2, 3].map((n) => ({ streamer: { discord: `30000000000000000${n + 1}`, name: "B", kind: "plays" } })) });
   assert.ok(!full.includes("streamer-add"));
   assert.match(full, /All four tables have a streamer/);
 });
@@ -224,7 +243,7 @@ test("the Set up OBS card has Add to OBS, the download, the table pick and pairi
   assert.match(html, /brackets\.example\/overlay\/dock/);
   assert.match(html, /Table 2 <span class="note">paired .*data-obs-unpair="dev123456789"/);
   assert.match(html, /<option value="300000000000000004">Ann \(entrant\)<\/option><option value="1">Discord account …1 \(co-organizer\)<\/option>/);
-  assert.match(html, /<details><summary>Add by Discord user ID instead<\/summary>/);
+  assert.match(html, /<summary class="button ghost">Someone else<\/summary>/);
   assert.ok(!html.includes("Add a streamer by Discord ID"));
   // Add to OBS asks the site for the sources, with the options and table picked.
   const asked: string[] = [];
@@ -245,29 +264,33 @@ test("the streamer pick: read once, then only its options change; after Add stre
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
   const asked: string[] = [];
+  const saved: unknown[] = [];
   let answers = [[{ discord: "300000000000000004", name: "Ann", why: "entrant" }], []];
   const api = async (method: string, path: string) => {
     asked.push(`${method} ${path}`);
     return path.endsWith("/hub/people") ? { people: answers.shift() } : new Promise(() => {});
   };
-  const form: any = { who: { innerHTML: "", value: "", selectedOptions: [] }, discord: { value: "" }, name: { value: "" }, kind: { value: "stream_only" }, table: { value: "1" } };
+  const form: any = { pick: { innerHTML: "", value: "", disabled: true }, discord: { value: "" }, name: { value: "" }, kind: { value: "stream_only" }, table: { value: "1" }, querySelector: () => ({ contains: () => false }), addEventListener() {} };
+  form.elements = form;
   const page = { getElementById: (id: string) => (id === "streamer-add" ? form : id === "error" ? { textContent: "" } : null), querySelector: () => null, querySelectorAll: () => [] };
   const run = new Function("esc", "T", "bySet", "act", "api", "location", "localStorage", "ME", "document", "$", `${script}\nreturn (t, again) => streamHandlers(t, again);`)(
-    esc, T, () => 0, async () => ({}), api, { origin: ORIGIN }, { getItem: () => null, setItem() {} }, { discord: "1" }, page, page.getElementById);
+    esc, T, () => 0, async (method: string, path: string, body: unknown) => { saved.push([method, path, body]); return {}; }, api, { origin: ORIGIN }, { getItem: () => null, setItem() {} }, { discord: "1" }, page, page.getElementById);
   const t = { id: "cup", entrants: [], organizers: ["1"], stream: { set: null, queue: [], casters: [] }, streams: [] };
   let redraws = 0;
   run(t, () => redraws++);
   await new Promise((resolve) => setImmediate(resolve));
-  assert.match(form.who.innerHTML, /<option value="300000000000000004">Ann \(entrant\)<\/option>/);
+  assert.match(form.pick.innerHTML, /<option value="300000000000000004">Ann \(entrant\)<\/option>/);
+  assert.equal(form.pick.disabled, false);
   assert.equal(redraws, 0);
   assert.deepEqual(asked.filter((each) => each.endsWith("/me/overlay")).length, 1, "the answer binds nothing again");
   // Ann is added: the redraw reads the pick again, without her.
-  form.who.selectedOptions = [{ value: "300000000000000004" }];
+  form.pick.value = "300000000000000004";
   form.onsubmit({ preventDefault() {} });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(redraws, 1);
+  assert.deepEqual(saved, [["PUT", "/tournaments/cup/streams/1", { streamer: { discord: "300000000000000004", kind: "stream_only" } }]], "a pick goes without by_id");
   run(t, () => redraws++);
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(asked.filter((each) => each.endsWith("/hub/people")).length, 2);
-  assert.doesNotMatch(form.who.innerHTML, /Ann/);
+  assert.doesNotMatch(form.pick.innerHTML, /Ann/);
 });

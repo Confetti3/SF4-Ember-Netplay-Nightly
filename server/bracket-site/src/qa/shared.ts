@@ -162,12 +162,12 @@ export function renderLanding({ landing, guides }: Registry, nav: Nav, origin?: 
   const download = zip.url ? `<a class="button primary big" href="${escape(zip.url)}">Download the test build${zip.size ? ` (${escape(zip.size)})` : ""}</a>` : '<span class="tag planned">The download is not published yet</span>';
   const cards = ROLES.map((role) => {
     const guide = guides[role];
-    return `<a class="panel qa-card" href="/desk/qa/${role}" data-role="${role}"><span class="eyebrow">${ROLE_INFO[role].name}</span><b>${escape(guide.title)}</b><span class="note">${rich(landing.cards[role].summary)}</span>
-<span class="note">${escape(guide.time)} · ${escape(guide.people)}</span><span class="qa-count tag" data-count="${role}">${guide.tests.length} tests</span></a>`;
+    return `<a class="panel card qa-card" href="/desk/qa/${role}" data-role="${role}"><span class="eyebrow">${ROLE_INFO[role].name}</span><b>${escape(guide.title)}</b><span class="note">${rich(landing.cards[role].summary)}</span>
+<span class="note">${escape(guide.time)} · ${escape(guide.people)}</span><span class="qa-count tag" data-count="${role}">${guide.tests.length} tests</span><span class="go">Open guide</span></a>`;
   }).join("");
   const body = `<section class="hero qa-hero"><span class="eyebrow">Tester guide · ${escape(landing.build)}</span><h1>${escape(landing.title)}</h1>${paragraphs(landing.intro)}${landing.placeholder ? banner("page") : ""}</section>
 ${roleNav(null)}
-${phoneBox(origin, null, "", `<p class="note">Or open your role's check-off page directly: ${ROLES.map((role) => `<a href="/desk/qa/${role}/check">${ROLE_INFO[role].name}</a>`).join(" · ")}.</p>`)}
+${phoneBox(origin, null, "", `<p class="note">Or open your role's check-off page directly:</p><p class="actions">${ROLES.map((role) => `<a class="button ghost" href="/desk/qa/${role}/check">${ROLE_INFO[role].name}</a>`).join("")}</p>`)}
 <section class="qa-cards" aria-label="Pick your guide">${cards}</section>
 <section class="panel"><h2>1. Install the build</h2>${steps(landing.install)}
 <p class="qa-zip">${download}</p>
@@ -184,6 +184,7 @@ export function renderGuide(guide: Guide, { landing }: Registry, nav: Nav, origi
   const tests: Record<string, number> = { [guide.role]: guide.tests.length };
   const body = `<section class="hero qa-hero"><span class="eyebrow">${ROLE_INFO[guide.role].name} guide · ${escape(landing.build)}</span><h1>${escape(guide.title)}</h1>${paragraphs(guide.intro)}
 <p class="qa-phone-line"><b>Before you start the game,</b> open the <a href="/desk/qa/${guide.role}/check">check-off page</a> on your phone and report there, so you do not have to switch windows.</p>
+<p class="actions"><a class="button" href="/desk/qa/${guide.role}/check">Open the check-off page</a></p>
 <p class="note">${escape(guide.time)} · ${escape(guide.people)}</p>${guide.placeholder ? banner("guide") : ""}</section>
 ${roleNav(guide.role)}
 ${phoneBox(origin, guide.role, ROLE_INFO[guide.role].name)}
@@ -212,7 +213,7 @@ const QA_STYLE = `.qa { max-width: 62rem; width: 100%; display: flex; flex-direc
 .qa-hero { padding: 8px 0; } .qa-hero p { max-width: 70ch; color: var(--muted); }
 .qa p, .qa ol { margin: 0; } .qa .panel p { max-width: 72ch; }
 .qa-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
-.qa-card { text-decoration: none; color: var(--ivory); gap: 6px; } .qa-card:hover { border-color: var(--ember); color: var(--ivory); } .qa-card b { font-size: 18px; }
+.card.qa-card { flex-direction: column; align-items: stretch; justify-content: flex-start; } .qa-card { text-decoration: none; color: var(--ivory); gap: 6px; } .qa-card .go { margin-top: auto; } .qa-card:hover { border-color: var(--ember); color: var(--ivory); } .qa-card b { font-size: 18px; }
 .qa-card .tag { align-self: flex-start; margin-top: 4px; }
 .qa-steps { padding-left: 24px; display: flex; flex-direction: column; list-style: decimal; } .qa .qa-steps li { padding: 6px 0 6px 4px; border: 0; } .qa-steps li::marker { color: var(--ember); font-weight: 600; }
 .qa code { font: 13px ui-monospace, monospace; background: var(--deep); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px; overflow-wrap: anywhere; }

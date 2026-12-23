@@ -106,6 +106,7 @@ test("a player starts a team in the event, asks another, who accepts; the captai
   const { deskPage } = await import("../src/desk.ts");
   const desk = deskPage({ name: "Org", organizer: true, discord: discordId(1) });
   assert.match(desk, /a\.no_team\.length/);
+  assert.match(desk, /<button class="danger" data-team-out=[^\n]*>Remove<\/button>/);
   assert.match(desk, /t\.team \? "Teams \("/);
 });
 
