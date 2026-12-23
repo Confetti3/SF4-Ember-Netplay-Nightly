@@ -3,69 +3,15 @@
 // with the overlay links for OBS, each copied with one click. Script only; it
 // runs inside the desk page, with its `act`, `esc`, `$`, `T`, `bySet` and
 // `current`; the one-click OBS parts are in desk-obs.ts. STREAM_LOGIC holds the parts that touch no page, so tests run them.
-import { OVERLAY_LOCALES } from "./overlay-text.ts";
+import { pageCopy, STREAM_DEFAULTS, STREAM_KINDS, STREAM_LANGS, STREAM_SCALES, STREAM_SCENES, STREAM_THEMES, streamKinds, streamLink } from "./overlay-links.ts";
 
-/** Each overlay language in its own words, for the desk's Language list. */
-export const LANGUAGE_NAMES: Record<string, string> = {
-  en: "English", cs: "Čeština", de: "Deutsch", "es-ES": "Español (España)", "es-419": "Español (Latinoamérica)", fr: "Français", it: "Italiano",
-  nl: "Nederlands", pl: "Polski", "pt-BR": "Português (Brasil)", ru: "Русский", ja: "日本語", ko: "한국어", "zh-Hans": "简体中文",
-};
-/** The languages the overlay labels have, English first, in the desk's list form. */
-const LANGS = [...OVERLAY_LOCALES].sort((a, b) => Number(b === "en") - Number(a === "en")).map((code) => [code, LANGUAGE_NAMES[code] ?? code]);
-
-export const STREAM_LOGIC = `
-const STREAM_KINDS = [
-  ["scoreboard", "Scoreboard", "Names, set score, round and the characters of the last game."],
-  ["queue", "Up next", "The stream queue and the sets about to start."],
-  ["bracket", "Bracket", "The elimination bracket, sized for 1080p."],
-  ["standings", "Standings", "Swiss and round robin table."],
-  ["podium", "Podium", "The top three once it is over."],
-  ["ticker", "Ticker", "A lower third with the feed: results, upsets, streaks."],
-];
-const STREAM_LANGS = ${JSON.stringify(LANGS)};
-const STREAM_THEMES = [["ember", "Ember"], ["clean", "Clean"]];
-const STREAM_SCALES = ["0.5", "0.75", "1", "1.25", "1.5", "2"];
+// The link builders are the typed ones the site uses (overlay-links.ts), copied in as source text.
+export const STREAM_LOGIC = `${pageCopy({ STREAM_KINDS, STREAM_LANGS, STREAM_THEMES, STREAM_SCALES })}
 const STREAM_QUEUE_MAX = 12;
 const STREAM_CASTERS_MAX = 4;
-/** The link options a streamer picks; defaults are left out of the links so they stay short. */
-const STREAM_DEFAULTS = { theme: "ember", lang: "en", scale: "1", motion: false, chroma: false, scenes: false, clip: false, safe: false };
-/** The OBS scenes the guide asks for: the overlay switches to the first when the set goes live, to the second when it ends. */
-const STREAM_SCENES = { live: "Game", break: "Intermission", end: "Podium" };
-/**
- * One overlay page's link: for tournament id, or with id { follow: key } the
- * organizer's own link, which follows their pinned or live event. Scene
- * switching and clips ride on the scoreboard only, so they fire once however
- * many sources there are; the dock takes only the language.
- */
-function streamLink(origin, id, kind, options) {
-  const o = { ...STREAM_DEFAULTS, ...options };
-  const q = [];
-  const add = (key, value) => q.push(key + "=" + encodeURIComponent(value));
-  if (o.set && o.set !== "stream") add("set", o.set);
-  // Stream table 2 to 4; table 1 is the default.
-  if (o.stream && [2, 3, 4].includes(Number(o.stream))) add("stream", String(o.stream));
-  if (kind !== "dock") {
-    if (o.theme !== STREAM_DEFAULTS.theme && STREAM_THEMES.some(([v]) => v === o.theme)) add("theme", o.theme);
-  }
-  if (o.lang !== STREAM_DEFAULTS.lang && STREAM_LANGS.some(([v]) => v === o.lang)) add("lang", o.lang);
-  if (kind !== "dock") {
-    if (String(o.scale) !== STREAM_DEFAULTS.scale && STREAM_SCALES.includes(String(o.scale))) add("scale", String(o.scale));
-    if (o.motion) add("motion", "reduce");
-    if (o.chroma) add("chroma", "1");
-    if (o.safe) add("safe", "1");
-  }
-  if (kind === "scoreboard") {
-    if (o.scenes) { add("scenes", "1"); add("live_scene", STREAM_SCENES.live); add("break_scene", STREAM_SCENES.break); add("end_scene", STREAM_SCENES.end); }
-    if (o.clip) add("clip", "1");
-  }
-  const page = id && typeof id === "object" ? "/overlay/o/" + encodeURIComponent(id.follow) : "/overlay/" + encodeURIComponent(id);
-  return origin + page + "/" + kind + (q.length ? "?" + q.join("&") : "");
-}
-/** The kinds worth adding for this format: standings only for Swiss and round robin, the bracket for elimination and a cut. */
-function streamKinds(t) {
-  const table = t.format === "swiss" || t.format === "round_robin";
-  return STREAM_KINDS.filter(([kind]) => kind !== "standings" || table);
-}
+${pageCopy({ STREAM_DEFAULTS, STREAM_SCENES })}
+${streamLink}
+${streamKinds}
 /** Sets that can go on stream: not decided yet, live ones first, then in bracket order. */
 function streamCandidates(t) {
   return t.sets.filter((s) => s.status !== "decided").sort((a, b) => (b.underway ? 1 : 0) - (a.underway ? 1 : 0) || bySet(a, b));

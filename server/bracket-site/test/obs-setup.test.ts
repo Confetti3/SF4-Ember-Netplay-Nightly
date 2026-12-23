@@ -4,15 +4,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { STREAM_LOGIC } from "../src/desk-stream.ts";
 import { obsCollection, obsSourcesFor } from "../src/obs-collection.ts";
-import { OBS_CLIENT, OBS_LOGIC, OBS_SOURCES } from "../src/obs-setup.ts";
+import { OBS_CLIENT, OBS_LOGIC } from "../src/obs-setup.ts";
+import { obsOptionsOf, obsQuery, obsSources as typedSources, STREAM_KINDS } from "../src/overlay-links.ts";
 
 const ORIGIN = "https://brackets.example";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const obs = (navigator: object = { permissions: { query: async () => ({ state: "granted" }) } }) =>
-  new Function("esc", "navigator", "WebSocket", `${STREAM_LOGIC}\n${OBS_SOURCES}\n${OBS_LOGIC}\n${OBS_CLIENT}
-return { STREAM_KINDS, streamKinds, obsSources, obsQuery, obsOptionsOf, obsAuth, obsPlan, obsConnect, obsAdd, obsResultsHtml };`)(esc, navigator, undefined);
+  new Function("esc", "navigator", "WebSocket", `${OBS_LOGIC}\n${OBS_CLIENT}
+return { obsAuth, obsPlan, obsConnect, obsAdd, obsResultsHtml };`)(esc, navigator, undefined);
+const ALL = STREAM_KINDS.map(([kind]) => kind);
+/** The sources as the site builds them, for every kind. */
+const obsSources = (origin: string, target: string | { follow: string }, options: object): any[] => typedSources(origin, target, ALL, options);
 
 /** A fake OBS behind obs-websocket 5: scenes with their items, inputs with their kind and settings. */
 function fakeObs(password: string | null, state = { scenes: {} as Record<string, string[]>, inputs: {} as Record<string, { kind: string; settings: Record<string, unknown> }> }) {
@@ -63,21 +66,20 @@ test("the auth string is the protocol doc's: base64(sha256(base64(sha256(passwor
 });
 
 test("the sources: one per kind in the director's scenes, the scoreboard with the page permission its options need", () => {
-  const { STREAM_KINDS, obsSources } = obs();
-  const sources = obsSources(ORIGIN, { follow: "k".repeat(24) }, STREAM_KINDS, { scenes: true, stream: 2 });
+  const sources = obsSources(ORIGIN, { follow: "k".repeat(24) }, { scenes: true, stream: 2 });
   assert.deepEqual(sources.map((s: any) => [s.name, s.scenes]), [
     ["Ember scoreboard", ["Game"]], ["Ember queue", ["Intermission", "Game"]], ["Ember bracket", ["Intermission"]],
     ["Ember standings", ["Intermission"]], ["Ember podium", ["Podium"]], ["Ember ticker", ["Game"]],
   ]);
   assert.deepEqual(sources[0].settings, { url: `${ORIGIN}/overlay/o/${"k".repeat(24)}/scoreboard?stream=2&scenes=1&live_scene=Game&break_scene=Intermission&end_scene=Podium`, width: 1920, height: 1080, fps: 30, webpage_control_level: 4 });
   assert.equal(sources[1].settings.webpage_control_level, undefined);
-  assert.equal(obsSources(ORIGIN, "cup", STREAM_KINDS, { clip: true })[0].settings.webpage_control_level, 3, "Basic access saves the replay buffer");
-  assert.equal(obsSources(ORIGIN, "cup", STREAM_KINDS, {})[0].settings.webpage_control_level, undefined, "no permission asked when nothing needs it");
+  assert.equal(obsSources(ORIGIN, "cup", { clip: true })[0].settings.webpage_control_level, 3, "Basic access saves the replay buffer");
+  assert.equal(obsSources(ORIGIN, "cup", {})[0].settings.webpage_control_level, undefined, "no permission asked when nothing needs it");
 });
 
 test("the plan: empty OBS gets the scenes and every source, all present gives no request, the streamer's scenes are never touched", () => {
-  const { STREAM_KINDS, obsSources, obsPlan } = obs();
-  const sources = obsSources(ORIGIN, "cup", STREAM_KINDS, {});
+  const { obsPlan } = obs();
+  const sources = obsSources(ORIGIN, "cup", {});
   const empty = obsPlan({ scenes: ["My scene"], inputs: {}, items: {} }, sources);
   assert.deepEqual(empty.filter((s: any) => s.scene).map((s: any) => s.requests[0]), [["CreateScene", { sceneName: "Game" }], ["CreateScene", { sceneName: "Intermission" }], ["CreateScene", { sceneName: "Podium" }]]);
   const queue = empty.find((s: any) => s.name === "Ember queue");
@@ -107,8 +109,8 @@ test("the plan: empty OBS gets the scenes and every source, all present gives no
 });
 
 test("Add to OBS against a fake OBS: it identifies with the password, adds, and a second press finds everything right", async () => {
-  const { STREAM_KINDS, obsSources, obsAdd, obsResultsHtml } = obs();
-  const sources = obsSources(ORIGIN, "cup", STREAM_KINDS, { scenes: true });
+  const { obsAdd, obsResultsHtml } = obs();
+  const sources = obsSources(ORIGIN, "cup", { scenes: true });
   const fake = fakeObs("supersecretpassword", { scenes: { "My scene": ["Webcam"] }, inputs: { Webcam: { kind: "dshow_input", settings: {} } } });
   const first = await obsAdd(sources, "supersecretpassword", fake.socket);
   assert.equal(first.error, undefined);
@@ -120,14 +122,14 @@ test("Add to OBS against a fake OBS: it identifies with the password, adds, and 
   assert.deepEqual(second.results.map((r: any) => r.did), Array(6).fill("right"));
   assert.match(obsResultsHtml(second, sources), /Already right<\/b> Ember scoreboard.*Game Capture of SSFIV\.exe/);
   // A newer link (another table) updates the sources and adds nothing.
-  const again = await obsAdd(obsSources(ORIGIN, "cup", STREAM_KINDS, { scenes: true, stream: 3 }), "supersecretpassword", fake.socket);
+  const again = await obsAdd(obsSources(ORIGIN, "cup", { scenes: true, stream: 3 }), "supersecretpassword", fake.socket);
   assert.deepEqual(again.results.map((r: any) => r.did), Array(6).fill("updated"));
   assert.equal(Object.keys(fake.state.inputs).length, 7);
 });
 
 test("Add to OBS says what went wrong: a wrong or missing password, OBS's own error, a blocked browser", async () => {
-  const { STREAM_KINDS, obsSources, obsAdd, obsResultsHtml } = obs();
-  const sources = obsSources(ORIGIN, "cup", STREAM_KINDS, {});
+  const { obsAdd, obsResultsHtml } = obs();
+  const sources = obsSources(ORIGIN, "cup", {});
   assert.match((await obsAdd(sources, "wrong", fakeObs("right").socket)).error, /refused the password/);
   assert.match((await obsAdd(sources, "", fakeObs("right").socket)).error, /asks for its websocket password/);
   // No auth in OBS: an empty password works.
@@ -144,8 +146,7 @@ test("Add to OBS says what went wrong: a wrong or missing password, OBS's own er
 });
 
 test("the download link's options read back as picked", () => {
-  const { obsQuery, obsOptionsOf } = obs();
-  const picked = { theme: "clean", lang: "ja", scale: "1.5", motion: false, chroma: true, safe: false, scenes: true, clip: false, stream: 3 };
+    const picked = { theme: "clean", lang: "ja", scale: "1.5", motion: false, chroma: true, safe: false, scenes: true, clip: false, stream: 3 };
   const query = obsQuery(picked);
   assert.equal(query, "theme=clean&lang=ja&scale=1.5&chroma=1&scenes=1&stream=3");
   const params = new URLSearchParams(query);

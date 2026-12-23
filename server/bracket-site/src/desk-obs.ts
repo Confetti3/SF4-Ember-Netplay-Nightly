@@ -3,9 +3,12 @@
 // download, and pairing an OBS on another PC (`overlay-pair.ts`) with the list
 // of paired ones. Script only, run inside the desk page after STREAM_DESK,
 // with its `act`, `api`, `esc`, `$`, `T`, `ME`, `streamMine` and `streamOptions`.
-import { OBS_CLIENT, OBS_LOGIC, OBS_SOURCES } from "./obs-setup.ts";
+// The sources Add to OBS writes come from the site (GET .../obs-sources), as
+// the paired dock's do, so there is one builder (`overlay-links.ts`).
+import { OBS_CLIENT, OBS_LOGIC } from "./obs-setup.ts";
+import { obsQuery } from "./overlay-links.ts";
 
-export const OBS_DESK = `${OBS_SOURCES}
+export const OBS_DESK = `${obsQuery}
 ${OBS_LOGIC}
 ${OBS_CLIENT}
 /** The stream table picked per event on this page; none picked means streamTableOf's. */
@@ -13,9 +16,12 @@ const streamTablePicked = {};
 const streamTable = (t) => streamTablePicked[t.id] ?? streamTableOf(t, ME.discord);
 /** The link options with the table picked. */
 const obsOptions = (t) => ({ ...streamOptions, stream: streamTable(t) });
-/** What Add to OBS adds: the organizer's own links (every kind), else this event's. */
-function obsDeskSources(t) {
-  return obsSources(location.origin, streamMine ? { follow: streamMine.key } : t.id, streamMine ? STREAM_KINDS : streamKinds(t), obsOptions(t));
+/** Where this page's OBS files are: the organizer's own links (every kind), else this event's (its format's kinds). */
+const obsFrom = (t) => (streamMine ? "/overlays/" + encodeURIComponent(streamMine.key) : T(t.id));
+/** What Add to OBS adds, as the site builds it for the Scene Collection too. */
+async function obsDeskSources(t) {
+  const query = obsQuery(obsOptions(t));
+  return (await api("GET", obsFrom(t) + "/obs-sources" + (query ? "?" + query : ""))).sources;
 }
 /** The Stream table select: table 1 and each table with a streamer. */
 function obsTableSelect(t, name, chosen) {
@@ -24,7 +30,7 @@ function obsTableSelect(t, name, chosen) {
 }
 /** Add to OBS and the download, on this PC. */
 function obsDeskAdd(t) {
-  const from = streamMine ? "/overlays/" + encodeURIComponent(streamMine.key) : T(t.id);
+  const from = obsFrom(t);
   const query = obsQuery(obsOptions(t));
   return '<div class="panel" id="obs-one-click"><h3>Add to OBS</h3>'
     + '<p class="note">With OBS open on this PC: makes the scenes ' + STREAM_SCENES.live + ', ' + STREAM_SCENES.break + ' and ' + STREAM_SCENES.end + ' when they are missing and adds the overlays below as Browser Sources named Ember and the kind. Press it again after a change: it updates their links and never adds a second copy. Your own scenes stay as they are.</p>'

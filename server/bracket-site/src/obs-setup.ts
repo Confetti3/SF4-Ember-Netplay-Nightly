@@ -3,44 +3,13 @@
 // dock. It makes the director's scenes (Game, Intermission, Podium) when they
 // are missing and one Browser Source "Ember <kind>" per overlay, matched by
 // name: a rerun only updates their links, and nothing the streamer made is
-// changed or removed. Scripts only, put into the pages:
-// - OBS_SOURCES (needs the desk's STREAM_LOGIC): the sources to add, which the
-//   site also uses for the Scene Collection download (`obs-collection.ts`).
+// changed or removed. The sources to add come from the site
+// (`obs-collection.ts`, built by `overlay-links.ts`), the same as in the
+// Scene Collection download. Scripts only, put into the pages:
 // - OBS_LOGIC: the auth string and the plan of requests, pure, so tests run them.
 // - OBS_CLIENT: the socket, the run and the card block the pages share.
 // The OBS password stays in the browser (localStorage on Remember), never sent to the site.
-
-export const OBS_SOURCES = `
-/** Which of the director's scenes each overlay goes in, first scene first: it is made there and added to the others. */
-const OBS_LAYOUT = { scoreboard: ["Game"], ticker: ["Game"], queue: ["Intermission", "Game"], bracket: ["Intermission"], standings: ["Intermission"], podium: ["Podium"] };
-/** The link options a request names: those of the links, and the stream table. */
-function obsOptionsOf(get) {
-  const flag = (key) => get(key) === "1";
-  const table = Number(get("stream") || 1);
-  return { theme: get("theme") || STREAM_DEFAULTS.theme, lang: get("lang") || STREAM_DEFAULTS.lang, scale: get("scale") || STREAM_DEFAULTS.scale,
-    motion: flag("motion"), chroma: flag("chroma"), safe: flag("safe"), scenes: flag("scenes"), clip: flag("clip"), stream: table >= 1 && table <= 4 && Number.isInteger(table) ? table : 1 };
-}
-/** The same options as a query, for the download link. */
-function obsQuery(o) {
-  const q = new URLSearchParams();
-  for (const key of ["theme", "lang", "scale"]) if (o[key] !== undefined && String(o[key]) !== String(STREAM_DEFAULTS[key])) q.set(key, String(o[key]));
-  for (const key of ["motion", "chroma", "safe", "scenes", "clip"]) if (o[key]) q.set(key, "1");
-  if (o.stream && Number(o.stream) > 1) q.set("stream", String(o.stream));
-  return q.toString();
-}
-/**
- * The Browser Sources for these kinds ([kind, title, note] as STREAM_KINDS),
- * with the links streamLink makes for target (a tournament id or { follow: key }).
- * The scoreboard gets OBS's page permission its options need: Advanced to switch
- * scenes, Basic to save the replay buffer.
- */
-function obsSources(origin, target, kinds, options) {
-  return kinds.filter(([kind]) => OBS_LAYOUT[kind]).map(([kind]) => {
-    const settings = { url: streamLink(origin, target, kind, options), width: 1920, height: 1080, fps: 30 };
-    if (kind === "scoreboard" && (options.scenes || options.clip)) settings.webpage_control_level = options.scenes ? 4 : 3;
-    return { name: "Ember " + kind, kind, scenes: OBS_LAYOUT[kind], settings };
-  });
-}`;
+import { obsScenes } from "./overlay-links.ts";
 
 export const OBS_LOGIC = `
 const OBS_URL = "ws://127.0.0.1:4455";
@@ -57,8 +26,7 @@ async function obsSha(text) {
 async function obsAuth(password, salt, challenge) {
   return obsSha((await obsSha(password + salt)) + challenge);
 }
-/** The director's scenes the sources need, in order. */
-const obsScenes = (sources) => [...new Set(sources.flatMap((s) => s.scenes))];
+${obsScenes}
 /** Whether a source's settings already hold every value wanted. */
 function obsSame(have, want) {
   return Object.keys(want).every((key) => (have && key in have ? have[key] : OBS_DEFAULTS[key]) === want[key]);

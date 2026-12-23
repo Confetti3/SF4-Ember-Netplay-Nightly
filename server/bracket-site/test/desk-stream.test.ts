@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { deskPage } from "../src/desk.ts";
-import { LANGUAGE_NAMES, STREAM_LOGIC } from "../src/desk-stream.ts";
+import { STREAM_LOGIC } from "../src/desk-stream.ts";
+import { LANGUAGE_NAMES, streamLink as typedLink } from "../src/overlay-links.ts";
 import { OVERLAY_KINDS, overlayOptions, type OverlayKind } from "../src/overlay-page.ts";
 import { OVERLAY_LOCALES } from "../src/overlay-text.ts";
 
@@ -126,6 +127,8 @@ test("the Stream tab draws the stream set, the queue, the casters and a link per
 
 test("the desk's links are read back by the overlay pages as picked, in every overlay language", () => {
   const { STREAM_LANGS, streamLink } = logic();
+  // The page's copy is the site's own typed builder.
+  assert.ok(STREAM_LOGIC.includes(String(typedLink)));
   assert.deepEqual(STREAM_LANGS.map(([code]: [string]) => code).sort(), [...OVERLAY_LOCALES].sort());
   for (const code of OVERLAY_LOCALES) assert.ok(LANGUAGE_NAMES[code], code);
   const picked = { set: "r1-1-g1", theme: "clean", scale: "0.75", motion: true, chroma: true, scenes: true, clip: true };
@@ -209,7 +212,7 @@ test("the links' stream table is the streamer's own, else 1, and the streamer pi
   ], "Bo streams already; Ann once");
 });
 
-test("the Set up OBS card has Add to OBS, the download, the table pick and pairing; the Discord ID entry is only a fallback", () => {
+test("the Set up OBS card has Add to OBS, the download, the table pick and pairing; the Discord ID entry is only a fallback", async () => {
   const T = (id: string) => "/tournaments/" + encodeURIComponent(id);
   const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const script = deskPage({ name: "O", organizer: true, discord: "1" }).match(/const STREAM_KINDS[\s\S]*?(?=\nconst EDITABLE)/)![0];
@@ -228,6 +231,14 @@ test("the Set up OBS card has Add to OBS, the download, the table pick and pairi
   assert.match(html, /<option value="300000000000000004" data-name="Ann">Ann \(entrant\)<\/option>/);
   assert.match(html, /<details><summary>Add by Discord user ID instead<\/summary>/);
   assert.ok(!html.includes("Add a streamer by Discord ID"));
+  // Add to OBS asks the site for the sources, with the options and table picked.
+  const asked: string[] = [];
+  const sources = new Function("esc", "T", "bySet", "act", "api", "location", "localStorage", "ME", `${script}\nreturn (mine, t) => { streamMine = mine; streamTablePicked[t.id] = 2; return obsDeskSources(t); };`)(
+    esc, T, () => 0, async () => ({}), async (method: string, path: string) => { asked.push(`${method} ${path}`); return { sources: ["from the site"] }; }, { origin: ORIGIN }, { getItem: () => null, setItem() {} }, { discord: "1" });
+  assert.deepEqual(await sources({ key }, t), ["from the site"]);
+  assert.deepEqual(await sources(null, t), ["from the site"]);
+  assert.deepEqual(asked, [`GET /overlays/${key}/obs-sources?stream=2`, "GET /tournaments/cup/obs-sources?stream=2"]);
+  assert.ok(!script.includes("function obsSources"), "the page has no source builder of its own");
   // Without the organizer's own links (a streamer), no pairing, and this event's file.
   const theirs: string = draw(null, t);
   assert.ok(!theirs.includes("obs-pair"));
