@@ -76,6 +76,25 @@ export function hubRoutes(context: HubContext): Route[] {
     const here = presence.get(t.id)?.get(discord)?.name;
     return t.entrants.find((each) => each.discord === discord)?.name ?? here ?? (t.organizers.includes(discord) ? discord : undefined);
   }
+  /**
+   * Whom the desk's Add a streamer offers, each once and named by nameOf:
+   * entrants, those in the room now, then the event's organizers. Those
+   * already on a table are left out. The pick is checked again by nameOf.
+   */
+  function candidates(t: Tournament): { discord: string; name: string; why: string }[] {
+    const taken = new Set(allStreams(t).map(({ stream }) => stream.streamer?.discord));
+    const at = clock();
+    const here = [...(presence.get(t.id) ?? [])].filter(([, row]) => at - row.at <= PRESENT_MS);
+    const people = new Map<string, { discord: string; name: string; why: string }>();
+    const add = (discord: string, why: string) => {
+      const name = taken.has(discord) || people.has(discord) ? undefined : nameOf(t, discord);
+      if (name !== undefined) people.set(discord, { discord, name, why });
+    };
+    for (const entrant of t.entrants) add(entrant.discord, "entrant");
+    for (const [discord, row] of here) add(discord, row.role === "organizer" ? "organizer" : "in the room");
+    for (const organizer of t.organizers) add(organizer, "co-organizer");
+    return [...people.values()];
+  }
   const streamView = (id: string, n: number, stream: Stream, here: boolean) => ({
     n,
     table: n + 1,
@@ -179,11 +198,9 @@ export function hubRoutes(context: HubContext): Route[] {
       "GET",
       /^\/tournaments\/([^/]+)\/hub\/people$/,
       (request, [id]) => {
-        // Who is in the room now, for the desk's Add a streamer: its organizers read it without showing in it.
+        // Whom the desk's Add a streamer offers: its organizers read it without showing in the room.
         const t = manager(request, found(id!));
-        const here = presence.get(t.id) ?? new Map();
-        const at = clock();
-        return [200, { present: [...here].filter(([, row]) => at - row.at <= PRESENT_MS).map(([discord, row]) => ({ discord, name: row.name, role: row.role })) }];
+        return [200, { people: candidates(t) }];
       },
     ],
     [

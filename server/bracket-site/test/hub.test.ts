@@ -156,10 +156,23 @@ test("GET /hub lists the events a player is in", async () => {
   assert.equal(hub.role, "player");
   assert.equal(hub.me.set, hub.tournament.sets[0].id);
   assert.ok(hub.present.some((each: any) => each.discord === discordId(2)));
-  // The desk's streamer pick reads who is in the room; reading it does not put the organizer there, and only staff may.
-  const [, people] = await call("org", "GET", `/tournaments/${id}/hub/people`);
-  assert.deepEqual(people.present.map((each: any) => each.discord), [discordId(2)]);
+  // The desk's streamer pick: the site's own list of whom it may make streamer, named as it would name them.
+  // Reading it does not put the organizer in the room, and only staff may.
+  await call("adm", "GET", `/tournaments/${id}/hub`);
+  let [, people] = await call("org", "GET", `/tournaments/${id}/hub/people`);
+  assert.deepEqual(people.people, [
+    { discord: discordId(2), name: "Player 2", why: "entrant" },
+    { discord: discordId(3), name: "Player 3", why: "entrant" },
+    { discord: discordId(10), name: "Admin", why: "organizer" },
+    { discord: discordId(1), name: discordId(1), why: "co-organizer" },
+  ]);
   assert.equal((await call("p2", "GET", `/tournaments/${id}/hub/people`))[0], 403);
+  // A pick goes without by_id: the site names it, and refuses someone it does not know.
+  const [made, table] = await call("org", "PUT", `/tournaments/${id}/streams/1`, { streamer: { discord: discordId(10), kind: "stream_only" } });
+  assert.deepEqual([made, table.streamer?.name], [200, "Admin"]);
+  assert.equal((await call("org", "PUT", `/tournaments/${id}/streams/2`, { streamer: { discord: discordId(9), kind: "stream_only" } }))[0], 400);
+  [, people] = await call("org", "GET", `/tournaments/${id}/hub/people`);
+  assert.ok(!people.people.some((each: any) => each.discord === discordId(10)), "on a table already");
 });
 
 /** Players 2 to 8 in a started event; 6, 7 and 8 are in the hub, so they may be made streamers. */

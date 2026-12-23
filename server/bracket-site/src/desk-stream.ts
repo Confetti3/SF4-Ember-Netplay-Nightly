@@ -70,21 +70,12 @@ function streamTableOf(t, me) {
   const mine = me ? streamerTables(t).find((each) => each.n > 0 && each.streamer && each.streamer.discord === me) : null;
   return mine ? mine.table : 1;
 }
-/**
- * People known to the event who may be made streamer, each once: its
- * entrants, those in the tournament room now (present, from GET hub/people),
- * then its co-organizers. Those already on a table are left out.
- */
-function streamPeople(t, present) {
-  const taken = new Set(streamerTables(t).map((each) => each.streamer && each.streamer.discord).filter(Boolean));
-  const people = new Map();
-  const add = (discord, name, why) => { if (discord && !taken.has(discord) && !people.has(discord)) people.set(discord, { discord, name: name || null, why }); };
-  for (const e of t.entrants || []) add(e.discord, e.name, "entrant");
-  for (const p of present || []) add(p.discord, p.name, p.role === "organizer" ? "organizer" : "in the room");
-  for (const o of t.organizers || []) add(o, null, "co-organizer");
-  return [...people.values()];
+/** The body that makes someone from the pick (GET hub/people) streamer; the site checks and names them. */
+function streamerPick(discord, kind) {
+  if (!STREAMER_KINDS.some(([value]) => value === kind)) throw new Error("A streamer streams only, or plays and streams.");
+  return { streamer: { discord: String(discord), kind } };
 }
-/** The body that adds a streamer by Discord ID, whether or not they are an entrant or have been in the hub. */
+/** The body that adds a streamer by Discord ID, whether or not they are an entrant or have been in the hub: the "instead" fields only. */
 function streamerBody(discord, name, kind) {
   const id = String(discord ?? "").trim();
   if (!/^\\d{17,20}$/.test(id)) throw new Error("A Discord user ID is 17 to 20 digits. In Discord: Settings, Advanced, Developer Mode on; then right-click the account and Copy User ID.");
@@ -137,8 +128,8 @@ function streamPanel(t, name) {
   const casters = '<form id="stream-casters"><h3>Casters</h3><p class="note">Up to ' + STREAM_CASTERS_MAX + ' names as they want them on screen, shown on the overlays.</p><div class="row">' + casterInputs + '</div>' + watch + '<p class="actions"><button class="primary">Save casters and link</button></p></form>';
   return onAir + streamDirectorPanel(t, s) + queue + casters + streamersPanel(t) + streamGuide(t);
 }
-/** People in the tournament room per event, once read for the streamer pick. */
-const streamPresent = {};
+/** Whom the site offers for the streamer pick per event (GET hub/people), once read. */
+const streamPeople = {};
 /** Who runs each table, and a pick of the people the event knows to add one: no sign-up and no visit to the hub needed. */
 function streamersPanel(t) {
   const tables = streamerTables(t);
@@ -146,13 +137,14 @@ function streamersPanel(t) {
   const kindName = (kind) => (STREAMER_KINDS.find(([value]) => value === kind) || ["", kind])[1];
   const rows = tables.filter((each) => each.streamer).map((each) => '<li class="row"><span class="grow">Table ' + each.table + ': <b>' + esc(each.streamer.name) + '</b> <span class="note">' + esc(kindName(each.streamer.kind)) + '</span></span>'
     + '<button class="danger" data-streamer-remove="' + each.n + '">Remove</button></li>').join("");
-  const people = streamPeople(t, streamPresent[t.id]);
-  const shown = (p) => (p.name || "Discord account …" + p.discord.slice(-4)) + " (" + p.why + ")";
+  const people = streamPeople[t.id] || [];
+  // An organizer the site knows only by ID is named by it.
+  const shown = (p) => (p.name && p.name !== p.discord ? p.name : "Discord account …" + p.discord.slice(-4)) + " (" + p.why + ")";
   return '<section id="stream-streamers"><h3>Streamers</h3><p class="note">A streamer runs a table from the game: its queue, Go now, the watch link and the overlay. They need not be an entrant and need not have opened the room. Only the people here and your own entrants may open the tournament room in the game.</p>'
     + (rows ? '<ul>' + rows + '</ul>' : '<p class="note">No streamers yet: table 1 is yours.</p>')
     + (free === null ? '<p class="note">All four tables have a streamer. Remove one to add another.</p>'
       : '<form id="streamer-add" class="stack"><h3>Add a streamer</h3>'
-        + '<label>Person <select name="who"><option value="">Pick someone</option>' + people.map((p) => '<option value="' + esc(p.discord) + '" data-name="' + esc(p.name || "") + '">' + esc(shown(p)) + '</option>').join("") + '</select></label>'
+        + '<label>Person <select name="who"><option value="">Pick someone</option>' + people.map((p) => '<option value="' + esc(p.discord) + '">' + esc(shown(p)) + '</option>').join("") + '</select></label>'
         + '<p class="note">Your entrants, the people in the tournament room in the game now, and your co-organizers. Someone not listed: ask them to open the tournament room once, then <button type="button" class="ghost" data-streamer-people>look again</button>.</p>'
         + '<div class="row"><label>Kind <select name="kind">' + STREAMER_KINDS.map(([value, label]) => '<option value="' + value + '">' + esc(label) + '</option>').join("") + '</select></label>'
         + '<label>Table <select name="table">' + tables.filter((each) => !each.streamer).map((each) => '<option value="' + each.n + '"' + (each.n === free ? " selected" : "") + '>Table ' + each.table + '</option>').join("") + '</select></label></div>'
@@ -235,13 +227,13 @@ function streamHandlers(t, again) {
     let body;
     try {
       if (adding.discord.value.trim()) body = streamerBody(adding.discord.value, adding.name.value, adding.kind.value);
-      else if (picked && picked.value) body = streamerBody(picked.value, picked.dataset.name, adding.kind.value);
+      else if (picked && picked.value) body = streamerPick(picked.value, adding.kind.value);
       else throw new Error("Pick someone, or add them by Discord user ID.");
     } catch (err) { $("error").textContent = err.message; return; }
     streamerSave(t, Number(adding.table.value), body).then(again, () => {});
   };
-  const people = () => api("GET", T(t.id) + "/hub/people").then((answer) => { streamPresent[t.id] = answer.present; const panel = $("stream-streamers"); if (panel) { panel.outerHTML = streamersPanel(t); streamHandlers(t, again); } }, () => {});
-  if (adding && !streamPresent[t.id]) { streamPresent[t.id] = []; people(); }
+  const people = () => api("GET", T(t.id) + "/hub/people").then((answer) => { streamPeople[t.id] = answer.people; const panel = $("stream-streamers"); if (panel) { panel.outerHTML = streamersPanel(t); streamHandlers(t, again); } }, () => {});
+  if (adding && !streamPeople[t.id]) { streamPeople[t.id] = []; people(); }
   const looking = document.querySelector("[data-streamer-people]");
   if (looking) looking.onclick = people;
   for (const b of document.querySelectorAll("[data-streamer-remove]")) b.onclick = () => {
