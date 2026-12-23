@@ -6,6 +6,8 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <cstdint>
+#include <ctime>
 #include <windows.h>
 
 namespace fs = std::filesystem;
@@ -54,6 +56,12 @@ std::string Read(const fs::path& path) {
     std::ifstream in(path, std::ios::binary); std::ostringstream text; text << in.rdbuf(); return text.str();
 }
 
+// The link part of the file, without `at`.
+bool Holds(const fs::path& path, const platform::obs_link::Link& link) {
+    const auto json = nlohmann::json::parse(Read(path));
+    return json["event"] == link.event && json["overlay"] == link.overlay && json["table"] == link.table;
+}
+
 void Files() {
     Folder folder;
     // The panel's folder may not exist yet: the file makes it.
@@ -61,19 +69,20 @@ void Files() {
     const auto path = dir / "obs-link.json";
     const platform::obs_link::Link one{"larps", One, 1}, two{"larps", Two, 2};
     platform::obs_link::File file(dir);
-    CHECK(file.Keep(one, 0) == Kept::Written);
-    const auto json = nlohmann::json::parse(Read(path));
-    CHECK(json["overlay"] == One && json["table"] == 1 && json["event"] == "larps");
+    const auto start = static_cast<std::int64_t>(std::time(nullptr));
+    CHECK(file.Keep(one, 0) == Kept::Written && Holds(path, one));
+    // `at` says when Ember wrote it.
+    const auto at = nlohmann::json::parse(Read(path))["at"].get<std::int64_t>();
+    CHECK(at >= start && at <= static_cast<std::int64_t>(std::time(nullptr)));
     CHECK(file.Keep(one, 0) == Kept::Unchanged);
-    CHECK(file.Keep(two, 0) == Kept::Written && Read(path) == platform::obs_link::Text(two));
-    // A new run finds the same link there and writes nothing.
-    const auto before = fs::last_write_time(path);
+    CHECK(file.Keep(two, 0) == Kept::Written && Holds(path, two));
+    CHECK(platform::obs_link::Text(two, 5) == "{\n  \"at\": 5,\n  \"event\": \"larps\",\n  \"overlay\": \"" + Two + "\",\n  \"table\": 2\n}\n");
+    // A new run writes the same link once, so `at` says a running Ember named it.
     platform::obs_link::File again(dir);
-    CHECK(again.Keep(two, 0) == Kept::Unchanged && fs::last_write_time(path) == before);
-    CHECK(again.Keep(one, 0) == Kept::Written);
+    CHECK(again.Keep(two, 0) == Kept::Written && again.Keep(two, 0) == Kept::Unchanged && Holds(path, two));
     // No temporary is left beside it.
     int files = 0;
-    for (const auto& entry : fs::directory_iterator(path.parent_path())) { (void)entry; ++files; }
+    for (const auto& entry : fs::directory_iterator(dir)) { (void)entry; ++files; }
     CHECK(files == 1);
 
     // A failed link says why once, waits, and is tried again: once the folder
@@ -89,7 +98,7 @@ void Files() {
     CHECK(blocked.Keep(two, 1000 + retry) == Kept::Waiting && !blocked.LastError().empty());
     CHECK(fs::remove(taken));
     CHECK(blocked.Keep(two, 1000 + retry + 1) == Kept::Waiting);
-    CHECK(blocked.Keep(two, 1000 + 2 * retry) == Kept::Written && Read(taken / "obs-link.json") == platform::obs_link::Text(two));
+    CHECK(blocked.Keep(two, 1000 + 2 * retry) == Kept::Written && Holds(taken / "obs-link.json", two));
     CHECK(blocked.LastError().empty() && blocked.Keep(two, 1000 + 2 * retry) == Kept::Unchanged);
     CHECK(platform::obs_link::File(fs::path()).Keep(one, 0) == Kept::Unchanged);
 }

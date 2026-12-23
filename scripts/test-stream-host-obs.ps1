@@ -58,12 +58,24 @@ Check ($both.port -eq 4462) 'config.json wins over an old global.ini section'
 # The link Ember writes, as platform/ObsLinkFile.cxx does.
 Throws { Read-ObsLinkFile (Join-Path $Work 'none.json') } 'no overlay link' 'no link file'
 Throws { Read-ObsLinkFile (Write-Json 'queue.json' @{ event = 'larps'; overlay = 'https://brackets.example/overlay/larps/queue?stream=2'; table = 2 }) } 'no scoreboard link' 'a link that is not the scoreboard'
-$linkPath = Write-Json 'obs-link.json' @{ event = 'larps'; overlay = 'https://brackets.example/overlay/larps/scoreboard?stream=2'; table = 2 }
+$written = 1766448000
+$linkPath = Write-Json 'obs-link.json' @{ event = 'larps'; overlay = 'https://brackets.example/overlay/larps/scoreboard?stream=2'; table = 2; at = $written }
 $link = Read-ObsLinkFile $linkPath
+Check ($link.at -eq $written -and $link.event -eq 'larps') 'the event and when Ember wrote it'
 Check ($link.table -eq 2 -and $link.urls.queue -eq 'https://brackets.example/overlay/larps/queue?stream=2') 'each page beside the scoreboard, same table'
 Check ($link.urls.scoreboard -eq 'https://brackets.example/overlay/larps/scoreboard?stream=2&scenes=1&live_scene=Game&break_scene=Intermission&end_scene=Podium') 'the scoreboard switches the scenes'
 $bare = Read-ObsLinkFile (Write-Json 'bare.json' @{ event = 'larps'; overlay = 'https://brackets.example/overlay/larps/scoreboard'; table = 1 })
+Check ($bare.at -eq 0) 'a link without at'
 Check ($bare.urls.scoreboard -like 'https://brackets.example/overlay/larps/scoreboard?scenes=1&*' -and $bare.urls.podium -eq 'https://brackets.example/overlay/larps/podium') 'a link without a query'
+
+# How old the link is; an old one is flagged.
+$ages = @(@(30, 'just now', $false), @(600, '10 min ago', $false), @(18000, '5 h ago', $false), @(25200, '7 h ago', $true), @(259205, '3 days ago', $true), @(-40, 'just now', $false))
+foreach ($case in $ages) {
+    $age = Get-ObsLinkAge $written ($written + $case[0])
+    Check ($age.text -eq $case[1] -and $age.old -eq $case[2]) "age after $($case[0]) s (got $($age.text), old $($age.old))"
+}
+$unknown = Get-ObsLinkAge 0 $written
+Check ($unknown.old -and $unknown.text -eq 'at an unknown time') 'a link without at is flagged'
 
 # The plan, from what OBS holds.
 function Steps($plan, [string]$type) { , @($plan.steps | Where-Object { $_.type -eq $type }) }
@@ -165,7 +177,8 @@ try {
     $config = New-ObsFolder 'obs-fake' @{ server_enabled = $true; server_port = $port; auth_required = $true; server_password = 'secret' }
     Throws { Invoke-ObsSetup $linkPath $config 'localhost' } 'OBS is not running' 'OBS not running'
 
-    $first = Invoke-ObsSetup $linkPath $config 'localhost' -Running
+    $first = Invoke-ObsSetup $linkPath $config 'localhost' -Running -Now ($written + 60)
+    Check ($first.what -eq 'larps, table 2' -and -not $first.age.old -and $first.lines -contains 'OBS set up for larps, table 2: add a Game Capture of SSFIV.exe to Game yourself' -and $first.lines -contains 'Ember wrote this link just now') "first run names the event, table and age ($($first.lines -join '; '))"
     Check ($first.failed -eq 0 -and $first.changes -eq 10) "first run: 10 changes, none failed ($($first.lines -join '; ') | $($log -join ','))"
     Check (($obs.scenes -join ',') -eq 'Scene,Game,Intermission,Podium') 'the three scenes made beside the streamer''s'
     Check (($obs.items['Scene'] -join ',') -eq 'Webcam') 'the streamer''s scene untouched'
@@ -175,7 +188,9 @@ try {
     Check ($obs.inputs['Ember queue'].settings.url -eq 'https://brackets.example/overlay/larps/queue?stream=2') 'the queue''s link'
 
     $log.Clear()
-    $second = Invoke-ObsSetup $linkPath $config 'localhost' -Running
+    # The same link a day later still sets OBS up, and says it is old.
+    $second = Invoke-ObsSetup $linkPath $config 'localhost' -Running -Now ($written + 86400)
+    Check ($second.age.old -and @($second.lines | Where-Object { $_ -like 'Ember wrote this link 24 h ago: if this is a new event, open its hub*' }).Count -eq 1) "a day-old link is flagged ($($second.lines -join '; '))"
     Check ($second.failed -eq 0 -and $second.changes -eq 0) "second run: nothing to do ($($second.lines -join '; '))"
     Check (-not ($log | Where-Object { $_ -like 'Create*' -or $_ -like 'Set*' })) "second run sent no changes ($($log -join ','))"
     Check ($obs.inputs.Count -eq 6 -and ($obs.items['Game'] -join ',') -eq 'Ember scoreboard,Ember ticker,Ember queue') 'nothing duplicated'

@@ -1,7 +1,7 @@
 #include "ObsLinkFile.hxx"
 #include "DurableFile.hxx"
-#include "../common/BoundedRead.hxx"
 #include <nlohmann/json.hpp>
+#include <ctime>
 
 namespace sf4e { namespace platform { namespace obs_link {
 
@@ -11,8 +11,8 @@ std::optional<Link> For(const netplay::Hub& hub) {
     return Link{hub.event, stream->overlayUrl, stream->table};
 }
 
-std::string Text(const Link& link) {
-    return nlohmann::json{{"event", link.event}, {"overlay", link.overlay}, {"table", link.table}}.dump(2) + "\n";
+std::string Text(const Link& link, std::int64_t at) {
+    return nlohmann::json{{"event", link.event}, {"overlay", link.overlay}, {"table", link.table}, {"at", at}}.dump(2) + "\n";
 }
 
 static std::string StepName(durable::WriteStep step) {
@@ -28,16 +28,7 @@ Kept File::Keep(const Link& link, std::uint64_t nowMs) {
     if (path_.empty() || held_ == link) return Kept::Unchanged;
     const bool retry = failed_ == link;
     if (retry && nowMs - failedAt_ < RetryMs) return Kept::Waiting;
-    const auto text = Text(link);
-    // The first look reads the file, so a start with the same link writes nothing.
-    if (!looked_) {
-        looked_ = true;
-        const auto read = durable::ReadBounded(path_, 64 * 1024);
-        if (read.status == durable::ReadStatus::Read && std::string(read.bytes.begin(), read.bytes.end()) == text) {
-            held_ = link;
-            return Kept::Unchanged;
-        }
-    }
+    const auto text = Text(link, static_cast<std::int64_t>(std::time(nullptr)));
     std::error_code folder;
     std::filesystem::create_directories(path_.parent_path(), folder);
     durable::WriteResult written;

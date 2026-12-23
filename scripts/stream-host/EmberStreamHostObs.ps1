@@ -77,7 +77,21 @@ function Read-ObsLinkFile([string]$path) {
     $urls = @{}
     foreach ($source in $ObsSources) { $urls[$source.kind] = $base + $source.kind + $query }
     $urls['scoreboard'] += $(if ($query) { '&' } else { '?' }) + 'scenes=1&live_scene=Game&break_scene=Intermission&end_scene=Podium'
-    @{ table = [int]$link.table; event = [string]$link.event; urls = $urls }
+    $at = if ($link.psobject.Properties['at']) { [long]$link.at } else { 0 }
+    @{ table = [int]$link.table; event = [string]$link.event; at = $at; urls = $urls }
+}
+
+# How long ago Ember wrote the link (`at` and `now` in Unix seconds). Ember
+# writes it once each run and when the table changes, so a link older than six
+# hours is likely from an earlier event: `old` says to check it.
+function Get-ObsLinkAge([long]$at, [long]$now) {
+    if ($at -le 0) { return @{ text = 'at an unknown time'; old = $true } }
+    $seconds = [math]::Max(0, $now - $at)
+    $text = if ($seconds -lt 120) { 'just now' }
+        elseif ($seconds -lt 7200) { "$([math]::Floor($seconds / 60)) min ago" }
+        elseif ($seconds -lt 172800) { "$([math]::Floor($seconds / 3600)) h ago" }
+        else { "$([math]::Floor($seconds / 86400)) days ago" }
+    @{ text = $text; old = $seconds -gt 6 * 3600 }
 }
 
 # The settings each source should have.
@@ -194,8 +208,9 @@ function Test-ObsRunning { [bool](Get-Process -Name obs64, obs32, obs -ErrorActi
 
 # Sets OBS up; returns the lines to show. Throws a plain message when OBS is
 # not running, its websocket is off or refuses, or there is no link file.
-function Invoke-ObsSetup([string]$linkPath, [string]$obsFolder, [string]$server = '127.0.0.1', [switch]$Running) {
+function Invoke-ObsSetup([string]$linkPath, [string]$obsFolder, [string]$server = '127.0.0.1', [switch]$Running, [long]$Now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) {
     $link = Read-ObsLinkFile $linkPath
+    $age = Get-ObsLinkAge $link.at $Now
     if (-not $Running) { throw 'OBS is not running: start OBS, then press Set up OBS' }
     $config = Read-ObsWebsocketConfig $obsFolder
     $obs = Connect-Obs $server $config.port $config.password
@@ -222,7 +237,9 @@ function Invoke-ObsSetup([string]$linkPath, [string]$obsFolder, [string]$server 
             else { $failed++; $lines.Add("could not $($step.verb) $($step.what): $($answer.comment)") }
         }
         foreach ($note in $plan.notes) { $lines.Add($note) }
-        $lines.Add($(if ($failed) { "OBS set up for table $($link.table) with $failed failed" } else { "OBS set up for table $($link.table): add a Game Capture of SSFIV.exe to Game yourself" }))
-        @{ lines = $lines; failed = $failed; changes = $plan.steps.Count }
+        $what = "$($link.event), table $($link.table)"
+        $lines.Add($(if ($failed) { "OBS set up for $what with $failed failed" } else { "OBS set up for ${what}: add a Game Capture of SSFIV.exe to Game yourself" }))
+        $lines.Add($(if ($age.old) { "Ember wrote this link $($age.text): if this is a new event, open its hub in Ember and press Set up OBS again" } else { "Ember wrote this link $($age.text)" }))
+        @{ lines = $lines; failed = $failed; changes = $plan.steps.Count; what = $what; age = $age }
     } finally { Close-Obs $obs }
 }
