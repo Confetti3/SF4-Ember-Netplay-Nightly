@@ -331,7 +331,7 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
     if (!ready) {
         rows.push_back(InfoRow("id-linked-unavailable", loc::T("identity.linked_needs_id"), {}, loc::T("identity.linked_needs_id_detail")));
         // Connect Discord creates the Ember ID on the way.
-        rows.push_back(Row(DiscordConnectScreen, loc::T("screen.connect_discord"), loc::T("identity.connect_discord_detail")));
+        rows.push_back(NeedsDiscordRow());
         // A match link waits for one: the Ember ID screen makes it, and the match stays selected.
         if (opened_) rows.push_back(Row("identity", loc::T("screen.identity"), loc::T("tournament.watch.needs_id")));
         return;
@@ -362,7 +362,7 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
         rows.push_back(InfoRow("tm-no-service", loc::T("tournament.needs_service"), {}, loc::T("tournament.needs_discord_detail")));
         // Connect Discord sets up the tournament service (Ember's own unless the
         // build names another); Linked accounts any other.
-        rows.push_back(Row(DiscordConnectScreen, loc::T("screen.connect_discord"), loc::T("identity.connect_discord_detail")));
+        rows.push_back(NeedsDiscordRow());
         rows.push_back(Row("linked-accounts", loc::T("screen.linked_accounts"), loc::T("identity.linked_detail")));
         // A match link to a service that is not trusted yet cannot be watched until it is.
         if (const auto watch = WatchEntry(v)) rows.push_back(*watch);
@@ -380,8 +380,12 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
                 rows.push_back(MatchRow(v, match, free));
             }
         if (const auto watch = WatchEntry(v)) rows.push_back(*watch);
-        if (t.list.items.empty() && !t.list.loading && t.list.error.empty())
-            rows.push_back(InfoRow("tm-none", loc::T("tournament.none"), {}, loc::T("tournament.none_detail")));
+        if (t.list.items.empty() && !t.list.loading && t.list.error.empty()) {
+            // The tournament service assigns by Discord account: with none linked, waiting brings nothing.
+            if (SetupNext(v) == DiscordConnectScreen && bridge->id == TournamentBridge(v)->id)
+                rows.push_back(Row(DiscordConnectScreen, loc::T("screen.connect_discord"), loc::T("tournament.needs_discord_detail")));
+            else rows.push_back(InfoRow("tm-none", loc::T("tournament.none"), {}, loc::T("tournament.none_detail")));
+        }
     }
     // An organizer who also plays reaches the desk of the event they run from here (gap 15).
     if (OrganizedLive(v)) rows.push_back(Row("tm-desk", loc::T("desk.open"), loc::T("desk.open_detail")));

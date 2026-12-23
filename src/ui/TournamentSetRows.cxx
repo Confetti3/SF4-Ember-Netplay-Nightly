@@ -25,8 +25,8 @@ const room::Member* BoundOpponent(const room::Snapshot& room) {
     const auto found = std::find_if(room.members.begin(), room.members.end(), [&](const room::Member& m) { return m.connection.user == endpoint; });
     return found == room.members.end() ? nullptr : &*found;
 }
-// How this PC reaches the opponent now: the connection check's figure on the
-// match's own path when it has one, else the room's measure.
+}
+
 tournament_set::PingNow PingNowOf(const ShellView& v, const room::Member* opponent) {
     using tournament_set::Route;
     if (!opponent) return {Route::Gone};
@@ -39,7 +39,6 @@ tournament_set::PingNow PingNowOf(const ShellView& v, const room::Member* oppone
     case Kind::Pending: return {Route::Measuring};
     default: return {};
     }
-}
 }
 
 tournament_set::SetView ApplicationShell::TournamentSetOf(const ShellView& v) const {

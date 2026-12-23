@@ -1,5 +1,6 @@
 #include "IdentityPanel.hxx"
 #include "IdentityRows.hxx"
+#include "TournamentMatchesScreen.hxx"
 #include "ApplicationShell.hxx"
 #include "MenuRows.hxx"
 #include "Theme.hxx"
@@ -265,6 +266,8 @@ void IdentityPanel::Refresh(const ShellView&, const std::string& screen) {
     if (signIn_) signIn_->paused = false;
     IdentityRequest status; status.op = IdentityOp::Status; Queue(std::move(status));
     if (screen == DiscordConnectScreen) connectLookedUp_ = false;
+    // A failure from an earlier visit is not this one's: the desk is read again at once.
+    if (DeskScreen(screen)) { deskFailed_ = false; deskReadAt_ = 0; }
     // Organize and Bracket read the tournament service for its bracket site themselves.
     if (screen == "linked-accounts" || screen == "tournament-matches" || screen == DiscordConnectScreen || DeskScreen(screen) || screen == HubScreenId) {
         IdentityRequest list; list.op = IdentityOp::BridgeList; Queue(std::move(list));
@@ -805,6 +808,7 @@ std::vector<MenuEntry> IdentityPanel::Rows(const ShellView& v, const std::string
         title = loc::T("screen.tournament_matches");
         MatchesRows(v, rows);
         HubEventRows(v, rows);
+        LinkMyMatches(rows);
     } else if (screen == "tm-setup") {
         title = loc::T("tm.setup.title");
         SetupRows(v, rows);

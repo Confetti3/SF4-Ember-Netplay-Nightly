@@ -54,6 +54,16 @@ bool DrawsMyMatches(const std::vector<MenuEntry>& rows) {
     return std::any_of(rows.begin(), rows.end(), [](const MenuEntry& e) { return IsMatchRow(e) || e.id == "tm-current"; });
 }
 
+void LinkMyMatches(std::vector<MenuEntry>& rows) {
+    // The first button of the started match or match that can be played, in the order drawn: the large
+    // card's button, or a match card below it when the large card has none.
+    const auto ofMatch = [](const MenuEntry& e) { return e.id == "tm-room" || e.id == "tm-stop" || IsMatchRow(e); };
+    const auto button = std::find_if(rows.begin(), rows.end(), [&](const MenuEntry& e) { return ofMatch(e) && !e.info; });
+    if (button == rows.end()) return;
+    const std::string target = button->id;
+    for (auto& e : rows) if (!ofMatch(e) && !e.info && e.left.empty()) e.left = target;
+}
+
 void DrawMyMatches(const ShellView& v, const std::vector<MenuEntry>& rows, MenuNavigation& nav, MenuAction& action, bool changed) {
     const float s = Scale();
     const auto& c = v2::Colors();

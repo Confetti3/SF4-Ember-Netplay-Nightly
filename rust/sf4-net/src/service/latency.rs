@@ -157,30 +157,22 @@ impl Default for Latency {
 
 /// Runs `work` while the latency endpoint `binding` asks for is bound, as
 /// the join and host tasks do.
-/// The work never waits on the bind: when it is done, a bind still running is
-/// dropped, and the room has no latency route. The route is sent once, in the
-/// join request, so there is nothing to publish later.
+/// Work that is done first waits for the bind, which is local and bounded by
+/// `LATENCY_BIND_TIMEOUT`, never for the endpoint's relay. The route is sent
+/// once, in the join request, so a bind dropped here could not be published
+/// later: a host whose helper is already online is done at once, and its room
+/// would have no ping at all.
 pub(super) async fn beside<T>(
     binding: Option<(LatencyNet, bool)>,
     work: impl std::future::Future<Output = T>,
 ) -> (T, Option<LatencyEndpoint>) {
-    let Some((net, relay_only)) = binding else {
-        return (work.await, None);
-    };
-    let bind = bind_for_room(net, relay_only);
-    tokio::pin!(work, bind);
-    let mut bound = None;
-    let mut binding = true;
-    loop {
-        tokio::select! {
-            biased;
-            result = &mut work => return (result, bound),
-            endpoint = &mut bind, if binding => {
-                binding = false;
-                bound = endpoint;
-            }
+    let bind = async {
+        match binding {
+            Some((net, relay_only)) => bind_for_room(net, relay_only).await,
+            None => None,
         }
-    }
+    };
+    tokio::join!(work, bind)
 }
 
 /// The next incoming latency connection, or never without an endpoint.
