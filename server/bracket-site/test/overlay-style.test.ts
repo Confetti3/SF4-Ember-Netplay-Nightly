@@ -61,3 +61,10 @@ test("the dock's last-update clock is at least 14px", () => {
   const least = /^max\((\d+)px, [\d.]+em\)$/.exec(size);
   assert.ok(least && Number(least[1]) >= 14, size);
 });
+
+test("the VS plate's layout stays on its own panel, so the inline VS of Up next and the dock keeps its names", () => {
+  // An unscoped `.vs` rule (a 1320 px grid) once squeezed the names next to the queue's and the dock's inline VS to nothing.
+  const unscoped = OVERLAY_STYLE.split("}").map((each) => each.split("{")[0]!.trim()).filter((selector) => /(^|[\s,])\.vs\b(?![-\w])/.test(selector) && !/\.(panel|queue \.who|dock) ?\.vs\b|\.panel\.vs/.test(selector));
+  assert.deepEqual(unscoped, []);
+  assert.equal(rule(".panel.vs").display, "grid");
+});

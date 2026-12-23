@@ -165,13 +165,13 @@ const DOCK = `:root.dock, :root.dock body { background: #141312; overflow: auto;
 const PHASES = `#stage { transition: opacity .35s ease-out; }
 #stage.off { opacity: 0; transition-duration: .25s; }
 .vs-head { left: 300px; top: 150px; width: 1320px; padding: 10px; text-align: center; }
-.vs { left: 300px; top: 230px; width: 1320px; height: 300px; display: grid; grid-template-columns: 1fr 140px 1fr; overflow: hidden; }
-.vs .vcard { padding: 40px 38px; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; }
-.vs .vcard.p2 { align-items: flex-end; text-align: right; }
-.vs .seed { color: var(--accent); font-size: 26px; letter-spacing: .1em; }
-.vs .big { font-size: 58px; line-height: 1.1; max-width: 100%; }
-.vs .mid { display: grid; place-items: center; background: var(--plate-2); border-left: 2px solid var(--line); border-right: 2px solid var(--line); }
-.vs .mid b { font-size: 64px; color: var(--accent); }
+.panel.vs { left: 300px; top: 230px; width: 1320px; height: 300px; display: grid; grid-template-columns: 1fr 140px 1fr; overflow: hidden; }
+.panel.vs .vcard { padding: 40px 38px; display: flex; flex-direction: column; justify-content: center; gap: 12px; min-width: 0; }
+.panel.vs .vcard.p2 { align-items: flex-end; text-align: right; }
+.panel.vs .seed { color: var(--accent); font-size: 26px; letter-spacing: .1em; }
+.panel.vs .big { font-size: 58px; line-height: 1.1; max-width: 100%; }
+.panel.vs .mid { display: grid; place-items: center; background: var(--plate-2); border-left: 2px solid var(--line); border-right: 2px solid var(--line); }
+.panel.vs .mid b { font-size: 64px; color: var(--accent); }
 .games { left: 50%; top: 700px; width: 800px; margin-left: -400px; padding: 18px 26px; display: flex; flex-direction: column; gap: 10px; transform-origin: 50% 0; }
 .games .row { display: grid; grid-template-columns: 110px 1fr 60px 1fr; align-items: center; gap: 10px; font-size: 26px; }
 .games .g { color: var(--muted); font-size: max(14px, calc(20px / var(--scale, 1))); letter-spacing: .1em; text-transform: uppercase; }
