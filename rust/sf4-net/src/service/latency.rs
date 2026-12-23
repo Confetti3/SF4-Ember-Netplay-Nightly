@@ -157,7 +157,7 @@ impl Default for Latency {
 
 /// Runs `work` while the latency endpoint `binding` asks for is bound, as
 /// the join and host tasks do.
-/// Work that is done first waits for the bind, which is local and bounded by
+/// Work that is done first, a failure too, waits for the bind, which is local and bounded by
 /// `LATENCY_BIND_TIMEOUT`, never for the endpoint's relay. The route is sent
 /// once, in the join request, so a bind dropped here could not be published
 /// later: a host whose helper is already online is done at once, and its room
