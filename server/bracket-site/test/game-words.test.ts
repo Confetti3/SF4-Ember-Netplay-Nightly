@@ -12,7 +12,7 @@ import type { Tournament } from "../src/tournament.ts";
 const catalog = readFileSync(new URL("../../../locales/en.po", import.meta.url), "utf8");
 /** The game's English text of a catalog key. */
 function game(key: string): string {
-  const found = new RegExp(`msgid "${key.replaceAll(".", "\\.")}"\\nmsgstr "([^"]+)"`).exec(catalog);
+  const found = new RegExp(`msgid "${key.replaceAll(".", "\\.")}"\\r?\\nmsgstr "([^"]+)"`).exec(catalog);
   assert.ok(found, `the game's catalog has ${key}`);
   return found[1]!;
 }
