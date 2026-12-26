@@ -113,6 +113,9 @@ gamepads::PositionNames TrainingPadNames();
 bool TrainingPadBackOn();
 // Shortcut Settings' On/Off flags, readable from the game thread.
 input::ShortcutFlags TrainingShortcuts();
+// The record or play key's name while it does something; empty once the player turned it off.
+std::string TrainingRecordKeyName();
+std::string TrainingPlayKeyName();
 // The Replay tab's Takeover countdown, in seconds (0 Off, 1, 3 or 5; 1 at
 // first), saved in training.json; read by the game thread as a takeover or
 // its Retry counts in (sf4e__ReplayTakeover.hxx). Set from the overlay thread.

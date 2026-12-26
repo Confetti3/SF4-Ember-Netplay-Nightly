@@ -89,14 +89,16 @@ std::vector<Group> Groups(const training::View& view, bool shortcuts, const std:
     };
     const char* record = loc::T(view.mode == training::Mode::Recording ? "training.stop" : "training.record");
     const char* play = loc::T(view.mode == training::Mode::Playback ? "training.stop" : "training.play");
-    if (!padHint(gamepads::TrainingRecordButton, record)) hint(Piece::Key, TrainingKeyName(TrainingRecordKey), record);
-    if (!padHint(gamepads::TrainingPlayButton, play)) hint(Piece::Key, TrainingKeyName(TrainingPlayKey), play);
+    // A key the player turned off in Shortcut Settings is not offered.
+    const auto recordKey = TrainingRecordKeyName(), playKey = TrainingPlayKeyName();
+    if (!padHint(gamepads::TrainingRecordButton, record) && !recordKey.empty()) hint(Piece::Key, recordKey, record);
+    if (!padHint(gamepads::TrainingPlayButton, play) && !playKey.empty()) hint(Piece::Key, playKey, play);
     // Reset and save have no fixed key: the keys the player picked are listed below.
     padHint(gamepads::TrainingResetButton, loc::T("training.hint.reset"));
     padHint(gamepads::TrainingSaveButton, loc::T("training.hint.save"));
     if (!pad) {
         for (const auto& key : TrainingPositionKeys()) hint(Piece::Key, key.key, loc::T(key.label));
-        hint(Piece::Key, "F5", loc::T("training.hide_hint"));
+        if (TrainingShortcuts().hud) hint(Piece::Key, "F5", loc::T("training.hide_hint"));
     }
     return groups;
 }

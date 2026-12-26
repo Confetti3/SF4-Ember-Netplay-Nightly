@@ -210,7 +210,7 @@ void DrawTrainingPanel(const training::View& v,const TrainingSubmit& submit,cons
   std::string modeStatus;
  switch(v.mode){
  case Mode::Idle: modeStatus=loc::T("training.practice_ready"); break;
- case Mode::Standby: modeStatus=loc::Tf("training.standby_status",TrainingKeyName(TrainingRecordKey),TrainingPadChord()); break;
+ case Mode::Standby: modeStatus=TrainingShortcuts().record?loc::Tf("training.standby_status",TrainingRecordKeyName(),TrainingPadChord()):std::string(loc::T("training.standby")); break;
  case Mode::Recording: modeStatus=loc::T("training.recording_suspended"); break;
  case Mode::Playback: modeStatus=loc::T("training.playback_suspended"); break;
  }

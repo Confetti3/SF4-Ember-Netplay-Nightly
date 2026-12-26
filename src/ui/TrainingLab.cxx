@@ -236,6 +236,8 @@ gamepads::PositionNames TrainingPadNames() {
 }
 bool TrainingPadBackOn() { return TrainingShortcuts().padBack; }
 input::ShortcutFlags TrainingShortcuts() { return input::ShortcutFlags::FromBits(flagBits); }
+std::string TrainingRecordKeyName() { return TrainingShortcuts().record?TrainingKeyName(TrainingRecordKey):std::string(); }
+std::string TrainingPlayKeyName() { return TrainingShortcuts().play?TrainingKeyName(TrainingPlayKey):std::string(); }
 namespace { input::TrainingButtons padButtons; }
 void SetTrainingPadButtons(const input::TrainingButtons& buttons) { padButtons=buttons; }
 const input::TrainingButtons& TrainingPadButtons() { return padButtons; }

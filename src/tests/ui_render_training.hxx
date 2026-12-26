@@ -6,6 +6,8 @@
 #include "../common/FighterCatalog.hxx"
 #include "../common/Localization.hxx"
 #include "../ui/ApplicationShell.hxx"
+#include "../ui/MenuProbes.hxx"
+#include "../ui/TrainingLab.hxx"
 #include "../ui/TrainingPanel.hxx"
 #include "../ui/TrainingRemote.hxx"
 #include "../training/PracticeSettings.hxx"
@@ -403,6 +405,22 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
         training.mode=shot.second;training.cursor=shot.second==training::Mode::Standby?0:45;draw(shot.first);
         Require(hud->Size.y>whole&&hud->Size.y<size.h*.17f&&hud->Pos.y+hud->Size.y<=size.h*.82f+1,"Recording strip is missing or made the HUD too large");
     }
+    // The strip names the key that moves on, until the player turns that key off.
+    {
+        std::string offered;
+        SetMenuCardTextProbe([&](const std::string& id,const std::string& text){if(id=="training-mode-key")offered=text;});
+        io.AddKeyEvent(ImGuiKey_F5,true);draw(nullptr,0,1);NoteMenuDevice(0);io.AddKeyEvent(ImGuiKey_F5,false);draw(nullptr,0,1);
+        const auto kept=TrainingShortcuts();
+        for(const auto& shown:{std::make_pair(training::Mode::Standby,&input::ShortcutFlags::record),std::make_pair(training::Mode::Recording,&input::ShortcutFlags::record),
+            std::make_pair(training::Mode::Playback,&input::ShortcutFlags::play)}) {
+            training.mode=shown.first;draw();
+            Require(offered.find(shown.first==training::Mode::Playback?"F8":"F7")!=std::string::npos,"The mode strip did not name its key");
+            auto flags=kept;flags.*shown.second=false;training_lab::SetShortcutFlags(flags);draw();
+            Require(offered.empty(),"The mode strip named a key that is off");
+            training_lab::SetShortcutFlags(kept);
+        }
+        SetMenuCardTextProbe({});
+    }
     training.active=training::ReplySlot;draw();
     Require(std::fabs(hud->Size.y-whole)<1,"The typed reply drew a playback strip");
     training.mode=training::Mode::Idle;training.cursor=0;training.active=-1;training.activeLength=0;
@@ -647,6 +665,13 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
         names({"F6",chip,"F7",record,"F8",play,"F4",reset,"F5",hide},8,"The strip did not follow a picked reset key and an Off save key");
         SetTrainingPositionKeys(-1,8);draw();
         names({"F6",chip,"F7",record,"F8",play,"F9",save,"F5",hide},8,"The strip did not follow an Off reset key and a picked save key");
+        // A key turned off in Shortcut Settings does nothing, so the strip leaves it out.
+        const auto kept=TrainingShortcuts();
+        const auto without=[&](bool input::ShortcutFlags::*flag){auto flags=kept;flags.*flag=false;training_lab::SetShortcutFlags(flags);draw();};
+        without(&input::ShortcutFlags::record);names({"F6",chip,"F8",play,"F9",save,"F5",hide},6,"The strip offered F7 while it is off");
+        without(&input::ShortcutFlags::play);names({"F6",chip,"F7",record,"F9",save,"F5",hide},6,"The strip offered F8 while it is off");
+        without(&input::ShortcutFlags::hud);names({"F6",chip,"F7",record,"F8",play,"F9",save},6,"The strip offered F5 while it is off");
+        training_lab::SetShortcutFlags(kept);
         SetTrainingPositionKeys(1,10);
         for(const int device:{input::PadXInput,input::PadDirectInput}) {
             SetMenuGlyphs(device,device==input::PadXInput?input::xinput::A:0,device==input::PadXInput?input::xinput::B:0);
@@ -673,6 +698,15 @@ void ShootTraining(sf4e::training::View& training,const std::array<sf4e::trainin
                 names(line({back,loc::T("training.pad_hint"),"F7",record,"F8",play,"L3",reset}),least,"The pad's strip lost its Reset button");
                 auto withSave=padButtons;withSave[gamepads::TrainingSaveButton]={input::xinput::LB,"LB"};SetTrainingPadButtons(withSave);draw();
                 names(line({back,loc::T("training.pad_hint"),"F7",record,"F8",play,"LB",save}),least,"The pad's strip lost its Save button");
+            }
+            // With the keys off a pad loses their pairs, and keeps a Record button of its own.
+            {
+                const auto kept=TrainingShortcuts();auto off=kept;off.record=off.play=false;training_lab::SetShortcutFlags(off);
+                SetTrainingPadButtons(padButtons);draw();
+                names(line({back,loc::T("training.pad_hint")}),controls.size()+3,"The pad's strip offered F7 or F8 while they are off");
+                auto withRecord=padButtons;withRecord[gamepads::TrainingRecordButton]={input::xinput::LS,"L3"};SetTrainingPadButtons(withRecord);draw();
+                names(line({back,loc::T("training.pad_hint"),"L3",record}),controls.size()+3,"The pad's strip lost its Record button with F7 off");
+                training_lab::SetShortcutFlags(kept);
             }
             // While Back is the fight's it neither resets nor saves, so the strip does not offer it.
             padButtons.viewFights=true;SetTrainingPadButtons(padButtons);draw();

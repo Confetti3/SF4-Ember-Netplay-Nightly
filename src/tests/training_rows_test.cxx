@@ -206,6 +206,16 @@ int main() {
     sent.clear();
     CHECK(Apply(Adjust("rec.slot-0", -1), context) && sent.size() == 1 && sent[0].action == training::Action::SlotOn && !sent[0].on);
     sent.clear(); CHECK(Apply(Adjust("rec.slot-1", 1), context) && sent.empty());
+    // The empty slot that records says which key starts it, unless that key is off.
+    {
+        view.selected = 1;
+        const std::string starts = loc::Tf("training.record.standby_detail", "F7", TrainingPadChord());
+        CHECK(Entry(Entries("recording", context), "rec.slot-1")->detail.find(starts) != std::string::npos);
+        input::ShortcutFlags off; off.record = false; training_lab::SetShortcutFlags(off);
+        CHECK(Entry(Entries("recording", context), "rec.slot-1")->detail == loc::T("training.menu.rec.slot.empty"));
+        training_lab::SetShortcutFlags({});
+        view.selected = 0;
+    }
     // Right on the carousel shows Playback: its rows, none of Record's.
     CHECK(Apply(Adjust("rec.carousel", 1), context) && RecordingMode() == 1);
     recording = Ids(Entries("recording", context));

@@ -37,7 +37,9 @@ TrainingRow Slot(int slot) {
         std::string text = recorded ? loc::Tf("training.menu.rec.slot.detail", view.lengths[slot]) : std::string(loc::T("training.menu.rec.slot.empty"));
         if (!Recording()) return text + (recorded ? std::string("\n") + loc::T("training.menu.rec.slot.play") : std::string());
         if (slot != view.selected) return text + "\n" + loc::T("training.menu.rec.slot.choose");
-        return text + "\n" + (recorded ? loc::T("training.record.overwrite") : loc::Tf("training.record.standby_detail", TrainingKeyName(TrainingRecordKey), TrainingPadChord()));
+        if (recorded) return text + "\n" + loc::T("training.record.overwrite");
+        // With the record key off, standby has nothing to press.
+        return TrainingShortcuts().record ? text + "\n" + loc::Tf("training.record.standby_detail", TrainingRecordKeyName(), TrainingPadChord()) : text;
     };
     row.on = [slot](const RowContext& c) { return c.view.on[slot]; };
     // Left and Right turn a recorded slot on or off for Play and the dummy's reply.
