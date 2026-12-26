@@ -368,7 +368,7 @@ void IdentityPanel::MatchesRows(const ShellView& v, std::vector<MenuEntry>& rows
         if (const auto watch = WatchEntry(v)) rows.push_back(*watch);
         return;
     }
-    rows.push_back(ServiceRow(v, *bridge, matchesBridge_));
+    rows.push_back(ServiceRow(v, *bridge));
     if (t.list.bridge == matchesBridge_) {
         const bool free = RoomForPlayOf(v) == RoomForPlay::Free;
         // Now, Coming up and Done, in that order; the started match is its card above.

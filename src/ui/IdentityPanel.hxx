@@ -393,9 +393,7 @@ private:
     // Reads the service list again after the helper answered for a dormant
     // built-in service, which that use made one of the player's.
     void ReadIfFirstUse(const ShellView& view, const std::string& bridge);
-    // The service row of Linked accounts or My matches: `chosen` is that screen's own selection.
-    MenuEntry ServiceRow(const ShellView& view, const netplay::IdentityBridge& bridge, const std::string& chosen) const;
-    std::optional<MenuEntry> DiscordRow(const ShellView& view, bool busy) const;
+    std::optional<MenuEntry> DiscordRow(const netplay::IdentityView& id, const netplay::IdentityBridge& bridge, bool busy) const;
     // Ember's own service, once trusted; null before.
     const netplay::IdentityBridge* EmberBridge(const ShellView& view) const;
     // The tournament service, once trusted; null before.
